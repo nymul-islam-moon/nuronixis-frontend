@@ -161,7 +161,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
               {notifOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setNotifOpen(false)} />
-                  <div className="absolute -right-[240px] mt-[17px] flex h-[300px] w-[350px] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg sm:w-[361px] lg:right-0 z-50 dark:border-gray-800 dark:bg-gray-900">
+                  <div className="absolute right-0 mt-[17px] flex h-[300px] w-[calc(100vw-2rem)] max-w-[361px] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg z-50 dark:border-gray-800 dark:bg-gray-900">
                     <div className="mb-3 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                       <h5 className="text-base font-semibold text-gray-800 dark:text-white">Notifications</h5>
                       <button onClick={() => setNotifOpen(false)} className="text-gray-500 dark:text-gray-400">
@@ -197,7 +197,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
                 width="18" height="20" viewBox="0 0 18 20" fill="none"
               >
                 <path d="M4.3125 8.65625L9 13.3437L13.6875 8.65625"
-                  stroke="" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>
 
