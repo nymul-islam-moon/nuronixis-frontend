@@ -19,6 +19,13 @@ export async function adminLogin(email, password) {
   return data.data.access_token;
 }
 
+export async function fetchAdminMe() {
+  const res = await fetch(`${BASE}/admin/me`, { headers: authHeaders() });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data.data;
+}
+
 export async function fetchCustomers() {
   const res = await fetch(`${BASE}/admin/customers`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
