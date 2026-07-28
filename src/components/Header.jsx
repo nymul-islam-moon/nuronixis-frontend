@@ -184,9 +184,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
               className="flex items-center gap-2 text-gray-700 dark:text-gray-400"
               aria-label="User menu"
             >
-              <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-brand-500 text-sm font-bold text-white">
-                AD
-              </span>
+              <img src="/cuebee-logo.png" className="w-11 h-11 rounded-full object-cover ring-2 ring-brand-500/30" alt="CueBee" />
               <span className="hidden text-sm font-medium sm:block">Admin</span>
               <svg
                 className={`stroke-gray-500 dark:stroke-gray-400 transition-transform ${userOpen ? "rotate-180" : ""}`}
