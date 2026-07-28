@@ -33,7 +33,7 @@ export default function Login() {
   }
 
   return (
-    <div className="relative z-10 flex min-h-screen bg-white dark:bg-gray-900 sm:p-0">
+    <div className="relative p-6 bg-white dark:bg-gray-900 sm:p-0">
       <div className="relative flex flex-col justify-center w-full h-screen dark:bg-gray-900 sm:p-0 lg:flex-row">
 
         {/* ── Left: form ── */}
@@ -45,7 +45,7 @@ export default function Login() {
             >
               <svg className="stroke-current mr-1" width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <path d="M12.7083 5L7.5 10.2083L12.7083 15.4167"
-                  stroke="" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
               Back to home
             </a>
