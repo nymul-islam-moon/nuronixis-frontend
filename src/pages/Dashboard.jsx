@@ -3,20 +3,21 @@ import { useNavigate } from "react-router-dom";
 import { fetchCustomers, fetchPages, fetchActiveSubscriptions } from "../api";
 import Layout from "../components/Layout";
 
-function StatCard({ label, value, icon, color, textColor }) {
+/* ── Native TailAdmin stat card ── */
+function StatCard({ label, value, iconBg, icon }) {
   return (
-    <div className="rounded-2xl border border-stroke bg-white p-6 shadow-sm dark:border-strokedark dark:bg-boxdark">
-      <div className="flex items-center justify-between">
+    <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
+      <div className={`flex items-center justify-center w-12 h-12 rounded-xl ${iconBg}`}>
+        {icon}
+      </div>
+      <div className="flex items-end justify-between mt-5">
         <div>
-          <p className="text-sm font-medium text-gray-500 dark:text-bodydark2">{label}</p>
-          <p className="mt-2 text-3xl font-bold text-gray-900 dark:text-white">
-            {value === null ? (
-              <span className="text-gray-300 dark:text-strokedark text-lg">…</span>
-            ) : value}
-          </p>
-        </div>
-        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${color}`}>
-          <span className={textColor}>{icon}</span>
+          <span className="text-sm text-gray-500 dark:text-gray-400">{label}</span>
+          <h4 className="mt-2 text-2xl font-bold text-gray-800 dark:text-white/90">
+            {value === null
+              ? <span className="text-gray-300 dark:text-gray-600 text-lg animate-pulse">—</span>
+              : value}
+          </h4>
         </div>
       </div>
     </div>
@@ -25,12 +26,12 @@ function StatCard({ label, value, icon, color, textColor }) {
 
 function Badge({ active }) {
   return active ? (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400">
-      <span className="w-1.5 h-1.5 rounded-full bg-green-500 dark:bg-green-400" />
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-500">
+      <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
       Active
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 dark:bg-strokedark dark:text-bodydark2">
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400">
       <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
       Inactive
     </span>
@@ -40,6 +41,19 @@ function Badge({ active }) {
 function fmtDate(iso) {
   if (!iso) return "—";
   return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+/* ── Loading skeleton row ── */
+function SkeletonRows({ cols, rows = 4 }) {
+  return Array.from({ length: rows }).map((_, i) => (
+    <tr key={i}>
+      {Array.from({ length: cols }).map((__, j) => (
+        <td key={j} className="px-5 py-3">
+          <div className="h-4 rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
+        </td>
+      ))}
+    </tr>
+  ));
 }
 
 export default function Dashboard() {
@@ -74,7 +88,7 @@ export default function Dashboard() {
           localStorage.removeItem("admin_token");
           navigate("/login", { replace: true });
         } else {
-          setError("Failed to load data. Is the API running at localhost:8000?");
+          setError("Failed to load data. Is the API running?");
         }
       } finally {
         setLoading(false);
@@ -89,158 +103,163 @@ export default function Dashboard() {
 
         {/* Page heading */}
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-bodydark2">
+          <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">Dashboard</h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Overview of your CueBeeTest platform.
           </p>
         </div>
 
         {/* Error */}
         {error && (
-          <div className="rounded-lg bg-red-50 border border-red-200 dark:bg-red-900/20 dark:border-red-800 px-4 py-3 text-sm text-red-700 dark:text-red-400">
+          <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 dark:bg-red-500/10 dark:border-red-500/20 dark:text-red-400">
             {error}
           </div>
         )}
 
-        {/* Stat cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {/* ── Stat cards — native TailAdmin layout ── */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
           <StatCard
             label="Total Customers"
             value={loading ? null : stats.customers}
-            color="bg-blue-50 dark:bg-primary/10"
-            textColor="text-blue-600 dark:text-primary"
+            iconBg="bg-gray-100 dark:bg-gray-800"
             icon={
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+              <svg className="text-gray-800 dark:text-white/90 size-6" fill="currentColor" viewBox="0 0 24 24">
+                <path fillRule="evenodd" clipRule="evenodd"
+                  d="M8.80443 5.60156C7.59109 5.60156 6.60749 6.58517 6.60749 7.79851C6.60749 9.01185 7.59109 9.99545 8.80443 9.99545C10.0178 9.99545 11.0014 9.01185 11.0014 7.79851C11.0014 6.58517 10.0178 5.60156 8.80443 5.60156ZM5.10749 7.79851C5.10749 5.75674 6.76267 4.10156 8.80443 4.10156C10.8462 4.10156 12.5014 5.75674 12.5014 7.79851C12.5014 9.84027 10.8462 11.4955 8.80443 11.4955C6.76267 11.4955 5.10749 9.84027 5.10749 7.79851ZM4.86252 15.3208C4.08769 16.0881 3.70377 17.0608 3.51705 17.8611C3.48384 18.0034 3.5211 18.1175 3.60712 18.2112C3.70161 18.3141 3.86659 18.3987 4.07591 18.3987H13.4249C13.6343 18.3987 13.7992 18.3141 13.8937 18.2112C13.9797 18.1175 14.017 18.0034 13.9838 17.8611C13.7971 17.0608 13.4132 16.0881 12.6383 15.3208C11.8821 14.572 10.6899 13.955 8.75042 13.955C6.81096 13.955 5.61877 14.572 4.86252 15.3208ZM3.8071 14.2549C4.87163 13.2009 6.45602 12.455 8.75042 12.455C11.0448 12.455 12.6292 13.2009 13.6937 14.2549C14.7397 15.2906 15.2207 16.5607 15.4446 17.5202C15.7658 18.8971 14.6071 19.8987 13.4249 19.8987H4.07591C2.89369 19.8987 1.73504 18.8971 2.05628 17.5202C2.28015 16.5607 2.76117 15.2906 3.8071 14.2549ZM15.3042 11.4955C14.4702 11.4955 13.7006 11.2193 13.0821 10.7533C13.3742 10.3314 13.6054 9.86419 13.7632 9.36432C14.1597 9.75463 14.7039 9.99545 15.3042 9.99545C16.5176 9.99545 17.5012 9.01185 17.5012 7.79851C17.5012 6.58517 16.5176 5.60156 15.3042 5.60156C14.7039 5.60156 14.1597 5.84239 13.7632 6.23271C13.6054 5.73284 13.3741 5.26561 13.082 4.84371C13.7006 4.37777 14.4702 4.10156 15.3042 4.10156C17.346 4.10156 19.0012 5.75674 19.0012 7.79851C19.0012 9.84027 17.346 11.4955 15.3042 11.4955ZM19.9248 19.8987H16.3901C16.7014 19.4736 16.9159 18.969 16.9827 18.3987H19.9248C20.1341 18.3987 20.2991 18.3141 20.3936 18.2112C20.4796 18.1175 20.5169 18.0034 20.4837 17.861C20.2969 17.0607 19.913 16.088 19.1382 15.3208C18.4047 14.5945 17.261 13.9921 15.4231 13.9566C15.2232 13.6945 14.9995 13.437 14.7491 13.1891C14.5144 12.9566 14.262 12.7384 13.9916 12.5362C14.3853 12.4831 14.8044 12.4549 15.2503 12.4549C17.5447 12.4549 19.1291 13.2008 20.1936 14.2549C21.2395 15.2906 21.7206 16.5607 21.9444 17.5202C22.2657 18.8971 21.107 19.8987 19.9248 19.8987Z"
+                />
               </svg>
             }
           />
+
           <StatCard
             label="Total Pages"
             value={loading ? null : stats.pages}
-            color="bg-indigo-50 dark:bg-indigo-500/10"
-            textColor="text-indigo-600 dark:text-indigo-400"
+            iconBg="bg-gray-100 dark:bg-gray-800"
             icon={
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              <svg className="text-gray-800 dark:text-white/90 size-6" fill="currentColor" viewBox="0 0 24 24">
+                <path fillRule="evenodd" clipRule="evenodd"
+                  d="M8.50391 4.25C8.50391 3.83579 8.83969 3.5 9.25391 3.5H15.2777C15.4766 3.5 15.6674 3.57902 15.8081 3.71967L18.2807 6.19234C18.4214 6.333 18.5004 6.52376 18.5004 6.72268V16.75C18.5004 17.1642 18.1646 17.5 17.7504 17.5H16.248V17.4993H14.748V17.5H9.25391C8.83969 17.5 8.50391 17.1642 8.50391 16.75V4.25ZM14.748 19H9.25391C8.01126 19 7.00391 17.9926 7.00391 16.75V6.49854H6.24805C5.83383 6.49854 5.49805 6.83432 5.49805 7.24854V19.75C5.49805 20.1642 5.83383 20.5 6.24805 20.5H13.998C14.4123 20.5 14.748 20.1642 14.748 19.75L14.748 19ZM7.00391 4.99854V4.25C7.00391 3.00736 8.01127 2 9.25391 2H15.2777C15.8745 2 16.4468 2.23705 16.8687 2.659L19.3414 5.13168C19.7634 5.55364 20.0004 6.12594 20.0004 6.72268V16.75C20.0004 17.9926 18.9931 19 17.7504 19H16.248L16.248 19.75C16.248 20.9926 15.2407 22 13.998 22H6.24805C5.00541 22 3.99805 20.9926 3.99805 19.75V7.24854C3.99805 6.00589 5.00541 4.99854 6.24805 4.99854H7.00391Z"
+                />
               </svg>
             }
           />
+
           <StatCard
             label="Active Subscriptions"
             value={loading ? null : stats.activeSubs}
-            color="bg-green-50 dark:bg-green-500/10"
-            textColor="text-green-600 dark:text-green-400"
+            iconBg="bg-gray-100 dark:bg-gray-800"
             icon={
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+              <svg className="text-gray-800 dark:text-white/90 size-6" fill="currentColor" viewBox="0 0 24 24">
+                <path fillRule="evenodd" clipRule="evenodd"
+                  d="M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2ZM16.7744 9.63269C17.0595 9.32586 17.0595 8.83159 16.7744 8.52475C16.4894 8.21792 16.0257 8.21792 15.7407 8.52475L10.7177 13.9517L8.25931 11.2949C7.97427 10.9881 7.51057 10.9881 7.22553 11.2949C6.94049 11.6017 6.94049 12.096 7.22553 12.4028L10.2011 15.4752C10.3381 15.6232 10.5232 15.7057 10.7177 15.7057C10.9123 15.7057 11.0974 15.6232 11.2344 15.4752L16.7744 9.63269Z"
+                />
               </svg>
             }
           />
+
           <StatCard
             label="LLM Active Pages"
             value={loading ? null : stats.llmActive}
-            color="bg-purple-50 dark:bg-purple-500/10"
-            textColor="text-purple-600 dark:text-purple-400"
+            iconBg="bg-gray-100 dark:bg-gray-800"
             icon={
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+              <svg className="text-gray-800 dark:text-white/90 size-6" fill="currentColor" viewBox="0 0 24 24">
+                <path fillRule="evenodd" clipRule="evenodd"
+                  d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"
+                />
               </svg>
             }
           />
         </div>
 
-        {/* Tables */}
+        {/* ── Tables ── */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
 
           {/* Recent Customers */}
-          <div className="rounded-2xl border border-stroke bg-white shadow-sm dark:border-strokedark dark:bg-boxdark overflow-hidden">
-            <div className="px-6 py-4 border-b border-stroke dark:border-strokedark flex items-center justify-between">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-white">Recent Customers</h3>
-              <span className="text-xs text-gray-400 dark:text-bodydark2">Last 6</span>
+          <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-gray-800 dark:text-white/90">Recent Customers</h3>
+              <span className="text-xs text-gray-400 dark:text-gray-500">Last 6</span>
             </div>
-            {loading ? (
-              <div className="flex items-center justify-center py-12 text-sm text-gray-400 dark:text-bodydark2">
-                <svg className="animate-spin mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                Loading…
-              </div>
-            ) : customers.length === 0 ? (
-              <div className="py-12 text-center text-sm text-gray-400 dark:text-bodydark2">No customers yet.</div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50 dark:bg-sidebar text-xs text-gray-500 dark:text-bodydark2 uppercase tracking-wide">
-                    <tr>
-                      <th className="px-5 py-3 text-left font-medium">Name</th>
-                      <th className="px-5 py-3 text-left font-medium">Email</th>
-                      <th className="px-5 py-3 text-left font-medium">Status</th>
-                      <th className="px-5 py-3 text-left font-medium">Created</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stroke dark:divide-strokedark">
-                    {customers.map((c) => (
-                      <tr key={c.id} className="hover:bg-gray-50 dark:hover:bg-sidebar-hover transition">
-                        <td className="px-5 py-3 font-medium text-gray-900 dark:text-white">{c.name}</td>
-                        <td className="px-5 py-3 text-gray-500 dark:text-bodydark2 truncate max-w-[140px]">{c.email}</td>
-                        <td className="px-5 py-3"><Badge active={c.is_active} /></td>
-                        <td className="px-5 py-3 text-gray-400 dark:text-bodydark2">{fmtDate(c.created_at)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-gray-50 dark:bg-gray-900/50 text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                  <tr>
+                    <th className="px-5 py-3 text-left font-medium">Name</th>
+                    <th className="px-5 py-3 text-left font-medium">Email</th>
+                    <th className="px-5 py-3 text-left font-medium">Status</th>
+                    <th className="px-5 py-3 text-left font-medium">Created</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {loading
+                    ? <SkeletonRows cols={4} />
+                    : customers.length === 0
+                      ? (
+                        <tr>
+                          <td colSpan={4} className="px-5 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
+                            No customers yet.
+                          </td>
+                        </tr>
+                      )
+                      : customers.map((c) => (
+                        <tr key={c.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition">
+                          <td className="px-5 py-3 font-medium text-gray-800 dark:text-white/90">{c.name}</td>
+                          <td className="px-5 py-3 text-gray-500 dark:text-gray-400 truncate max-w-[140px]">{c.email}</td>
+                          <td className="px-5 py-3"><Badge active={c.is_active} /></td>
+                          <td className="px-5 py-3 text-gray-400 dark:text-gray-500">{fmtDate(c.created_at)}</td>
+                        </tr>
+                      ))
+                  }
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Recent Pages */}
-          <div className="rounded-2xl border border-stroke bg-white shadow-sm dark:border-strokedark dark:bg-boxdark overflow-hidden">
-            <div className="px-6 py-4 border-b border-stroke dark:border-strokedark flex items-center justify-between">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-white">Recent Pages</h3>
-              <span className="text-xs text-gray-400 dark:text-bodydark2">Last 6</span>
+          <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-gray-800 dark:text-white/90">Recent Pages</h3>
+              <span className="text-xs text-gray-400 dark:text-gray-500">Last 6</span>
             </div>
-            {loading ? (
-              <div className="flex items-center justify-center py-12 text-sm text-gray-400 dark:text-bodydark2">
-                <svg className="animate-spin mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                Loading…
-              </div>
-            ) : pages.length === 0 ? (
-              <div className="py-12 text-center text-sm text-gray-400 dark:text-bodydark2">No pages yet.</div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50 dark:bg-sidebar text-xs text-gray-500 dark:text-bodydark2 uppercase tracking-wide">
-                    <tr>
-                      <th className="px-5 py-3 text-left font-medium">Page</th>
-                      <th className="px-5 py-3 text-left font-medium">Username</th>
-                      <th className="px-5 py-3 text-left font-medium">Active</th>
-                      <th className="px-5 py-3 text-left font-medium">LLM</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stroke dark:divide-strokedark">
-                    {pages.map((p) => (
-                      <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-sidebar-hover transition">
-                        <td className="px-5 py-3 font-medium text-gray-900 dark:text-white truncate max-w-[130px]">{p.page_name}</td>
-                        <td className="px-5 py-3 text-gray-500 dark:text-bodydark2">{p.page_username}</td>
-                        <td className="px-5 py-3"><Badge active={p.is_active} /></td>
-                        <td className="px-5 py-3">
-                          {p.llm_enabled ? (
-                            <span className="text-xs font-medium text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-500/10 px-2.5 py-1 rounded-full">On</span>
-                          ) : (
-                            <span className="text-xs font-medium text-gray-400 dark:text-bodydark2 bg-gray-100 dark:bg-strokedark px-2.5 py-1 rounded-full">Off</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-gray-50 dark:bg-gray-900/50 text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                  <tr>
+                    <th className="px-5 py-3 text-left font-medium">Page</th>
+                    <th className="px-5 py-3 text-left font-medium">Username</th>
+                    <th className="px-5 py-3 text-left font-medium">Active</th>
+                    <th className="px-5 py-3 text-left font-medium">LLM</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {loading
+                    ? <SkeletonRows cols={4} />
+                    : pages.length === 0
+                      ? (
+                        <tr>
+                          <td colSpan={4} className="px-5 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
+                            No pages yet.
+                          </td>
+                        </tr>
+                      )
+                      : pages.map((p) => (
+                        <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition">
+                          <td className="px-5 py-3 font-medium text-gray-800 dark:text-white/90 truncate max-w-[130px]">{p.page_name}</td>
+                          <td className="px-5 py-3 text-gray-500 dark:text-gray-400">{p.page_username}</td>
+                          <td className="px-5 py-3"><Badge active={p.is_active} /></td>
+                          <td className="px-5 py-3">
+                            {p.llm_enabled
+                              ? <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">On</span>
+                              : <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400">Off</span>
+                            }
+                          </td>
+                        </tr>
+                      ))
+                  }
+                </tbody>
+              </table>
+            </div>
           </div>
 
         </div>
