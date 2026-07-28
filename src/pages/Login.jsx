@@ -41,14 +41,7 @@ export default function Login() {
           <div className="flex flex-col justify-center flex-1 w-full max-w-md mx-auto px-6">
             {/* Brand icon */}
             <div className="flex justify-center mb-6">
-              <div
-                className="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center"
-                style={{ boxShadow: "0 8px 24px rgba(70,95,255,0.4)" }}
-              >
-                <svg className="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
-                </svg>
-              </div>
+              <img src="/cuebee-logo.png" className="w-14 h-14 rounded-full object-cover" style={{ boxShadow: "0 8px 24px rgba(70,95,255,0.4)" }} alt="CueBee" />
             </div>
 
             <div className="mb-7 text-center">
@@ -165,14 +158,12 @@ export default function Login() {
           <div className="relative z-10 flex items-center justify-center">
             <div className="flex flex-col items-center max-w-xs text-center">
               {/* Logo icon with glow ring */}
-              <div
-                className="mb-6 w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center ring-4 ring-brand-400/20"
-                style={{ boxShadow: "0 0 40px rgba(70,95,255,0.55)" }}
-              >
-                <svg className="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
-                </svg>
-              </div>
+              <img
+                src="/cuebee-logo.png"
+                className="mb-6 w-20 h-20 rounded-full object-cover ring-4 ring-brand-400/20"
+                style={{ boxShadow: "0 0 40px rgba(70,95,255,0.55)", filter: "drop-shadow(0 0 20px rgba(70,95,255,0.4))" }}
+                alt="CueBee"
+              />
 
               <h2 className="text-3xl font-bold text-white mb-3">CueBeeTest</h2>
               <p className="text-gray-400 text-sm leading-relaxed mb-8">

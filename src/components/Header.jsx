@@ -60,11 +60,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
 
           {/* Mobile logo */}
           <a href="/" className="lg:hidden flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center">
-              <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
-              </svg>
-            </div>
+            <img src="/cuebee-logo.png" className="w-8 h-8 rounded-full object-cover" alt="CueBee" />
           </a>
 
           {/* Mobile three-dot menu button */}
@@ -212,7 +208,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
                   <ul className="flex flex-col gap-1 pb-3 border-b border-gray-200 dark:border-gray-800">
                     <li>
                       <a href="/dashboard" className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5">
-                        <svg className="fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <svg className="fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300" width="20" height="20" viewBox="0 0 24 24" fill="none">
                           <path fillRule="evenodd" clipRule="evenodd"
                             d="M12 3.5C7.30558 3.5 3.5 7.30558 3.5 12C3.5 14.1526 4.3002 16.1184 5.61936 17.616C6.17279 15.3096 8.24852 13.5955 10.7246 13.5955H13.2746C15.7509 13.5955 17.8268 15.31 18.38 17.6167C19.6996 16.119 20.5 14.153 20.5 12C20.5 7.30558 16.6944 3.5 12 3.5ZM2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12Z"
                           />
