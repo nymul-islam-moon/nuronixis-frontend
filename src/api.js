@@ -1,0 +1,43 @@
+const BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
+
+function authHeaders() {
+  const token = localStorage.getItem("admin_token");
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
+export async function adminLogin(email, password) {
+  const res = await fetch(`${BASE}/admin/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Login failed.");
+  return data.data.access_token;
+}
+
+export async function fetchCustomers() {
+  const res = await fetch(`${BASE}/admin/customers`, { headers: authHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  return data.data;
+}
+
+export async function fetchPages() {
+  const res = await fetch(`${BASE}/admin/pages`, { headers: authHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  return data.data;
+}
+
+export async function fetchActiveSubscriptions() {
+  const res = await fetch(`${BASE}/admin/subscriptions?status=active&limit=500`, {
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  return data.data;
+}
