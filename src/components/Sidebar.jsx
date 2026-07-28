@@ -1,159 +1,237 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { NavLink } from "react-router-dom";
 
-const NAV_ITEMS = [
+/* ── Nav items for CueBee admin ── */
+const MENU_ITEMS = [
   {
-    label: "Dashboard",
+    key: "Dashboard",
     to: "/dashboard",
     icon: (
-      <svg className="fill-current" width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6.10322 0.956299H2.53135C1.6751 0.956299 0.981445 1.64995 0.981445 2.50620V6.07808C0.981445 6.93433 1.6751 7.62808 2.53135 7.62808H6.10322C6.95947 7.62808 7.65322 6.93433 7.65322 6.07808V2.50620C7.65322 1.64995 6.95947 0.956299 6.10322 0.956299Z" />
-        <path d="M15.4667 0.956299H11.8948C11.0386 0.956299 10.3449 1.64995 10.3449 2.50620V6.07808C10.3449 6.93433 11.0386 7.62808 11.8948 7.62808H15.4667C16.323 7.62808 17.0167 6.93433 17.0167 6.07808V2.50620C17.0167 1.64995 16.323 0.956299 15.4667 0.956299Z" />
-        <path d="M6.10322 10.3781H2.53135C1.6751 10.3781 0.981445 11.0718 0.981445 11.9280V15.4999C0.981445 16.3562 1.6751 17.0499 2.53135 17.0499H6.10322C6.95947 17.0499 7.65322 16.3562 7.65322 15.4999V11.9280C7.65322 11.0718 6.95947 10.3781 6.10322 10.3781Z" />
-        <path d="M15.4667 10.3781H11.8948C11.0386 10.3781 10.3449 11.0718 10.3449 11.9280V15.4999C10.3449 16.3562 11.0386 17.0499 11.8948 17.0499H15.4667C16.323 17.0499 17.0167 16.3562 17.0167 15.4999V11.9280C17.0167 11.0718 16.323 10.3781 15.4667 10.3781Z" />
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path fillRule="evenodd" clipRule="evenodd"
+          d="M5.5 3.25C4.25736 3.25 3.25 4.25736 3.25 5.5V8.99998C3.25 10.2426 4.25736 11.25 5.5 11.25H9C10.2426 11.25 11.25 10.2426 11.25 8.99998V5.5C11.25 4.25736 10.2426 3.25 9 3.25H5.5ZM4.75 5.5C4.75 5.08579 5.08579 4.75 5.5 4.75H9C9.41421 4.75 9.75 5.08579 9.75 5.5V8.99998C9.75 9.41419 9.41421 9.74998 9 9.74998H5.5C5.08579 9.74998 4.75 9.41419 4.75 8.99998V5.5ZM5.5 12.75C4.25736 12.75 3.25 13.7574 3.25 15V18.5C3.25 19.7426 4.25736 20.75 5.5 20.75H9C10.2426 20.75 11.25 19.7427 11.25 18.5V15C11.25 13.7574 10.2426 12.75 9 12.75H5.5ZM4.75 15C4.75 14.5858 5.08579 14.25 5.5 14.25H9C9.41421 14.25 9.75 14.5858 9.75 15V18.5C9.75 18.9142 9.41421 19.25 9 19.25H5.5C5.08579 19.25 4.75 18.9142 4.75 18.5V15ZM12.75 5.5C12.75 4.25736 13.7574 3.25 15 3.25H18.5C19.7426 3.25 20.75 4.25736 20.75 5.5V8.99998C20.75 10.2426 19.7426 11.25 18.5 11.25H15C13.7574 11.25 12.75 10.2426 12.75 8.99998V5.5ZM15 4.75C14.5858 4.75 14.25 5.08579 14.25 5.5V8.99998C14.25 9.41419 14.5858 9.74998 15 9.74998H18.5C18.9142 9.74998 19.25 9.41419 19.25 8.99998V5.5C19.25 5.08579 18.9142 4.75 18.5 4.75H15ZM15 12.75C13.7574 12.75 12.75 13.7574 12.75 15V18.5C12.75 19.7426 13.7574 20.75 15 20.75H18.5C19.7426 20.75 20.75 19.7427 20.75 18.5V15C20.75 13.7574 19.7426 12.75 18.5 12.75H15ZM14.25 15C14.25 14.5858 14.5858 14.25 15 14.25H18.5C18.9142 14.25 19.25 14.5858 19.25 15V18.5C19.25 18.9142 18.9142 19.25 18.5 19.25H15C14.5858 19.25 14.25 18.9142 14.25 18.5V15Z"
+        />
       </svg>
     ),
   },
   {
-    label: "Customers",
+    key: "Customers",
     to: "/customers",
     icon: (
-      <svg className="fill-current" width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path fillRule="evenodd" clipRule="evenodd"
+          d="M12 3.5C7.30558 3.5 3.5 7.30558 3.5 12C3.5 14.1526 4.3002 16.1184 5.61936 17.616C6.17279 15.3096 8.24852 13.5955 10.7246 13.5955H13.2746C15.7509 13.5955 17.8268 15.31 18.38 17.6167C19.6996 16.119 20.5 14.153 20.5 12C20.5 7.30558 16.6944 3.5 12 3.5ZM17.0246 18.8566V18.8455C17.0246 16.7744 15.3457 15.0955 13.2746 15.0955H10.7246C8.65354 15.0955 6.97461 16.7744 6.97461 18.8455V18.856C8.38223 19.8895 10.1198 20.5 12 20.5C13.8798 20.5 15.6171 19.8898 17.0246 18.8566ZM2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12ZM11.9991 7.25C10.8847 7.25 9.98126 8.15342 9.98126 9.26784C9.98126 10.3823 10.8847 11.2857 11.9991 11.2857C13.1135 11.2857 14.0169 10.3823 14.0169 9.26784C14.0169 8.15342 13.1135 7.25 11.9991 7.25ZM8.48126 9.26784C8.48126 7.32499 10.0563 5.75 11.9991 5.75C13.9419 5.75 15.5169 7.32499 15.5169 9.26784C15.5169 11.2107 13.9419 12.7857 11.9991 12.7857C10.0563 12.7857 8.48126 11.2107 8.48126 9.26784Z"
+        />
       </svg>
     ),
   },
   {
-    label: "Pages",
+    key: "Pages",
     to: "/pages",
     icon: (
-      <svg className="fill-current" width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path fillRule="evenodd" clipRule="evenodd"
+          d="M8.50391 4.25C8.50391 3.83579 8.83969 3.5 9.25391 3.5H15.2777C15.4766 3.5 15.6674 3.57902 15.8081 3.71967L18.2807 6.19234C18.4214 6.333 18.5004 6.52376 18.5004 6.72268V16.75C18.5004 17.1642 18.1646 17.5 17.7504 17.5H16.248V17.4993H14.748V17.5H9.25391C8.83969 17.5 8.50391 17.1642 8.50391 16.75V4.25ZM14.748 19H9.25391C8.01126 19 7.00391 17.9926 7.00391 16.75V6.49854H6.24805C5.83383 6.49854 5.49805 6.83432 5.49805 7.24854V19.75C5.49805 20.1642 5.83383 20.5 6.24805 20.5H13.998C14.4123 20.5 14.748 20.1642 14.748 19.75L14.748 19ZM7.00391 4.99854V4.25C7.00391 3.00736 8.01127 2 9.25391 2H15.2777C15.8745 2 16.4468 2.23705 16.8687 2.659L19.3414 5.13168C19.7634 5.55364 20.0004 6.12594 20.0004 6.72268V16.75C20.0004 17.9926 18.9931 19 17.7504 19H16.248L16.248 19.75C16.248 20.9926 15.2407 22 13.998 22H6.24805C5.00541 22 3.99805 20.9926 3.99805 19.75V7.24854C3.99805 6.00589 5.00541 4.99854 6.24805 4.99854H7.00391Z"
+        />
       </svg>
     ),
   },
   {
-    label: "Plans",
+    key: "Plans",
     to: "/plans",
     icon: (
-      <svg className="fill-current" width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z" />
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path fillRule="evenodd" clipRule="evenodd"
+          d="M3.25 5.5C3.25 4.25736 4.25736 3.25 5.5 3.25H18.5C19.7426 3.25 20.75 4.25736 20.75 5.5V18.5C20.75 19.7426 19.7426 20.75 18.5 20.75H5.5C4.25736 20.75 3.25 19.7426 3.25 18.5V5.5ZM5.5 4.75C5.08579 4.75 4.75 5.08579 4.75 5.5V8.58325L19.25 8.58325V5.5C19.25 5.08579 18.9142 4.75 18.5 4.75H5.5ZM19.25 10.0833H15.416V13.9165H19.25V10.0833ZM13.916 10.0833L10.083 10.0833V13.9165L13.916 13.9165V10.0833ZM8.58301 10.0833H4.75V13.9165H8.58301V10.0833ZM4.75 18.5V15.4165H8.58301V19.25H5.5C5.08579 19.25 4.75 18.9142 4.75 18.5ZM10.083 19.25V15.4165L13.916 15.4165V19.25H10.083ZM15.416 19.25V15.4165H19.25V18.5C19.25 18.9142 18.9142 19.25 18.5 19.25H15.416Z"
+        />
       </svg>
     ),
   },
   {
-    label: "Subscriptions",
+    key: "Subscriptions",
     to: "/subscriptions",
     icon: (
-      <svg className="fill-current" width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 14.414l-3.707-3.707 1.414-1.414L11 13.586l4.293-4.293 1.414 1.414L11 16.414z" />
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path fillRule="evenodd" clipRule="evenodd"
+          d="M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2ZM16.7744 9.63269C17.0595 9.32586 17.0595 8.83159 16.7744 8.52475C16.4894 8.21792 16.0257 8.21792 15.7407 8.52475L10.7177 13.9517L8.25931 11.2949C7.97427 10.9881 7.51057 10.9881 7.22553 11.2949C6.94049 11.6017 6.94049 12.096 7.22553 12.4028L10.2011 15.4752C10.3381 15.6232 10.5232 15.7057 10.7177 15.7057C10.9123 15.7057 11.0974 15.6232 11.2344 15.4752L16.7744 9.63269Z"
+        />
       </svg>
     ),
   },
 ];
 
-export default function Sidebar({ open, setOpen }) {
-  const navigate = useNavigate();
+/* ── Arrow chevron SVG ── */
+function ChevronDown() {
+  return (
+    <svg className="menu-item-arrow" width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585"
+        stroke="" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/* ── Three-dots icon for collapsed group headers ── */
+function DotsIcon() {
+  return (
+    <svg className="menu-group-icon hidden mx-auto fill-current" width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <path fillRule="evenodd" clipRule="evenodd"
+        d="M5.99915 10.2451C6.96564 10.2451 7.74915 11.0286 7.74915 11.9951V12.0051C7.74915 12.9716 6.96564 13.7551 5.99915 13.7551C5.03265 13.7551 4.24915 12.9716 4.24915 12.0051V11.9951C4.24915 11.0286 5.03265 10.2451 5.99915 10.2451ZM17.9991 10.2451C18.9656 10.2451 19.7491 11.0286 19.7491 11.9951V12.0051C19.7491 12.9716 18.9656 13.7551 17.9991 13.7551C17.0326 13.7551 16.2491 12.9716 16.2491 12.0051V11.9951C16.2491 11.0286 17.0326 10.2451 17.9991 10.2451ZM13.7491 11.9951C13.7491 11.0286 12.9656 10.2451 11.9991 10.2451C11.0326 10.2451 10.2491 11.0286 10.2491 11.9951V12.0051C10.2491 12.9716 11.0326 13.7551 11.9991 13.7551C12.9656 13.7551 13.7491 12.9716 13.7491 12.0051V11.9951Z"
+      />
+    </svg>
+  );
+}
+
+export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
+  const [openSection, setOpenSection] = useState(null);
+
+  function toggle(key) {
+    setOpenSection((prev) => (prev === key ? null : key));
+  }
+
+  const collapsed = sidebarToggle; // true = 90px icons-only on desktop
 
   return (
     <>
-      {/* Overlay for mobile */}
-      {open && (
+      {/* Mobile overlay */}
+      {sidebarToggle && (
         <div
-          className="fixed inset-0 z-20 bg-black/40 lg:hidden"
-          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-[9998] bg-black/40 lg:hidden"
+          onClick={() => setSidebarToggle(false)}
         />
       )}
 
       <aside
-        className={`
-          fixed left-0 top-0 z-30 flex h-screen flex-col bg-sidebar
-          transition-all duration-300 ease-in-out
-          ${open ? "w-72.5 translate-x-0" : "-translate-x-full lg:translate-x-0 lg:w-72.5"}
-          lg:static lg:translate-x-0
-        `}
-        style={{ width: open ? "18rem" : undefined }}
+        className={[
+          "sidebar fixed left-0 top-0 z-[9999] flex h-screen w-[290px] flex-col overflow-y-hidden",
+          "border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900",
+          "transition-all duration-300 ease-in-out",
+          "lg:static lg:translate-x-0",
+          sidebarToggle
+            ? "translate-x-0 lg:w-[90px]"
+            : "-translate-x-full",
+        ].join(" ")}
       >
-        {/* Logo */}
-        <div className="flex items-center justify-between px-6 py-5.5 lg:py-6.5 border-b border-sidebar-hover">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center flex-shrink-0">
+        {/* ── Logo header ── */}
+        <div
+          className={[
+            "sidebar-header flex items-center gap-2 pt-8 pb-7 px-5 border-b border-gray-200 dark:border-gray-800",
+            collapsed ? "lg:justify-center" : "justify-between",
+          ].join(" ")}
+        >
+          {/* Full logo (hidden when collapsed on desktop) */}
+          <a href="/" className={`logo flex items-center gap-2 ${collapsed ? "lg:hidden" : ""}`}>
+            <div className="w-9 h-9 rounded-xl bg-brand-500 flex items-center justify-center flex-shrink-0">
               <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
               </svg>
             </div>
-            <span className="text-white font-bold text-xl tracking-tight">CueBee</span>
-          </div>
+            <span className="text-xl font-bold text-gray-900 dark:text-white">CueBee</span>
+          </a>
 
-          <button
-            onClick={() => setOpen(false)}
-            className="hidden lg:hidden text-gray-400 hover:text-white"
+          {/* Icon-only logo (shown when collapsed on desktop) */}
+          <a
+            href="/"
+            className={`logo-icon ${collapsed ? "lg:block" : "hidden"}`}
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+            <div className="w-9 h-9 rounded-xl bg-brand-500 flex items-center justify-center">
+              <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
+              </svg>
+            </div>
+          </a>
         </div>
 
-        {/* Nav */}
-        <nav className="flex-1 overflow-y-auto no-scrollbar px-4 py-6">
-          <div>
-            <h3 className="mb-4 ml-4 text-xs font-semibold uppercase tracking-widest text-bodydark2">
-              Main Menu
-            </h3>
-            <ul className="space-y-1">
-              {NAV_ITEMS.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    className={({ isActive }) =>
-                      `group flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-all duration-150
-                      ${isActive
-                        ? "bg-sidebar-hover text-white"
-                        : "text-bodydark1 hover:bg-sidebar-hover hover:text-white"
-                      }`
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        <span className={`flex-shrink-0 ${isActive ? "text-white" : "text-bodydark2 group-hover:text-white"}`}>
-                          {item.icon}
-                        </span>
-                        <span>{item.label}</span>
-                        {isActive && (
-                          <span className="ml-auto w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />
-                        )}
-                      </>
-                    )}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </div>
+        {/* ── Scrollable nav ── */}
+        <div className="flex flex-col overflow-y-auto no-scrollbar duration-300 ease-linear">
+          <nav className="px-4 py-4">
 
-          <div className="mt-8">
-            <h3 className="mb-4 ml-4 text-xs font-semibold uppercase tracking-widest text-bodydark2">
-              Settings
-            </h3>
-            <ul className="space-y-1">
-              <li>
-                <button
-                  onClick={() => {
-                    localStorage.removeItem("admin_token");
-                    navigate("/login", { replace: true });
-                  }}
-                  className="w-full group flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-bodydark1 hover:bg-sidebar-hover hover:text-white transition-all duration-150"
-                >
-                  <span className="flex-shrink-0 text-bodydark2 group-hover:text-white">
-                    <svg className="fill-current" width="18" height="18" viewBox="0 0 24 24">
-                      <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
+            {/* MENU group */}
+            <div>
+              <h3 className="mb-4 text-xs font-semibold uppercase leading-5 text-gray-400">
+                <span className={`menu-group-title ${collapsed ? "lg:hidden" : ""}`}>Menu</span>
+                {collapsed && <DotsIcon />}
+              </h3>
+
+              <ul className="flex flex-col gap-1 mb-6">
+                {MENU_ITEMS.map((item) => (
+                  <li key={item.key}>
+                    <NavLink
+                      to={item.to}
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          <span className={isActive ? "menu-item-icon-active" : "menu-item-icon-inactive"}>
+                            {item.icon}
+                          </span>
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            {item.key}
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* SETTINGS group */}
+            <div>
+              <h3 className="mb-4 text-xs font-semibold uppercase leading-5 text-gray-400">
+                <span className={`menu-group-title ${collapsed ? "lg:hidden" : ""}`}>Others</span>
+                {collapsed && <DotsIcon />}
+              </h3>
+              <ul className="flex flex-col gap-1">
+                {/* Settings with dropdown */}
+                <li>
+                  <button
+                    onClick={() => toggle("Settings")}
+                    className={`menu-item group w-full ${openSection === "Settings" ? "menu-item-active" : "menu-item-inactive"}`}
+                  >
+                    <span className={openSection === "Settings" ? "menu-item-icon-active" : "menu-item-icon-inactive"}>
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                        <path fillRule="evenodd" clipRule="evenodd"
+                          d="M10.4858 3.5L13.5182 3.5C13.9233 3.5 14.2518 3.82851 14.2518 4.23377C14.2518 5.9529 16.1129 7.02795 17.602 6.1682C17.9528 5.96567 18.4014 6.08586 18.6039 6.43667L20.1203 9.0631C20.3229 9.41407 20.2027 9.86286 19.8517 10.0655C18.3625 10.9253 18.3625 13.0747 19.8517 13.9345C20.2026 14.1372 20.3229 14.5859 20.1203 14.9369L18.6039 17.5634C18.4013 17.9142 17.9528 18.0344 17.602 17.8318C16.1129 16.9721 14.2518 18.0471 14.2518 19.7663C14.2518 20.1715 13.9233 20.5 13.5182 20.5H10.4858C10.0804 20.5 9.75182 20.1714 9.75182 19.766C9.75182 18.0461 7.88983 16.9717 6.40067 17.8314C6.04945 18.0342 5.60037 17.9139 5.39767 17.5628L3.88167 14.937C3.67903 14.586 3.79928 14.1372 4.15026 13.9346C5.63949 13.0748 5.63946 10.9253 4.15025 10.0655C3.79926 9.86282 3.67901 9.41401 3.88165 9.06303L5.39764 6.43725C5.60034 6.08617 6.04943 5.96581 6.40065 6.16858C7.88982 7.02836 9.75182 5.9539 9.75182 4.23399C9.75182 3.82862 10.0804 3.5 10.4858 3.5ZM9.6659 11.9999C9.6659 10.7103 10.7113 9.66493 12.0009 9.66493C13.2905 9.66493 14.3359 10.7103 14.3359 11.9999C14.3359 13.2895 13.2905 14.3349 12.0009 14.3349C10.7113 14.3349 9.6659 13.2895 9.6659 11.9999Z"
+                        />
+                      </svg>
+                    </span>
+                    <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>Settings</span>
+                    <svg
+                      className={[
+                        "menu-item-arrow",
+                        openSection === "Settings" ? "menu-item-arrow-active" : "menu-item-arrow-inactive",
+                        collapsed ? "lg:hidden" : "",
+                      ].join(" ")}
+                      width="20" height="20" viewBox="0 0 20 20" fill="none"
+                    >
+                      <path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585"
+                        stroke="" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                  </span>
-                  <span>Sign Out</span>
-                </button>
-              </li>
-            </ul>
-          </div>
-        </nav>
+                  </button>
+
+                  {openSection === "Settings" && (
+                    <ul className={`menu-dropdown ${collapsed ? "lg:hidden" : ""}`}>
+                      <li>
+                        <button
+                          onClick={() => {
+                            localStorage.removeItem("admin_token");
+                            window.location.href = "/login";
+                          }}
+                          className="menu-dropdown-item menu-dropdown-item-inactive w-full text-left"
+                        >
+                          Sign Out
+                        </button>
+                      </li>
+                    </ul>
+                  )}
+                </li>
+              </ul>
+            </div>
+
+          </nav>
+        </div>
       </aside>
     </>
   );
