@@ -4,22 +4,75 @@
 
 @layer base {
   body {
-    @apply bg-whiten text-gray-900 antialiased dark:bg-boxdark-2 dark:text-bodydark1;
+    @apply bg-gray-50 text-gray-900 antialiased dark:bg-gray-900 dark:text-gray-100;
   }
-  * {
-    @apply border-gray-200 dark:border-strokedark;
+}
+
+@layer components {
+  /* ── Sidebar menu item ── */
+  .menu-item {
+    @apply relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150;
+  }
+  .menu-item-active {
+    @apply bg-brand-50 text-brand-500 dark:bg-brand-500/10 dark:text-brand-400;
+  }
+  .menu-item-inactive {
+    @apply text-gray-700 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-gray-300;
+  }
+  .menu-item-icon-active {
+    @apply fill-brand-500 dark:fill-brand-400;
+  }
+  .menu-item-icon-inactive {
+    @apply fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300;
+  }
+  .menu-item-text {
+    @apply truncate;
+  }
+  .menu-item-arrow {
+    @apply absolute right-2.5 top-1/2 -translate-y-1/2 stroke-current transition-transform duration-200;
+  }
+  .menu-item-arrow-active {
+    @apply rotate-180 stroke-brand-500 dark:stroke-brand-400;
+  }
+  .menu-item-arrow-inactive {
+    @apply stroke-gray-500 group-hover:stroke-gray-700 dark:stroke-gray-400 dark:group-hover:stroke-gray-300;
+  }
+
+  /* ── Sidebar dropdown items ── */
+  .menu-dropdown {
+    @apply flex flex-col gap-1 mt-2 pl-9;
+  }
+  .menu-dropdown-item {
+    @apply relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150;
+  }
+  .menu-dropdown-item-active {
+    @apply bg-brand-50 text-brand-500 dark:bg-brand-500/10 dark:text-brand-400;
+  }
+  .menu-dropdown-item-inactive {
+    @apply text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5;
+  }
+
+  /* ── Sidebar group titles ── */
+  .menu-group-title {
+    @apply block;
+  }
+  .menu-group-icon {
+    @apply mx-auto fill-current;
   }
 }
 
 @layer utilities {
-  .sidebar-link-active {
-    @apply bg-sidebar-hover text-white;
-  }
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
+
+/* ── Sidebar hover-expand when collapsed ── */
+.sidebar:hover { width: 290px; }
+.sidebar:hover .logo       { display: block !important; }
+.sidebar:hover .logo-icon  { display: none  !important; }
+.sidebar:hover .sidebar-header { justify-content: space-between !important; }
+.sidebar:hover .menu-group-title { display: block !important; }
+.sidebar:hover .menu-group-icon  { display: none  !important; }
+.sidebar:hover .menu-item-text   { display: inline !important; }
+.sidebar:hover .menu-item-arrow  { display: block !important; }
+.sidebar:hover .menu-dropdown    { display: flex  !important; }
