@@ -48,3 +48,21 @@ export async function fetchActiveSubscriptions() {
   const data = await res.json();
   return data.data;
 }
+
+export async function fetchAllSubscriptions() {
+  const res = await fetch(`${BASE}/admin/subscriptions?limit=500`, {
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  return data.data;
+}
+
+export async function fetchPlans() {
+  const res = await fetch(`${BASE}/admin/plans`, {
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  return data.data;
+}
