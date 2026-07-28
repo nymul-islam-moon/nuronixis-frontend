@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { adminLogin } from "../api";
+import { adminLogin, fetchAdminMe } from "../api";
 import { useDarkMode } from "../context/DarkModeContext";
 
 export default function Login() {
@@ -24,6 +24,11 @@ export default function Login() {
     try {
       const token = await adminLogin(email, password);
       localStorage.setItem("admin_token", token);
+      const me = await fetchAdminMe();
+      if (me) {
+        localStorage.setItem("admin_name", me.full_name || "");
+        localStorage.setItem("admin_email", me.email || "");
+      }
       navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(err.message);

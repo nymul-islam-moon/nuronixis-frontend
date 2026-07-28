@@ -10,6 +10,9 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
   const [userOpen, setUserOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const adminName = localStorage.getItem("admin_name") || "Admin";
+  const adminEmail = localStorage.getItem("admin_email") || "";
+
   function logout() {
     localStorage.removeItem("admin_token");
     navigate("/login", { replace: true });
@@ -185,7 +188,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
               aria-label="User menu"
             >
               <img src="/cuebee-logo.png" className="w-11 h-11 rounded-full object-cover ring-2 ring-brand-500/30" alt="CueBee" />
-              <span className="hidden text-sm font-medium sm:block">Admin</span>
+              <span className="hidden text-sm font-medium sm:block">{adminName}</span>
               <svg
                 className={`stroke-gray-500 dark:stroke-gray-400 transition-transform ${userOpen ? "rotate-180" : ""}`}
                 width="18" height="20" viewBox="0 0 18 20" fill="none"
@@ -200,16 +203,14 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
                 <div className="fixed inset-0 z-40" onClick={() => setUserOpen(false)} />
                 <div className="absolute right-0 mt-[17px] flex w-[260px] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg dark:border-gray-800 dark:bg-gray-900 z-50">
                   <div className="mb-3 pb-3 border-b border-gray-200 dark:border-gray-800">
-                    <span className="block text-sm font-medium text-gray-800 dark:text-white">Admin</span>
-                    <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">CueBeeTest Admin</span>
+                    <span className="block text-sm font-medium text-gray-800 dark:text-white">{adminName}</span>
+                    <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{adminEmail}</span>
                   </div>
                   <ul className="flex flex-col gap-1 pb-3 border-b border-gray-200 dark:border-gray-800">
                     <li>
                       <a href="/dashboard" className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5">
-                        <svg className="fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300" width="20" height="20" viewBox="0 0 24 24" fill="none">
-                          <path fillRule="evenodd" clipRule="evenodd"
-                            d="M12 3.5C7.30558 3.5 3.5 7.30558 3.5 12C3.5 14.1526 4.3002 16.1184 5.61936 17.616C6.17279 15.3096 8.24852 13.5955 10.7246 13.5955H13.2746C15.7509 13.5955 17.8268 15.31 18.38 17.6167C19.6996 16.119 20.5 14.153 20.5 12C20.5 7.30558 16.6944 3.5 12 3.5ZM2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12Z"
-                          />
+                        <svg className="stroke-gray-500 group-hover:stroke-gray-700 dark:stroke-gray-400 dark:group-hover:stroke-gray-300" width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth={1.5}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
                         </svg>
                         Profile
                       </a>
