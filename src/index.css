@@ -68,7 +68,7 @@
 
 /* ── Sidebar hover-expand when collapsed ── */
 .sidebar:hover { width: 290px; }
-.sidebar:hover .logo       { display: block !important; }
+.sidebar:hover .logo       { display: flex  !important; }
 .sidebar:hover .logo-icon  { display: none  !important; }
 .sidebar:hover .sidebar-header { justify-content: space-between !important; }
 .sidebar:hover .menu-group-title { display: block !important; }
