@@ -33,6 +33,13 @@ export async function fetchCustomers() {
   return data.data;
 }
 
+export async function fetchCustomerCounts() {
+  const res = await fetch(`${BASE}/admin/customers?counts_only=true`, { headers: authHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  return data.data;
+}
+
 export async function fetchPages() {
   const res = await fetch(`${BASE}/admin/pages`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
