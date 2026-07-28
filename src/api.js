@@ -30,7 +30,7 @@ export async function fetchCustomers() {
   const res = await fetch(`${BASE}/admin/customers`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
-  return data.data;
+  return data.data?.items ?? data.data;
 }
 
 export async function fetchCustomerCounts() {
