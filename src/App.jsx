@@ -2,10 +2,15 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
+import Placeholder from "./pages/Placeholder";
 
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem("admin_token");
   return token ? children : <Navigate to="/login" replace />;
+}
+
+function Protected({ title }) {
+  return <ProtectedRoute><Placeholder title={title} /></ProtectedRoute>;
 }
 
 export default function App() {
@@ -14,15 +19,16 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/customers" element={<Protected title="Customers" />} />
+        <Route path="/pages" element={<Protected title="Pages" />} />
+        <Route path="/plans" element={<Protected title="Plans" />} />
+        <Route path="/subscriptions" element={<Protected title="Subscriptions" />} />
+        <Route path="*" element={
+          localStorage.getItem("admin_token")
+            ? <Navigate to="/dashboard" replace />
+            : <Navigate to="/login" replace />
+        } />
       </Routes>
     </BrowserRouter>
   );
