@@ -24,7 +24,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
 
           {/* Hamburger button */}
           <button
-            onClick={() => setSidebarToggle(!sidebarToggle)}
+            onClick={() => { setSidebarToggle(!sidebarToggle); setMobileMenuOpen(false); }}
             className={[
               "z-[9999] flex h-10 w-10 items-center justify-center rounded-lg border-gray-200",
               "text-gray-500 lg:h-11 lg:w-11 lg:border dark:border-gray-800 dark:text-gray-400",
