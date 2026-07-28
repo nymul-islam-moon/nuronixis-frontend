@@ -38,19 +38,6 @@ export default function Login() {
 
         {/* ── Left: form ── */}
         <div className="flex flex-col flex-1 w-full lg:w-1/2">
-          <div className="w-full max-w-md pt-10 mx-auto px-6">
-            <a
-              href="/"
-              className="inline-flex items-center text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
-            >
-              <svg className="stroke-current mr-1" width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M12.7083 5L7.5 10.2083L12.7083 15.4167"
-                  stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              Back to home
-            </a>
-          </div>
-
           <div className="flex flex-col justify-center flex-1 w-full max-w-md mx-auto px-6">
             {/* Brand icon */}
             <div className="flex justify-center mb-6">

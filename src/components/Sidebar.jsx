@@ -105,7 +105,7 @@ function SettingsIcon({ active }) {
 function DotsIcon({ collapsed }) {
   if (!collapsed) return null;
   return (
-    <svg className="hidden lg:block mx-auto fill-gray-400" width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <svg className="menu-group-icon hidden lg:block mx-auto fill-gray-400" width="24" height="24" viewBox="0 0 24 24" fill="none">
       <path fillRule="evenodd" clipRule="evenodd"
         d="M5.99915 10.2451C6.96564 10.2451 7.74915 11.0286 7.74915 11.9951V12.0051C7.74915 12.9716 6.96564 13.7551 5.99915 13.7551C5.03265 13.7551 4.24915 12.9716 4.24915 12.0051V11.9951C4.24915 11.0286 5.03265 10.2451 5.99915 10.2451ZM17.9991 10.2451C18.9656 10.2451 19.7491 11.0286 19.7491 11.9951V12.0051C19.7491 12.9716 18.9656 13.7551 17.9991 13.7551C17.0326 13.7551 16.2491 12.9716 16.2491 12.0051V11.9951C16.2491 11.0286 17.0326 10.2451 17.9991 10.2451ZM13.7491 11.9951C13.7491 11.0286 12.9656 10.2451 11.9991 10.2451C11.0326 10.2451 10.2491 11.0286 10.2491 11.9951V12.0051C10.2491 12.9716 11.0326 13.7551 11.9991 13.7551C12.9656 13.7551 13.7491 12.9716 13.7491 12.0051V11.9951Z"
       />
@@ -181,7 +181,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                     <NavLink
                       to={item.to}
                       className={({ isActive }) =>
-                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"}`
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
                     >
                       {({ isActive }) => (
@@ -208,7 +208,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 <li>
                   <button
                     onClick={() => setOpenSection((s) => (s === "Settings" ? null : "Settings"))}
-                    className={`menu-item group w-full ${openSection === "Settings" ? "menu-item-active" : "menu-item-inactive"}`}
+                    className={`menu-item group w-full ${openSection === "Settings" ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
                   >
                     <SettingsIcon active={openSection === "Settings"} />
                     <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>Settings</span>
@@ -221,7 +221,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                       width="20" height="20" viewBox="0 0 20 20" fill="none"
                     >
                       <path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585"
-                        stroke="" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </button>
                   {openSection === "Settings" && (
