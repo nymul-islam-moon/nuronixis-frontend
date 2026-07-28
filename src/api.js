@@ -73,3 +73,71 @@ export async function fetchPlans() {
   const data = await res.json();
   return data.data;
 }
+
+export async function createCustomer(payload) {
+  const res = await fetch(`${BASE}/admin/customers`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to create customer.");
+  return data.data;
+}
+
+export async function updateCustomer(customerId, payload) {
+  const res = await fetch(`${BASE}/admin/customers/${customerId}`, {
+    method: "PATCH",
+    headers: authHeaders(),
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to update customer.");
+  return data.data;
+}
+
+export async function activateCustomer(customerId) {
+  const res = await fetch(`${BASE}/admin/customers/${customerId}/activate`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to activate customer.");
+  return data.data;
+}
+
+export async function deactivateCustomer(customerId) {
+  const res = await fetch(`${BASE}/admin/customers/${customerId}/deactivate`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to deactivate customer.");
+  return data.data;
+}
+
+export async function resetCustomerPassword(customerId) {
+  const res = await fetch(`${BASE}/admin/customers/${customerId}/reset-password`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to reset password.");
+  return data.data;
+}
+
+export async function deleteCustomer(customerId) {
+  const res = await fetch(`${BASE}/admin/customers/${customerId}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete customer.");
+  return data.data;
+}
