@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../components/Layout";
+import KebabMenu from "../components/KebabMenu";
 import {
+  fetchPage,
   fetchPages,
   fetchCustomers,
   registerPage,
@@ -498,12 +500,73 @@ function DeleteModal({ page, onClose, onDeleted }) {
   );
 }
 
-/* ── Row action button ── */
-function ActionBtn({ onClick, title, className, children }) {
+/* ── Page show modal ── */
+function ShowModal({ pageId, onClose }) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetchPage(pageId)
+      .then(setData)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [pageId]);
+
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  }
+
   return (
-    <button onClick={onClick} title={title} className={`p-1.5 rounded-lg transition-colors ${className}`}>
-      {children}
-    </button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-md mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
+          <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Page Details</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="p-6 space-y-3">
+          {loading && (
+            <div className="space-y-3">
+              {[...Array(6)].map((_, i) => (
+                <div key={i} className="h-5 rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
+              ))}
+            </div>
+          )}
+          {error && <p className="text-sm text-red-500">{error}</p>}
+          {data && (
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: "Business",     value: data.business_name },
+                { label: "Page Name",    value: data.page_name || "—" },
+                { label: "Username",     value: data.page_username },
+                { label: "Meta Page ID", value: data.meta_page_id || "—" },
+                { label: "Meta",         value: data.is_meta_connected ? "Connected" : "Pending" },
+                { label: "Status",       value: data.is_active ? "Active" : "Inactive" },
+                { label: "LLM",          value: data.llm_enabled ? "Enabled" : "Disabled" },
+                { label: "Remaining",    value: data.llm_remaining_days != null ? `${data.llm_remaining_days} days` : "—" },
+                { label: "Registered",   value: fmtDate(data.created_at) },
+              ].map(({ label, value }) => (
+                <div key={label} className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
+                  <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">{label}</p>
+                  <p className="text-sm font-medium text-gray-800 dark:text-white/90 break-all">{value}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="px-6 pb-5">
+          <button onClick={onClose} className="w-full h-10 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -512,6 +575,7 @@ export default function Pages() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [showRegister, setShowRegister] = useState(false);
+  const [showTarget, setShowTarget] = useState(null);
   const [connectMetaTarget, setConnectMetaTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
@@ -684,56 +748,14 @@ export default function Pages() {
                       </td>
                       {/* Actions */}
                       <td className="px-5 py-4 sm:px-6">
-                        <div className="flex items-center gap-1">
-                          {/* Connect Meta — only if not yet connected */}
-                          {!p.is_meta_connected && (
-                            <ActionBtn
-                              onClick={() => setConnectMetaTarget(p)}
-                              title="Connect Meta credentials"
-                              className="text-amber-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10"
-                            >
-                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" />
-                              </svg>
-                            </ActionBtn>
-                          )}
-                          {/* Toggle active */}
-                          <ActionBtn
-                            onClick={() => handleToggleActive(p)}
-                            title={p.is_active ? "Deactivate page" : "Activate page"}
-                            className={
-                              actionLoading === p.id
-                                ? "opacity-50 cursor-not-allowed"
-                                : p.is_active
-                                ? "text-amber-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10"
-                                : "text-gray-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-500/10"
-                            }
-                          >
-                            {p.is_active ? (
-                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636" />
-                              </svg>
-                            ) : (
-                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M5.636 5.636a9 9 0 1 0 12.728 0" />
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v9" />
-                              </svg>
-                            )}
-                          </ActionBtn>
-                          {/* Delete */}
-                          <ActionBtn
-                            onClick={() => setDeleteTarget(p)}
-                            title="Delete page"
-                            className="text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"
-                          >
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18" />
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M10 11v6M14 11v6" />
-                            </svg>
-                          </ActionBtn>
-                        </div>
+                        <KebabMenu items={[
+                          { label: "View Details",  onClick: () => setShowTarget(p) },
+                          "divider",
+                          ...(!p.is_meta_connected ? [{ label: "Connect Meta", onClick: () => setConnectMetaTarget(p) }] : []),
+                          { label: p.is_active ? "Deactivate" : "Activate", onClick: () => handleToggleActive(p), disabled: actionLoading === p.id },
+                          "divider",
+                          { label: "Delete",        onClick: () => setDeleteTarget(p), danger: true },
+                        ]} />
                       </td>
                     </tr>
                   ))
@@ -745,6 +767,7 @@ export default function Pages() {
       </div>
 
       {/* Modals */}
+      {showTarget && <ShowModal pageId={showTarget.id} onClose={() => setShowTarget(null)} />}
       {showRegister && <RegisterModal onClose={() => setShowRegister(false)} onRegistered={onRegistered} />}
       {connectMetaTarget && (
         <ConnectMetaModal

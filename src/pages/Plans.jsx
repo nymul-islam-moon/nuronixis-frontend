@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import Layout from "../components/Layout";
+import KebabMenu from "../components/KebabMenu";
 import {
+  fetchPlan,
   fetchPlans,
   createPlan,
   updatePlan,
@@ -345,12 +347,70 @@ function DeleteModal({ plan, onClose, onDeleted }) {
   );
 }
 
-/* ── Row action button ── */
-function ActionBtn({ onClick, title, className, children }) {
+/* ── Plan show modal ── */
+function ShowModal({ planId, onClose }) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetchPlan(planId)
+      .then(setData)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [planId]);
+
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  }
+
   return (
-    <button onClick={onClick} title={title} className={`p-1.5 rounded-lg transition-colors ${className}`}>
-      {children}
-    </button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-md mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
+          <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Plan Details</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="p-6 space-y-3">
+          {loading && (
+            <div className="space-y-3">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="h-5 rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
+              ))}
+            </div>
+          )}
+          {error && <p className="text-sm text-red-500">{error}</p>}
+          {data && (
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: "Name",     value: data.display_name },
+                { label: "Code",     value: data.code },
+                { label: "Price",    value: `${(data.price_cents / 100).toLocaleString("en-BD", { minimumFractionDigits: 2 })} ${data.currency}` },
+                { label: "Duration", value: `${data.duration_days} ${data.duration_days === 1 ? "day" : "days"}` },
+                { label: "Status",   value: data.is_active ? "Active" : "Inactive" },
+                { label: "Created",  value: fmtDate(data.created_at) },
+              ].map(({ label, value }) => (
+                <div key={label} className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
+                  <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">{label}</p>
+                  <p className="text-sm font-medium text-gray-800 dark:text-white/90 break-all">{value}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="px-6 pb-5">
+          <button onClick={onClose} className="w-full h-10 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -363,6 +423,7 @@ export default function Plans() {
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [showCreate, setShowCreate] = useState(false);
+  const [showTarget, setShowTarget] = useState(null);
   const [editTarget, setEditTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
@@ -510,38 +571,14 @@ export default function Plans() {
                         <span className="text-sm text-gray-500 dark:text-gray-400">{fmtDate(p.created_at)}</span>
                       </td>
                       <td className="px-5 py-4 sm:px-6">
-                        <div className="flex items-center gap-1">
-                          <ActionBtn onClick={() => setEditTarget(p)} title="Edit plan" className="text-gray-400 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 20h9" />
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                            </svg>
-                          </ActionBtn>
-                          <ActionBtn
-                            onClick={() => handleToggleActive(p)}
-                            title={p.is_active ? "Deactivate plan" : "Activate plan"}
-                            className={actionLoading === p.id ? "opacity-50 cursor-not-allowed" : p.is_active ? "text-amber-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10" : "text-gray-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-500/10"}
-                          >
-                            {p.is_active ? (
-                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636" />
-                              </svg>
-                            ) : (
-                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M5.636 5.636a9 9 0 1 0 12.728 0" />
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v9" />
-                              </svg>
-                            )}
-                          </ActionBtn>
-                          <ActionBtn onClick={() => setDeleteTarget(p)} title="Delete plan" className="text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18" />
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M10 11v6M14 11v6" />
-                            </svg>
-                          </ActionBtn>
-                        </div>
+                        <KebabMenu items={[
+                          { label: "View Details",  onClick: () => setShowTarget(p) },
+                          "divider",
+                          { label: "Edit",          onClick: () => setEditTarget(p) },
+                          { label: p.is_active ? "Deactivate" : "Activate", onClick: () => handleToggleActive(p), disabled: actionLoading === p.id },
+                          "divider",
+                          { label: "Delete",        onClick: () => setDeleteTarget(p), danger: true },
+                        ]} />
                       </td>
                     </tr>
                   ))
@@ -585,6 +622,7 @@ export default function Plans() {
       </div>
 
       {/* Modals */}
+      {showTarget && <ShowModal planId={showTarget.id} onClose={() => setShowTarget(null)} />}
       {showCreate && <CreateModal onClose={() => setShowCreate(false)} onCreated={onCreated} />}
       {editTarget && <EditModal plan={editTarget} onClose={() => setEditTarget(null)} onUpdated={onUpdated} />}
       {deleteTarget && <DeleteModal plan={deleteTarget} onClose={() => setDeleteTarget(null)} onDeleted={onDeleted} />}
