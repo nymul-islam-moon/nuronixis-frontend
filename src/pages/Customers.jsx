@@ -372,7 +372,7 @@ function ShowModal({ customerId, onClose }) {
                     {data.pages.map((p) => (
                       <div key={p.id} className="flex items-center justify-between rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
                         <div>
-                          <p className="text-sm font-medium text-gray-800 dark:text-white/90">{p.business_name}</p>
+                          <p className="text-sm font-medium text-gray-800 dark:text-white/90">{p.page_name || p.page_username}</p>
                           <p className="text-xs text-gray-400 dark:text-gray-500 font-mono">{p.page_username}</p>
                         </div>
                         <div className="flex items-center gap-2 flex-shrink-0">

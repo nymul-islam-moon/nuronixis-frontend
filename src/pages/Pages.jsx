@@ -226,7 +226,6 @@ function RegisterModal({ onClose, onRegistered }) {
 
   const [form, setForm] = useState({
     customer_id: "",
-    business_name: "",
     page_username: "",
     page_password: "",
     business_address: "",
@@ -257,7 +256,6 @@ function RegisterModal({ onClose, onRegistered }) {
     setLoading(true);
     try {
       const payload = {
-        business_name: form.business_name,
         page_username: form.page_username,
         page_password: form.page_password,
       };
@@ -317,7 +315,6 @@ function RegisterModal({ onClose, onRegistered }) {
             <div className="pt-1 border-t border-gray-100 dark:border-gray-800">
               <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">Page Details</p>
               <div className="space-y-4">
-                <Field label="Business Name" value={form.business_name} onChange={set("business_name")} placeholder="My Shop BD" required hint="Display name shown until Meta is connected." />
                 <Field label="Page Username" value={form.page_username} onChange={set("page_username")} placeholder="myshopbd" required hint="Unique login username for the page operator." />
                 <Field label="Page Password" type="password" value={form.page_password} onChange={set("page_password")} placeholder="Min. 6 characters" required />
               </div>
@@ -419,7 +416,7 @@ function ConnectMetaModal({ page, onClose, onConnected }) {
           <div>
             <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Connect Meta</h2>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
-              <span className="font-medium text-gray-600 dark:text-gray-300">{page.business_name}</span> — credentials verified live via Graph API.
+              <span className="font-medium text-gray-600 dark:text-gray-300">{page.page_name || page.page_username}</span> — credentials verified live via Graph API.
             </p>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
@@ -482,7 +479,7 @@ function DeleteModal({ page, onClose, onDeleted }) {
         </div>
         <h3 className="text-center text-base font-semibold text-gray-800 dark:text-white/90 mb-1">Delete Page</h3>
         <p className="text-center text-sm text-gray-500 dark:text-gray-400 mb-5">
-          This will permanently delete <span className="font-medium text-gray-700 dark:text-gray-300">{page.business_name}</span> and all its subscriptions. This cannot be undone.
+          This will permanently delete <span className="font-medium text-gray-700 dark:text-gray-300">{page.page_name || page.page_username}</span> and all its subscriptions. This cannot be undone.
         </p>
         {error && (
           <p className="mb-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
@@ -542,7 +539,7 @@ function ShowModal({ pageId, onClose }) {
           {data && (
             <div className="grid grid-cols-2 gap-3">
               {[
-                { label: "Business",     value: data.business_name },
+                { label: "Name",         value: data.page_name || data.page_username },
                 { label: "Page Name",    value: data.page_name || "—" },
                 { label: "Username",     value: data.page_username },
                 { label: "Meta Page ID", value: data.meta_page_id || "—" },
@@ -593,7 +590,7 @@ export default function Pages() {
     const q = search.toLowerCase();
     return (
       !q ||
-      p.business_name?.toLowerCase().includes(q) ||
+      p.page_name?.toLowerCase().includes(q) ||
       p.page_username?.toLowerCase().includes(q) ||
       p.customer_name?.toLowerCase().includes(q)
     );
@@ -713,10 +710,7 @@ export default function Pages() {
                             </svg>
                           </div>
                           <div>
-                            <p className="text-sm font-medium text-gray-800 dark:text-white/90">{p.business_name}</p>
-                            {p.page_name && p.page_name !== p.business_name && (
-                              <p className="text-xs text-gray-400 dark:text-gray-500">{p.page_name}</p>
-                            )}
+                            <p className="text-sm font-medium text-gray-800 dark:text-white/90">{p.page_name || p.page_username}</p>
                           </div>
                         </div>
                       </td>
