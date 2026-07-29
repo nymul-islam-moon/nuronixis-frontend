@@ -44,9 +44,16 @@ export default function Login() {
         {/* ── Left: form ── */}
         <div className="flex flex-col flex-1 w-full lg:w-1/2">
           <div className="flex flex-col justify-center flex-1 w-full max-w-md mx-auto px-6">
-            {/* Brand icon */}
-            <div className="flex justify-center mb-6">
-              <img src="/cuebee-logo.png" className="w-14 h-14 rounded-full object-cover" style={{ boxShadow: "0 8px 24px rgba(70,95,255,0.4)" }} alt="CueBee" />
+            {/* Brand */}
+            <div className="flex flex-col items-center mb-8">
+              <img
+                src="/cuebee-logo.png"
+                className="w-20 h-20 rounded-full object-cover ring-4 ring-brand-500/20"
+                style={{ boxShadow: "0 8px 32px rgba(70,95,255,0.45)" }}
+                alt="CueBee"
+              />
+              <h2 className="mt-4 text-xl font-bold text-gray-800 dark:text-white/90 tracking-tight">CueBeeTest</h2>
+              <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">Messenger Commerce Automation</p>
             </div>
 
             <div className="mb-7 text-center">
