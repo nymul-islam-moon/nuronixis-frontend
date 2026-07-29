@@ -129,6 +129,65 @@ export async function fetchAllSubscriptions() {
   return data.data;
 }
 
+export async function fetchPageSubscriptions(pageId) {
+  const res = await fetch(`${BASE}/admin/pages/${pageId}/subscriptions`, { headers: authHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  return data.data;
+}
+
+export async function createSubscription(pageId, payload) {
+  const res = await fetch(`${BASE}/admin/pages/${pageId}/subscriptions`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    const msg = typeof data.message === "object" ? data.message.message : data.message;
+    throw new Error(msg || "Failed to create subscription.");
+  }
+  return data.data;
+}
+
+export async function cancelSubscription(subId) {
+  const res = await fetch(`${BASE}/admin/subscriptions/${subId}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to cancel subscription.");
+  return data.data;
+}
+
+export async function adjustSubscriptionDays(subId, adjustmentDays, note) {
+  const body = { adjustment_days: adjustmentDays };
+  if (note) body.note = note;
+  const res = await fetch(`${BASE}/admin/subscriptions/${subId}/days`, {
+    method: "PATCH",
+    headers: authHeaders(),
+    body: JSON.stringify(body),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to adjust days.");
+  return data.data;
+}
+
+export async function updateSubscriptionPayment(subId, payload) {
+  const res = await fetch(`${BASE}/admin/subscriptions/${subId}/payment`, {
+    method: "PATCH",
+    headers: authHeaders(),
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to update payment.");
+  return data.data;
+}
+
 export async function fetchPlan(planId) {
   const res = await fetch(`${BASE}/admin/plans/${planId}`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
