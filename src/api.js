@@ -26,11 +26,13 @@ export async function fetchAdminMe() {
   return data.data;
 }
 
-export async function fetchCustomers() {
-  const res = await fetch(`${BASE}/admin/customers`, { headers: authHeaders() });
+export async function fetchCustomers({ offset = 0, limit = 20, search = "" } = {}) {
+  const params = new URLSearchParams({ offset, limit });
+  if (search) params.set("search", search);
+  const res = await fetch(`${BASE}/admin/customers?${params}`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
-  return data.data?.items ?? data.data;
+  return data.data; // { items, pagination: { count, offset, limit, has_next } }
 }
 
 export async function fetchCustomerCounts() {

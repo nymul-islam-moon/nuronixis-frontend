@@ -314,33 +314,56 @@ function ActionBtn({ onClick, title, className, children }) {
   );
 }
 
+const PAGE_SIZE = 20;
+
 /* ── Main page ── */
 export default function Customers() {
   const navigate = useNavigate();
   const [counts, setCounts] = useState(null);
   const [customers, setCustomers] = useState([]);
+  const [pagination, setPagination] = useState({ count: 0, offset: 0, limit: PAGE_SIZE, has_next: false });
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState("");
 
   const [showCreate, setShowCreate] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [resetResult, setResetResult] = useState(null); // { customer, newPassword }
-  const [actionLoading, setActionLoading] = useState(null); // customer id being actioned
+  const [resetResult, setResetResult] = useState(null);
+  const [actionLoading, setActionLoading] = useState(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (offset = 0, searchTerm = search) => {
     setLoading(true);
     try {
-      const [c, list] = await Promise.all([fetchCustomerCounts(), fetchCustomers()]);
+      const [c, result] = await Promise.all([
+        fetchCustomerCounts(),
+        fetchCustomers({ offset, limit: PAGE_SIZE, search: searchTerm }),
+      ]);
       setCounts(c);
-      setCustomers(list);
+      setCustomers(result.items ?? []);
+      setPagination(result.pagination ?? { count: 0, offset, limit: PAGE_SIZE, has_next: false });
     } catch (err) {
       if (err.message === "UNAUTHORIZED") navigate("/login");
     } finally {
       setLoading(false);
     }
-  }, [navigate]);
+  }, [navigate, search]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(0, search); }, [search]); // eslint-disable-line
+
+  // Debounce search input → only fires query after 400ms of no typing
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(searchInput), 400);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  const currentPage = Math.floor(pagination.offset / PAGE_SIZE) + 1;
+  const totalPages  = Math.ceil(pagination.count / PAGE_SIZE) || 1;
+
+  function goToPage(page) {
+    const offset = (page - 1) * PAGE_SIZE;
+    load(offset, search);
+  }
 
   async function handleToggleActive(customer) {
     setActionLoading(customer.id);
@@ -349,7 +372,6 @@ export default function Customers() {
         ? await deactivateCustomer(customer.id)
         : await activateCustomer(customer.id);
       setCustomers((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-      setCounts(null);
       const fresh = await fetchCustomerCounts();
       setCounts(fresh);
     } catch {
@@ -372,9 +394,8 @@ export default function Customers() {
   }
 
   function onCreated(customer) {
-    setCustomers((prev) => [customer, ...prev]);
-    setCounts((c) => c ? { ...c, total: c.total + 1, active: c.active + (customer.is_active ? 1 : 0), inactive: c.inactive + (customer.is_active ? 0 : 1) } : c);
     setShowCreate(false);
+    load(0, search); // reload first page to include the new customer
   }
 
   function onUpdated(updated) {
@@ -383,14 +404,8 @@ export default function Customers() {
   }
 
   function onDeleted(id) {
-    const deleted = customers.find((c) => c.id === id);
-    setCustomers((prev) => prev.filter((c) => c.id !== id));
-    setCounts((c) => c ? {
-      total: c.total - 1,
-      active: c.active - (deleted?.is_active ? 1 : 0),
-      inactive: c.inactive - (deleted?.is_active ? 0 : 1),
-    } : c);
     setDeleteTarget(null);
+    load(pagination.offset, search); // reload current page
   }
 
   return (
@@ -422,9 +437,34 @@ export default function Customers() {
 
         {/* Table */}
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-          <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-gray-100 dark:border-gray-800">
-            <h3 className="text-base font-medium text-gray-800 dark:text-white/90">Customer List</h3>
+          {/* Table header row: title + search */}
+          <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-gray-100 dark:border-gray-800 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h3 className="text-base font-medium text-gray-800 dark:text-white/90">
+              Customer List
+              {!loading && (
+                <span className="ml-2 text-xs font-normal text-gray-400 dark:text-gray-500">
+                  {pagination.count} {pagination.count === 1 ? "result" : "results"}
+                </span>
+              )}
+            </h3>
+            {/* Search input */}
+            <div className="relative w-full sm:w-64">
+              <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                </svg>
+              </span>
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search name, email, phone…"
+                autoComplete="off"
+                className="h-9 w-full rounded-lg border border-gray-200 bg-transparent py-2 pl-9 pr-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+              />
+            </div>
           </div>
+
           <div className="max-w-full overflow-x-auto">
             <table className="min-w-full">
               <thead>
@@ -442,7 +482,7 @@ export default function Customers() {
                 ) : customers.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
-                      No customers yet. Click "Add Customer" to create one.
+                      {search ? `No customers match "${search}".` : 'No customers yet. Click "Add Customer" to create one.'}
                     </td>
                   </tr>
                 ) : (
@@ -492,12 +532,10 @@ export default function Customers() {
                             className={actionLoading === c.id ? "opacity-50 cursor-not-allowed" : c.is_active ? "text-amber-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10" : "text-gray-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-500/10"}
                           >
                             {c.is_active ? (
-                              /* Toggle off — ban/block icon */
                               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636" />
                               </svg>
                             ) : (
-                              /* Toggle on — power icon */
                               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M5.636 5.636a9 9 0 1 0 12.728 0" />
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v9" />
@@ -510,7 +548,6 @@ export default function Customers() {
                             title="Reset password"
                             className={actionLoading === c.id ? "opacity-50 cursor-not-allowed" : "text-gray-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-500/10"}
                           >
-                            {/* Shield with lock */}
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75" />
                               <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 10.5h16.5a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H3.75a1.5 1.5 0 0 1-1.5-1.5v-7.5a1.5 1.5 0 0 1 1.5-1.5Z" />
@@ -534,6 +571,38 @@ export default function Customers() {
               </tbody>
             </table>
           </div>
+
+          {/* Pagination footer */}
+          {!loading && pagination.count > PAGE_SIZE && (
+            <div className="flex items-center justify-between px-5 py-4 sm:px-6 border-t border-gray-100 dark:border-gray-800">
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Page <span className="font-medium text-gray-700 dark:text-gray-300">{currentPage}</span> of{" "}
+                <span className="font-medium text-gray-700 dark:text-gray-300">{totalPages}</span>
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => goToPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-white/5 transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+                  </svg>
+                  Prev
+                </button>
+                <button
+                  onClick={() => goToPage(currentPage + 1)}
+                  disabled={!pagination.has_next}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-white/5 transition-colors"
+                >
+                  Next
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
