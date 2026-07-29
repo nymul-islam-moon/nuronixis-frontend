@@ -15,7 +15,9 @@ export default function Layout({ children }) {
         <Header sidebarToggle={sidebarToggle} setSidebarToggle={setSidebarToggle} />
 
         <main className="flex-1 p-4 md:p-6 2xl:p-10">
-          {children}
+          <div className="mx-auto max-w-screen-2xl">
+            {children}
+          </div>
         </main>
       </div>
     </div>
