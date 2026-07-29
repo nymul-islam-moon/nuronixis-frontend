@@ -363,7 +363,7 @@ export default function Customers() {
     setActionLoading(customer.id);
     try {
       const result = await resetCustomerPassword(customer.id);
-      setResetResult({ customer, newPassword: result.new_password });
+      setResetResult({ customer: result.customer, newPassword: result.new_password });
     } catch {
       // silent
     } finally {
@@ -479,41 +479,51 @@ export default function Customers() {
                       <td className="px-5 py-4 sm:px-6">
                         <div className="flex items-center gap-1">
                           {/* Edit */}
-                          <ActionBtn onClick={() => setEditTarget(c)} title="Edit" className="text-gray-400 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10">
+                          <ActionBtn onClick={() => setEditTarget(c)} title="Edit customer" className="text-gray-400 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10">
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 20h9" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
                             </svg>
                           </ActionBtn>
                           {/* Toggle active */}
                           <ActionBtn
                             onClick={() => handleToggleActive(c)}
-                            title={c.is_active ? "Deactivate" : "Activate"}
-                            className={actionLoading === c.id ? "opacity-50 cursor-not-allowed" : c.is_active ? "text-gray-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-500/10" : "text-gray-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-500/10"}
+                            title={c.is_active ? "Deactivate customer" : "Activate customer"}
+                            className={actionLoading === c.id ? "opacity-50 cursor-not-allowed" : c.is_active ? "text-amber-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10" : "text-gray-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-500/10"}
                           >
                             {c.is_active ? (
+                              /* Toggle off — ban/block icon */
                               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636" />
                               </svg>
                             ) : (
+                              /* Toggle on — power icon */
                               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5.636 5.636a9 9 0 1 0 12.728 0" />
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v9" />
                               </svg>
                             )}
                           </ActionBtn>
                           {/* Reset password */}
                           <ActionBtn
                             onClick={() => handleResetPassword(c)}
-                            title="Reset Password"
+                            title="Reset password"
                             className={actionLoading === c.id ? "opacity-50 cursor-not-allowed" : "text-gray-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-500/10"}
                           >
+                            {/* Shield with lock */}
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 5.25a3 3 0 0 1 3 3m3 0a6 6 0 0 1-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 0 1 21.75 8.25Z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 10.5h16.5a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H3.75a1.5 1.5 0 0 1-1.5-1.5v-7.5a1.5 1.5 0 0 1 1.5-1.5Z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 14.25v1.5" />
                             </svg>
                           </ActionBtn>
                           {/* Delete */}
-                          <ActionBtn onClick={() => setDeleteTarget(c)} title="Delete" className="text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10">
+                          <ActionBtn onClick={() => setDeleteTarget(c)} title="Delete customer" className="text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10">
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M10 11v6M14 11v6" />
                             </svg>
                           </ActionBtn>
                         </div>
