@@ -12,6 +12,8 @@ import {
   activatePage,
   deactivatePage,
   deletePage,
+  enablePageLlm,
+  disablePageLlm,
   fetchPageTokenInfo,
   fetchPageSubscriptions,
   createSubscription,
@@ -1108,6 +1110,18 @@ export default function Pages() {
     }
   }
 
+  async function handleToggleLlm(page) {
+    setActionLoading(page.id);
+    try {
+      await (page.llm_enabled ? disablePageLlm(page.id) : enablePageLlm(page.id));
+      invalidate();
+    } catch {
+      // keep state
+    } finally {
+      setActionLoading(null);
+    }
+  }
+
   function onRegistered()        { setShowRegister(false); invalidate(); }
   function onMetaConnected()     { setConnectMetaTarget(null); invalidate(); }
   function onDeleted()           { setDeleteTarget(null); invalidate(); }
@@ -1222,11 +1236,20 @@ export default function Pages() {
                       <td className="px-5 py-4 sm:px-6">
                         <Badge active={p.is_active} />
                       </td>
-                      {/* LLM */}
+                      {/* LLM toggle */}
                       <td className="px-5 py-4 sm:px-6">
-                        <span className={`text-xs font-medium ${p.llm_enabled ? "text-green-600 dark:text-green-400" : "text-gray-400 dark:text-gray-500"}`}>
-                          {p.llm_enabled ? "On" : "Off"}
-                        </span>
+                        <button
+                          onClick={() => handleToggleLlm(p)}
+                          disabled={actionLoading === p.id}
+                          className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none disabled:opacity-50 ${
+                            p.llm_enabled ? "bg-brand-500" : "bg-gray-200 dark:bg-gray-700"
+                          }`}
+                          title={p.llm_enabled ? "Disable LLM" : "Enable LLM"}
+                        >
+                          <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                            p.llm_enabled ? "translate-x-4" : "translate-x-0"
+                          }`} />
+                        </button>
                       </td>
                       {/* Date */}
                       <td className="px-5 py-4 sm:px-6">
