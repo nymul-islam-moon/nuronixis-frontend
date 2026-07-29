@@ -1,0 +1,550 @@
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import Layout from "../components/Layout";
+import {
+  fetchPlans,
+  createPlan,
+  updatePlan,
+  deactivatePlan,
+  deletePlanHard,
+} from "../api";
+
+/* ── Helpers ── */
+function fmtDate(iso) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function fmtPrice(cents, currency = "BDT") {
+  return `${(cents / 100).toLocaleString("en-BD", { minimumFractionDigits: 2 })} ${currency}`;
+}
+
+function parsePriceToCents(value) {
+  const n = parseFloat(value);
+  return isNaN(n) ? 0 : Math.round(n * 100);
+}
+
+/* ── Stat card ── */
+function StatCard({ label, value, dot, loading }) {
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
+      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">{label}</p>
+      <p className="text-3xl font-bold text-gray-800 dark:text-white/90">
+        {loading
+          ? <span className="inline-block w-12 h-7 rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
+          : value ?? 0}
+      </p>
+      {dot && <span className={`mt-2 inline-block w-1.5 h-1.5 rounded-full ${dot}`} />}
+    </div>
+  );
+}
+
+/* ── Status badge ── */
+function Badge({ active }) {
+  return active ? (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-500">
+      <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+      Active
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400">
+      <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
+      Inactive
+    </span>
+  );
+}
+
+/* ── Skeleton rows ── */
+function SkeletonRows({ cols = 7, rows = 5 }) {
+  return Array.from({ length: rows }).map((_, i) => (
+    <tr key={i} className="border-b border-gray-100 dark:border-gray-800">
+      {Array.from({ length: cols }).map((_, j) => (
+        <td key={j} className="px-5 py-4 sm:px-6">
+          <span className="inline-block h-4 w-full max-w-[120px] rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
+        </td>
+      ))}
+    </tr>
+  ));
+}
+
+/* ── Input field ── */
+function Field({ label, type = "text", value, onChange, placeholder, required, hint }) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+        {label}{required && <span className="text-red-500 ml-0.5">*</span>}
+      </label>
+      <input
+        type={type}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        required={required}
+        autoComplete="off"
+        className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+      />
+      {hint && <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">{hint}</p>}
+    </div>
+  );
+}
+
+/* ── Plan form fields (shared by create/edit) ── */
+function PlanFields({ form, set, error }) {
+  return (
+    <>
+      {error && (
+        <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
+      )}
+      <Field
+        label="Plan Name"
+        value={form.display_name}
+        onChange={set("display_name")}
+        placeholder="e.g. Basic Monthly"
+        required
+      />
+      <div className="grid grid-cols-2 gap-4">
+        <Field
+          label="Price"
+          type="number"
+          value={form.price}
+          onChange={set("price")}
+          placeholder="5000.00"
+          required
+          hint="Amount in selected currency"
+        />
+        <div>
+          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Currency</label>
+          <select
+            value={form.currency}
+            onChange={set("currency")}
+            className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+          >
+            <option value="BDT">BDT</option>
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+          </select>
+        </div>
+      </div>
+      <Field
+        label="Duration (days)"
+        type="number"
+        value={form.duration_days}
+        onChange={set("duration_days")}
+        placeholder="30"
+        required
+        hint="Number of days the subscription is valid"
+      />
+      <div className="flex items-center gap-3 pt-1">
+        <button
+          type="button"
+          onClick={() => set("is_active")({ target: { value: !form.is_active } })}
+          className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${form.is_active ? "bg-brand-500" : "bg-gray-200 dark:bg-gray-700"}`}
+        >
+          <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 ${form.is_active ? "translate-x-5" : "translate-x-0"}`} />
+        </button>
+        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+          {form.is_active ? "Active" : "Inactive"}
+        </span>
+      </div>
+    </>
+  );
+}
+
+const EMPTY_FORM = { display_name: "", price: "", currency: "BDT", duration_days: "", is_active: true };
+
+/* ── Create Modal ── */
+function CreateModal({ onClose, onCreated }) {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  function set(key) {
+    return (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    const price_cents = parsePriceToCents(form.price);
+    if (price_cents < 0) { setError("Price must be 0 or more."); return; }
+    const duration_days = parseInt(form.duration_days, 10);
+    if (!duration_days || duration_days < 1) { setError("Duration must be at least 1 day."); return; }
+    setLoading(true);
+    try {
+      const plan = await createPlan({
+        display_name: form.display_name,
+        price_cents,
+        currency: form.currency,
+        duration_days,
+        is_active: form.is_active,
+      });
+      onCreated(plan);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-md mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
+          <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Create Plan</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <PlanFields form={form} set={set} error={error} />
+          <div className="flex gap-3 pt-2">
+            <button type="button" onClick={onClose} className="flex-1 h-11 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
+              Cancel
+            </button>
+            <button type="submit" disabled={loading} className="flex-1 h-11 rounded-lg bg-brand-500 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-60 transition-colors">
+              {loading ? "Creating…" : "Create"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/* ── Edit Modal ── */
+function EditModal({ plan, onClose, onUpdated }) {
+  const [form, setForm] = useState({
+    display_name: plan.display_name || "",
+    price: (plan.price_cents / 100).toString(),
+    currency: plan.currency || "BDT",
+    duration_days: plan.duration_days?.toString() || "",
+    is_active: plan.is_active,
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  function set(key) {
+    return (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    const price_cents = parsePriceToCents(form.price);
+    if (price_cents < 0) { setError("Price must be 0 or more."); return; }
+    const duration_days = parseInt(form.duration_days, 10);
+    if (!duration_days || duration_days < 1) { setError("Duration must be at least 1 day."); return; }
+    setLoading(true);
+    try {
+      const payload = {};
+      if (form.display_name !== plan.display_name) payload.display_name = form.display_name;
+      if (price_cents !== plan.price_cents) payload.price_cents = price_cents;
+      if (form.currency !== plan.currency) payload.currency = form.currency;
+      if (duration_days !== plan.duration_days) payload.duration_days = duration_days;
+      if (form.is_active !== plan.is_active) payload.is_active = form.is_active;
+      const updated = await updatePlan(plan.id, payload);
+      onUpdated(updated);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-md mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
+          <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Edit Plan</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <PlanFields form={form} set={set} error={error} />
+          <div className="flex gap-3 pt-2">
+            <button type="button" onClick={onClose} className="flex-1 h-11 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
+              Cancel
+            </button>
+            <button type="submit" disabled={loading} className="flex-1 h-11 rounded-lg bg-brand-500 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-60 transition-colors">
+              {loading ? "Saving…" : "Save Changes"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/* ── Delete Confirm Modal ── */
+function DeleteModal({ plan, onClose, onDeleted }) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleDelete() {
+    setError("");
+    setLoading(true);
+    try {
+      await deletePlanHard(plan.id);
+      onDeleted(plan.id);
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-sm mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl p-6">
+        <div className="flex justify-center mb-4">
+          <div className="flex items-center justify-center w-12 h-12 rounded-full bg-red-50 dark:bg-red-500/10">
+            <svg className="w-6 h-6 text-red-500" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+            </svg>
+          </div>
+        </div>
+        <h3 className="text-center text-base font-semibold text-gray-800 dark:text-white/90 mb-1">Delete Plan</h3>
+        <p className="text-center text-sm text-gray-500 dark:text-gray-400 mb-2">
+          Permanently delete <span className="font-medium text-gray-700 dark:text-gray-300">{plan.display_name}</span>?
+        </p>
+        <p className="text-center text-xs text-amber-600 dark:text-amber-400 mb-5">
+          This will fail if any subscription references this plan. Use deactivate instead to hide it.
+        </p>
+        {error && (
+          <p className="mb-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
+        )}
+        <div className="flex gap-3">
+          <button onClick={onClose} className="flex-1 h-11 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
+            Cancel
+          </button>
+          <button onClick={handleDelete} disabled={loading} className="flex-1 h-11 rounded-lg bg-red-500 text-sm font-medium text-white hover:bg-red-600 disabled:opacity-60 transition-colors">
+            {loading ? "Deleting…" : "Delete"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Row action button ── */
+function ActionBtn({ onClick, title, className, children }) {
+  return (
+    <button onClick={onClick} title={title} className={`p-1.5 rounded-lg transition-colors ${className}`}>
+      {children}
+    </button>
+  );
+}
+
+/* ── Main page ── */
+export default function Plans() {
+  const navigate = useNavigate();
+  const [plans, setPlans] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const [editTarget, setEditTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [actionLoading, setActionLoading] = useState(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await fetchPlans();
+      setPlans(data?.items ?? data ?? []);
+    } catch (err) {
+      if (err.message === "UNAUTHORIZED") navigate("/login");
+    } finally {
+      setLoading(false);
+    }
+  }, [navigate]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const counts = {
+    total: plans.length,
+    active: plans.filter((p) => p.is_active).length,
+    inactive: plans.filter((p) => !p.is_active).length,
+  };
+
+  async function handleToggleActive(plan) {
+    setActionLoading(plan.id);
+    try {
+      let updated;
+      if (plan.is_active) {
+        updated = await deactivatePlan(plan.id);
+      } else {
+        updated = await updatePlan(plan.id, { is_active: true });
+      }
+      setPlans((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    } catch {
+      // keep state
+    } finally {
+      setActionLoading(null);
+    }
+  }
+
+  function onCreated(plan) {
+    setPlans((prev) => [plan, ...prev]);
+    setShowCreate(false);
+  }
+
+  function onUpdated(updated) {
+    setPlans((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    setEditTarget(null);
+  }
+
+  function onDeleted(id) {
+    setPlans((prev) => prev.filter((p) => p.id !== id));
+    setDeleteTarget(null);
+  }
+
+  return (
+    <Layout>
+      <div className="mx-auto max-w-screen-2xl space-y-6">
+
+        {/* Page header */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">Plans</h1>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage subscription plans available to customers.</p>
+          </div>
+          <button
+            onClick={() => setShowCreate(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-brand-600 transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            Add Plan
+          </button>
+        </div>
+
+        {/* Stat cards */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <StatCard label="Total Plans" value={loading ? null : counts.total} dot="bg-orange-400" loading={loading} />
+          <StatCard label="Active" value={loading ? null : counts.active} dot="bg-green-500" loading={loading} />
+          <StatCard label="Inactive" value={loading ? null : counts.inactive} dot="bg-gray-400" loading={loading} />
+        </div>
+
+        {/* Table */}
+        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+          <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-gray-100 dark:border-gray-800">
+            <h3 className="text-base font-medium text-gray-800 dark:text-white/90">Plan List</h3>
+          </div>
+          <div className="max-w-full overflow-x-auto">
+            <table className="min-w-full">
+              <thead>
+                <tr className="border-b border-gray-100 dark:border-gray-800">
+                  {["Name", "Code", "Price", "Duration", "Status", "Created", "Actions"].map((h) => (
+                    <th key={h} className="px-5 py-3 sm:px-6 text-left">
+                      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                {loading ? (
+                  <SkeletonRows cols={7} rows={5} />
+                ) : plans.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
+                      No plans yet. Click "Add Plan" to create one.
+                    </td>
+                  </tr>
+                ) : (
+                  plans.map((p) => (
+                    <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
+                      {/* Name */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <span className="text-sm font-medium text-gray-800 dark:text-white/90">{p.display_name}</span>
+                      </td>
+                      {/* Code */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <code className="text-xs font-mono text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-white/5 px-2 py-0.5 rounded">
+                          {p.code.slice(0, 8)}…
+                        </code>
+                      </td>
+                      {/* Price */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <span className="text-sm font-medium text-gray-800 dark:text-white/90">
+                          {fmtPrice(p.price_cents, p.currency)}
+                        </span>
+                      </td>
+                      {/* Duration */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <span className="text-sm text-gray-500 dark:text-gray-400">
+                          {p.duration_days} {p.duration_days === 1 ? "day" : "days"}
+                        </span>
+                      </td>
+                      {/* Status */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <Badge active={p.is_active} />
+                      </td>
+                      {/* Created */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <span className="text-sm text-gray-500 dark:text-gray-400">{fmtDate(p.created_at)}</span>
+                      </td>
+                      {/* Actions */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <div className="flex items-center gap-1">
+                          {/* Edit */}
+                          <ActionBtn onClick={() => setEditTarget(p)} title="Edit plan" className="text-gray-400 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10">
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 20h9" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                            </svg>
+                          </ActionBtn>
+                          {/* Toggle active */}
+                          <ActionBtn
+                            onClick={() => handleToggleActive(p)}
+                            title={p.is_active ? "Deactivate plan" : "Activate plan"}
+                            className={actionLoading === p.id ? "opacity-50 cursor-not-allowed" : p.is_active ? "text-amber-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10" : "text-gray-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-500/10"}
+                          >
+                            {p.is_active ? (
+                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636" />
+                              </svg>
+                            ) : (
+                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5.636 5.636a9 9 0 1 0 12.728 0" />
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v9" />
+                              </svg>
+                            )}
+                          </ActionBtn>
+                          {/* Hard delete */}
+                          <ActionBtn
+                            onClick={() => setDeleteTarget(p)}
+                            title="Delete plan"
+                            className="text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"
+                          >
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M10 11v6M14 11v6" />
+                            </svg>
+                          </ActionBtn>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* Modals */}
+      {showCreate && <CreateModal onClose={() => setShowCreate(false)} onCreated={onCreated} />}
+      {editTarget && <EditModal plan={editTarget} onClose={() => setEditTarget(null)} onUpdated={onUpdated} />}
+      {deleteTarget && <DeleteModal plan={deleteTarget} onClose={() => setDeleteTarget(null)} onDeleted={onDeleted} />}
+    </Layout>
+  );
+}

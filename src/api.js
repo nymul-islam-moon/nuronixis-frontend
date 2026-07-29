@@ -65,12 +65,58 @@ export async function fetchAllSubscriptions() {
   return data.data;
 }
 
-export async function fetchPlans() {
-  const res = await fetch(`${BASE}/admin/plans`, {
+export async function fetchPlans(onlyActive = false) {
+  const res = await fetch(`${BASE}/admin/plans${onlyActive ? "?only_active=true" : ""}`, {
     headers: authHeaders(),
   });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
+  return data.data;
+}
+
+export async function createPlan(payload) {
+  const res = await fetch(`${BASE}/admin/plans`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to create plan.");
+  return data.data;
+}
+
+export async function updatePlan(planId, payload) {
+  const res = await fetch(`${BASE}/admin/plans/${planId}`, {
+    method: "PATCH",
+    headers: authHeaders(),
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to update plan.");
+  return data.data;
+}
+
+export async function deactivatePlan(planId) {
+  const res = await fetch(`${BASE}/admin/plans/${planId}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to deactivate plan.");
+  return data.data;
+}
+
+export async function deletePlanHard(planId) {
+  const res = await fetch(`${BASE}/admin/plans/${planId}/hard`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete plan.");
   return data.data;
 }
 
