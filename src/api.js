@@ -128,7 +128,7 @@ export async function resetCustomerPassword(customerId) {
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to reset password.");
-  return data.data;
+  return { customer: data.data.customer, new_password: data.data.new_password };
 }
 
 export async function deleteCustomer(customerId) {
