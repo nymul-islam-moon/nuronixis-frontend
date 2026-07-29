@@ -19,7 +19,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
   }
 
   return (
-    <header className="sticky top-0 z-[9999] flex w-full border-gray-200 bg-white lg:border-b dark:border-gray-800 dark:bg-gray-900">
+    <header className="sticky top-0 z-[99999] flex w-full border-gray-200 bg-white lg:border-b dark:border-gray-800 dark:bg-gray-900">
       <div className="flex grow flex-col items-center justify-between lg:flex-row lg:px-6">
 
         {/* ── Top row (mobile) / Left side (desktop) ── */}
@@ -29,7 +29,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
           <button
             onClick={() => { setSidebarToggle(!sidebarToggle); setMobileMenuOpen(false); }}
             className={[
-              "z-[9999] flex h-10 w-10 items-center justify-center rounded-lg border-gray-200",
+              "flex h-10 w-10 items-center justify-center rounded-lg border-gray-200",
               "text-gray-500 lg:h-11 lg:w-11 lg:border dark:border-gray-800 dark:text-gray-400",
               sidebarToggle ? "bg-gray-100 dark:bg-gray-800 lg:bg-transparent lg:dark:bg-transparent" : "",
             ].join(" ")}
@@ -70,7 +70,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className={[
-              "z-[9999] flex h-10 w-10 items-center justify-center rounded-lg text-gray-700",
+              "flex h-10 w-10 items-center justify-center rounded-lg text-gray-700",
               "hover:bg-gray-100 lg:hidden dark:text-gray-400 dark:hover:bg-gray-800",
               mobileMenuOpen ? "bg-gray-100 dark:bg-gray-800" : "",
             ].join(" ")}
@@ -97,7 +97,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
                 type="text"
                 placeholder="Search or type command..."
                 autoComplete="off"
-                className="h-11 w-full rounded-lg border border-gray-200 bg-transparent py-2.5 pr-14 pl-12 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 xl:w-[430px] dark:border-gray-800 dark:bg-white/5 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+                className="h-11 w-full rounded-lg border border-gray-200 bg-transparent py-2.5 pr-14 pl-12 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-[3px] focus:ring-brand-500/10 xl:w-[430px] dark:border-gray-800 dark:bg-white/5 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
               />
               <span className="absolute top-1/2 right-2.5 -translate-y-1/2 inline-flex items-center gap-0.5 rounded-lg border border-gray-200 bg-gray-50 px-[7px] py-[4.5px] text-xs text-gray-500 dark:border-gray-800 dark:bg-white/5 dark:text-gray-400">
                 <span>⌘</span><span>K</span>
@@ -163,7 +163,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
                   <div className="fixed inset-0 z-40" onClick={() => setNotifOpen(false)} />
                   <div className="absolute right-0 mt-[17px] flex h-[300px] w-[calc(100vw-2rem)] max-w-[361px] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg z-50 dark:border-gray-800 dark:bg-gray-900">
                     <div className="mb-3 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
-                      <h5 className="text-base font-semibold text-gray-800 dark:text-white">Notifications</h5>
+                      <h5 className="text-lg font-semibold text-gray-800 dark:text-white">Notifications</h5>
                       <button onClick={() => setNotifOpen(false)} className="text-gray-500 dark:text-gray-400">
                         <svg className="fill-current" width="20" height="20" viewBox="0 0 24 24" fill="none">
                           <path fillRule="evenodd" clipRule="evenodd"

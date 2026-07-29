@@ -131,7 +131,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
 
       <aside
         className={[
-          "sidebar fixed left-0 top-0 z-[9999] flex h-screen w-[290px] flex-col overflow-y-hidden",
+          "sidebar fixed left-0 top-0 z-[9998] flex h-screen w-[290px] flex-col overflow-y-hidden",
           "border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900",
           "transition-all duration-300 ease-in-out",
           "lg:static lg:translate-x-0",
