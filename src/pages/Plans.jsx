@@ -353,45 +353,55 @@ function ActionBtn({ onClick, title, className, children }) {
   );
 }
 
+const PAGE_SIZE = 20;
+
 /* ── Main page ── */
 export default function Plans() {
   const navigate = useNavigate();
   const [plans, setPlans] = useState([]);
+  const [pagination, setPagination] = useState({ count: 0, offset: 0, limit: PAGE_SIZE, has_next: false });
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState("");
   const [showCreate, setShowCreate] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (offset = 0, searchTerm = search) => {
     setLoading(true);
     try {
-      const data = await fetchPlans();
-      setPlans(data?.items ?? data ?? []);
+      const result = await fetchPlans({ offset, limit: PAGE_SIZE, search: searchTerm });
+      setPlans(result.items ?? []);
+      setPagination(result.pagination ?? { count: 0, offset, limit: PAGE_SIZE, has_next: false });
     } catch (err) {
       if (err.message === "UNAUTHORIZED") navigate("/login");
     } finally {
       setLoading(false);
     }
-  }, [navigate]);
+  }, [navigate, search]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(0, search); }, [search]); // eslint-disable-line
 
-  const counts = {
-    total: plans.length,
-    active: plans.filter((p) => p.is_active).length,
-    inactive: plans.filter((p) => !p.is_active).length,
-  };
+  // 400ms debounce on search input
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(searchInput), 400);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  const currentPage = Math.floor(pagination.offset / PAGE_SIZE) + 1;
+  const totalPages  = Math.ceil(pagination.count / PAGE_SIZE) || 1;
+
+  function goToPage(page) {
+    load((page - 1) * PAGE_SIZE, search);
+  }
 
   async function handleToggleActive(plan) {
     setActionLoading(plan.id);
     try {
-      let updated;
-      if (plan.is_active) {
-        updated = await deactivatePlan(plan.id);
-      } else {
-        updated = await updatePlan(plan.id, { is_active: true });
-      }
+      const updated = plan.is_active
+        ? await deactivatePlan(plan.id)
+        : await updatePlan(plan.id, { is_active: true });
       setPlans((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
     } catch {
       // keep state
@@ -400,9 +410,9 @@ export default function Plans() {
     }
   }
 
-  function onCreated(plan) {
-    setPlans((prev) => [plan, ...prev]);
+  function onCreated() {
     setShowCreate(false);
+    load(0, search);
   }
 
   function onUpdated(updated) {
@@ -410,9 +420,9 @@ export default function Plans() {
     setEditTarget(null);
   }
 
-  function onDeleted(id) {
-    setPlans((prev) => prev.filter((p) => p.id !== id));
+  function onDeleted() {
     setDeleteTarget(null);
+    load(pagination.offset, search);
   }
 
   return (
@@ -436,18 +446,42 @@ export default function Plans() {
           </button>
         </div>
 
-        {/* Stat cards */}
+        {/* Stat cards — use real total count from pagination */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <StatCard label="Total Plans" value={loading ? null : counts.total} dot="bg-orange-400" loading={loading} />
-          <StatCard label="Active" value={loading ? null : counts.active} dot="bg-green-500" loading={loading} />
-          <StatCard label="Inactive" value={loading ? null : counts.inactive} dot="bg-gray-400" loading={loading} />
+          <StatCard label="Total Plans"  value={loading ? null : pagination.count} dot="bg-orange-400" loading={loading} />
+          <StatCard label="Active"       value={loading ? null : plans.filter((p) => p.is_active).length}  dot="bg-green-500" loading={loading} />
+          <StatCard label="Inactive"     value={loading ? null : plans.filter((p) => !p.is_active).length} dot="bg-gray-400"  loading={loading} />
         </div>
 
         {/* Table */}
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-          <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-gray-100 dark:border-gray-800">
-            <h3 className="text-base font-medium text-gray-800 dark:text-white/90">Plan List</h3>
+          {/* Header: title + search */}
+          <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-gray-100 dark:border-gray-800 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h3 className="text-base font-medium text-gray-800 dark:text-white/90">
+              Plan List
+              {!loading && (
+                <span className="ml-2 text-xs font-normal text-gray-400 dark:text-gray-500">
+                  {pagination.count} {pagination.count === 1 ? "result" : "results"}
+                </span>
+              )}
+            </h3>
+            <div className="relative w-full sm:w-64">
+              <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                </svg>
+              </span>
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search plan name…"
+                autoComplete="off"
+                className="h-9 w-full rounded-lg border border-gray-200 bg-transparent py-2 pl-9 pr-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+              />
+            </div>
           </div>
+
           <div className="max-w-full overflow-x-auto">
             <table className="min-w-full">
               <thead>
@@ -465,53 +499,42 @@ export default function Plans() {
                 ) : plans.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
-                      No plans yet. Click "Add Plan" to create one.
+                      {search ? `No plans match "${search}".` : 'No plans yet. Click "Add Plan" to create one.'}
                     </td>
                   </tr>
                 ) : (
                   plans.map((p) => (
                     <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
-                      {/* Name */}
                       <td className="px-5 py-4 sm:px-6">
                         <span className="text-sm font-medium text-gray-800 dark:text-white/90">{p.display_name}</span>
                       </td>
-                      {/* Code */}
                       <td className="px-5 py-4 sm:px-6">
                         <code className="text-xs font-mono text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-white/5 px-2 py-0.5 rounded">
                           {p.code.slice(0, 8)}…
                         </code>
                       </td>
-                      {/* Price */}
                       <td className="px-5 py-4 sm:px-6">
                         <span className="text-sm font-medium text-gray-800 dark:text-white/90">
                           {fmtPrice(p.price_cents, p.currency)}
                         </span>
                       </td>
-                      {/* Duration */}
                       <td className="px-5 py-4 sm:px-6">
                         <span className="text-sm text-gray-500 dark:text-gray-400">
                           {p.duration_days} {p.duration_days === 1 ? "day" : "days"}
                         </span>
                       </td>
-                      {/* Status */}
-                      <td className="px-5 py-4 sm:px-6">
-                        <Badge active={p.is_active} />
-                      </td>
-                      {/* Created */}
+                      <td className="px-5 py-4 sm:px-6"><Badge active={p.is_active} /></td>
                       <td className="px-5 py-4 sm:px-6">
                         <span className="text-sm text-gray-500 dark:text-gray-400">{fmtDate(p.created_at)}</span>
                       </td>
-                      {/* Actions */}
                       <td className="px-5 py-4 sm:px-6">
                         <div className="flex items-center gap-1">
-                          {/* Edit */}
                           <ActionBtn onClick={() => setEditTarget(p)} title="Edit plan" className="text-gray-400 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10">
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" d="M12 20h9" />
                               <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
                             </svg>
                           </ActionBtn>
-                          {/* Toggle active */}
                           <ActionBtn
                             onClick={() => handleToggleActive(p)}
                             title={p.is_active ? "Deactivate plan" : "Activate plan"}
@@ -528,12 +551,7 @@ export default function Plans() {
                               </svg>
                             )}
                           </ActionBtn>
-                          {/* Hard delete */}
-                          <ActionBtn
-                            onClick={() => setDeleteTarget(p)}
-                            title="Delete plan"
-                            className="text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"
-                          >
+                          <ActionBtn onClick={() => setDeleteTarget(p)} title="Delete plan" className="text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10">
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18" />
                               <path strokeLinecap="round" strokeLinejoin="round" d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
@@ -549,6 +567,38 @@ export default function Plans() {
               </tbody>
             </table>
           </div>
+
+          {/* Pagination footer */}
+          {!loading && pagination.count > PAGE_SIZE && (
+            <div className="flex items-center justify-between px-5 py-4 sm:px-6 border-t border-gray-100 dark:border-gray-800">
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Page <span className="font-medium text-gray-700 dark:text-gray-300">{currentPage}</span> of{" "}
+                <span className="font-medium text-gray-700 dark:text-gray-300">{totalPages}</span>
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => goToPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-white/5 transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+                  </svg>
+                  Prev
+                </button>
+                <button
+                  onClick={() => goToPage(currentPage + 1)}
+                  disabled={!pagination.has_next}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-white/5 transition-colors"
+                >
+                  Next
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

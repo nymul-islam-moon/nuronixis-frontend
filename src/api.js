@@ -67,13 +67,14 @@ export async function fetchAllSubscriptions() {
   return data.data;
 }
 
-export async function fetchPlans(onlyActive = false) {
-  const res = await fetch(`${BASE}/admin/plans${onlyActive ? "?only_active=true" : ""}`, {
-    headers: authHeaders(),
-  });
+export async function fetchPlans({ offset = 0, limit = 20, search = "", onlyActive = false } = {}) {
+  const params = new URLSearchParams({ offset, limit });
+  if (search) params.set("search", search);
+  if (onlyActive) params.set("only_active", "true");
+  const res = await fetch(`${BASE}/admin/plans?${params}`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
-  return data.data;
+  return data.data; // { items, pagination: { count, offset, limit, has_next } }
 }
 
 export async function createPlan(payload) {
