@@ -138,6 +138,14 @@ export async function fetchSubscriptions({ status, offset = 0, limit = 500 } = {
   return data.data;
 }
 
+export async function fetchPageTokenInfo(pageId) {
+  const res = await fetch(`${BASE}/admin/pages/${pageId}/token-info`, { headers: authHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to fetch token info.");
+  return data.data;
+}
+
 export async function fetchPageSubscriptions(pageId) {
   const res = await fetch(`${BASE}/admin/pages/${pageId}/subscriptions`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
