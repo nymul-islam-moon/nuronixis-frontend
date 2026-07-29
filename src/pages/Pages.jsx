@@ -141,11 +141,104 @@ function NumField({ label, value, onChange, placeholder, hint, decimal }) {
   );
 }
 
+/* ── Customer combobox (search-inside dropdown) ── */
+function CustomerCombobox({ customers, loading, error, value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const selected = customers.find((c) => c.id === value);
+
+  const filtered = customers.filter((c) => {
+    const q = search.toLowerCase();
+    return !q || c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q);
+  });
+
+  function pick(id) {
+    onChange(id);
+    setOpen(false);
+    setSearch("");
+  }
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={`flex h-11 w-full items-center justify-between rounded-lg border px-4 text-sm transition-colors
+          ${open ? "border-brand-300 ring-3 ring-brand-500/10 dark:border-brand-800" : "border-gray-300 dark:border-gray-700"}
+          bg-white dark:bg-gray-900 text-left`}
+      >
+        {loading ? (
+          <span className="text-gray-400 dark:text-gray-500">Loading customers…</span>
+        ) : selected ? (
+          <span className="text-gray-800 dark:text-white/90">
+            <span className="font-medium">{selected.name}</span>
+            <span className="text-gray-400 dark:text-gray-500 ml-2 text-xs">{selected.email}</span>
+          </span>
+        ) : (
+          <span className="text-gray-400 dark:text-gray-500">Select a customer…</span>
+        )}
+        <svg className={`w-4 h-4 text-gray-400 flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" d="m19 9-7 7-7-7" />
+        </svg>
+      </button>
+
+      {open && (
+        <div className="absolute z-30 mt-1 w-full rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 shadow-lg overflow-hidden">
+          {/* Search inside dropdown */}
+          <div className="p-2 border-b border-gray-100 dark:border-gray-800">
+            <div className="relative">
+              <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                <svg className="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                </svg>
+              </span>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by name or email…"
+                autoFocus
+                autoComplete="off"
+                className="h-8 w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 pl-8 pr-3 text-xs text-gray-800 dark:text-white/90 placeholder:text-gray-400 focus:outline-none focus:border-brand-300 dark:focus:border-brand-800"
+              />
+            </div>
+          </div>
+          {/* Options list */}
+          <ul className="max-h-48 overflow-y-auto py-1">
+            {error ? (
+              <li className="px-4 py-2.5 text-xs text-red-500">{error}</li>
+            ) : filtered.length === 0 ? (
+              <li className="px-4 py-2.5 text-xs text-gray-400 dark:text-gray-500">
+                {search ? `No customers match "${search}".` : "No customers found."}
+              </li>
+            ) : (
+              filtered.map((c) => (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    onClick={() => pick(c.id)}
+                    className={`w-full px-4 py-2.5 text-left text-sm transition-colors
+                      hover:bg-brand-50 dark:hover:bg-brand-500/10
+                      ${value === c.id ? "bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400" : "text-gray-800 dark:text-white/90"}`}
+                  >
+                    <span className="font-medium">{c.name}</span>
+                    <span className="ml-2 text-xs text-gray-400 dark:text-gray-500">{c.email}</span>
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ── Register Page Modal ── */
 function RegisterModal({ onClose, onRegistered }) {
   const [customers, setCustomers] = useState([]);
   const [customersLoading, setCustomersLoading] = useState(true);
-  const [customerSearch, setCustomerSearch] = useState("");
+  const [customersError, setCustomersError] = useState("");
 
   const [form, setForm] = useState({
     customer_id: "",
@@ -163,20 +256,15 @@ function RegisterModal({ onClose, onRegistered }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetchCustomers({ limit: 200 })
+    fetchCustomers({ limit: 100 })
       .then((r) => setCustomers(r.items ?? []))
-      .catch(() => {})
+      .catch((err) => setCustomersError(err.message || "Failed to load customers."))
       .finally(() => setCustomersLoading(false));
   }, []);
 
   function set(key) {
     return (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   }
-
-  const filteredCustomers = customers.filter((c) => {
-    const q = customerSearch.toLowerCase();
-    return !q || c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q);
-  });
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -227,38 +315,18 @@ function RegisterModal({ onClose, onRegistered }) {
               <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
             )}
 
-            {/* Customer selection */}
+            {/* Customer combobox */}
             <div>
               <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                 Customer<span className="text-red-500 ml-0.5">*</span>
               </label>
-              <input
-                type="text"
-                value={customerSearch}
-                onChange={(e) => setCustomerSearch(e.target.value)}
-                placeholder="Search customer by name or email…"
-                autoComplete="off"
-                className="h-11 w-full rounded-t-lg border border-b-0 border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
-              />
-              <select
+              <CustomerCombobox
+                customers={customers}
+                loading={customersLoading}
+                error={customersError}
                 value={form.customer_id}
-                onChange={set("customer_id")}
-                required
-                size={4}
-                className="w-full rounded-b-lg border border-gray-300 bg-transparent px-4 py-1 text-sm text-gray-800 focus:border-brand-300 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-              >
-                {customersLoading ? (
-                  <option disabled>Loading customers…</option>
-                ) : filteredCustomers.length === 0 ? (
-                  <option disabled>No customers found</option>
-                ) : (
-                  filteredCustomers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} — {c.email}
-                    </option>
-                  ))
-                )}
-              </select>
+                onChange={(id) => setForm((f) => ({ ...f, customer_id: id }))}
+              />
             </div>
 
             {/* Page identity */}
