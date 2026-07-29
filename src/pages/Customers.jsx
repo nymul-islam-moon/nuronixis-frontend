@@ -1,6 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData } from "@tanstack/react-query";
 import Layout from "../components/Layout";
+import { useAuthGuard } from "../hooks/useAuthGuard";
 import {
   fetchCustomerCounts,
   fetchCustomers,
@@ -318,11 +320,9 @@ const PAGE_SIZE = 20;
 
 /* ── Main page ── */
 export default function Customers() {
-  const navigate = useNavigate();
-  const [counts, setCounts] = useState(null);
-  const [customers, setCustomers] = useState([]);
-  const [pagination, setPagination] = useState({ count: 0, offset: 0, limit: PAGE_SIZE, has_next: false });
-  const [loading, setLoading] = useState(true);
+  const qc = useQueryClient();
+
+  const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
 
@@ -332,48 +332,41 @@ export default function Customers() {
   const [resetResult, setResetResult] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
 
-  const load = useCallback(async (offset = 0, searchTerm = search) => {
-    setLoading(true);
-    try {
-      const [c, result] = await Promise.all([
-        fetchCustomerCounts(),
-        fetchCustomers({ offset, limit: PAGE_SIZE, search: searchTerm }),
-      ]);
-      setCounts(c);
-      setCustomers(result.items ?? []);
-      setPagination(result.pagination ?? { count: 0, offset, limit: PAGE_SIZE, has_next: false });
-    } catch (err) {
-      if (err.message === "UNAUTHORIZED") navigate("/login");
-    } finally {
-      setLoading(false);
-    }
-  }, [navigate, search]);
+  const { data: pageData, isLoading, error } = useQuery({
+    queryKey: ["customers", offset, search],
+    queryFn: () => fetchCustomers({ offset, limit: PAGE_SIZE, search }),
+    placeholderData: keepPreviousData,
+  });
+  const { data: counts, error: countsError } = useQuery({
+    queryKey: ["customer-counts"],
+    queryFn: fetchCustomerCounts,
+  });
+  useAuthGuard(error, countsError);
 
-  useEffect(() => { load(0, search); }, [search]); // eslint-disable-line
+  const customers  = pageData?.items ?? [];
+  const pagination = pageData?.pagination ?? { count: 0, offset, limit: PAGE_SIZE, has_next: false };
 
-  // Debounce search input → only fires query after 400ms of no typing
+  // Debounce search: update `search` (query key) 400ms after the user stops typing
   useEffect(() => {
-    const t = setTimeout(() => setSearch(searchInput), 400);
+    const t = setTimeout(() => { setSearch(searchInput); setOffset(0); }, 400);
     return () => clearTimeout(t);
   }, [searchInput]);
 
   const currentPage = Math.floor(pagination.offset / PAGE_SIZE) + 1;
   const totalPages  = Math.ceil(pagination.count / PAGE_SIZE) || 1;
 
-  function goToPage(page) {
-    const offset = (page - 1) * PAGE_SIZE;
-    load(offset, search);
+  function goToPage(page) { setOffset((page - 1) * PAGE_SIZE); }
+
+  function invalidate() {
+    qc.invalidateQueries({ queryKey: ["customers"] });
+    qc.invalidateQueries({ queryKey: ["customer-counts"] });
   }
 
   async function handleToggleActive(customer) {
     setActionLoading(customer.id);
     try {
-      const updated = customer.is_active
-        ? await deactivateCustomer(customer.id)
-        : await activateCustomer(customer.id);
-      setCustomers((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-      const fresh = await fetchCustomerCounts();
-      setCounts(fresh);
+      await (customer.is_active ? deactivateCustomer(customer.id) : activateCustomer(customer.id));
+      invalidate();
     } catch {
       // keep state
     } finally {
@@ -393,20 +386,9 @@ export default function Customers() {
     }
   }
 
-  function onCreated(customer) {
-    setShowCreate(false);
-    load(0, search); // reload first page to include the new customer
-  }
-
-  function onUpdated(updated) {
-    setCustomers((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-    setEditTarget(null);
-  }
-
-  function onDeleted(id) {
-    setDeleteTarget(null);
-    load(pagination.offset, search); // reload current page
-  }
+  function onCreated() { setShowCreate(false); setOffset(0); invalidate(); }
+  function onUpdated()  { setEditTarget(null); invalidate(); }
+  function onDeleted()  { setDeleteTarget(null); invalidate(); }
 
   return (
     <Layout>

@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../components/Layout";
 import {
   fetchPages,
@@ -10,6 +10,7 @@ import {
   deactivatePage,
   deletePage,
 } from "../api";
+import { useAuthGuard } from "../hooks/useAuthGuard";
 
 /* ── Helpers ── */
 function fmtDate(iso) {
@@ -527,29 +528,21 @@ function ActionBtn({ onClick, title, className, children }) {
 
 /* ── Main page ── */
 export default function Pages() {
-  const navigate = useNavigate();
-  const [pages, setPages] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const qc = useQueryClient();
   const [search, setSearch] = useState("");
-
   const [showRegister, setShowRegister] = useState(false);
   const [connectMetaTarget, setConnectMetaTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const result = await fetchPages();
-      setPages(result.items ?? []);
-    } catch (err) {
-      if (err.message === "UNAUTHORIZED") navigate("/login");
-    } finally {
-      setLoading(false);
-    }
-  }, [navigate]);
+  const { data: pagesData, isLoading, error } = useQuery({
+    queryKey: ["pages"],
+    queryFn: fetchPages,
+  });
+  useAuthGuard(error);
 
-  useEffect(() => { load(); }, [load]);
+  const pages = pagesData?.items ?? [];
+  const loading = isLoading;
 
   const filtered = pages.filter((p) => {
     const q = search.toLowerCase();
@@ -567,17 +560,13 @@ export default function Pages() {
     pending: pages.filter((p) => !p.is_meta_connected).length,
   };
 
+  function invalidate() { qc.invalidateQueries({ queryKey: ["pages"] }); }
+
   async function handleToggleActive(page) {
     setActionLoading(page.id);
     try {
-      const result = page.is_active
-        ? await deactivatePage(page.id)
-        : await activatePage(page.id);
-      setPages((prev) =>
-        prev.map((p) =>
-          p.id === page.id ? { ...p, is_active: result.is_active, llm_enabled: result.llm_enabled } : p
-        )
-      );
+      await (page.is_active ? deactivatePage(page.id) : activatePage(page.id));
+      invalidate();
     } catch {
       // keep state
     } finally {
@@ -585,26 +574,9 @@ export default function Pages() {
     }
   }
 
-  function onRegistered() {
-    setShowRegister(false);
-    load();
-  }
-
-  function onMetaConnected(result) {
-    setPages((prev) =>
-      prev.map((p) =>
-        p.id === connectMetaTarget.id
-          ? { ...p, is_meta_connected: true, page_name: result.page_name, meta_page_id: result.meta_page_id }
-          : p
-      )
-    );
-    setConnectMetaTarget(null);
-  }
-
-  function onDeleted(id) {
-    setDeleteTarget(null);
-    setPages((prev) => prev.filter((p) => p.id !== id));
-  }
+  function onRegistered()        { setShowRegister(false); invalidate(); }
+  function onMetaConnected()     { setConnectMetaTarget(null); invalidate(); }
+  function onDeleted()           { setDeleteTarget(null); invalidate(); }
 
   return (
     <Layout>
