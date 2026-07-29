@@ -97,25 +97,6 @@ function Field({ label, type = "text", value, onChange, placeholder, required, h
   );
 }
 
-/* ── Select field ── */
-function SelectField({ label, value, onChange, children, required }) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-        {label}{required && <span className="text-red-500 ml-0.5">*</span>}
-      </label>
-      <select
-        value={value}
-        onChange={onChange}
-        required={required}
-        className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:focus:border-brand-800"
-      >
-        {children}
-      </select>
-    </div>
-  );
-}
-
 /* ── Numeric text field ── */
 function NumField({ label, value, onChange, placeholder, hint, decimal }) {
   function handleKey(e) {
