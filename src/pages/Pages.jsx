@@ -26,6 +26,16 @@ function fmtDate(iso) {
   return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+/** Returns the first failing LLM gate condition, or null if all clear. */
+function getLlmBlocker(page) {
+  if (!page.customer_is_active)  return "Customer account is inactive";
+  if (!page.is_active)           return "Page is inactive";
+  if (!page.llm_enabled)         return "LLM is not enabled for this page";
+  if (!page.llm_remaining_days)  return "No active subscription (0 days remaining)";
+  if (!page.products_count)      return "No products uploaded";
+  return null;
+}
+
 /* ── Stat card ── */
 function StatCard({ label, value, dot, loading }) {
   return (
@@ -931,25 +941,45 @@ function ShowModal({ pageId, onClose }) {
             </div>
           )}
           {error && <p className="text-sm text-red-500">{error}</p>}
-          {data && (
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { label: "Page Name",    value: data.page_name || "—" },
-                { label: "Username",     value: data.page_username },
-                { label: "Meta Page ID", value: data.meta_page_id || "—" },
-                { label: "Meta",         value: data.is_meta_connected ? "Connected" : "Pending" },
-                { label: "Status",       value: data.is_active ? "Active" : "Inactive" },
-                { label: "LLM",          value: data.llm_enabled ? "Enabled" : "Disabled" },
-                { label: "Remaining",    value: data.llm_remaining_days != null ? `${data.llm_remaining_days} days` : "—" },
-                { label: "Registered",   value: fmtDate(data.created_at) },
-              ].map(({ label, value }) => (
-                <div key={label} className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
-                  <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">{label}</p>
-                  <p className="text-sm font-medium text-gray-800 dark:text-white/90 break-all">{value}</p>
+          {data && (() => {
+            const blocker = getLlmBlocker(data);
+            return (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { label: "Page Name",    value: data.page_name || "—" },
+                    { label: "Username",     value: data.page_username },
+                    { label: "Meta Page ID", value: data.meta_page_id || "—" },
+                    { label: "Meta",         value: data.is_meta_connected ? "Connected" : "Pending" },
+                    { label: "Status",       value: data.is_active ? "Active" : "Inactive" },
+                    { label: "LLM",          value: data.llm_enabled ? "Enabled" : "Disabled" },
+                    { label: "Remaining",    value: data.llm_remaining_days != null ? `${data.llm_remaining_days} days` : "—" },
+                    { label: "Products",     value: data.products_count ?? "—" },
+                    { label: "Registered",   value: fmtDate(data.created_at) },
+                  ].map(({ label, value }) => (
+                    <div key={label} className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
+                      <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">{label}</p>
+                      <p className="text-sm font-medium text-gray-800 dark:text-white/90 break-all">{value}</p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
+
+                {/* LLM Status */}
+                <div className="mt-4 rounded-xl border px-4 py-3 flex items-start gap-3
+                  border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02]">
+                  <div className={`mt-0.5 w-2.5 h-2.5 rounded-full flex-shrink-0 ${blocker ? "bg-amber-400" : "bg-green-500"}`} />
+                  <div>
+                    <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-0.5">LLM Status</p>
+                    {blocker ? (
+                      <p className="text-sm font-medium text-amber-600 dark:text-amber-400">Blocked: {blocker}</p>
+                    ) : (
+                      <p className="text-sm font-medium text-green-600 dark:text-green-400">Running</p>
+                    )}
+                  </div>
+                </div>
+              </>
+            );
+          })()}
         </div>
         <div className="px-6 pb-5">
           <button onClick={onClose} className="w-full h-10 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
