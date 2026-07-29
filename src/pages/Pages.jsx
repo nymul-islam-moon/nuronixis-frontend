@@ -12,6 +12,9 @@ import {
   activatePage,
   deactivatePage,
   deletePage,
+  enablePageLlm,
+  disablePageLlm,
+  fetchPageTokenInfo,
   fetchPageSubscriptions,
   createSubscription,
   cancelSubscription,
@@ -907,6 +910,9 @@ function ShowModal({ pageId, onClose }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [tokenInfo, setTokenInfo] = useState(null);
+  const [tokenChecking, setTokenChecking] = useState(false);
+  const [tokenError, setTokenError] = useState("");
 
   useEffect(() => {
     fetchPage(pageId)
@@ -914,6 +920,24 @@ function ShowModal({ pageId, onClose }) {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [pageId]);
+
+  function handleCheckToken() {
+    setTokenChecking(true);
+    setTokenError("");
+    setTokenInfo(null);
+    fetchPageTokenInfo(pageId)
+      .then(setTokenInfo)
+      .catch((err) => setTokenError(err.message))
+      .finally(() => setTokenChecking(false));
+  }
+
+  function fmtExpiry(info) {
+    if (info.is_permanent) return "Never expires";
+    if (!info.expires_at) return "Unknown";
+    return new Date(info.expires_at * 1000).toLocaleDateString("en-GB", {
+      day: "2-digit", month: "short", year: "numeric",
+    });
+  }
 
   function fmtDate(iso) {
     if (!iso) return "—";
@@ -977,6 +1001,51 @@ function ShowModal({ pageId, onClose }) {
                     )}
                   </div>
                 </div>
+
+                {/* Meta Token Info */}
+                {data.is_meta_connected && (
+                  <div className="mt-3 rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">Meta Token</p>
+                      <button
+                        onClick={handleCheckToken}
+                        disabled={tokenChecking}
+                        className="text-xs font-medium px-3 py-1 rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-60 transition-colors"
+                      >
+                        {tokenChecking ? "Checking…" : "Check Token"}
+                      </button>
+                    </div>
+                    {tokenError && (
+                      <p className="text-xs text-red-500">{tokenError}</p>
+                    )}
+                    {tokenInfo && (
+                      <div className="flex flex-wrap gap-2 mt-1">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">
+                          {tokenInfo.type}
+                        </span>
+                        {tokenInfo.is_valid ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400">
+                            Valid
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400">
+                            Expired / Invalid
+                          </span>
+                        )}
+                        <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${
+                          tokenInfo.is_permanent
+                            ? "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400"
+                            : "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400"
+                        }`}>
+                          {fmtExpiry(tokenInfo)}
+                        </span>
+                      </div>
+                    )}
+                    {!tokenInfo && !tokenChecking && !tokenError && (
+                      <p className="text-xs text-gray-400 dark:text-gray-500">Press Check Token to inspect the stored token.</p>
+                    )}
+                  </div>
+                )}
               </>
             );
           })()}
@@ -1033,6 +1102,18 @@ export default function Pages() {
     setActionLoading(page.id);
     try {
       await (page.is_active ? deactivatePage(page.id) : activatePage(page.id));
+      invalidate();
+    } catch {
+      // keep state
+    } finally {
+      setActionLoading(null);
+    }
+  }
+
+  async function handleToggleLlm(page) {
+    setActionLoading(page.id);
+    try {
+      await (page.llm_enabled ? disablePageLlm(page.id) : enablePageLlm(page.id));
       invalidate();
     } catch {
       // keep state
@@ -1155,11 +1236,20 @@ export default function Pages() {
                       <td className="px-5 py-4 sm:px-6">
                         <Badge active={p.is_active} />
                       </td>
-                      {/* LLM */}
+                      {/* LLM toggle */}
                       <td className="px-5 py-4 sm:px-6">
-                        <span className={`text-xs font-medium ${p.llm_enabled ? "text-green-600 dark:text-green-400" : "text-gray-400 dark:text-gray-500"}`}>
-                          {p.llm_enabled ? "On" : "Off"}
-                        </span>
+                        <button
+                          onClick={() => handleToggleLlm(p)}
+                          disabled={actionLoading === p.id}
+                          className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none disabled:opacity-50 ${
+                            p.llm_enabled ? "bg-brand-500" : "bg-gray-200 dark:bg-gray-700"
+                          }`}
+                          title={p.llm_enabled ? "Disable LLM" : "Enable LLM"}
+                        >
+                          <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                            p.llm_enabled ? "translate-x-4" : "translate-x-0"
+                          }`} />
+                        </button>
                       </td>
                       {/* Date */}
                       <td className="px-5 py-4 sm:px-6">
