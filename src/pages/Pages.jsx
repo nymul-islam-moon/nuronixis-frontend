@@ -230,6 +230,7 @@ function RegisterModal({ onClose, onRegistered }) {
     page_password: "",
     business_address: "",
     delivery_charge_default: "",
+    delivery_area_overrides: [],
     max_delivery_days: "",
     return_policy: "",
     cod_enabled: false,
@@ -237,6 +238,20 @@ function RegisterModal({ onClose, onRegistered }) {
   const [showBizInfo, setShowBizInfo] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  function addOverride() {
+    setForm((f) => ({ ...f, delivery_area_overrides: [...f.delivery_area_overrides, { area: "", charge: "" }] }));
+  }
+  function removeOverride(i) {
+    setForm((f) => ({ ...f, delivery_area_overrides: f.delivery_area_overrides.filter((_, idx) => idx !== i) }));
+  }
+  function setOverride(i, key, val) {
+    setForm((f) => {
+      const overrides = [...f.delivery_area_overrides];
+      overrides[i] = { ...overrides[i], [key]: val };
+      return { ...f, delivery_area_overrides: overrides };
+    });
+  }
 
   useEffect(() => {
     fetchCustomers({ limit: 100 })
@@ -261,6 +276,8 @@ function RegisterModal({ onClose, onRegistered }) {
       };
       if (form.business_address) payload.business_address = form.business_address;
       if (form.delivery_charge_default) payload.delivery_charge_default = parseFloat(form.delivery_charge_default);
+      const validOverrides = form.delivery_area_overrides.filter((o) => o.area.trim() && o.charge !== "");
+      if (validOverrides.length > 0) payload.delivery_area_overrides = validOverrides.map((o) => ({ area: o.area.trim(), charge: parseFloat(o.charge) }));
       if (form.max_delivery_days) payload.max_delivery_days = parseInt(form.max_delivery_days, 10);
       if (form.return_policy) payload.return_policy = form.return_policy;
       if (form.cod_enabled) payload.cod_enabled = true;
@@ -337,6 +354,49 @@ function RegisterModal({ onClose, onRegistered }) {
                 <div className="mt-3 space-y-4">
                   <Field label="Business Address" value={form.business_address} onChange={set("business_address")} placeholder="Mirpur-10, Dhaka, Bangladesh" />
                   <NumField label="Default Delivery Charge (BDT)" decimal value={form.delivery_charge_default} onChange={set("delivery_charge_default")} placeholder="120" />
+
+                  {/* Per-area delivery overrides */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="text-sm font-medium text-gray-700 dark:text-gray-400">
+                        Per-Area Charges <span className="text-xs font-normal text-gray-400">(optional)</span>
+                      </label>
+                      <button type="button" onClick={addOverride} className="text-xs font-medium text-brand-500 hover:text-brand-600 transition-colors">
+                        + Add Area
+                      </button>
+                    </div>
+                    {form.delivery_area_overrides.length === 0 ? (
+                      <p className="text-xs text-gray-400 dark:text-gray-500 italic">No overrides — default charge applies everywhere.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {form.delivery_area_overrides.map((row, i) => (
+                          <div key={i} className="flex gap-2 items-center">
+                            <input
+                              type="text"
+                              placeholder="Area (e.g. Dhaka)"
+                              value={row.area}
+                              onChange={(e) => setOverride(i, "area", e.target.value)}
+                              className="flex-1 h-9 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                            />
+                            <input
+                              type="number"
+                              placeholder="BDT"
+                              min="0"
+                              value={row.charge}
+                              onChange={(e) => setOverride(i, "charge", e.target.value)}
+                              className="w-24 h-9 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                            />
+                            <button type="button" onClick={() => removeOverride(i)} className="flex-shrink-0 text-gray-400 hover:text-red-500 transition-colors">
+                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                              </svg>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   <NumField label="Max Delivery Days" value={form.max_delivery_days} onChange={set("max_delivery_days")} placeholder="4" />
                   <div>
                     <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Return Policy</label>
