@@ -5,6 +5,7 @@ import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
 import Plans from "./pages/Plans";
 import Pages from "./pages/Pages";
+import Subscriptions from "./pages/Subscriptions";
 import Placeholder from "./pages/Placeholder";
 
 function ProtectedRoute({ children }) {
@@ -26,7 +27,7 @@ export default function App() {
         <Route path="/customers" element={<ProtectedRoute><Customers /></ProtectedRoute>} />
         <Route path="/pages" element={<ProtectedRoute><Pages /></ProtectedRoute>} />
         <Route path="/plans" element={<ProtectedRoute><Plans /></ProtectedRoute>} />
-        <Route path="/subscriptions" element={<Protected title="Subscriptions" />} />
+        <Route path="/subscriptions" element={<ProtectedRoute><Subscriptions /></ProtectedRoute>} />
         <Route path="*" element={
           localStorage.getItem("admin_token")
             ? <Navigate to="/dashboard" replace />

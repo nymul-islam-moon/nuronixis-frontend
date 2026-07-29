@@ -129,6 +129,15 @@ export async function fetchAllSubscriptions() {
   return data.data;
 }
 
+export async function fetchSubscriptions({ status, offset = 0, limit = 500 } = {}) {
+  const params = new URLSearchParams({ offset, limit });
+  if (status) params.set("status", status);
+  const res = await fetch(`${BASE}/admin/subscriptions?${params}`, { headers: authHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  return data.data;
+}
+
 export async function fetchPageSubscriptions(pageId) {
   const res = await fetch(`${BASE}/admin/pages/${pageId}/subscriptions`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
