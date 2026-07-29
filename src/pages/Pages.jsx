@@ -599,7 +599,6 @@ function ShowModal({ pageId, onClose }) {
           {data && (
             <div className="grid grid-cols-2 gap-3">
               {[
-                { label: "Name",         value: data.page_name || data.page_username },
                 { label: "Page Name",    value: data.page_name || "—" },
                 { label: "Username",     value: data.page_username },
                 { label: "Meta Page ID", value: data.meta_page_id || "—" },
@@ -770,7 +769,7 @@ export default function Pages() {
                             </svg>
                           </div>
                           <div>
-                            <p className="text-sm font-medium text-gray-800 dark:text-white/90">{p.page_name || p.page_username}</p>
+                            <p className="text-sm font-medium text-gray-800 dark:text-white/90">{p.page_name || "—"}</p>
                           </div>
                         </div>
                       </td>
