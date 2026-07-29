@@ -345,6 +345,7 @@ export default function Customers() {
 
   const customers  = pageData?.items ?? [];
   const pagination = pageData?.pagination ?? { count: 0, offset, limit: PAGE_SIZE, has_next: false };
+  const loading    = isLoading;
 
   // Debounce search: update `search` (query key) 400ms after the user stops typing
   useEffect(() => {
