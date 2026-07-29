@@ -26,6 +26,13 @@ export async function fetchAdminMe() {
   return data.data;
 }
 
+export async function fetchCustomer(customerId) {
+  const res = await fetch(`${BASE}/admin/customers/${customerId}`, { headers: authHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  return data.data;
+}
+
 export async function fetchCustomers({ offset = 0, limit = 20, search = "" } = {}) {
   const params = new URLSearchParams({ offset, limit });
   if (search) params.set("search", search);
@@ -37,6 +44,13 @@ export async function fetchCustomers({ offset = 0, limit = 20, search = "" } = {
 
 export async function fetchCustomerCounts() {
   const res = await fetch(`${BASE}/admin/customers?counts_only=true`, { headers: authHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  return data.data;
+}
+
+export async function fetchPage(pageId) {
+  const res = await fetch(`${BASE}/admin/pages/${pageId}`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   return data.data;
@@ -110,6 +124,13 @@ export async function fetchAllSubscriptions() {
   const res = await fetch(`${BASE}/admin/subscriptions?limit=500`, {
     headers: authHeaders(),
   });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  return data.data;
+}
+
+export async function fetchPlan(planId) {
+  const res = await fetch(`${BASE}/admin/plans/${planId}`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   return data.data;

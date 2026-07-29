@@ -2,8 +2,10 @@ import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { keepPreviousData } from "@tanstack/react-query";
 import Layout from "../components/Layout";
+import KebabMenu from "../components/KebabMenu";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import {
+  fetchCustomer,
   fetchCustomerCounts,
   fetchCustomers,
   createCustomer,
@@ -307,12 +309,95 @@ function ResetResultModal({ customer, newPassword, onClose }) {
   );
 }
 
-/* ── Row action button ── */
-function ActionBtn({ onClick, title, className, children }) {
+/* ── Customer show modal ── */
+function ShowModal({ customerId, onClose }) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetchCustomer(customerId)
+      .then(setData)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [customerId]);
+
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  }
+
   return (
-    <button onClick={onClick} title={title} className={`p-1.5 rounded-lg transition-colors ${className}`}>
-      {children}
-    </button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-lg mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl max-h-[90vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
+          <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Customer Details</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="overflow-y-auto flex-1 p-6 space-y-5">
+          {loading && (
+            <div className="space-y-3">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="h-5 rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
+              ))}
+            </div>
+          )}
+          {error && <p className="text-sm text-red-500">{error}</p>}
+          {data && (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                {[
+                  { label: "Name",    value: data.name },
+                  { label: "Email",   value: data.email },
+                  { label: "Phone",   value: data.phone || "—" },
+                  { label: "Status",  value: data.is_active ? "Active" : "Inactive" },
+                  { label: "Joined",  value: fmtDate(data.created_at) },
+                  { label: "Pages",   value: data.pages_count },
+                ].map(({ label, value }) => (
+                  <div key={label} className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
+                    <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">{label}</p>
+                    <p className="text-sm font-medium text-gray-800 dark:text-white/90">{value}</p>
+                  </div>
+                ))}
+              </div>
+              {data.pages?.length > 0 && (
+                <div>
+                  <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-3">Registered Pages</p>
+                  <div className="space-y-2">
+                    {data.pages.map((p) => (
+                      <div key={p.id} className="flex items-center justify-between rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
+                        <div>
+                          <p className="text-sm font-medium text-gray-800 dark:text-white/90">{p.business_name}</p>
+                          <p className="text-xs text-gray-400 dark:text-gray-500 font-mono">{p.page_username}</p>
+                        </div>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${p.is_meta_connected ? "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400" : "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400"}`}>
+                            {p.is_meta_connected ? "Meta ✓" : "Meta Pending"}
+                          </span>
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${p.is_active ? "bg-green-50 text-green-600 dark:bg-green-500/15 dark:text-green-400" : "bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400"}`}>
+                            {p.is_active ? "Active" : "Inactive"}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        <div className="px-6 py-4 border-t border-gray-100 dark:border-gray-800 flex-shrink-0">
+          <button onClick={onClose} className="w-full h-10 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -327,6 +412,7 @@ export default function Customers() {
   const [searchInput, setSearchInput] = useState("");
 
   const [showCreate, setShowCreate] = useState(false);
+  const [showTarget, setShowTarget] = useState(null);
   const [editTarget, setEditTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [resetResult, setResetResult] = useState(null);
@@ -500,53 +586,15 @@ export default function Customers() {
                       </td>
                       {/* Actions */}
                       <td className="px-5 py-4 sm:px-6">
-                        <div className="flex items-center gap-1">
-                          {/* Edit */}
-                          <ActionBtn onClick={() => setEditTarget(c)} title="Edit customer" className="text-gray-400 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 20h9" />
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                            </svg>
-                          </ActionBtn>
-                          {/* Toggle active */}
-                          <ActionBtn
-                            onClick={() => handleToggleActive(c)}
-                            title={c.is_active ? "Deactivate customer" : "Activate customer"}
-                            className={actionLoading === c.id ? "opacity-50 cursor-not-allowed" : c.is_active ? "text-amber-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10" : "text-gray-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-500/10"}
-                          >
-                            {c.is_active ? (
-                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636" />
-                              </svg>
-                            ) : (
-                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M5.636 5.636a9 9 0 1 0 12.728 0" />
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v9" />
-                              </svg>
-                            )}
-                          </ActionBtn>
-                          {/* Reset password */}
-                          <ActionBtn
-                            onClick={() => handleResetPassword(c)}
-                            title="Reset password"
-                            className={actionLoading === c.id ? "opacity-50 cursor-not-allowed" : "text-gray-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-500/10"}
-                          >
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75" />
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 10.5h16.5a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H3.75a1.5 1.5 0 0 1-1.5-1.5v-7.5a1.5 1.5 0 0 1 1.5-1.5Z" />
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 14.25v1.5" />
-                            </svg>
-                          </ActionBtn>
-                          {/* Delete */}
-                          <ActionBtn onClick={() => setDeleteTarget(c)} title="Delete customer" className="text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18" />
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M10 11v6M14 11v6" />
-                            </svg>
-                          </ActionBtn>
-                        </div>
+                        <KebabMenu items={[
+                          { label: "View Details",    onClick: () => setShowTarget(c) },
+                          "divider",
+                          { label: "Edit",            onClick: () => setEditTarget(c) },
+                          { label: "Reset Password",  onClick: () => handleResetPassword(c), disabled: actionLoading === c.id },
+                          { label: c.is_active ? "Deactivate" : "Activate", onClick: () => handleToggleActive(c), disabled: actionLoading === c.id },
+                          "divider",
+                          { label: "Delete",          onClick: () => setDeleteTarget(c), danger: true },
+                        ]} />
                       </td>
                     </tr>
                   ))
@@ -590,6 +638,7 @@ export default function Customers() {
       </div>
 
       {/* Modals */}
+      {showTarget && <ShowModal customerId={showTarget.id} onClose={() => setShowTarget(null)} />}
       {showCreate && <CreateModal onClose={() => setShowCreate(false)} onCreated={onCreated} />}
       {editTarget && <EditModal customer={editTarget} onClose={() => setEditTarget(null)} onUpdated={onUpdated} />}
       {deleteTarget && <DeleteModal customer={deleteTarget} onClose={() => setDeleteTarget(null)} onDeleted={onDeleted} />}
