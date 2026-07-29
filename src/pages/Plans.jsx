@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import Layout from "../components/Layout";
 import {
   fetchPlans,
@@ -8,6 +8,7 @@ import {
   deactivatePlan,
   deletePlanHard,
 } from "../api";
+import { useAuthGuard } from "../hooks/useAuthGuard";
 
 /* ── Helpers ── */
 function fmtDate(iso) {
@@ -357,10 +358,8 @@ const PAGE_SIZE = 20;
 
 /* ── Main page ── */
 export default function Plans() {
-  const navigate = useNavigate();
-  const [plans, setPlans] = useState([]);
-  const [pagination, setPagination] = useState({ count: 0, offset: 0, limit: PAGE_SIZE, has_next: false });
-  const [loading, setLoading] = useState(true);
+  const qc = useQueryClient();
+  const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [showCreate, setShowCreate] = useState(false);
@@ -368,41 +367,35 @@ export default function Plans() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
 
-  const load = useCallback(async (offset = 0, searchTerm = search) => {
-    setLoading(true);
-    try {
-      const result = await fetchPlans({ offset, limit: PAGE_SIZE, search: searchTerm });
-      setPlans(result.items ?? []);
-      setPagination(result.pagination ?? { count: 0, offset, limit: PAGE_SIZE, has_next: false });
-    } catch (err) {
-      if (err.message === "UNAUTHORIZED") navigate("/login");
-    } finally {
-      setLoading(false);
-    }
-  }, [navigate, search]);
+  const { data: pageData, isLoading, error } = useQuery({
+    queryKey: ["plans", offset, search],
+    queryFn: () => fetchPlans({ offset, limit: PAGE_SIZE, search }),
+    placeholderData: keepPreviousData,
+  });
+  useAuthGuard(error);
 
-  useEffect(() => { load(0, search); }, [search]); // eslint-disable-line
+  const plans = pageData?.items ?? [];
+  const pagination = pageData?.pagination ?? { count: 0, offset, limit: PAGE_SIZE, has_next: false };
+  const loading = isLoading;
 
-  // 400ms debounce on search input
+  // 400ms debounce — reset offset on new search
   useEffect(() => {
-    const t = setTimeout(() => setSearch(searchInput), 400);
+    const t = setTimeout(() => { setSearch(searchInput); setOffset(0); }, 400);
     return () => clearTimeout(t);
   }, [searchInput]);
 
   const currentPage = Math.floor(pagination.offset / PAGE_SIZE) + 1;
   const totalPages  = Math.ceil(pagination.count / PAGE_SIZE) || 1;
 
-  function goToPage(page) {
-    load((page - 1) * PAGE_SIZE, search);
-  }
+  function goToPage(page) { setOffset((page - 1) * PAGE_SIZE); }
+
+  function invalidate() { qc.invalidateQueries({ queryKey: ["plans"] }); }
 
   async function handleToggleActive(plan) {
     setActionLoading(plan.id);
     try {
-      const updated = plan.is_active
-        ? await deactivatePlan(plan.id)
-        : await updatePlan(plan.id, { is_active: true });
-      setPlans((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+      await (plan.is_active ? deactivatePlan(plan.id) : updatePlan(plan.id, { is_active: true }));
+      invalidate();
     } catch {
       // keep state
     } finally {
@@ -410,20 +403,9 @@ export default function Plans() {
     }
   }
 
-  function onCreated() {
-    setShowCreate(false);
-    load(0, search);
-  }
-
-  function onUpdated(updated) {
-    setPlans((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
-    setEditTarget(null);
-  }
-
-  function onDeleted() {
-    setDeleteTarget(null);
-    load(pagination.offset, search);
-  }
+  function onCreated() { setShowCreate(false); setOffset(0); invalidate(); }
+  function onUpdated()  { setEditTarget(null); invalidate(); }
+  function onDeleted()  { setDeleteTarget(null); invalidate(); }
 
   return (
     <Layout>

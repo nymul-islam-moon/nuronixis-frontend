@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useQueries } from "@tanstack/react-query";
 import { fetchCustomerCounts, fetchCustomers, fetchPages, fetchAllSubscriptions, fetchPlans } from "../api";
+import { useAuthGuard } from "../hooks/useAuthGuard";
 import Layout from "../components/Layout";
 
 /* ── Section summary card — one card per domain, metrics inside ── */
@@ -69,61 +69,44 @@ function SkeletonRows({ cols, rows = 4 }) {
 }
 
 export default function Dashboard() {
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [stats, setStats] = useState(null);
-  const [customers, setCustomers] = useState([]);
-  const [pages, setPages] = useState([]);
+  const results = useQueries({
+    queries: [
+      { queryKey: ["customer-counts"],              queryFn: fetchCustomerCounts },
+      { queryKey: ["customers", 0, ""],             queryFn: () => fetchCustomers({ offset: 0, limit: 6 }) },
+      { queryKey: ["pages"],                        queryFn: fetchPages },
+      { queryKey: ["subscriptions-all"],            queryFn: fetchAllSubscriptions },
+      { queryKey: ["plans", 0, ""],                 queryFn: () => fetchPlans({ offset: 0, limit: 100 }) },
+    ],
+  });
 
-  useEffect(() => {
-    async function load() {
-      setLoading(true);
-      setError("");
-      try {
-        const [customerCounts, cData, pData, sData, plData] = await Promise.all([
-          fetchCustomerCounts(),
-          fetchCustomers(),
-          fetchPages(),
-          fetchAllSubscriptions(),
-          fetchPlans(),
-        ]);
-        const allPages = pData?.items || [];
-        const allSubs = sData?.items || [];
-        const allPlans = plData?.items || [];
+  const [countsQ, custQ, pagesQ, subsQ, plansQ] = results;
+  const loading = results.some((r) => r.isLoading);
+  useAuthGuard(...results.map((r) => r.error));
 
-        setStats({
-          customersTotal:    customerCounts?.total    ?? 0,
-          customersActive:   customerCounts?.active   ?? 0,
-          customersInactive: customerCounts?.inactive ?? 0,
+  const counts   = countsQ.data;
+  const allPages = pagesQ.data?.items  ?? [];
+  const allSubs  = subsQ.data?.items   ?? [];
+  const allPlans = plansQ.data?.items  ?? [];
+  const customers = custQ.data?.items?.slice(0, 6) ?? [];
+  const pages     = allPages.slice(0, 6);
 
-          pagesTotal:    allPages.length,
-          pagesActive:   allPages.filter((p) => p.is_active).length,
-          pagesInactive: allPages.filter((p) => !p.is_active).length,
+  const stats = {
+    customersTotal:    counts?.total    ?? 0,
+    customersActive:   counts?.active   ?? 0,
+    customersInactive: counts?.inactive ?? 0,
+    pagesTotal:    allPages.length,
+    pagesActive:   allPages.filter((p) => p.is_active).length,
+    pagesInactive: allPages.filter((p) => !p.is_active).length,
+    plansTotal:    allPlans.length,
+    plansActive:   allPlans.filter((p) => p.is_active).length,
+    plansInactive: allPlans.filter((p) => !p.is_active).length,
+    subsTotal:  allSubs.length,
+    subsActive: allSubs.filter((s) => s.status === "active").length,
+    subsOther:  allSubs.filter((s) => s.status !== "active").length,
+  };
 
-          plansTotal:    allPlans.length,
-          plansActive:   allPlans.filter((p) => p.is_active).length,
-          plansInactive: allPlans.filter((p) => !p.is_active).length,
-
-          subsTotal:  allSubs.length,
-          subsActive: allSubs.filter((s) => s.status === "active").length,
-          subsOther:  allSubs.filter((s) => s.status !== "active").length,
-        });
-        setCustomers((cData?.items || []).slice(0, 6));
-        setPages(allPages.slice(0, 6));
-      } catch (err) {
-        if (err.message === "UNAUTHORIZED") {
-          localStorage.removeItem("admin_token");
-          navigate("/login", { replace: true });
-        } else {
-          setError("Failed to load data. Is the API running?");
-        }
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, [navigate]);
+  const anyError = results.find((r) => r.error && r.error.message !== "UNAUTHORIZED");
+  const error = anyError ? "Failed to load data. Is the API running?" : "";
 
   return (
     <Layout>
