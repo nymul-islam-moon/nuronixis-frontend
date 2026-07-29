@@ -46,6 +46,63 @@ export async function fetchPages() {
   const res = await fetch(`${BASE}/admin/pages`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
+  return data.data; // { items, pagination }
+}
+
+export async function registerPage(customerId, payload) {
+  const res = await fetch(`${BASE}/admin/customers/${customerId}/pages`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to register page.");
+  return data.data;
+}
+
+export async function connectPageMeta(pageId, payload) {
+  const res = await fetch(`${BASE}/admin/pages/${pageId}/meta`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to connect Meta.");
+  return data.data;
+}
+
+export async function activatePage(pageId) {
+  const res = await fetch(`${BASE}/admin/pages/${pageId}/activate`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to activate page.");
+  return data.data;
+}
+
+export async function deactivatePage(pageId) {
+  const res = await fetch(`${BASE}/admin/pages/${pageId}/deactivate`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to deactivate page.");
+  return data.data;
+}
+
+export async function deletePage(pageId) {
+  const res = await fetch(`${BASE}/admin/pages/${pageId}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete page.");
   return data.data;
 }
 
