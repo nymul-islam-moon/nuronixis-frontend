@@ -68,16 +68,26 @@ function SkeletonRows({ cols = 7, rows = 5 }) {
 }
 
 /* ── Input field ── */
-function Field({ label, type = "text", value, onChange, placeholder, required, hint }) {
+function Field({ label, numeric = false, decimal = false, value, onChange, placeholder, required, hint }) {
+  function handleKey(e) {
+    if (!numeric) return;
+    const allowed = ["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab", "Home", "End"];
+    if (allowed.includes(e.key)) return;
+    if (decimal && e.key === "." && !e.currentTarget.value.includes(".")) return;
+    if (!/^\d$/.test(e.key)) e.preventDefault();
+  }
+
   return (
     <div>
       <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
         {label}{required && <span className="text-red-500 ml-0.5">*</span>}
       </label>
       <input
-        type={type}
+        type="text"
+        inputMode={decimal ? "decimal" : numeric ? "numeric" : "text"}
         value={value}
         onChange={onChange}
+        onKeyDown={handleKey}
         placeholder={placeholder}
         required={required}
         autoComplete="off"
@@ -105,7 +115,8 @@ function PlanFields({ form, set, error }) {
       <div className="grid grid-cols-2 gap-4">
         <Field
           label="Price"
-          type="number"
+          numeric
+          decimal
           value={form.price}
           onChange={set("price")}
           placeholder="5000.00"
@@ -127,7 +138,7 @@ function PlanFields({ form, set, error }) {
       </div>
       <Field
         label="Duration (days)"
-        type="number"
+        numeric
         value={form.duration_days}
         onChange={set("duration_days")}
         placeholder="30"
