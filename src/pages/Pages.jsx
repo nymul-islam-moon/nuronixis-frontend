@@ -1,0 +1,744 @@
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import Layout from "../components/Layout";
+import {
+  fetchPages,
+  fetchCustomers,
+  registerPage,
+  connectPageMeta,
+  activatePage,
+  deactivatePage,
+  deletePage,
+} from "../api";
+
+/* ── Helpers ── */
+function fmtDate(iso) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+/* ── Stat card ── */
+function StatCard({ label, value, dot, loading }) {
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
+      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">{label}</p>
+      <p className="text-3xl font-bold text-gray-800 dark:text-white/90">
+        {loading
+          ? <span className="inline-block w-12 h-7 rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
+          : value ?? 0}
+      </p>
+      {dot && <span className={`mt-2 inline-block w-1.5 h-1.5 rounded-full ${dot}`} />}
+    </div>
+  );
+}
+
+/* ── Meta connection badge ── */
+function MetaBadge({ connected }) {
+  return connected ? (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">
+      <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+      Connected
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
+      <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+      Pending
+    </span>
+  );
+}
+
+/* ── Active badge ── */
+function Badge({ active }) {
+  return active ? (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-500">
+      <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+      Active
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400">
+      <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
+      Inactive
+    </span>
+  );
+}
+
+/* ── Skeleton rows ── */
+function SkeletonRows({ cols = 8, rows = 5 }) {
+  return Array.from({ length: rows }).map((_, i) => (
+    <tr key={i} className="border-b border-gray-100 dark:border-gray-800">
+      {Array.from({ length: cols }).map((_, j) => (
+        <td key={j} className="px-5 py-4 sm:px-6">
+          <span className="inline-block h-4 w-full max-w-[120px] rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
+        </td>
+      ))}
+    </tr>
+  ));
+}
+
+/* ── Text input field ── */
+function Field({ label, type = "text", value, onChange, placeholder, required, hint }) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+        {label}{required && <span className="text-red-500 ml-0.5">*</span>}
+      </label>
+      <input
+        type={type}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        required={required}
+        autoComplete="off"
+        className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+      />
+      {hint && <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">{hint}</p>}
+    </div>
+  );
+}
+
+/* ── Select field ── */
+function SelectField({ label, value, onChange, children, required }) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+        {label}{required && <span className="text-red-500 ml-0.5">*</span>}
+      </label>
+      <select
+        value={value}
+        onChange={onChange}
+        required={required}
+        className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:focus:border-brand-800"
+      >
+        {children}
+      </select>
+    </div>
+  );
+}
+
+/* ── Numeric text field ── */
+function NumField({ label, value, onChange, placeholder, hint, decimal }) {
+  function handleKey(e) {
+    const allowed = ["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab", "Home", "End"];
+    if (allowed.includes(e.key)) return;
+    if (decimal && e.key === "." && !e.currentTarget.value.includes(".")) return;
+    if (!/^\d$/.test(e.key)) e.preventDefault();
+  }
+  return (
+    <div>
+      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{label}</label>
+      <input
+        type="text"
+        inputMode={decimal ? "decimal" : "numeric"}
+        value={value}
+        onChange={onChange}
+        onKeyDown={handleKey}
+        placeholder={placeholder}
+        autoComplete="off"
+        className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+      />
+      {hint && <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">{hint}</p>}
+    </div>
+  );
+}
+
+/* ── Register Page Modal ── */
+function RegisterModal({ onClose, onRegistered }) {
+  const [customers, setCustomers] = useState([]);
+  const [customersLoading, setCustomersLoading] = useState(true);
+  const [customerSearch, setCustomerSearch] = useState("");
+
+  const [form, setForm] = useState({
+    customer_id: "",
+    business_name: "",
+    page_username: "",
+    page_password: "",
+    business_address: "",
+    delivery_charge_default: "",
+    max_delivery_days: "",
+    return_policy: "",
+    cod_enabled: false,
+  });
+  const [showBizInfo, setShowBizInfo] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetchCustomers({ limit: 200 })
+      .then((r) => setCustomers(r.items ?? []))
+      .catch(() => {})
+      .finally(() => setCustomersLoading(false));
+  }, []);
+
+  function set(key) {
+    return (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  }
+
+  const filteredCustomers = customers.filter((c) => {
+    const q = customerSearch.toLowerCase();
+    return !q || c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q);
+  });
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (!form.customer_id) { setError("Please select a customer."); return; }
+    setError("");
+    setLoading(true);
+    try {
+      const payload = {
+        business_name: form.business_name,
+        page_username: form.page_username,
+        page_password: form.page_password,
+      };
+      if (form.business_address) payload.business_address = form.business_address;
+      if (form.delivery_charge_default) payload.delivery_charge_default = parseFloat(form.delivery_charge_default);
+      if (form.max_delivery_days) payload.max_delivery_days = parseInt(form.max_delivery_days, 10);
+      if (form.return_policy) payload.return_policy = form.return_policy;
+      if (form.cod_enabled) payload.cod_enabled = true;
+      const result = await registerPage(form.customer_id, payload);
+      onRegistered(result);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-lg mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl max-h-[90vh] flex flex-col">
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
+          <div>
+            <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Register Page</h2>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Connect Meta credentials after registration.</p>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Scrollable body */}
+        <div className="overflow-y-auto flex-1">
+          <form id="register-page-form" onSubmit={handleSubmit} className="p-6 space-y-4">
+            {error && (
+              <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
+            )}
+
+            {/* Customer selection */}
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                Customer<span className="text-red-500 ml-0.5">*</span>
+              </label>
+              <input
+                type="text"
+                value={customerSearch}
+                onChange={(e) => setCustomerSearch(e.target.value)}
+                placeholder="Search customer by name or email…"
+                autoComplete="off"
+                className="h-11 w-full rounded-t-lg border border-b-0 border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+              />
+              <select
+                value={form.customer_id}
+                onChange={set("customer_id")}
+                required
+                size={4}
+                className="w-full rounded-b-lg border border-gray-300 bg-transparent px-4 py-1 text-sm text-gray-800 focus:border-brand-300 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+              >
+                {customersLoading ? (
+                  <option disabled>Loading customers…</option>
+                ) : filteredCustomers.length === 0 ? (
+                  <option disabled>No customers found</option>
+                ) : (
+                  filteredCustomers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} — {c.email}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+
+            {/* Page identity */}
+            <div className="pt-1 border-t border-gray-100 dark:border-gray-800">
+              <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">Page Details</p>
+              <div className="space-y-4">
+                <Field label="Business Name" value={form.business_name} onChange={set("business_name")} placeholder="My Shop BD" required hint="Display name shown until Meta is connected." />
+                <Field label="Page Username" value={form.page_username} onChange={set("page_username")} placeholder="myshopbd" required hint="Unique login username for the page operator." />
+                <Field label="Page Password" type="password" value={form.page_password} onChange={set("page_password")} placeholder="Min. 6 characters" required />
+              </div>
+            </div>
+
+            {/* Optional business info (collapsible) */}
+            <div className="border-t border-gray-100 dark:border-gray-800 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowBizInfo((v) => !v)}
+                className="flex w-full items-center justify-between py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+              >
+                <span>Business Info <span className="text-xs font-normal text-gray-400">(optional)</span></span>
+                <svg className={`w-4 h-4 transition-transform ${showBizInfo ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m19 9-7 7-7-7" />
+                </svg>
+              </button>
+
+              {showBizInfo && (
+                <div className="mt-3 space-y-4">
+                  <Field label="Business Address" value={form.business_address} onChange={set("business_address")} placeholder="Mirpur-10, Dhaka, Bangladesh" />
+                  <NumField label="Default Delivery Charge (BDT)" decimal value={form.delivery_charge_default} onChange={set("delivery_charge_default")} placeholder="120" />
+                  <NumField label="Max Delivery Days" value={form.max_delivery_days} onChange={set("max_delivery_days")} placeholder="4" />
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Return Policy</label>
+                    <textarea
+                      value={form.return_policy}
+                      onChange={set("return_policy")}
+                      placeholder="Defective items can be returned within 3 days of delivery."
+                      rows={3}
+                      autoComplete="off"
+                      className="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 resize-none"
+                    />
+                  </div>
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.cod_enabled}
+                      onChange={(e) => setForm((f) => ({ ...f, cod_enabled: e.target.checked }))}
+                      className="w-4 h-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500"
+                    />
+                    <span className="text-sm text-gray-700 dark:text-gray-300">Cash on Delivery (COD) enabled</span>
+                  </label>
+                </div>
+              )}
+            </div>
+          </form>
+        </div>
+
+        {/* Footer */}
+        <div className="flex gap-3 px-6 py-4 border-t border-gray-100 dark:border-gray-800 flex-shrink-0">
+          <button type="button" onClick={onClose} className="flex-1 h-11 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
+            Cancel
+          </button>
+          <button type="submit" form="register-page-form" disabled={loading} className="flex-1 h-11 rounded-lg bg-brand-500 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-60 transition-colors">
+            {loading ? "Registering…" : "Register Page"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Connect Meta Modal ── */
+function ConnectMetaModal({ page, onClose, onConnected }) {
+  const [form, setForm] = useState({
+    meta_app_id: "",
+    meta_app_secret: "",
+    meta_page_access_token: "",
+    meta_webhook_verify_token: "",
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  function set(key) {
+    return (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const result = await connectPageMeta(page.id, form);
+      onConnected(result);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-md mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl">
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
+          <div>
+            <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Connect Meta</h2>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+              <span className="font-medium text-gray-600 dark:text-gray-300">{page.business_name}</span> — credentials verified live via Graph API.
+            </p>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          {error && (
+            <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
+          )}
+          <Field label="App ID" value={form.meta_app_id} onChange={set("meta_app_id")} placeholder="2125980824799903" required hint="Meta Developer App ID — App Settings → Basic." />
+          <Field label="App Secret" value={form.meta_app_secret} onChange={set("meta_app_secret")} placeholder="141495fe04…" required hint="App Settings → Basic → App Secret." />
+          <Field label="Page Access Token" value={form.meta_page_access_token} onChange={set("meta_page_access_token")} placeholder="EAAe…" required hint="Must be a Page token, not a User token." />
+          <Field label="Webhook Verify Token" value={form.meta_webhook_verify_token} onChange={set("meta_webhook_verify_token")} placeholder="my_secret_verify_token" required hint="Any secret string you set in Meta webhook config." />
+
+          <div className="flex gap-3 pt-2">
+            <button type="button" onClick={onClose} className="flex-1 h-11 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
+              Cancel
+            </button>
+            <button type="submit" disabled={loading} className="flex-1 h-11 rounded-lg bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 transition-colors">
+              {loading ? "Connecting…" : "Connect Meta"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/* ── Delete Confirm Modal ── */
+function DeleteModal({ page, onClose, onDeleted }) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleDelete() {
+    setError("");
+    setLoading(true);
+    try {
+      await deletePage(page.id);
+      onDeleted(page.id);
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-sm mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl p-6">
+        <div className="flex justify-center mb-4">
+          <div className="flex items-center justify-center w-12 h-12 rounded-full bg-red-50 dark:bg-red-500/10">
+            <svg className="w-6 h-6 text-red-500" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+            </svg>
+          </div>
+        </div>
+        <h3 className="text-center text-base font-semibold text-gray-800 dark:text-white/90 mb-1">Delete Page</h3>
+        <p className="text-center text-sm text-gray-500 dark:text-gray-400 mb-5">
+          This will permanently delete <span className="font-medium text-gray-700 dark:text-gray-300">{page.business_name}</span> and all its subscriptions. This cannot be undone.
+        </p>
+        {error && (
+          <p className="mb-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
+        )}
+        <div className="flex gap-3">
+          <button onClick={onClose} className="flex-1 h-11 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
+            Cancel
+          </button>
+          <button onClick={handleDelete} disabled={loading} className="flex-1 h-11 rounded-lg bg-red-500 text-sm font-medium text-white hover:bg-red-600 disabled:opacity-60 transition-colors">
+            {loading ? "Deleting…" : "Delete"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Row action button ── */
+function ActionBtn({ onClick, title, className, children }) {
+  return (
+    <button onClick={onClick} title={title} className={`p-1.5 rounded-lg transition-colors ${className}`}>
+      {children}
+    </button>
+  );
+}
+
+/* ── Main page ── */
+export default function Pages() {
+  const navigate = useNavigate();
+  const [pages, setPages] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+
+  const [showRegister, setShowRegister] = useState(false);
+  const [connectMetaTarget, setConnectMetaTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [actionLoading, setActionLoading] = useState(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const result = await fetchPages();
+      setPages(result.items ?? []);
+    } catch (err) {
+      if (err.message === "UNAUTHORIZED") navigate("/login");
+    } finally {
+      setLoading(false);
+    }
+  }, [navigate]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const filtered = pages.filter((p) => {
+    const q = search.toLowerCase();
+    return (
+      !q ||
+      p.business_name?.toLowerCase().includes(q) ||
+      p.page_username?.toLowerCase().includes(q) ||
+      p.customer_name?.toLowerCase().includes(q)
+    );
+  });
+
+  const counts = {
+    total: pages.length,
+    connected: pages.filter((p) => p.is_meta_connected).length,
+    pending: pages.filter((p) => !p.is_meta_connected).length,
+  };
+
+  async function handleToggleActive(page) {
+    setActionLoading(page.id);
+    try {
+      const result = page.is_active
+        ? await deactivatePage(page.id)
+        : await activatePage(page.id);
+      setPages((prev) =>
+        prev.map((p) =>
+          p.id === page.id ? { ...p, is_active: result.is_active, llm_enabled: result.llm_enabled } : p
+        )
+      );
+    } catch {
+      // keep state
+    } finally {
+      setActionLoading(null);
+    }
+  }
+
+  function onRegistered() {
+    setShowRegister(false);
+    load();
+  }
+
+  function onMetaConnected(result) {
+    setPages((prev) =>
+      prev.map((p) =>
+        p.id === connectMetaTarget.id
+          ? { ...p, is_meta_connected: true, page_name: result.page_name, meta_page_id: result.meta_page_id }
+          : p
+      )
+    );
+    setConnectMetaTarget(null);
+  }
+
+  function onDeleted(id) {
+    setDeleteTarget(null);
+    setPages((prev) => prev.filter((p) => p.id !== id));
+  }
+
+  return (
+    <Layout>
+      <div className="mx-auto max-w-screen-2xl space-y-6">
+        {/* Page header */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">Pages</h1>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Register and manage Facebook pages for your customers.</p>
+          </div>
+          <button
+            onClick={() => setShowRegister(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-brand-600 transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            Register Page
+          </button>
+        </div>
+
+        {/* Stat cards */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <StatCard label="Total Pages" value={counts.total} dot="bg-brand-500" loading={loading} />
+          <StatCard label="Meta Connected" value={counts.connected} dot="bg-blue-500" loading={loading} />
+          <StatCard label="Meta Pending" value={counts.pending} dot="bg-amber-400" loading={loading} />
+        </div>
+
+        {/* Table */}
+        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+          {/* Table header: title + search */}
+          <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-gray-100 dark:border-gray-800 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h3 className="text-base font-medium text-gray-800 dark:text-white/90">
+              Page List
+              {!loading && (
+                <span className="ml-2 text-xs font-normal text-gray-400 dark:text-gray-500">
+                  {filtered.length} {filtered.length === 1 ? "result" : "results"}
+                </span>
+              )}
+            </h3>
+            <div className="relative w-full sm:w-64">
+              <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                </svg>
+              </span>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search name, username, customer…"
+                autoComplete="off"
+                className="h-9 w-full rounded-lg border border-gray-200 bg-transparent py-2 pl-9 pr-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+              />
+            </div>
+          </div>
+
+          <div className="max-w-full overflow-x-auto">
+            <table className="min-w-full">
+              <thead>
+                <tr className="border-b border-gray-100 dark:border-gray-800">
+                  {["Business", "Username", "Customer", "Meta", "Status", "LLM", "Registered", "Actions"].map((h) => (
+                    <th key={h} className="px-5 py-3 sm:px-6 text-left">
+                      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                {loading ? (
+                  <SkeletonRows cols={8} rows={5} />
+                ) : filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
+                      {search
+                        ? `No pages match "${search}".`
+                        : 'No pages yet. Click "Register Page" to add one.'}
+                    </td>
+                  </tr>
+                ) : (
+                  filtered.map((p) => (
+                    <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
+                      {/* Business name */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <div className="flex items-center gap-3">
+                          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center">
+                            <svg className="w-4 h-4 text-blue-500" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253M3 12c0 .778.099 1.533.284 2.253" />
+                            </svg>
+                          </div>
+                          <div>
+                            <p className="text-sm font-medium text-gray-800 dark:text-white/90">{p.business_name}</p>
+                            {p.page_name && p.page_name !== p.business_name && (
+                              <p className="text-xs text-gray-400 dark:text-gray-500">{p.page_name}</p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      {/* Username */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <span className="text-sm font-mono text-gray-600 dark:text-gray-300">{p.page_username}</span>
+                      </td>
+                      {/* Customer */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <span className="text-sm text-gray-500 dark:text-gray-400">{p.customer_name || "—"}</span>
+                      </td>
+                      {/* Meta status */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <MetaBadge connected={p.is_meta_connected} />
+                      </td>
+                      {/* Active status */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <Badge active={p.is_active} />
+                      </td>
+                      {/* LLM */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <span className={`text-xs font-medium ${p.llm_enabled ? "text-green-600 dark:text-green-400" : "text-gray-400 dark:text-gray-500"}`}>
+                          {p.llm_enabled ? "On" : "Off"}
+                        </span>
+                      </td>
+                      {/* Date */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <span className="text-sm text-gray-500 dark:text-gray-400">{fmtDate(p.created_at)}</span>
+                      </td>
+                      {/* Actions */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <div className="flex items-center gap-1">
+                          {/* Connect Meta — only if not yet connected */}
+                          {!p.is_meta_connected && (
+                            <ActionBtn
+                              onClick={() => setConnectMetaTarget(p)}
+                              title="Connect Meta credentials"
+                              className="text-amber-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10"
+                            >
+                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" />
+                              </svg>
+                            </ActionBtn>
+                          )}
+                          {/* Toggle active */}
+                          <ActionBtn
+                            onClick={() => handleToggleActive(p)}
+                            title={p.is_active ? "Deactivate page" : "Activate page"}
+                            className={
+                              actionLoading === p.id
+                                ? "opacity-50 cursor-not-allowed"
+                                : p.is_active
+                                ? "text-amber-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10"
+                                : "text-gray-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-500/10"
+                            }
+                          >
+                            {p.is_active ? (
+                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636" />
+                              </svg>
+                            ) : (
+                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5.636 5.636a9 9 0 1 0 12.728 0" />
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v9" />
+                              </svg>
+                            )}
+                          </ActionBtn>
+                          {/* Delete */}
+                          <ActionBtn
+                            onClick={() => setDeleteTarget(p)}
+                            title="Delete page"
+                            className="text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"
+                          >
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M10 11v6M14 11v6" />
+                            </svg>
+                          </ActionBtn>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* Modals */}
+      {showRegister && <RegisterModal onClose={() => setShowRegister(false)} onRegistered={onRegistered} />}
+      {connectMetaTarget && (
+        <ConnectMetaModal
+          page={connectMetaTarget}
+          onClose={() => setConnectMetaTarget(null)}
+          onConnected={onMetaConnected}
+        />
+      )}
+      {deleteTarget && (
+        <DeleteModal
+          page={deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onDeleted={onDeleted}
+        />
+      )}
+    </Layout>
+  );
+}
