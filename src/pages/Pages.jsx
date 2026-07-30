@@ -1187,7 +1187,7 @@ export default function Pages() {
             <table className="min-w-full">
               <thead>
                 <tr className="border-b border-gray-100 dark:border-gray-800">
-                  {["Business", "Username", "Customer", "Meta", "Status", "LLM", "Registered", "Actions"].map((h) => (
+                  {["Business", "Username", "Customer", "Meta", "Status", "Registered", "Actions"].map((h) => (
                     <th key={h} className="px-5 py-3 sm:px-6 text-left">
                       <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
                     </th>
@@ -1196,10 +1196,10 @@ export default function Pages() {
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {loading ? (
-                  <SkeletonRows cols={8} rows={5} />
+                  <SkeletonRows cols={7} rows={5} />
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
+                    <td colSpan={7} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
                       {search
                         ? `No pages match "${search}".`
                         : 'No pages yet. Click "Register Page" to add one.'}
@@ -1237,21 +1237,6 @@ export default function Pages() {
                       <td className="px-5 py-4 sm:px-6">
                         <Badge active={p.is_active} />
                       </td>
-                      {/* LLM toggle */}
-                      <td className="px-5 py-4 sm:px-6">
-                        <button
-                          onClick={() => handleToggleLlm(p)}
-                          disabled={actionLoading === p.id}
-                          className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none disabled:opacity-50 ${
-                            p.llm_enabled ? "bg-brand-500" : "bg-gray-200 dark:bg-gray-700"
-                          }`}
-                          title={p.llm_enabled ? "Disable LLM" : "Enable LLM"}
-                        >
-                          <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                            p.llm_enabled ? "translate-x-4" : "translate-x-0"
-                          }`} />
-                        </button>
-                      </td>
                       {/* Date */}
                       <td className="px-5 py-4 sm:px-6">
                         <span className="text-sm text-gray-500 dark:text-gray-400">{fmtDate(p.created_at)}</span>
@@ -1264,6 +1249,19 @@ export default function Pages() {
                           "divider",
                           ...(!p.is_meta_connected ? [{ label: "Connect Meta", onClick: () => setConnectMetaTarget(p) }] : []),
                           { label: p.is_active ? "Deactivate" : "Activate", onClick: () => handleToggleActive(p), disabled: actionLoading === p.id },
+                          {
+                            label: p.llm_enabled ? "Disable LLM" : "Enable LLM",
+                            onClick: () => handleToggleLlm(p),
+                            disabled: actionLoading === p.id || (
+                              !p.llm_enabled && !(
+                                p.customer_is_active &&
+                                p.is_active &&
+                                p.is_meta_connected &&
+                                p.llm_remaining_days > 0 &&
+                                p.products_count > 0
+                              )
+                            ),
+                          },
                           "divider",
                           { label: "Delete",         onClick: () => setDeleteTarget(p), danger: true },
                         ]} />
