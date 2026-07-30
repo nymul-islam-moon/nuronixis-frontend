@@ -31,11 +31,12 @@ function fmtDate(iso) {
 
 /** Returns the first failing LLM gate condition, or null if all clear. */
 function getLlmBlocker(page) {
-  if (!page.customer_is_active)  return "Customer account is inactive";
-  if (!page.is_active)           return "Page is inactive";
-  if (!page.llm_enabled)         return "LLM is not enabled for this page";
-  if (!page.llm_remaining_days)  return "No active subscription (0 days remaining)";
-  if (!page.products_count)      return "No products uploaded";
+  if (!page.customer_is_active)   return "Customer account is inactive";
+  if (!page.is_active)            return "Page is inactive";
+  if (!page.is_meta_connected)    return "Meta is not connected";
+  if (!page.llm_remaining_days)   return "No active subscription (0 days remaining)";
+  if (!page.products_count)       return "No products uploaded";
+  if (!page.llm_enabled)          return "LLM is toggled off by admin";
   return null;
 }
 
