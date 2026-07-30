@@ -357,3 +357,36 @@ export async function deleteCustomer(customerId) {
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete customer.");
   return data.data;
 }
+
+// ── Products ──────────────────────────────────────────────────────────────────
+
+export async function uploadProductsCSV(pageId, file) {
+  const token = localStorage.getItem("admin_token");
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch(`${BASE}/admin/pages/${pageId}/products/upload`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: formData,
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok) {
+    // Row-level validation errors: { valid: false, errors: [...] }
+    if (data.errors) throw Object.assign(new Error("Validation failed."), { validation: data });
+    // Column / parse errors: { detail: "..." }
+    throw new Error(data.detail || data.message || "Upload failed.");
+  }
+  if (!data.success) throw new Error(data.message || "Upload failed.");
+  return data.data;
+}
+
+export async function fetchUploadStatus(jobId) {
+  const res = await fetch(`${BASE}/admin/upload-status/${jobId}`, {
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to fetch upload status.");
+  return data.data;
+}
