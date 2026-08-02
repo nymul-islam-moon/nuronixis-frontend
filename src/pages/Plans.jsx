@@ -22,9 +22,30 @@ function fmtPrice(cents, currency = "BDT") {
   return `${(cents / 100).toLocaleString("en-BD", { minimumFractionDigits: 2 })} ${currency}`;
 }
 
+function fmtNumber(n) {
+  return (n ?? 0).toLocaleString("en-BD");
+}
+
 function parsePriceToCents(value) {
   const n = parseFloat(value);
   return isNaN(n) ? 0 : Math.round(n * 100);
+}
+
+const TIER_OPTIONS = ["starter", "growth", "business"];
+
+const TIER_STYLES = {
+  starter:  "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400",
+  growth:   "bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-400",
+  business: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
+};
+
+function TierBadge({ tier }) {
+  const cls = TIER_STYLES[tier] || "bg-gray-100 text-gray-600 dark:bg-white/5 dark:text-gray-400";
+  return (
+    <span className={`inline-flex items-center text-xs font-medium px-2.5 py-0.5 rounded-full capitalize ${cls}`}>
+      {tier || "—"}
+    </span>
+  );
 }
 
 /* ── Stat card ── */
@@ -102,30 +123,48 @@ function Field({ label, numeric = false, decimal = false, value, onChange, place
 }
 
 /* ── Plan form fields (shared by create/edit) ── */
-function PlanFields({ form, set, error }) {
+function PlanFields({ form, set, error, isCreate }) {
   return (
     <>
       {error && (
         <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
       )}
-      <Field
-        label="Plan Name"
-        value={form.display_name}
-        onChange={set("display_name")}
-        placeholder="e.g. Basic Monthly"
-        required
-      />
       <div className="grid grid-cols-2 gap-4">
+        {isCreate && (
+          <Field
+            label="Code"
+            value={form.code}
+            onChange={set("code")}
+            placeholder="e.g. starter_balanced"
+            required
+            hint="Unique identifier, lowercase + underscores"
+          />
+        )}
         <Field
-          label="Price"
-          numeric
-          decimal
-          value={form.price}
-          onChange={set("price")}
-          placeholder="5000.00"
+          label="Plan Name"
+          value={form.display_name}
+          onChange={set("display_name")}
+          placeholder="e.g. Starter — Balanced"
           required
-          hint="Amount in selected currency"
         />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+            Tier<span className="text-red-500 ml-0.5">*</span>
+          </label>
+          <select
+            value={form.tier}
+            onChange={set("tier")}
+            required
+            className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+          >
+            <option value="">Select tier…</option>
+            {TIER_OPTIONS.map((t) => (
+              <option key={t} value={t} className="capitalize">{t}</option>
+            ))}
+          </select>
+        </div>
         <div>
           <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Currency</label>
           <select
@@ -139,15 +178,68 @@ function PlanFields({ form, set, error }) {
           </select>
         </div>
       </div>
-      <Field
-        label="Duration (days)"
-        numeric
-        value={form.duration_days}
-        onChange={set("duration_days")}
-        placeholder="30"
-        required
-        hint="Number of days the subscription is valid"
-      />
+      <div className="grid grid-cols-2 gap-4">
+        <Field
+          label="Price"
+          numeric
+          decimal
+          value={form.price}
+          onChange={set("price")}
+          placeholder="3999.00"
+          required
+          hint="Amount in selected currency"
+        />
+        <Field
+          label="Duration (days)"
+          numeric
+          value={form.duration_days}
+          onChange={set("duration_days")}
+          placeholder="30"
+          required
+          hint="Length of the billing cycle"
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <Field
+          label="Product Limit"
+          numeric
+          value={form.product_cap}
+          onChange={set("product_cap")}
+          placeholder="100"
+          required
+          hint="Max products a merchant can upload"
+        />
+        <Field
+          label="Message Limit / cycle"
+          numeric
+          value={form.message_cap}
+          onChange={set("message_cap")}
+          placeholder="20000"
+          required
+          hint="Soft monthly ceiling for customer messages"
+        />
+      </div>
+      <div>
+        <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Description</label>
+        <textarea
+          value={form.description}
+          onChange={set("description")}
+          rows={3}
+          placeholder="What this plan is best for — the merchant-facing pitch."
+          className="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+        />
+      </div>
+      <div>
+        <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Features</label>
+        <textarea
+          value={form.features}
+          onChange={set("features")}
+          rows={4}
+          placeholder={"One feature per line, e.g.:\nLLM-enriched product descriptions\nSemantic vector search"}
+          className="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+        />
+        <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">One bullet per line — shown as a checklist on the plan details.</p>
+      </div>
       <div className="flex items-center gap-3 pt-1">
         <button
           type="button"
@@ -164,7 +256,30 @@ function PlanFields({ form, set, error }) {
   );
 }
 
-const EMPTY_FORM = { display_name: "", price: "", currency: "BDT", duration_days: "", is_active: true };
+const EMPTY_FORM = {
+  code: "",
+  display_name: "",
+  tier: "",
+  price: "",
+  currency: "BDT",
+  duration_days: "30",
+  product_cap: "",
+  message_cap: "",
+  description: "",
+  features: "",
+  is_active: true,
+};
+
+function featuresToArray(text) {
+  return (text || "")
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function featuresToText(arr) {
+  return Array.isArray(arr) ? arr.join("\n") : "";
+}
 
 /* ── Create Modal ── */
 function CreateModal({ onClose, onCreated }) {
@@ -179,17 +294,30 @@ function CreateModal({ onClose, onCreated }) {
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
+    if (!form.code.trim())         { setError("Code is required.");         return; }
+    if (!form.display_name.trim()) { setError("Plan name is required.");    return; }
+    if (!form.tier)                { setError("Please select a tier.");     return; }
     const price_cents = parsePriceToCents(form.price);
-    if (price_cents < 0) { setError("Price must be 0 or more."); return; }
+    if (price_cents < 0)           { setError("Price must be 0 or more.");  return; }
     const duration_days = parseInt(form.duration_days, 10);
     if (!duration_days || duration_days < 1) { setError("Duration must be at least 1 day."); return; }
+    const product_cap = parseInt(form.product_cap, 10);
+    if (!product_cap || product_cap < 1)     { setError("Product limit must be at least 1."); return; }
+    const message_cap = parseInt(form.message_cap, 10);
+    if (!message_cap || message_cap < 1)     { setError("Message limit must be at least 1."); return; }
     setLoading(true);
     try {
       const plan = await createPlan({
-        display_name: form.display_name,
+        code: form.code.trim(),
+        display_name: form.display_name.trim(),
+        tier: form.tier,
         price_cents,
         currency: form.currency,
         duration_days,
+        product_cap,
+        message_cap,
+        description: form.description.trim() || null,
+        features: featuresToArray(form.features),
         is_active: form.is_active,
       });
       onCreated(plan);
@@ -203,7 +331,7 @@ function CreateModal({ onClose, onCreated }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl">
+      <div className="relative z-10 w-full max-w-2xl mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
           <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Create Plan</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
@@ -212,8 +340,8 @@ function CreateModal({ onClose, onCreated }) {
             </svg>
           </button>
         </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <PlanFields form={form} set={set} error={error} />
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto">
+          <PlanFields form={form} set={set} error={error} isCreate />
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose} className="flex-1 h-11 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
               Cancel
@@ -231,10 +359,16 @@ function CreateModal({ onClose, onCreated }) {
 /* ── Edit Modal ── */
 function EditModal({ plan, onClose, onUpdated }) {
   const [form, setForm] = useState({
+    code: plan.code || "",
     display_name: plan.display_name || "",
+    tier: plan.tier || "",
     price: (plan.price_cents / 100).toString(),
     currency: plan.currency || "BDT",
     duration_days: plan.duration_days?.toString() || "",
+    product_cap: plan.product_cap?.toString() || "",
+    message_cap: plan.message_cap?.toString() || "",
+    description: plan.description || "",
+    features: featuresToText(plan.features),
     is_active: plan.is_active,
   });
   const [loading, setLoading] = useState(false);
@@ -247,18 +381,33 @@ function EditModal({ plan, onClose, onUpdated }) {
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
+    if (!form.tier)                { setError("Please select a tier.");     return; }
     const price_cents = parsePriceToCents(form.price);
-    if (price_cents < 0) { setError("Price must be 0 or more."); return; }
+    if (price_cents < 0)           { setError("Price must be 0 or more.");  return; }
     const duration_days = parseInt(form.duration_days, 10);
     if (!duration_days || duration_days < 1) { setError("Duration must be at least 1 day."); return; }
+    const product_cap = parseInt(form.product_cap, 10);
+    if (!product_cap || product_cap < 1)     { setError("Product limit must be at least 1."); return; }
+    const message_cap = parseInt(form.message_cap, 10);
+    if (!message_cap || message_cap < 1)     { setError("Message limit must be at least 1."); return; }
     setLoading(true);
     try {
       const payload = {};
+      const newFeatures = featuresToArray(form.features);
+      const origFeatures = plan.features || [];
+      const featuresChanged =
+        newFeatures.length !== origFeatures.length ||
+        newFeatures.some((v, i) => v !== origFeatures[i]);
       if (form.display_name !== plan.display_name) payload.display_name = form.display_name;
-      if (price_cents !== plan.price_cents) payload.price_cents = price_cents;
-      if (form.currency !== plan.currency) payload.currency = form.currency;
-      if (duration_days !== plan.duration_days) payload.duration_days = duration_days;
-      if (form.is_active !== plan.is_active) payload.is_active = form.is_active;
+      if (form.tier          !== plan.tier)        payload.tier = form.tier;
+      if (price_cents        !== plan.price_cents) payload.price_cents = price_cents;
+      if (form.currency      !== plan.currency)    payload.currency = form.currency;
+      if (duration_days      !== plan.duration_days) payload.duration_days = duration_days;
+      if (product_cap        !== plan.product_cap) payload.product_cap = product_cap;
+      if (message_cap        !== plan.message_cap) payload.message_cap = message_cap;
+      if ((form.description || "") !== (plan.description || "")) payload.description = form.description || null;
+      if (featuresChanged)                         payload.features = newFeatures;
+      if (form.is_active     !== plan.is_active)   payload.is_active = form.is_active;
       const updated = await updatePlan(plan.id, payload);
       onUpdated(updated);
     } catch (err) {
@@ -271,7 +420,7 @@ function EditModal({ plan, onClose, onUpdated }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl">
+      <div className="relative z-10 w-full max-w-2xl mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
           <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Edit Plan</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
@@ -280,7 +429,7 @@ function EditModal({ plan, onClose, onUpdated }) {
             </svg>
           </button>
         </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto">
           <PlanFields form={form} set={set} error={error} />
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose} className="flex-1 h-11 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
@@ -360,15 +509,10 @@ function ShowModal({ planId, onClose }) {
       .finally(() => setLoading(false));
   }, [planId]);
 
-  function fmtDate(iso) {
-    if (!iso) return "—";
-    return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-  }
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl">
+      <div className="relative z-10 w-full max-w-2xl mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
           <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Plan Details</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
@@ -377,34 +521,89 @@ function ShowModal({ planId, onClose }) {
             </svg>
           </button>
         </div>
-        <div className="p-6 space-y-3">
+        <div className="p-6 space-y-5 overflow-y-auto">
           {loading && (
             <div className="space-y-3">
-              {[...Array(5)].map((_, i) => (
+              {[...Array(6)].map((_, i) => (
                 <div key={i} className="h-5 rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
               ))}
             </div>
           )}
           {error && <p className="text-sm text-red-500">{error}</p>}
           {data && (
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { label: "Name",     value: data.display_name },
-                { label: "Code",     value: data.code },
-                { label: "Price",    value: `${(data.price_cents / 100).toLocaleString("en-BD", { minimumFractionDigits: 2 })} ${data.currency}` },
-                { label: "Duration", value: `${data.duration_days} ${data.duration_days === 1 ? "day" : "days"}` },
-                { label: "Status",   value: data.is_active ? "Active" : "Inactive" },
-                { label: "Created",  value: fmtDate(data.created_at) },
-              ].map(({ label, value }) => (
-                <div key={label} className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
-                  <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">{label}</p>
-                  <p className="text-sm font-medium text-gray-800 dark:text-white/90 break-all">{value}</p>
+            <>
+              {/* Header block */}
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">{data.display_name}</h3>
+                    <TierBadge tier={data.tier} />
+                    <Badge active={data.is_active} />
+                  </div>
+                  <code className="text-xs font-mono text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-white/5 px-2 py-0.5 rounded">
+                    {data.code}
+                  </code>
                 </div>
-              ))}
-            </div>
+                <div className="text-right shrink-0">
+                  <p className="text-2xl font-bold text-gray-800 dark:text-white/90">
+                    {fmtPrice(data.price_cents, data.currency)}
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    per {data.duration_days} {data.duration_days === 1 ? "day" : "days"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Description */}
+              {data.description && (
+                <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                  {data.description}
+                </p>
+              )}
+
+              {/* Limits grid */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
+                  <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">Product Limit</p>
+                  <p className="text-lg font-semibold text-gray-800 dark:text-white/90">{fmtNumber(data.product_cap)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">products</p>
+                </div>
+                <div className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
+                  <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">Message Limit</p>
+                  <p className="text-lg font-semibold text-gray-800 dark:text-white/90">{fmtNumber(data.message_cap)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">per cycle (soft ceiling)</p>
+                </div>
+              </div>
+
+              {/* Features */}
+              <div>
+                <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-2">
+                  What's Included
+                </p>
+                {Array.isArray(data.features) && data.features.length > 0 ? (
+                  <ul className="space-y-2">
+                    {data.features.map((f, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                        <svg className="w-4 h-4 shrink-0 mt-0.5 text-brand-500" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                        </svg>
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm italic text-gray-400 dark:text-gray-500">No features listed.</p>
+                )}
+              </div>
+
+              {/* Footer meta */}
+              <div className="pt-3 border-t border-gray-100 dark:border-gray-800 text-xs text-gray-500 dark:text-gray-400">
+                Created {fmtDate(data.created_at)}
+              </div>
+            </>
           )}
         </div>
-        <div className="px-6 pb-5">
+        <div className="px-6 pb-5 pt-3 border-t border-gray-100 dark:border-gray-800">
           <button onClick={onClose} className="w-full h-10 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
             Close
           </button>
@@ -468,6 +667,8 @@ export default function Plans() {
   function onUpdated()  { setEditTarget(null); invalidate(); }
   function onDeleted()  { setDeleteTarget(null); invalidate(); }
 
+  const tableCols = ["Name", "Tier", "Price", "Products", "Messages/mo", "Duration", "Status", "Actions"];
+
   return (
     <Layout>
       <div className="mx-auto max-w-screen-2xl space-y-6">
@@ -529,7 +730,7 @@ export default function Plans() {
             <table className="min-w-full">
               <thead>
                 <tr className="border-b border-gray-100 dark:border-gray-800">
-                  {["Name", "Code", "Price", "Duration", "Status", "Created", "Actions"].map((h) => (
+                  {tableCols.map((h) => (
                     <th key={h} className="px-5 py-3 sm:px-6 text-left">
                       <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
                     </th>
@@ -538,10 +739,10 @@ export default function Plans() {
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {loading ? (
-                  <SkeletonRows cols={7} rows={5} />
+                  <SkeletonRows cols={tableCols.length} rows={5} />
                 ) : plans.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
+                    <td colSpan={tableCols.length} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
                       {search ? `No plans match "${search}".` : 'No plans yet. Click "Add Plan" to create one.'}
                     </td>
                   </tr>
@@ -549,12 +750,13 @@ export default function Plans() {
                   plans.map((p) => (
                     <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
                       <td className="px-5 py-4 sm:px-6">
-                        <span className="text-sm font-medium text-gray-800 dark:text-white/90">{p.display_name}</span>
+                        <div>
+                          <span className="text-sm font-medium text-gray-800 dark:text-white/90">{p.display_name}</span>
+                          <code className="block text-xs font-mono text-gray-400 dark:text-gray-500 mt-0.5">{p.code}</code>
+                        </div>
                       </td>
                       <td className="px-5 py-4 sm:px-6">
-                        <code className="text-xs font-mono text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-white/5 px-2 py-0.5 rounded">
-                          {p.code.slice(0, 8)}…
-                        </code>
+                        <TierBadge tier={p.tier} />
                       </td>
                       <td className="px-5 py-4 sm:px-6">
                         <span className="text-sm font-medium text-gray-800 dark:text-white/90">
@@ -562,14 +764,17 @@ export default function Plans() {
                         </span>
                       </td>
                       <td className="px-5 py-4 sm:px-6">
+                        <span className="text-sm text-gray-700 dark:text-gray-300">{fmtNumber(p.product_cap)}</span>
+                      </td>
+                      <td className="px-5 py-4 sm:px-6">
+                        <span className="text-sm text-gray-700 dark:text-gray-300">{fmtNumber(p.message_cap)}</span>
+                      </td>
+                      <td className="px-5 py-4 sm:px-6">
                         <span className="text-sm text-gray-500 dark:text-gray-400">
                           {p.duration_days} {p.duration_days === 1 ? "day" : "days"}
                         </span>
                       </td>
                       <td className="px-5 py-4 sm:px-6"><Badge active={p.is_active} /></td>
-                      <td className="px-5 py-4 sm:px-6">
-                        <span className="text-sm text-gray-500 dark:text-gray-400">{fmtDate(p.created_at)}</span>
-                      </td>
                       <td className="px-5 py-4 sm:px-6">
                         <KebabMenu items={[
                           { label: "View Details",  onClick: () => setShowTarget(p) },
