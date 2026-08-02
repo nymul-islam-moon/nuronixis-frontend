@@ -244,12 +244,33 @@ export async function recordPurchase(pageId, payload) {
   return data.data;
 }
 
-// ── Page-owner: my account, my costs ─────────────────────────────────────
-export async function pageMeAccount() {
-  const token = localStorage.getItem("page_token");
-  const res = await fetch(`${BASE}/page/me/account`, {
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+// ── Page-owner: login, profile, my account, my costs ────────────────────
+export async function pageLogin(page_username, page_password) {
+  const res = await fetch(`${BASE}/page/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ page_username, page_password }),
   });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Login failed.");
+  return data.data.access_token;
+}
+
+function _pageAuthHeaders() {
+  const token = localStorage.getItem("page_token");
+  return { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+}
+
+export async function pageMe() {
+  const res = await fetch(`${BASE}/page/me`, { headers: _pageAuthHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load profile.");
+  return data.data;
+}
+
+export async function pageMeAccount() {
+  const res = await fetch(`${BASE}/page/me/account`, { headers: _pageAuthHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load account.");
@@ -257,10 +278,7 @@ export async function pageMeAccount() {
 }
 
 export async function pageMeCosts(offset = 0, limit = 50) {
-  const token = localStorage.getItem("page_token");
-  const res = await fetch(`${BASE}/page/me/costs?offset=${offset}&limit=${limit}`, {
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-  });
+  const res = await fetch(`${BASE}/page/me/costs?offset=${offset}&limit=${limit}`, { headers: _pageAuthHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load costs.");
