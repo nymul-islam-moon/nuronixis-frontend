@@ -1,5 +1,5 @@
 import { useQueries } from "@tanstack/react-query";
-import { fetchCustomerCounts, fetchCustomers, fetchPages, fetchAllSubscriptions, fetchPlans } from "../api";
+import { fetchCustomerCounts, fetchCustomers, fetchPages, serverTierApi, productPackApi, messagePackApi } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import Layout from "../components/Layout";
 
@@ -71,22 +71,24 @@ function SkeletonRows({ cols, rows = 4 }) {
 export default function Dashboard() {
   const results = useQueries({
     queries: [
-      { queryKey: ["customer-counts"],              queryFn: fetchCustomerCounts },
-      { queryKey: ["customers", 0, ""],             queryFn: () => fetchCustomers({ offset: 0, limit: 6 }) },
-      { queryKey: ["pages"],                        queryFn: fetchPages },
-      { queryKey: ["subscriptions-all"],            queryFn: fetchAllSubscriptions },
-      { queryKey: ["plans", 0, ""],                 queryFn: () => fetchPlans({ offset: 0, limit: 100 }) },
+      { queryKey: ["customer-counts"],       queryFn: fetchCustomerCounts },
+      { queryKey: ["customers", 0, ""],      queryFn: () => fetchCustomers({ offset: 0, limit: 6 }) },
+      { queryKey: ["pages"],                 queryFn: fetchPages },
+      { queryKey: ["server-access-tiers"],   queryFn: () => serverTierApi.list({ offset: 0, limit: 100 }) },
+      { queryKey: ["product-packs"],         queryFn: () => productPackApi.list({ offset: 0, limit: 100 }) },
+      { queryKey: ["message-packs"],         queryFn: () => messagePackApi.list({ offset: 0, limit: 100 }) },
     ],
   });
 
-  const [countsQ, custQ, pagesQ, subsQ, plansQ] = results;
+  const [countsQ, custQ, pagesQ, serverTiersQ, productPacksQ, messagePacksQ] = results;
   const loading = results.some((r) => r.isLoading);
   useAuthGuard(...results.map((r) => r.error));
 
-  const counts   = countsQ.data;
-  const allPages = pagesQ.data?.items  ?? [];
-  const allSubs  = subsQ.data?.items   ?? [];
-  const allPlans = plansQ.data?.items  ?? [];
+  const counts    = countsQ.data;
+  const allPages  = pagesQ.data?.items ?? [];
+  const allServerTiers  = serverTiersQ.data?.items  ?? [];
+  const allProductPacks = productPacksQ.data?.items ?? [];
+  const allMessagePacks = messagePacksQ.data?.items ?? [];
   const customers = custQ.data?.items?.slice(0, 6) ?? [];
   const pages     = allPages.slice(0, 6);
 
@@ -97,12 +99,12 @@ export default function Dashboard() {
     pagesTotal:    allPages.length,
     pagesActive:   allPages.filter((p) => p.is_active).length,
     pagesInactive: allPages.filter((p) => !p.is_active).length,
-    plansTotal:    allPlans.length,
-    plansActive:   allPlans.filter((p) => p.is_active).length,
-    plansInactive: allPlans.filter((p) => !p.is_active).length,
-    subsTotal:  allSubs.length,
-    subsActive: allSubs.filter((s) => s.status === "active").length,
-    subsOther:  allSubs.filter((s) => s.status !== "active").length,
+    serverTiersTotal:  allServerTiers.length,
+    serverTiersActive: allServerTiers.filter((t) => t.is_active).length,
+    productPacksTotal:  allProductPacks.length,
+    productPacksActive: allProductPacks.filter((p) => p.is_active).length,
+    messagePacksTotal:  allMessagePacks.length,
+    messagePacksActive: allMessagePacks.filter((p) => p.is_active).length,
   };
 
   const anyError = results.find((r) => r.error && r.error.message !== "UNAUTHORIZED");
@@ -156,29 +158,42 @@ export default function Dashboard() {
             ]}
           />
 
-          {/* Plans */}
+          {/* Server Access Tiers (SKU 1) */}
           <SectionCard
             loading={loading}
-            title="Plans"
+            title="Server Access Tiers"
             iconBg="bg-orange-50 dark:bg-orange-500/15"
-            icon={<svg className="text-orange-500 dark:text-orange-400 w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" clipRule="evenodd" d="M3.25 5.5C3.25 4.25736 4.25736 3.25 5.5 3.25H18.5C19.7426 3.25 20.75 4.25736 20.75 5.5V18.5C20.75 19.7426 19.7426 20.75 18.5 20.75H5.5C4.25736 20.75 3.25 19.7426 3.25 18.5V5.5ZM5.5 4.75C5.08579 4.75 4.75 5.08579 4.75 5.5V8.58325L19.25 8.58325V5.5C19.25 5.08579 18.9142 4.75 18.5 4.75H5.5ZM19.25 10.0833H15.416V13.9165H19.25V10.0833ZM13.916 10.0833L10.083 10.0833V13.9165L13.916 13.9165V10.0833ZM8.58301 10.0833H4.75V13.9165H8.58301V10.0833ZM4.75 18.5V15.4165H8.58301V19.25H5.5C5.08579 19.25 4.75 18.9142 4.75 18.5ZM10.083 19.25V15.4165L13.916 15.4165V19.25H10.083ZM15.416 19.25V15.4165H19.25V18.5C19.25 18.9142 18.9142 19.25 18.5 19.25H15.416Z"/></svg>}
+            icon={<svg className="text-orange-500 dark:text-orange-400 w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" clipRule="evenodd" d="M4 4h16v6H4V4zm0 10h16v6H4v-6zm3 3a1 1 0 100-2 1 1 0 000 2zm-1-10a1 1 0 112 0 1 1 0 01-2 0z"/></svg>}
             metrics={[
-              { label: "Total",    value: stats?.plansTotal,    dot: "bg-orange-400" },
-              { label: "Active",   value: stats?.plansActive,   dot: "bg-emerald-400" },
-              { label: "Inactive", value: stats?.plansInactive, dot: "bg-gray-300" },
+              { label: "Total",    value: stats?.serverTiersTotal,    dot: "bg-orange-400" },
+              { label: "Active",   value: stats?.serverTiersActive,   dot: "bg-emerald-400" },
+              { label: "Inactive", value: (stats?.serverTiersTotal ?? 0) - (stats?.serverTiersActive ?? 0), dot: "bg-gray-300" },
             ]}
           />
 
-          {/* Subscriptions */}
+          {/* Product Packs (SKU 2) */}
           <SectionCard
             loading={loading}
-            title="Subscriptions"
-            iconBg="bg-violet-50 dark:bg-violet-500/15"
-            icon={<svg className="text-violet-500 dark:text-violet-400 w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2ZM16.7744 9.63269C17.0595 9.32586 17.0595 8.83159 16.7744 8.52475C16.4894 8.21792 16.0257 8.21792 15.7407 8.52475L10.7177 13.9517L8.25931 11.2949C7.97427 10.9881 7.51057 10.9881 7.22553 11.2949C6.94049 11.6017 6.94049 12.096 7.22553 12.4028L10.2011 15.4752C10.3381 15.6232 10.5232 15.7057 10.7177 15.7057C10.9123 15.7057 11.0974 15.6232 11.2344 15.4752L16.7744 9.63269Z"/></svg>}
+            title="Product Packs"
+            iconBg="bg-sky-50 dark:bg-sky-500/15"
+            icon={<svg className="text-sky-500 dark:text-sky-400 w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" clipRule="evenodd" d="M12 2l9 4v6c0 5.55-3.84 10.74-9 12-5.16-1.26-9-6.45-9-12V6l9-4z"/></svg>}
             metrics={[
-              { label: "Total",          value: stats?.subsTotal,  dot: "bg-violet-400" },
-              { label: "Active",         value: stats?.subsActive, dot: "bg-emerald-400" },
-              { label: "Expired / Other", value: stats?.subsOther,  dot: "bg-amber-400" },
+              { label: "Total",    value: stats?.productPacksTotal,  dot: "bg-sky-400" },
+              { label: "Active",   value: stats?.productPacksActive, dot: "bg-emerald-400" },
+              { label: "Inactive", value: (stats?.productPacksTotal ?? 0) - (stats?.productPacksActive ?? 0), dot: "bg-gray-300" },
+            ]}
+          />
+
+          {/* Message Packs (SKU 3) */}
+          <SectionCard
+            loading={loading}
+            title="Message Packs"
+            iconBg="bg-violet-50 dark:bg-violet-500/15"
+            icon={<svg className="text-violet-500 dark:text-violet-400 w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" clipRule="evenodd" d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zm0 4l8 5 8-5V6l-8 5-8-5v2z"/></svg>}
+            metrics={[
+              { label: "Total",    value: stats?.messagePacksTotal,  dot: "bg-violet-400" },
+              { label: "Active",   value: stats?.messagePacksActive, dot: "bg-emerald-400" },
+              { label: "Inactive", value: (stats?.messagePacksTotal ?? 0) - (stats?.messagePacksActive ?? 0), dot: "bg-gray-300" },
             ]}
           />
 

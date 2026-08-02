@@ -8,6 +8,26 @@ function authHeaders() {
   };
 }
 
+// ── Migration stubs ────────────────────────────────────────────────────────
+// The old bundled `plans` + `subscriptions` model has been replaced by the
+// three-SKU catalog (server_access_tiers + product_packs + message_packs) plus
+// the future page_accounts / purchases tables. Old UI panels that used these
+// APIs are dead code until the page-account admin UI lands.
+function _movedToPageAccounts() {
+  throw new Error(
+    "This action has been moved to the new page-accounts + purchases model — " +
+    "see master plan section 12. Frontend for merchant account management is being rebuilt."
+  );
+}
+export const enablePageLlm            = _movedToPageAccounts;
+export const disablePageLlm           = _movedToPageAccounts;
+export const fetchPageSubscriptions   = _movedToPageAccounts;
+export const createSubscription       = _movedToPageAccounts;
+export const cancelSubscription       = _movedToPageAccounts;
+export const adjustSubscriptionDays   = _movedToPageAccounts;
+export const updateSubscriptionPayment = _movedToPageAccounts;
+export const fetchPlans               = _movedToPageAccounts;
+
 export async function adminLogin(email, password) {
   const res = await fetch(`${BASE}/admin/login`, {
     method: "POST",
@@ -129,37 +149,6 @@ export async function fetchAllSubscriptions() {
   return data.data;
 }
 
-export async function fetchSubscriptions({ status, offset = 0, limit = 500 } = {}) {
-  const params = new URLSearchParams({ offset, limit });
-  if (status) params.set("status", status);
-  const res = await fetch(`${BASE}/admin/subscriptions?${params}`, { headers: authHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  return data.data;
-}
-
-export async function enablePageLlm(pageId) {
-  const res = await fetch(`${BASE}/admin/pages/${pageId}/llm/on`, {
-    method: "POST",
-    headers: authHeaders(),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to enable LLM.");
-  return data.data;
-}
-
-export async function disablePageLlm(pageId) {
-  const res = await fetch(`${BASE}/admin/pages/${pageId}/llm/off`, {
-    method: "POST",
-    headers: authHeaders(),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to disable LLM.");
-  return data.data;
-}
-
 export async function fetchPageTokenInfo(pageId) {
   const res = await fetch(`${BASE}/admin/pages/${pageId}/token-info`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
@@ -168,127 +157,64 @@ export async function fetchPageTokenInfo(pageId) {
   return data.data;
 }
 
-export async function fetchPageSubscriptions(pageId) {
-  const res = await fetch(`${BASE}/admin/pages/${pageId}/subscriptions`, { headers: authHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  return data.data;
+// ─── SKU catalogs ─────────────────────────────────────────────────────────
+// Three admin-managed pricing catalogs — see master plan section 11.
+
+function makeCatalogClient(basePath, singularNoun) {
+  return {
+    list: async ({ offset = 0, limit = 20, search = "", onlyActive = false } = {}) => {
+      const params = new URLSearchParams({ offset, limit });
+      if (search) params.set("search", search);
+      if (onlyActive) params.set("only_active", "true");
+      const res = await fetch(`${BASE}${basePath}?${params}`, { headers: authHeaders() });
+      if (res.status === 401) throw new Error("UNAUTHORIZED");
+      const data = await res.json();
+      return data.data;
+    },
+    get: async (id) => {
+      const res = await fetch(`${BASE}${basePath}/${id}`, { headers: authHeaders() });
+      if (res.status === 401) throw new Error("UNAUTHORIZED");
+      const data = await res.json();
+      return data.data;
+    },
+    create: async (payload) => {
+      const res = await fetch(`${BASE}${basePath}`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify(payload),
+      });
+      if (res.status === 401) throw new Error("UNAUTHORIZED");
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || `Failed to create ${singularNoun}.`);
+      return data.data;
+    },
+    update: async (id, payload) => {
+      const res = await fetch(`${BASE}${basePath}/${id}`, {
+        method: "PATCH",
+        headers: authHeaders(),
+        body: JSON.stringify(payload),
+      });
+      if (res.status === 401) throw new Error("UNAUTHORIZED");
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || `Failed to update ${singularNoun}.`);
+      return data.data;
+    },
+    delete: async (id) => {
+      const res = await fetch(`${BASE}${basePath}/${id}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+      if (res.status === 401) throw new Error("UNAUTHORIZED");
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || `Failed to delete ${singularNoun}.`);
+      return data.data;
+    },
+  };
 }
 
-export async function createSubscription(pageId, payload) {
-  const res = await fetch(`${BASE}/admin/pages/${pageId}/subscriptions`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify(payload),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) {
-    const msg = typeof data.message === "object" ? data.message.message : data.message;
-    throw new Error(msg || "Failed to create subscription.");
-  }
-  return data.data;
-}
-
-export async function cancelSubscription(subId) {
-  const res = await fetch(`${BASE}/admin/subscriptions/${subId}`, {
-    method: "DELETE",
-    headers: authHeaders(),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to cancel subscription.");
-  return data.data;
-}
-
-export async function adjustSubscriptionDays(subId, adjustmentDays, note) {
-  const body = { adjustment_days: adjustmentDays };
-  if (note) body.note = note;
-  const res = await fetch(`${BASE}/admin/subscriptions/${subId}/days`, {
-    method: "PATCH",
-    headers: authHeaders(),
-    body: JSON.stringify(body),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to adjust days.");
-  return data.data;
-}
-
-export async function updateSubscriptionPayment(subId, payload) {
-  const res = await fetch(`${BASE}/admin/subscriptions/${subId}/payment`, {
-    method: "PATCH",
-    headers: authHeaders(),
-    body: JSON.stringify(payload),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to update payment.");
-  return data.data;
-}
-
-export async function fetchPlan(planId) {
-  const res = await fetch(`${BASE}/admin/plans/${planId}`, { headers: authHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  return data.data;
-}
-
-export async function fetchPlans({ offset = 0, limit = 20, search = "", onlyActive = false } = {}) {
-  const params = new URLSearchParams({ offset, limit });
-  if (search) params.set("search", search);
-  if (onlyActive) params.set("only_active", "true");
-  const res = await fetch(`${BASE}/admin/plans?${params}`, { headers: authHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  return data.data; // { items, pagination: { count, offset, limit, has_next } }
-}
-
-export async function createPlan(payload) {
-  const res = await fetch(`${BASE}/admin/plans`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify(payload),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to create plan.");
-  return data.data;
-}
-
-export async function updatePlan(planId, payload) {
-  const res = await fetch(`${BASE}/admin/plans/${planId}`, {
-    method: "PATCH",
-    headers: authHeaders(),
-    body: JSON.stringify(payload),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to update plan.");
-  return data.data;
-}
-
-export async function deactivatePlan(planId) {
-  const res = await fetch(`${BASE}/admin/plans/${planId}`, {
-    method: "DELETE",
-    headers: authHeaders(),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to deactivate plan.");
-  return data.data;
-}
-
-export async function deletePlanHard(planId) {
-  const res = await fetch(`${BASE}/admin/plans/${planId}/hard`, {
-    method: "DELETE",
-    headers: authHeaders(),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete plan.");
-  return data.data;
-}
+export const serverTierApi  = makeCatalogClient("/admin/server-access-tiers", "server access tier");
+export const productPackApi = makeCatalogClient("/admin/product-packs",       "product pack");
+export const messagePackApi = makeCatalogClient("/admin/message-packs",       "message pack");
 
 export async function createCustomer(payload) {
   const res = await fetch(`${BASE}/admin/customers`, {
