@@ -8,11 +8,18 @@ import ServerAccessTiers from "./pages/ServerAccessTiers";
 import ProductPacks from "./pages/ProductPacks";
 import MessagePacks from "./pages/MessagePacks";
 import PageAccounts from "./pages/PageAccounts";
+import PageLogin from "./pages/PageLogin";
+import PageDashboard from "./pages/PageDashboard";
 import Placeholder from "./pages/Placeholder";
 
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem("admin_token");
   return token ? children : <Navigate to="/login" replace />;
+}
+
+function PageProtectedRoute({ children }) {
+  const token = localStorage.getItem("page_token");
+  return token ? children : <Navigate to="/page/login" replace />;
 }
 
 function Protected({ title }) {
@@ -32,6 +39,8 @@ export default function App() {
         <Route path="/product-packs" element={<ProtectedRoute><ProductPacks /></ProtectedRoute>} />
         <Route path="/message-packs" element={<ProtectedRoute><MessagePacks /></ProtectedRoute>} />
         <Route path="/page-accounts" element={<ProtectedRoute><PageAccounts /></ProtectedRoute>} />
+        <Route path="/page/login" element={<PageLogin />} />
+        <Route path="/page/dashboard" element={<PageProtectedRoute><PageDashboard /></PageProtectedRoute>} />
         <Route path="*" element={
           localStorage.getItem("admin_token")
             ? <Navigate to="/dashboard" replace />
