@@ -3,9 +3,10 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
-import Plans from "./pages/Plans";
 import Pages from "./pages/Pages";
-import Subscriptions from "./pages/Subscriptions";
+import ServerAccessTiers from "./pages/ServerAccessTiers";
+import ProductPacks from "./pages/ProductPacks";
+import MessagePacks from "./pages/MessagePacks";
 import Placeholder from "./pages/Placeholder";
 
 function ProtectedRoute({ children }) {
@@ -26,8 +27,9 @@ export default function App() {
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/customers" element={<ProtectedRoute><Customers /></ProtectedRoute>} />
         <Route path="/pages" element={<ProtectedRoute><Pages /></ProtectedRoute>} />
-        <Route path="/plans" element={<ProtectedRoute><Plans /></ProtectedRoute>} />
-        <Route path="/subscriptions" element={<ProtectedRoute><Subscriptions /></ProtectedRoute>} />
+        <Route path="/server-access-tiers" element={<ProtectedRoute><ServerAccessTiers /></ProtectedRoute>} />
+        <Route path="/product-packs" element={<ProtectedRoute><ProductPacks /></ProtectedRoute>} />
+        <Route path="/message-packs" element={<ProtectedRoute><MessagePacks /></ProtectedRoute>} />
         <Route path="*" element={
           localStorage.getItem("admin_token")
             ? <Navigate to="/dashboard" replace />

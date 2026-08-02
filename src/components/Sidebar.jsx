@@ -52,8 +52,8 @@ const MENU_ITEMS = [
     ),
   },
   {
-    key: "Plans",
-    to: "/plans",
+    key: "Server Access",
+    to: "/server-access-tiers",
     icon: (active) => (
       <svg
         className={active
@@ -62,14 +62,14 @@ const MENU_ITEMS = [
         width="24" height="24" viewBox="0 0 24 24" fill="none"
       >
         <path fillRule="evenodd" clipRule="evenodd"
-          d="M3.25 5.5C3.25 4.25736 4.25736 3.25 5.5 3.25H18.5C19.7426 3.25 20.75 4.25736 20.75 5.5V18.5C20.75 19.7426 19.7426 20.75 18.5 20.75H5.5C4.25736 20.75 3.25 19.7426 3.25 18.5V5.5ZM5.5 4.75C5.08579 4.75 4.75 5.08579 4.75 5.5V8.58325L19.25 8.58325V5.5C19.25 5.08579 18.9142 4.75 18.5 4.75H5.5ZM19.25 10.0833H15.416V13.9165H19.25V10.0833ZM13.916 10.0833L10.083 10.0833V13.9165L13.916 13.9165V10.0833ZM8.58301 10.0833H4.75V13.9165H8.58301V10.0833ZM4.75 18.5V15.4165H8.58301V19.25H5.5C5.08579 19.25 4.75 18.9142 4.75 18.5ZM10.083 19.25V15.4165L13.916 15.4165V19.25H10.083ZM15.416 19.25V15.4165H19.25V18.5C19.25 18.9142 18.9142 19.25 18.5 19.25H15.416Z"
+          d="M4 4h16v6H4V4zm0 10h16v6H4v-6zm3 3a1 1 0 100-2 1 1 0 000 2zm-1-10a1 1 0 112 0 1 1 0 01-2 0z"
         />
       </svg>
     ),
   },
   {
-    key: "Subscriptions",
-    to: "/subscriptions",
+    key: "Product Packs",
+    to: "/product-packs",
     icon: (active) => (
       <svg
         className={active
@@ -78,7 +78,23 @@ const MENU_ITEMS = [
         width="24" height="24" viewBox="0 0 24 24" fill="none"
       >
         <path fillRule="evenodd" clipRule="evenodd"
-          d="M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2ZM16.7744 9.63269C17.0595 9.32586 17.0595 8.83159 16.7744 8.52475C16.4894 8.21792 16.0257 8.21792 15.7407 8.52475L10.7177 13.9517L8.25931 11.2949C7.97427 10.9881 7.51057 10.9881 7.22553 11.2949C6.94049 11.6017 6.94049 12.096 7.22553 12.4028L10.2011 15.4752C10.3381 15.6232 10.5232 15.7057 10.7177 15.7057C10.9123 15.7057 11.0974 15.6232 11.2344 15.4752L16.7744 9.63269Z"
+          d="M12 2l9 4v6c0 5.55-3.84 10.74-9 12-5.16-1.26-9-6.45-9-12V6l9-4zm-4 8l4-2 4 2v2l-4 2-4-2v-2z"
+        />
+      </svg>
+    ),
+  },
+  {
+    key: "Message Packs",
+    to: "/message-packs",
+    icon: (active) => (
+      <svg
+        className={active
+          ? "fill-brand-500 dark:fill-brand-400"
+          : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
+        width="24" height="24" viewBox="0 0 24 24" fill="none"
+      >
+        <path fillRule="evenodd" clipRule="evenodd"
+          d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zm0 4l8 5 8-5V6l-8 5-8-5v2z"
         />
       </svg>
     ),
