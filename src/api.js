@@ -232,6 +232,30 @@ export const fetchPageCosts     = (pageId, offset = 0, limit = 50) =>
   _adminGet(`/admin/pages/${pageId}/costs?offset=${offset}&limit=${limit}`);
 export const fetchPageCostSummary = (pageId) => _adminGet(`/admin/pages/${pageId}/costs/summary`);
 
+// Failed product uploads (admin)
+export const fetchFailedProducts = (pageId, offset = 0, limit = 50) =>
+  _adminGet(`/admin/pages/${pageId}/failed-products?offset=${offset}&limit=${limit}`);
+
+export async function deleteFailedProduct(pageId, fpId) {
+  const res = await fetch(`${BASE}/admin/pages/${pageId}/failed-products/${fpId}`, {
+    method: "DELETE", headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete row.");
+  return data.data;
+}
+
+export async function clearFailedProducts(pageId) {
+  const res = await fetch(`${BASE}/admin/pages/${pageId}/failed-products`, {
+    method: "DELETE", headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to clear.");
+  return data.data;
+}
+
 export async function recordPurchase(pageId, payload) {
   const res = await fetch(`${BASE}/admin/pages/${pageId}/purchases`, {
     method: "POST",
