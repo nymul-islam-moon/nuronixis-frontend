@@ -7,6 +7,7 @@ import Pages from "./pages/Pages";
 import ServerAccessTiers from "./pages/ServerAccessTiers";
 import ProductPacks from "./pages/ProductPacks";
 import MessagePacks from "./pages/MessagePacks";
+import PageAccounts from "./pages/PageAccounts";
 import Placeholder from "./pages/Placeholder";
 
 function ProtectedRoute({ children }) {
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="/server-access-tiers" element={<ProtectedRoute><ServerAccessTiers /></ProtectedRoute>} />
         <Route path="/product-packs" element={<ProtectedRoute><ProductPacks /></ProtectedRoute>} />
         <Route path="/message-packs" element={<ProtectedRoute><MessagePacks /></ProtectedRoute>} />
+        <Route path="/page-accounts" element={<ProtectedRoute><PageAccounts /></ProtectedRoute>} />
         <Route path="*" element={
           localStorage.getItem("admin_token")
             ? <Navigate to="/dashboard" replace />

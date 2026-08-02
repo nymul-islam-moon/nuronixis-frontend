@@ -216,6 +216,57 @@ export const serverTierApi  = makeCatalogClient("/admin/server-access-tiers", "s
 export const productPackApi = makeCatalogClient("/admin/product-packs",       "product pack");
 export const messagePackApi = makeCatalogClient("/admin/message-packs",       "message pack");
 
+// ── Admin: page account, purchases, costs ────────────────────────────────
+async function _adminGet(path) {
+  const res = await fetch(`${BASE}${path}`, { headers: authHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Request failed.");
+  return data.data;
+}
+
+export const fetchPageAccount   = (pageId) => _adminGet(`/admin/pages/${pageId}/account`);
+export const fetchPagePurchases = (pageId, offset = 0, limit = 50) =>
+  _adminGet(`/admin/pages/${pageId}/purchases?offset=${offset}&limit=${limit}`);
+export const fetchPageCosts     = (pageId, offset = 0, limit = 50) =>
+  _adminGet(`/admin/pages/${pageId}/costs?offset=${offset}&limit=${limit}`);
+export const fetchPageCostSummary = (pageId) => _adminGet(`/admin/pages/${pageId}/costs/summary`);
+
+export async function recordPurchase(pageId, payload) {
+  const res = await fetch(`${BASE}/admin/pages/${pageId}/purchases`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to record purchase.");
+  return data.data;
+}
+
+// ── Page-owner: my account, my costs ─────────────────────────────────────
+export async function pageMeAccount() {
+  const token = localStorage.getItem("page_token");
+  const res = await fetch(`${BASE}/page/me/account`, {
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load account.");
+  return data.data;
+}
+
+export async function pageMeCosts(offset = 0, limit = 50) {
+  const token = localStorage.getItem("page_token");
+  const res = await fetch(`${BASE}/page/me/costs?offset=${offset}&limit=${limit}`, {
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load costs.");
+  return data.data;
+}
+
 export async function createCustomer(payload) {
   const res = await fetch(`${BASE}/admin/customers`, {
     method: "POST",

@@ -84,6 +84,22 @@ const MENU_ITEMS = [
     ),
   },
   {
+    key: "Page Accounts",
+    to: "/page-accounts",
+    icon: (active) => (
+      <svg
+        className={active
+          ? "fill-brand-500 dark:fill-brand-400"
+          : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
+        width="24" height="24" viewBox="0 0 24 24" fill="none"
+      >
+        <path fillRule="evenodd" clipRule="evenodd"
+          d="M12 2a5 5 0 100 10 5 5 0 000-10zm-9 20a9 9 0 0118 0H3z"
+        />
+      </svg>
+    ),
+  },
+  {
     key: "Message Packs",
     to: "/message-packs",
     icon: (active) => (
