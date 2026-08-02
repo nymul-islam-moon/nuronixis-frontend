@@ -5,6 +5,7 @@ import {
   fetchPages,
   fetchPageAccount, fetchPagePurchases, fetchPageCosts, fetchPageCostSummary,
   recordPurchase,
+  fetchFailedProducts, deleteFailedProduct, clearFailedProducts,
   serverTierApi, productPackApi, messagePackApi,
 } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
@@ -195,18 +196,37 @@ export default function PageAccounts() {
     queryKey: ["page-cost-summary", pageId],
     queryFn: () => fetchPageCostSummary(pageId),
   });
-  useAuthGuard(pagesQ.error, accountQ.error, purchasesQ.error, costsQ.error, summaryQ.error);
+  const failedQ = useQuery({
+    enabled: !!pageId,
+    queryKey: ["page-failed-products", pageId],
+    queryFn: () => fetchFailedProducts(pageId, 0, 50),
+  });
+  useAuthGuard(pagesQ.error, accountQ.error, purchasesQ.error, costsQ.error, summaryQ.error, failedQ.error);
 
   function invalidateAll() {
     qc.invalidateQueries({ queryKey: ["page-account", pageId] });
     qc.invalidateQueries({ queryKey: ["page-purchases", pageId] });
     qc.invalidateQueries({ queryKey: ["page-cost-summary", pageId] });
+    qc.invalidateQueries({ queryKey: ["page-failed-products", pageId] });
   }
 
   const acc = accountQ.data;
   const purchases = purchasesQ.data?.items ?? [];
   const costs = costsQ.data?.items ?? [];
   const summary = summaryQ.data;
+  const failedProducts = failedQ.data?.items ?? [];
+  const failedTotal = failedQ.data?.pagination?.count ?? 0;
+
+  async function handleDeleteFailed(fpId) {
+    await deleteFailedProduct(pageId, fpId);
+    qc.invalidateQueries({ queryKey: ["page-failed-products", pageId] });
+  }
+
+  async function handleClearFailed() {
+    if (!confirm(`Delete all ${failedTotal} failed product row(s) for this page?`)) return;
+    await clearFailedProducts(pageId);
+    qc.invalidateQueries({ queryKey: ["page-failed-products", pageId] });
+  }
 
   return (
     <Layout>
@@ -318,6 +338,76 @@ export default function PageAccounts() {
                           {p.granted_messages > 0 && `${fmtN(p.granted_messages)} msgs`}
                         </td>
                         <td className="px-5 py-3 sm:px-6 text-sm text-gray-400 font-mono">{p.payment_ref || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Failed product uploads */}
+            <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+              <div className="px-5 py-4 sm:px-6 border-b border-gray-100 dark:border-gray-800 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">
+                    Failed Product Uploads
+                    {failedTotal > 0 && (
+                      <span className="ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400">
+                        {failedTotal}
+                      </span>
+                    )}
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Product rows that failed at validation, enrichment, embedding, or storage. Nothing was silently lost — review here and fix / delete.
+                  </p>
+                </div>
+                {failedTotal > 0 && (
+                  <button
+                    onClick={handleClearFailed}
+                    className="h-9 rounded-lg border border-red-300 text-sm font-medium text-red-600 hover:bg-red-50 px-4 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-500/10"
+                  >
+                    Clear All
+                  </button>
+                )}
+              </div>
+              <div className="overflow-x-auto">
+                <table className="min-w-full">
+                  <thead>
+                    <tr className="border-b border-gray-100 dark:border-gray-800">
+                      {["When", "Product", "Stage", "Reason", ""].map((h) => (
+                        <th key={h} className="px-5 py-3 sm:px-6 text-left">
+                          <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                    {failedProducts.length === 0 && (
+                      <tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-gray-400">
+                        No failed rows for this page. Every product uploaded so far made it through.
+                      </td></tr>
+                    )}
+                    {failedProducts.map((fp) => (
+                      <tr key={fp.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02]">
+                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-500 dark:text-gray-400">{fmtDate(fp.created_at)}</td>
+                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-800 dark:text-white/90">
+                          {fp.product_name || <span className="italic text-gray-400">(no name)</span>}
+                          {fp.category && <span className="block text-xs text-gray-500 dark:text-gray-400">{fp.category}</span>}
+                        </td>
+                        <td className="px-5 py-3 sm:px-6 text-sm">
+                          <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400 capitalize">
+                            {fp.stage}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-600 dark:text-gray-400 max-w-md truncate" title={fp.reason}>{fp.reason}</td>
+                        <td className="px-5 py-3 sm:px-6 text-right">
+                          <button
+                            onClick={() => handleDeleteFailed(fp.id)}
+                            className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+                          >
+                            Delete
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
