@@ -88,28 +88,6 @@ export async function connectPageMeta(pageId, payload) {
   return data.data;
 }
 
-export async function activatePage(pageId) {
-  const res = await fetch(`${BASE}/admin/pages/${pageId}/activate`, {
-    method: "POST",
-    headers: authHeaders(),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to activate page.");
-  return data.data;
-}
-
-export async function deactivatePage(pageId) {
-  const res = await fetch(`${BASE}/admin/pages/${pageId}/deactivate`, {
-    method: "POST",
-    headers: authHeaders(),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to deactivate page.");
-  return data.data;
-}
-
 export async function deletePage(pageId) {
   const res = await fetch(`${BASE}/admin/pages/${pageId}`, {
     method: "DELETE",
@@ -364,20 +342,45 @@ export async function uploadProductsCSV(pageId, file) {
   const token = localStorage.getItem("admin_token");
   const formData = new FormData();
   formData.append("file", file);
+
+  console.log(`[API] uploadProductsCSV: POST /admin/pages/${pageId}/products/upload`);
+  console.log(`[API] File: ${file.name}, Size: ${file.size} bytes`);
+
   const res = await fetch(`${BASE}/admin/pages/${pageId}/products/upload`, {
     method: "POST",
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: formData,
   });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
+
+  console.log(`[API] Response status: ${res.status}`);
+
+  if (res.status === 401) {
+    console.error(`[API] UNAUTHORIZED - token invalid or missing`);
+    throw new Error("UNAUTHORIZED");
+  }
+
   const data = await res.json();
+  console.log(`[API] Response data:`, data);
+
   if (!res.ok) {
     // Row-level validation errors: { valid: false, errors: [...] }
-    if (data.errors) throw Object.assign(new Error("Validation failed."), { validation: data });
+    if (data.errors) {
+      console.error(`[API] ✗ Row validation failed:`, data);
+      throw Object.assign(new Error("Validation failed."), { validation: data });
+    }
     // Column / parse errors: { detail: "..." }
-    throw new Error(data.detail || data.message || "Upload failed.");
+    const errorMsg = data.detail || data.message || "Upload failed.";
+    console.error(`[API] ✗ Upload error: ${errorMsg}`);
+    throw new Error(errorMsg);
   }
-  if (!data.success) throw new Error(data.message || "Upload failed.");
+
+  if (!data.success) {
+    const errorMsg = data.message || "Upload failed.";
+    console.error(`[API] ✗ Upload not successful: ${errorMsg}`);
+    throw new Error(errorMsg);
+  }
+
+  console.log(`[API] ✓ Upload succeeded:`, data.data);
   return data.data;
 }
 
@@ -385,9 +388,21 @@ export async function fetchUploadStatus(jobId) {
   const res = await fetch(`${BASE}/admin/upload-status/${jobId}`, {
     headers: authHeaders(),
   });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
+
+  if (res.status === 401) {
+    console.error(`[API] UNAUTHORIZED - token invalid for job ${jobId}`);
+    throw new Error("UNAUTHORIZED");
+  }
+
   const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to fetch upload status.");
+
+  if (!res.ok || !data.success) {
+    const errorMsg = data.message || "Failed to fetch upload status.";
+    console.error(`[API] ✗ Upload status fetch failed: ${errorMsg}`, data);
+    throw new Error(errorMsg);
+  }
+
+  console.log(`[API] Upload status for job ${jobId}:`, data.data);
   return data.data;
 }
 

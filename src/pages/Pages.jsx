@@ -8,8 +8,6 @@ import {
   fetchCustomers,
   registerPage,
   connectPageMeta,
-  activatePage,
-  deactivatePage,
   deletePage,
   fetchPageTokenInfo,
   uploadProductsCSV,
@@ -26,7 +24,6 @@ function fmtDate(iso) {
 /** Returns the first failing LLM gate condition, or null if all clear. */
 function getLlmBlocker(page) {
   if (!page.customer_is_active)   return "Customer account is inactive";
-  if (!page.is_active)            return "Page is inactive";
   if (!page.is_meta_connected)    return "Meta is not connected";
   if (!page.llm_remaining_days)   return "No active subscription (0 days remaining)";
   if (!page.products_count)       return "No products uploaded";
@@ -60,21 +57,6 @@ function MetaBadge({ connected }) {
     <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
       <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
       Pending
-    </span>
-  );
-}
-
-/* ── Active badge ── */
-function Badge({ active }) {
-  return active ? (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-500">
-      <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-      Active
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400">
-      <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
-      Inactive
     </span>
   );
 }
@@ -534,25 +516,68 @@ function UploadModal({ page, onClose, onDone }) {
   const [job, setJob]                 = useState(null);
   const [valErr, setValErr]           = useState(null);  // { message, errors: [] }
   const [httpErr, setHttpErr]         = useState("");
+  const [account, setAccount]         = useState(null);
+  const [accountLoading, setAccountLoading] = useState(true);
   const pollRef                       = useRef(null);
   const inputRef                      = useRef(null);
 
   const busy = uploading || (job && (job.status === "pending" || job.status === "processing"));
 
+  // Fetch page account on mount to check server status
+  useEffect(() => {
+    const fetchAccount = async () => {
+      try {
+        const acc = await fetch(`http://localhost:8000/admin/pages/${page.id}/account`, {
+          headers: { "Authorization": `Bearer ${localStorage.getItem("admin_token")}` }
+        }).then(r => r.json());
+        if (acc.success) setAccount(acc.data);
+      } catch (err) {
+        console.error(`[UPLOAD-FRONTEND] Failed to fetch page account:`, err);
+      } finally {
+        setAccountLoading(false);
+      }
+    };
+    fetchAccount();
+  }, [page.id]);
+
+  // Check gates before allowing upload
+  const canUpload = () => {
+    if (accountLoading) return false;
+    if (!page.is_meta_connected) return false;
+    if (!account || account.server_status !== "active") return false;
+    return true;
+  };
+
+  const uploadBlockReason = () => {
+    if (accountLoading) return "Loading...";
+    if (!page.is_meta_connected) return "Meta not connected";
+    if (!account || account.server_status !== "active") return "Server access not active";
+    return null;
+  };
+
   // Poll while job is in-flight
   useEffect(() => {
     if (!job || job.status === "done" || job.status === "failed") {
       clearInterval(pollRef.current);
+      if (job) {
+        console.log(`[UPLOAD-FRONTEND] Job ${job.id} finished with status: ${job.status}`);
+      }
       return;
     }
+
+    console.log(`[UPLOAD-FRONTEND] Starting poll for job ${job.id}`);
+
     pollRef.current = setInterval(async () => {
       try {
         const updated = await fetchUploadStatus(job.id);
+        console.log(`[UPLOAD-FRONTEND] Poll update - Job ${job.id}: status=${updated.status}, inserted=${updated.inserted}/${updated.total}`);
         setJob(updated);
-      } catch {
+      } catch (err) {
+        console.warn(`[UPLOAD-FRONTEND] Poll error for job ${job.id}:`, err.message);
         // keep polling; transient error
       }
     }, 2000);
+
     return () => clearInterval(pollRef.current);
   }, [job?.id, job?.status]);
 
@@ -573,15 +598,37 @@ function UploadModal({ page, onClose, onDone }) {
 
   async function handleUpload() {
     if (!file) return;
+
+    // Pre-flight gate checks
+    if (!canUpload()) {
+      const reason = uploadBlockReason();
+      const blockMsg = `UPLOAD_BLOCKED: ${reason}`;
+      console.warn(`[UPLOAD-FRONTEND] ${blockMsg}`);
+      setHttpErr(blockMsg);
+      return;
+    }
+
     setUploading(true);
     setValErr(null);
     setHttpErr("");
+
+    console.log(`[UPLOAD-FRONTEND] Starting upload: page=${page.id}, file=${file.name}, size=${file.size} bytes`);
+
     try {
+      console.log(`[UPLOAD-FRONTEND] Calling uploadProductsCSV for page ${page.id}`);
       const result = await uploadProductsCSV(page.id, file);
+      console.log(`[UPLOAD-FRONTEND] ✓ Upload initiated. Job ID: ${result.job_id}, Total rows: ${result.total_rows}`);
       setJob({ id: result.job_id, status: "pending", total: result.total_rows, inserted: 0, skipped: null, error: null });
     } catch (err) {
-      if (err.validation) setValErr(err.validation);
-      else setHttpErr(err.message || "Upload failed.");
+      console.error(`[UPLOAD-FRONTEND] ✗ Upload failed:`, err);
+      if (err.validation) {
+        console.error(`[UPLOAD-FRONTEND] Row validation errors:`, err.validation.errors);
+        setValErr(err.validation);
+      } else {
+        const errorMsg = err.message || "Upload failed.";
+        console.error(`[UPLOAD-FRONTEND] Error message: ${errorMsg}`);
+        setHttpErr(errorMsg);
+      }
     } finally {
       setUploading(false);
     }
@@ -614,8 +661,21 @@ function UploadModal({ page, onClose, onDone }) {
 
         <div className="p-6 space-y-5">
 
+          {/* Pre-flight gate check */}
+          {!canUpload() && (
+            <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 px-4 py-3">
+              <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
+                ⚠️ Cannot upload: {uploadBlockReason()}
+              </p>
+              <p className="text-xs text-amber-500 dark:text-amber-400 mt-1">
+                {!page.is_meta_connected && "Step 1: Connect Meta in the page actions"}
+                {page.is_meta_connected && (!account || account.server_status !== "active") && "Step 1: Buy a server tier to activate access"}
+              </p>
+            </div>
+          )}
+
           {/* Required columns info */}
-          {!job && (
+          {!job && canUpload() && (
             <div className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
               <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Required CSV Columns</p>
               <div className="flex flex-wrap gap-1.5">
@@ -744,8 +804,9 @@ function UploadModal({ page, onClose, onDone }) {
               <button onClick={handleClose} disabled={busy} className="h-10 px-5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.04] disabled:opacity-40 transition-colors">Cancel</button>
               <button
                 onClick={handleUpload}
-                disabled={!file || busy}
-                className="h-10 px-5 rounded-xl bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 disabled:opacity-40 transition-colors flex items-center gap-2"
+                disabled={!file || busy || !canUpload()}
+                title={!canUpload() ? uploadBlockReason() : ""}
+                className="h-10 px-5 rounded-xl bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
               >
                 {uploading && (
                   <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -881,7 +942,6 @@ function ShowModal({ pageId, onClose }) {
                     { label: "Username",     value: data.page_username },
                     { label: "Meta Page ID", value: data.meta_page_id || "—" },
                     { label: "Meta",         value: data.is_meta_connected ? "Connected" : "Pending" },
-                    { label: "Status",       value: data.is_active ? "Active" : "Inactive" },
                     { label: "LLM",          value: data.llm_enabled ? "Enabled" : "Disabled" },
                     { label: "Remaining",    value: data.llm_remaining_days != null ? `${data.llm_remaining_days} days` : "—" },
                     { label: "Products",     value: data.products_count ?? "—" },
@@ -1004,18 +1064,6 @@ export default function Pages() {
 
   function invalidate() { qc.invalidateQueries({ queryKey: ["pages"] }); }
 
-  async function handleToggleActive(page) {
-    setActionLoading(page.id);
-    try {
-      await (page.is_active ? deactivatePage(page.id) : activatePage(page.id));
-      invalidate();
-    } catch {
-      // keep state
-    } finally {
-      setActionLoading(null);
-    }
-  }
-
   function onRegistered()        { setShowRegister(false); invalidate(); }
   function onMetaConnected()     { setConnectMetaTarget(null); invalidate(); }
   function onDeleted()           { setDeleteTarget(null); invalidate(); }
@@ -1081,7 +1129,7 @@ export default function Pages() {
             <table className="min-w-full">
               <thead>
                 <tr className="border-b border-gray-100 dark:border-gray-800">
-                  {["Business", "Username", "Customer", "Meta", "Status", "Registered", "Actions"].map((h) => (
+                  {["Business", "Username", "Customer", "Meta", "Registered", "Actions"].map((h) => (
                     <th key={h} className="px-5 py-3 sm:px-6 text-left">
                       <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
                     </th>
@@ -1090,10 +1138,10 @@ export default function Pages() {
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {loading ? (
-                  <SkeletonRows cols={7} rows={5} />
+                  <SkeletonRows cols={6} rows={5} />
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
+                    <td colSpan={6} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
                       {search
                         ? `No pages match "${search}".`
                         : 'No pages yet. Click "Register Page" to add one.'}
@@ -1127,10 +1175,6 @@ export default function Pages() {
                       <td className="px-5 py-4 sm:px-6">
                         <MetaBadge connected={p.is_meta_connected} />
                       </td>
-                      {/* Active status */}
-                      <td className="px-5 py-4 sm:px-6">
-                        <Badge active={p.is_active} />
-                      </td>
                       {/* Date */}
                       <td className="px-5 py-4 sm:px-6">
                         <span className="text-sm text-gray-500 dark:text-gray-400">{fmtDate(p.created_at)}</span>
@@ -1139,11 +1183,9 @@ export default function Pages() {
                       <td className="px-5 py-4 sm:px-6">
                         <KebabMenu items={[
                           { label: "View Details",    onClick: () => setShowTarget(p) },
-                          { label: "Upload Products", onClick: () => setUploadTarget(p) },
+                          { label: "Upload Products", onClick: () => setUploadTarget(p), disabled: !p.is_meta_connected, title: !p.is_meta_connected ? "Meta must be connected first" : "" },
                           "divider",
                           ...(!p.is_meta_connected ? [{ label: "Connect Meta", onClick: () => setConnectMetaTarget(p) }] : []),
-                          { label: p.is_active ? "Deactivate" : "Activate", onClick: () => handleToggleActive(p), disabled: actionLoading === p.id },
-                          "divider",
                           { label: "Delete", onClick: () => setDeleteTarget(p), danger: true },
                         ]} />
                       </td>
