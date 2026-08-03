@@ -8,25 +8,6 @@ function authHeaders() {
   };
 }
 
-// ── Migration stubs ────────────────────────────────────────────────────────
-// The old bundled `plans` + `subscriptions` model has been replaced by the
-// three-SKU catalog (server_access_tiers + product_packs + message_packs) plus
-// the future page_accounts / purchases tables. Old UI panels that used these
-// APIs are dead code until the page-account admin UI lands.
-function _movedToPageAccounts() {
-  throw new Error(
-    "This action has been moved to the new page-accounts + purchases model — " +
-    "see master plan section 12. Frontend for merchant account management is being rebuilt."
-  );
-}
-export const enablePageLlm            = _movedToPageAccounts;
-export const disablePageLlm           = _movedToPageAccounts;
-export const fetchPageSubscriptions   = _movedToPageAccounts;
-export const createSubscription       = _movedToPageAccounts;
-export const cancelSubscription       = _movedToPageAccounts;
-export const adjustSubscriptionDays   = _movedToPageAccounts;
-export const updateSubscriptionPayment = _movedToPageAccounts;
-export const fetchPlans               = _movedToPageAccounts;
 
 export async function adminLogin(email, password) {
   const res = await fetch(`${BASE}/admin/login`, {

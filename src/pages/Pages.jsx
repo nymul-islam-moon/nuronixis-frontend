@@ -6,20 +6,12 @@ import {
   fetchPage,
   fetchPages,
   fetchCustomers,
-  fetchPlans,
   registerPage,
   connectPageMeta,
   activatePage,
   deactivatePage,
   deletePage,
-  enablePageLlm,
-  disablePageLlm,
   fetchPageTokenInfo,
-  fetchPageSubscriptions,
-  createSubscription,
-  cancelSubscription,
-  adjustSubscriptionDays,
-  updateSubscriptionPayment,
   uploadProductsCSV,
   fetchUploadStatus,
 } from "../api";
@@ -460,334 +452,6 @@ function RegisterModal({ onClose, onRegistered }) {
   );
 }
 
-/* ── Subscriptions Modal ── */
-const PAYMENT_METHODS = ["cash", "bkash", "nagad", "bank_transfer", "other"];
-function fmtMethod(m) {
-  return { cash: "Cash", bkash: "bKash", nagad: "Nagad", bank_transfer: "Bank Transfer", other: "Other" }[m] ?? m ?? "—";
-}
-function fmtCents(c) {
-  if (c == null) return "—";
-  return "৳" + (c / 100).toLocaleString();
-}
-const SUB_STATUS = {
-  active:    "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400",
-  queued:    "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
-  expired:   "bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400",
-  cancelled: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400",
-};
-
-function SubscriptionsModal({ page, onClose }) {
-  const [subs, setSubs]               = useState([]);
-  const [plans, setPlans]             = useState([]);
-  const [loadingData, setLoadingData] = useState(true);
-  const [loadError, setLoadError]     = useState("");
-
-  // Create form
-  const [showCreate, setShowCreate] = useState(false);
-  const [createForm, setCreateForm] = useState({ plan_id: "", amount: "", payment_method: "cash", payment_ref: "", payment_note: "" });
-  const [createLoading, setCreateLoading] = useState(false);
-  const [createError, setCreateError]     = useState("");
-
-  // Inline action panel: { subId, type: "days"|"payment", ...fields }
-  const [panel, setPanel]         = useState(null);
-  const [panelLoading, setPanelLoading] = useState(false);
-  const [panelError, setPanelError]     = useState("");
-
-  useEffect(() => {
-    Promise.all([fetchPageSubscriptions(page.id), fetchPlans({ limit: 100, onlyActive: true })])
-      .then(([subsData, plansData]) => {
-        setSubs(Array.isArray(subsData) ? subsData : (subsData.items ?? []));
-        setPlans(plansData.items ?? []);
-      })
-      .catch((e) => setLoadError(e.message))
-      .finally(() => setLoadingData(false));
-  }, [page.id]);
-
-  const planMap = Object.fromEntries(plans.map((p) => [p.id, p]));
-
-  function openPanel(type, sub) {
-    setPanelError("");
-    if (panel?.subId === sub.id && panel?.type === type) { setPanel(null); return; }
-    setPanel(type === "days"
-      ? { subId: sub.id, type, value: "" }
-      : { subId: sub.id, type, method: sub.payment_method ?? "cash", ref: sub.payment_ref ?? "", note: sub.payment_note ?? "" }
-    );
-  }
-
-  async function handleCreate(e) {
-    e.preventDefault();
-    if (!createForm.plan_id) { setCreateError("Select a plan."); return; }
-    if (!createForm.amount)  { setCreateError("Enter amount paid."); return; }
-    setCreateLoading(true); setCreateError("");
-    try {
-      const sub = await createSubscription(page.id, {
-        plan_id: createForm.plan_id,
-        amount_paid_cents: Math.round(parseFloat(createForm.amount) * 100),
-        payment_method: createForm.payment_method,
-        ...(createForm.payment_ref  ? { payment_ref:  createForm.payment_ref }  : {}),
-        ...(createForm.payment_note ? { payment_note: createForm.payment_note } : {}),
-      });
-      setSubs((prev) => [...prev, sub]);
-      setShowCreate(false);
-      setCreateForm({ plan_id: "", amount: "", payment_method: "cash", payment_ref: "", payment_note: "" });
-    } catch (err) { setCreateError(err.message); }
-    finally { setCreateLoading(false); }
-  }
-
-  async function handleCancel(subId) {
-    setPanelLoading(true); setPanelError("");
-    try {
-      const updated = await cancelSubscription(subId);
-      setSubs((prev) => prev.map((s) => s.id === subId ? updated : s));
-    } catch (err) { setPanelError(err.message); }
-    finally { setPanelLoading(false); }
-  }
-
-  async function handleAdjust() {
-    if (!panel?.value) return;
-    setPanelLoading(true); setPanelError("");
-    try {
-      const updated = await adjustSubscriptionDays(panel.subId, parseInt(panel.value));
-      setSubs((prev) => prev.map((s) => s.id === panel.subId ? updated : s));
-      setPanel(null);
-    } catch (err) { setPanelError(err.message); }
-    finally { setPanelLoading(false); }
-  }
-
-  async function handleUpdatePayment() {
-    setPanelLoading(true); setPanelError("");
-    try {
-      const updated = await updateSubscriptionPayment(panel.subId, {
-        payment_method: panel.method,
-        ...(panel.ref  ? { payment_ref:  panel.ref  } : {}),
-        ...(panel.note ? { payment_note: panel.note } : {}),
-      });
-      setSubs((prev) => prev.map((s) => s.id === panel.subId ? updated : s));
-      setPanel(null);
-    } catch (err) { setPanelError(err.message); }
-    finally { setPanelLoading(false); }
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-2xl mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl max-h-[90vh] flex flex-col">
-
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
-          <div>
-            <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Subscriptions</h2>
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{page.page_name || page.page_username}</p>
-          </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="overflow-y-auto flex-1 p-6 space-y-3">
-          {loadError  && <p className="text-sm text-red-500">{loadError}</p>}
-          {panelError && <p className="text-sm text-red-500">{panelError}</p>}
-
-          {loadingData ? (
-            <div className="space-y-3">
-              {[1, 2].map((i) => <div key={i} className="h-20 rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" />)}
-            </div>
-          ) : subs.length === 0 ? (
-            <p className="text-center text-sm text-gray-400 dark:text-gray-500 py-8">No subscriptions yet.</p>
-          ) : subs.map((sub) => {
-            const plan = planMap[sub.plan_id];
-            const isPanel = panel?.subId === sub.id;
-            return (
-              <div key={sub.id} className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] overflow-hidden">
-                {/* Row */}
-                <div className="px-4 py-3 flex items-start gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize ${SUB_STATUS[sub.status] ?? SUB_STATUS.expired}`}>
-                        {sub.status}
-                      </span>
-                      <span className="text-sm font-medium text-gray-800 dark:text-white/90">
-                        {plan?.display_name ?? "—"}
-                      </span>
-                      <span className="text-xs text-gray-400">·</span>
-                      <span className="text-xs text-gray-500 dark:text-gray-400">{sub.remaining_days} days left</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-wrap text-xs text-gray-400 dark:text-gray-500">
-                      <span>{fmtCents(sub.amount_paid_cents)}</span>
-                      <span>·</span>
-                      <span>{fmtMethod(sub.payment_method)}</span>
-                      {sub.payment_ref  && <><span>·</span><span className="font-mono">{sub.payment_ref}</span></>}
-                      {sub.payment_note && <><span>·</span><span className="italic">{sub.payment_note}</span></>}
-                    </div>
-                    <p className="text-xs text-gray-300 dark:text-gray-600 mt-0.5">Starts {fmtDate(sub.starts_at)}</p>
-                  </div>
-                  {/* Action buttons */}
-                  <div className="flex items-center gap-1.5 flex-shrink-0 flex-wrap justify-end">
-                    {(sub.status === "active" || sub.status === "queued") && (
-                      <button
-                        onClick={() => openPanel("days", sub)}
-                        className="text-xs px-2.5 py-1 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors"
-                      >± Days</button>
-                    )}
-                    <button
-                      onClick={() => openPanel("payment", sub)}
-                      className="text-xs px-2.5 py-1 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors"
-                    >Payment</button>
-                    {sub.status === "queued" && (
-                      <button
-                        onClick={() => handleCancel(sub.id)}
-                        disabled={panelLoading}
-                        className="text-xs px-2.5 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-500/10 transition-colors disabled:opacity-50"
-                      >Cancel</button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Inline panel: Adjust Days */}
-                {isPanel && panel.type === "days" && (
-                  <div className="border-t border-gray-100 dark:border-gray-800 px-4 py-3 flex items-center gap-3 flex-wrap">
-                    <span className="text-xs text-gray-500 dark:text-gray-400">Adjustment (+ or −):</span>
-                    <input
-                      type="number"
-                      placeholder="e.g. 5 or -2"
-                      value={panel.value}
-                      onChange={(e) => setPanel((p) => ({ ...p, value: e.target.value }))}
-                      className="w-28 h-8 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:text-white/90 focus:outline-none focus:border-brand-300"
-                    />
-                    <button
-                      onClick={handleAdjust}
-                      disabled={panelLoading || !panel.value}
-                      className="h-8 px-3 text-xs font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-50 transition-colors"
-                    >{panelLoading ? "Saving…" : "Save"}</button>
-                    <button onClick={() => setPanel(null)} className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">Discard</button>
-                  </div>
-                )}
-
-                {/* Inline panel: Update Payment */}
-                {isPanel && panel.type === "payment" && (
-                  <div className="border-t border-gray-100 dark:border-gray-800 px-4 py-3 flex items-center gap-2 flex-wrap">
-                    <select
-                      value={panel.method}
-                      onChange={(e) => setPanel((p) => ({ ...p, method: e.target.value }))}
-                      className="h-8 rounded-lg border border-gray-300 bg-transparent px-2 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 focus:outline-none focus:border-brand-300"
-                    >
-                      {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{fmtMethod(m)}</option>)}
-                    </select>
-                    <input
-                      placeholder="Ref / Txn ID"
-                      value={panel.ref}
-                      onChange={(e) => setPanel((p) => ({ ...p, ref: e.target.value }))}
-                      className="flex-1 min-w-[110px] h-8 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:text-white/90 placeholder:text-gray-400 focus:outline-none focus:border-brand-300"
-                    />
-                    <input
-                      placeholder="Note"
-                      value={panel.note}
-                      onChange={(e) => setPanel((p) => ({ ...p, note: e.target.value }))}
-                      className="flex-1 min-w-[110px] h-8 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:text-white/90 placeholder:text-gray-400 focus:outline-none focus:border-brand-300"
-                    />
-                    <button
-                      onClick={handleUpdatePayment}
-                      disabled={panelLoading}
-                      className="h-8 px-3 text-xs font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-50 transition-colors"
-                    >{panelLoading ? "Saving…" : "Save"}</button>
-                    <button onClick={() => setPanel(null)} className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">Discard</button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Footer: Add Subscription */}
-        <div className="border-t border-gray-100 dark:border-gray-800 flex-shrink-0">
-          {!showCreate ? (
-            <div className="px-6 py-4">
-              <button
-                onClick={() => setShowCreate(true)}
-                className="w-full h-11 rounded-xl border-2 border-dashed border-brand-300 dark:border-brand-800 text-brand-500 dark:text-brand-400 text-sm font-medium hover:bg-brand-50 dark:hover:bg-brand-500/5 transition-colors"
-              >+ Add Subscription</button>
-            </div>
-          ) : (
-            <form onSubmit={handleCreate} className="px-6 py-5 space-y-3">
-              <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">New Subscription</p>
-              {createError && <p className="text-xs text-red-500">{createError}</p>}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Plan <span className="text-red-500">*</span></label>
-                  <select
-                    value={createForm.plan_id}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, plan_id: e.target.value }))}
-                    className="w-full h-9 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 focus:outline-none focus:border-brand-300"
-                  >
-                    <option value="">Select plan…</option>
-                    {plans.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.display_name} — ৳{(p.price_cents / 100).toLocaleString()} / {p.duration_days}d
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Amount Paid (BDT) <span className="text-red-500">*</span></label>
-                  <input
-                    type="number" min="1" step="0.01"
-                    placeholder="e.g. 5000"
-                    value={createForm.amount}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, amount: e.target.value }))}
-                    className="w-full h-9 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 placeholder:text-gray-400 focus:outline-none focus:border-brand-300"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Payment Method <span className="text-red-500">*</span></label>
-                  <select
-                    value={createForm.payment_method}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, payment_method: e.target.value }))}
-                    className="w-full h-9 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 focus:outline-none focus:border-brand-300"
-                  >
-                    {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{fmtMethod(m)}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Ref / Txn ID</label>
-                  <input
-                    placeholder="Optional"
-                    value={createForm.payment_ref}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, payment_ref: e.target.value }))}
-                    className="w-full h-9 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 placeholder:text-gray-400 focus:outline-none focus:border-brand-300"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Note</label>
-                <input
-                  placeholder="Optional admin note"
-                  value={createForm.payment_note}
-                  onChange={(e) => setCreateForm((f) => ({ ...f, payment_note: e.target.value }))}
-                  className="w-full h-9 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 placeholder:text-gray-400 focus:outline-none focus:border-brand-300"
-                />
-              </div>
-              <div className="flex gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => { setShowCreate(false); setCreateError(""); }}
-                  className="flex-1 h-10 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors"
-                >Cancel</button>
-                <button
-                  type="submit"
-                  disabled={createLoading}
-                  className="flex-1 h-10 rounded-lg bg-brand-500 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-60 transition-colors"
-                >{createLoading ? "Adding…" : "Add Subscription"}</button>
-              </div>
-            </form>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /* ── Connect Meta Modal ── */
 function ConnectMetaModal({ page, onClose, onConnected }) {
@@ -1308,7 +972,6 @@ export default function Pages() {
   const [search, setSearch] = useState("");
   const [showRegister, setShowRegister] = useState(false);
   const [showTarget, setShowTarget] = useState(null);
-  const [subTarget, setSubTarget] = useState(null);
   const [connectMetaTarget, setConnectMetaTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [uploadTarget, setUploadTarget] = useState(null);
@@ -1345,18 +1008,6 @@ export default function Pages() {
     setActionLoading(page.id);
     try {
       await (page.is_active ? deactivatePage(page.id) : activatePage(page.id));
-      invalidate();
-    } catch {
-      // keep state
-    } finally {
-      setActionLoading(null);
-    }
-  }
-
-  async function handleToggleLlm(page) {
-    setActionLoading(page.id);
-    try {
-      await (page.llm_enabled ? disablePageLlm(page.id) : enablePageLlm(page.id));
       invalidate();
     } catch {
       // keep state
@@ -1487,27 +1138,13 @@ export default function Pages() {
                       {/* Actions */}
                       <td className="px-5 py-4 sm:px-6">
                         <KebabMenu items={[
-                          { label: "View Details",   onClick: () => setShowTarget(p) },
-                          { label: "Subscriptions",  onClick: () => setSubTarget(p) },
+                          { label: "View Details",    onClick: () => setShowTarget(p) },
                           { label: "Upload Products", onClick: () => setUploadTarget(p) },
                           "divider",
                           ...(!p.is_meta_connected ? [{ label: "Connect Meta", onClick: () => setConnectMetaTarget(p) }] : []),
                           { label: p.is_active ? "Deactivate" : "Activate", onClick: () => handleToggleActive(p), disabled: actionLoading === p.id },
-                          {
-                            label: p.llm_enabled ? "Disable LLM" : "Enable LLM",
-                            onClick: () => handleToggleLlm(p),
-                            disabled: actionLoading === p.id || (
-                              !p.llm_enabled && !(
-                                p.customer_is_active &&
-                                p.is_active &&
-                                p.is_meta_connected &&
-                                p.llm_remaining_days > 0 &&
-                                p.products_count > 0
-                              )
-                            ),
-                          },
                           "divider",
-                          { label: "Delete",         onClick: () => setDeleteTarget(p), danger: true },
+                          { label: "Delete", onClick: () => setDeleteTarget(p), danger: true },
                         ]} />
                       </td>
                     </tr>
@@ -1521,7 +1158,6 @@ export default function Pages() {
 
       {/* Modals */}
       {showTarget && <ShowModal pageId={showTarget.id} onClose={() => setShowTarget(null)} />}
-      {subTarget && <SubscriptionsModal page={subTarget} onClose={() => setSubTarget(null)} />}
       {showRegister && <RegisterModal onClose={() => setShowRegister(false)} onRegistered={onRegistered} />}
       {connectMetaTarget && (
         <ConnectMetaModal
