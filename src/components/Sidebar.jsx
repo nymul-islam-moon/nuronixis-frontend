@@ -115,6 +115,22 @@ const MENU_ITEMS = [
       </svg>
     ),
   },
+  {
+    key: "Adaptive Pipeline",
+    to: "/adaptive-pipeline",
+    icon: (active) => (
+      <svg
+        className={active
+          ? "fill-brand-500 dark:fill-brand-400"
+          : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
+        width="24" height="24" viewBox="0 0 24 24" fill="none"
+      >
+        <path fillRule="evenodd" clipRule="evenodd"
+          d="M12 2a1 1 0 011 1v3.07A7 7 0 0118.93 12H22a1 1 0 010 2h-3.07A7 7 0 0113 20.93V22a1 1 0 01-2 0v-1.07A7 7 0 015.07 14H2a1 1 0 010-2h3.07A7 7 0 0111 6.07V3a1 1 0 011-1zm0 6a5 5 0 100 10 5 5 0 000-10zm0 3a2 2 0 110 4 2 2 0 010-4z"
+        />
+      </svg>
+    ),
+  },
 ];
 
 /* ── Settings icon ── */

@@ -409,3 +409,48 @@ export async function fetchUploadStatus(jobId) {
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to fetch upload status.");
   return data.data;
 }
+
+// ── Adaptive multi-vector pipeline (admin) ─────────────────────────────────
+
+export async function fetchAdaptiveOverview(customerId) {
+  const url = new URL(`${BASE}/admin/adaptive/overview`);
+  if (customerId) url.searchParams.set("customer_id", customerId);
+  const res = await fetch(url, { headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load adaptive overview.");
+  return data.data;
+}
+
+export async function fetchAdaptiveProducts({ customerId, status, tier, offset = 0, limit = 50 } = {}) {
+  const url = new URL(`${BASE}/admin/adaptive/products`);
+  if (customerId) url.searchParams.set("customer_id", customerId);
+  if (status)     url.searchParams.set("status", status);
+  if (tier)       url.searchParams.set("tier", tier);
+  url.searchParams.set("offset", offset);
+  url.searchParams.set("limit", limit);
+  const res = await fetch(url, { headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load adaptive products.");
+  return data.data;
+}
+
+export async function reprocessAdaptiveProducts(payload) {
+  const res = await fetch(`${BASE}/admin/adaptive/reprocess`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(payload || {}),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Reprocess failed.");
+  return data.data;
+}
+
+export async function clearAdaptiveQueryCache() {
+  const res = await fetch(`${BASE}/admin/adaptive/query-cache/clear`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to clear query cache.");
+  return data.data;
+}
