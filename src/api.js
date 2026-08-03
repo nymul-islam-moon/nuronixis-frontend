@@ -412,20 +412,20 @@ export async function fetchUploadStatus(jobId) {
 
 // ── Adaptive multi-vector pipeline (admin) ─────────────────────────────────
 
-export async function fetchAdaptiveOverview(customerId) {
+export async function fetchAdaptiveOverview(pageId) {
   const url = new URL(`${BASE}/admin/adaptive/overview`);
-  if (customerId) url.searchParams.set("customer_id", customerId);
+  if (pageId) url.searchParams.set("page_id", pageId);
   const res = await fetch(url, { headers: authHeaders() });
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load adaptive overview.");
   return data.data;
 }
 
-export async function fetchAdaptiveProducts({ customerId, status, tier, offset = 0, limit = 50 } = {}) {
+export async function fetchAdaptiveProducts({ pageId, status, tier, offset = 0, limit = 50 } = {}) {
   const url = new URL(`${BASE}/admin/adaptive/products`);
-  if (customerId) url.searchParams.set("customer_id", customerId);
-  if (status)     url.searchParams.set("status", status);
-  if (tier)       url.searchParams.set("tier", tier);
+  if (pageId) url.searchParams.set("page_id", pageId);
+  if (status) url.searchParams.set("status", status);
+  if (tier)   url.searchParams.set("tier", tier);
   url.searchParams.set("offset", offset);
   url.searchParams.set("limit", limit);
   const res = await fetch(url, { headers: authHeaders() });
