@@ -8,6 +8,7 @@ import ServerAccessTiers from "./pages/ServerAccessTiers";
 import ProductPacks from "./pages/ProductPacks";
 import MessagePacks from "./pages/MessagePacks";
 import PageAccounts from "./pages/PageAccounts";
+import AdaptivePipeline from "./pages/AdaptivePipeline";
 import PageLogin from "./pages/PageLogin";
 import PageDashboard from "./pages/PageDashboard";
 import Placeholder from "./pages/Placeholder";
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="/product-packs" element={<ProtectedRoute><ProductPacks /></ProtectedRoute>} />
         <Route path="/message-packs" element={<ProtectedRoute><MessagePacks /></ProtectedRoute>} />
         <Route path="/page-accounts" element={<ProtectedRoute><PageAccounts /></ProtectedRoute>} />
+        <Route path="/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
         <Route path="/page/login" element={<PageLogin />} />
         <Route path="/page/dashboard" element={<PageProtectedRoute><PageDashboard /></PageProtectedRoute>} />
         <Route path="*" element={
