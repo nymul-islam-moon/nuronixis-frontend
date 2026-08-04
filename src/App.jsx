@@ -51,7 +51,9 @@ export default function App() {
         <Route path="*" element={
           localStorage.getItem("admin_token")
             ? <Navigate to="/dashboard" replace />
-            : <Navigate to="/login" replace />
+            : localStorage.getItem("page_token")
+              ? <Navigate to="/page/dashboard" replace />
+              : <Navigate to="/login" replace />
         } />
       </Routes>
     </BrowserRouter>

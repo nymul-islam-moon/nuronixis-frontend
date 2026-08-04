@@ -1,14 +1,19 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getBusinessProfile, updateBusinessProfile } from "../api";
-import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useDarkMode } from "../context/DarkModeContext";
 import Layout from "../components/Layout";
 
 export default function BusinessProfileForm({ isRequired = false }) {
-  useAuthGuard("page");
   const navigate = useNavigate();
   const { dark, toggle: toggleDark } = useDarkMode();
+
+  useEffect(() => {
+    const pageToken = localStorage.getItem("page_token");
+    if (!pageToken) {
+      navigate("/page/login", { replace: true });
+    }
+  }, [navigate]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");

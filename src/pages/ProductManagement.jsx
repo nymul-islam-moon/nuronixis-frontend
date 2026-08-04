@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   fetchPageUploadsList,
   submitProductUpload,
@@ -10,7 +11,6 @@ import {
   uploadProductsCSV,
   bulkSubmitProductsForReview,
 } from "../api";
-import { useAuthGuard } from "../hooks/useAuthGuard";
 import Layout from "../components/Layout";
 
 function StatusBadge({ status }) {
@@ -41,8 +41,15 @@ function StatusBadge({ status }) {
 }
 
 export default function ProductManagement() {
-  useAuthGuard("page");
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const pageToken = localStorage.getItem("page_token");
+    if (!pageToken) {
+      navigate("/page/login", { replace: true });
+    }
+  }, [navigate]);
 
   const [formData, setFormData] = useState({
     product_name: "",
