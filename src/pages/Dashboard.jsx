@@ -512,7 +512,9 @@ export default function Dashboard() {
               <div className="lg:col-span-2 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">
                 <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">📋 Submissions</h2>
 
-                {uploadsQ.isLoading ? (
+                {uploadsQ.error ? (
+                  <div className="text-center py-8 text-red-600 dark:text-red-400">Error loading submissions: {uploadsQ.error.message}</div>
+                ) : uploadsQ.isLoading ? (
                   <div className="text-gray-500">Loading...</div>
                 ) : uploads.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">No submissions yet</div>
@@ -585,7 +587,9 @@ export default function Dashboard() {
             <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">🎉 Live Products</h2>
 
-              {productsQ.isLoading ? (
+              {productsQ.error ? (
+                <div className="text-center py-8 text-red-600 dark:text-red-400">Error loading products: {productsQ.error.message}</div>
+              ) : productsQ.isLoading ? (
                 <div className="text-gray-500">Loading...</div>
               ) : products.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">No live products yet</div>
