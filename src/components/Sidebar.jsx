@@ -118,7 +118,7 @@ const MENU_ITEMS = [
   },
   {
     key: "Business Info",
-    to: "/page/business-info",
+    to: "/page/business-info/edit",
     icon: (active) => (
       <svg
         className={active
