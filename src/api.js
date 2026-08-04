@@ -427,6 +427,36 @@ export async function rejectUpload(uploadId, payload = {}) {
   return data;
 }
 
+// ── Business Profile (Page Owner) ─────────────────────────────────────────────
+export async function getBusinessProfileStatus() {
+  const res = await fetch(`${BASE}/page/business-info/status`, {
+    headers: authHeaders(),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to check profile status.");
+  return data.data;
+}
+
+export async function getBusinessProfile() {
+  const res = await fetch(`${BASE}/page/business-info`, {
+    headers: authHeaders(),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load business profile.");
+  return data.data;
+}
+
+export async function updateBusinessProfile(profileData) {
+  const res = await fetch(`${BASE}/page/business-info`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(profileData),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to save business profile.");
+  return data.data;
+}
+
 // PAGE OWNER: View products (NO costs)
 export async function fetchPageProducts(offset = 0, limit = 20) {
   const url = new URL(`${BASE}/page/products`);

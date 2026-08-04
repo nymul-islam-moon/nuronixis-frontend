@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { pageLogin, pageMe } from "../api";
+import { pageLogin, pageMe, getBusinessProfileStatus } from "../api";
 import { useDarkMode } from "../context/DarkModeContext";
 
 export default function PageLogin() {
@@ -33,7 +33,21 @@ export default function PageLogin() {
           setPageName(me.page_name);
         }
       } catch { /* ignore — token is valid, name is nice-to-have */ }
-      setTimeout(() => navigate("/page/dashboard", { replace: true }), 300);
+
+      // Check if business profile is complete
+      try {
+        const profileStatus = await getBusinessProfileStatus();
+        if (!profileStatus?.is_complete) {
+          // Redirect to profile form if incomplete
+          setTimeout(() => navigate("/page/business-info", { replace: true }), 300);
+        } else {
+          // Redirect to dashboard if profile is complete
+          setTimeout(() => navigate("/page/dashboard", { replace: true }), 300);
+        }
+      } catch {
+        // If profile check fails, still allow dashboard access
+        setTimeout(() => navigate("/page/dashboard", { replace: true }), 300);
+      }
     } catch (err) {
       setError(err.message);
     } finally {

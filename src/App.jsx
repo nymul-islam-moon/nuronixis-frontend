@@ -12,6 +12,7 @@ import PageLogin from "./pages/PageLogin";
 import AdminProductUploadReview from "./pages/AdminProductUploadReview";
 import ProductsList from "./pages/ProductsList";
 import AdminProductsList from "./pages/AdminProductsList";
+import BusinessProfileForm from "./pages/BusinessProfileForm";
 import Placeholder from "./pages/Placeholder";
 
 function ProtectedRoute({ children }) {
@@ -43,6 +44,7 @@ export default function App() {
         <Route path="/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
         <Route path="/page/login" element={<PageLogin />} />
         <Route path="/page/dashboard" element={<PageProtectedRoute><Dashboard /></PageProtectedRoute>} />
+        <Route path="/page/business-info" element={<PageProtectedRoute><BusinessProfileForm isRequired={true} /></PageProtectedRoute>} />
         <Route path="/page/products" element={<PageProtectedRoute><ProductsList /></PageProtectedRoute>} />
         <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
         <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />

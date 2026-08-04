@@ -115,6 +115,22 @@ const MENU_ITEMS = [
       </svg>
     ),
   },
+  {
+    key: "Business Info",
+    to: "/page/business-info",
+    icon: (active) => (
+      <svg
+        className={active
+          ? "fill-brand-500 dark:fill-brand-400"
+          : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
+        width="24" height="24" viewBox="0 0 24 24" fill="none"
+      >
+        <path fillRule="evenodd" clipRule="evenodd"
+          d="M5 3a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2H5zm0 2h14v4H5V5zm0 6h14v8H5v-8zm2 2a1 1 0 100 2h4a1 1 0 100-2H7z"
+        />
+      </svg>
+    ),
+  },
 ];
 
 /* ── Settings icon ── */
@@ -205,10 +221,10 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
               </h3>
               <ul className="flex flex-col gap-1 mb-6">
                 {MENU_ITEMS.filter(item => {
-                  // Page owners only see dashboard
-                  if (isPageOwner) return item.key === "Dashboard";
+                  // Page owners only see dashboard and business info
+                  if (isPageOwner) return ["Dashboard", "Business Info"].includes(item.key);
                   // Admins see all except subscription items
-                  if (isAdmin) return !["Server Access", "Product Packs", "Message Packs"].includes(item.key);
+                  if (isAdmin) return !["Server Access", "Product Packs", "Message Packs", "Business Info"].includes(item.key);
                   return true;
                 }).map((item) => {
                   // Override dashboard route based on role
