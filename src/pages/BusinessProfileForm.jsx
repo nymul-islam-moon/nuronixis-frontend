@@ -30,12 +30,14 @@ export default function BusinessProfileForm({ isRequired = false }) {
 
   const [paymentMethod, setPaymentMethod] = useState({ method: "", number: "" });
   const [areaOverride, setAreaOverride] = useState({ area: "", charge: "" });
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
   useEffect(() => {
     loadProfile();
-  }, []);
+  }, [isRequired]);
 
   async function loadProfile() {
+    setIsLoadingProfile(true);
     try {
       const profile = await getBusinessProfile();
       if (profile?.profile) {
@@ -51,6 +53,9 @@ export default function BusinessProfileForm({ isRequired = false }) {
       }
     } catch (err) {
       console.error("Failed to load profile:", err);
+      setError("Failed to load profile data. Please refresh the page.");
+    } finally {
+      setIsLoadingProfile(false);
     }
   }
 
@@ -173,6 +178,16 @@ export default function BusinessProfileForm({ isRequired = false }) {
   function renderForm() {
     return (
       <>
+        {isLoadingProfile && (
+          <div className="mb-6 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-600 dark:bg-blue-500/10 dark:text-blue-400 flex items-center gap-2">
+            <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+            Loading profile data...
+          </div>
+        )}
+
         {error && (
           <div className="mb-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
             {error}
@@ -185,7 +200,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6" disabled={isLoadingProfile}>
           {/* Section: Location & Delivery */}
           <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800">
