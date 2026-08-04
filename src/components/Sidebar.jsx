@@ -151,6 +151,10 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
   /* true = 90px icon-only on desktop, visible on mobile */
   const collapsed = sidebarToggle;
 
+  /* Detect user type from localStorage to show role-specific menu items */
+  const isPageOwner = !!localStorage.getItem("page_token");
+  const isAdmin = !!localStorage.getItem("admin_token");
+
   return (
     <>
       {/* Mobile overlay */}
@@ -219,6 +223,63 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                     </NavLink>
                   </li>
                 ))}
+                {/* Product Upload Menu Items */}
+                {isAdmin && (
+                  <li>
+                    <NavLink
+                      to="/admin/product-uploads"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          <svg
+                            className={isActive
+                              ? "fill-brand-500 dark:fill-brand-400"
+                              : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
+                            width="24" height="24" viewBox="0 0 24 24" fill="none"
+                          >
+                            <path fillRule="evenodd" clipRule="evenodd"
+                              d="M11 2a1 1 0 011 1v4h7a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V9a2 2 0 012-2h7V3a1 1 0 011-1zm-6 9v9h14V11H5zm7-1h2v2h-2V9z"
+                            />
+                          </svg>
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Product Review
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                )}
+                {isPageOwner && (
+                  <li>
+                    <NavLink
+                      to="/page/uploads"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          <svg
+                            className={isActive
+                              ? "fill-brand-500 dark:fill-brand-400"
+                              : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
+                            width="24" height="24" viewBox="0 0 24 24" fill="none"
+                          >
+                            <path fillRule="evenodd" clipRule="evenodd"
+                              d="M11 2a1 1 0 011 1v4h7a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V9a2 2 0 012-2h7V3a1 1 0 011-1zm-6 9v9h14V11H5zm7-1h2v2h-2V9z"
+                            />
+                          </svg>
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Submit Products
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                )}
               </ul>
             </div>
 
