@@ -163,6 +163,7 @@ function DotsIcon({ collapsed }) {
 
 export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
   const [openSection, setOpenSection] = useState(null);
+  const [expandedPages, setExpandedPages] = useState(false);
 
   /* true = 90px icon-only on desktop, visible on mobile */
   const collapsed = sidebarToggle;
@@ -229,6 +230,59 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 }).map((item) => {
                   // Override dashboard route based on role
                   const itemRoute = item.key === "Dashboard" && isPageOwner ? "/page/dashboard" : item.to;
+
+                  // Special handling for Pages: make it collapsible for admins
+                  if (item.key === "Pages" && isAdmin) {
+                    return (
+                      <li key={item.key}>
+                        <button
+                          onClick={() => setExpandedPages(!expandedPages)}
+                          className={`menu-item group w-full ${expandedPages ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
+                        >
+                          {item.icon(expandedPages)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            {item.key}
+                          </span>
+                          <svg
+                            className={[
+                              "menu-item-arrow",
+                              expandedPages ? "menu-item-arrow-active" : "menu-item-arrow-inactive",
+                              collapsed ? "lg:hidden" : "",
+                            ].join(" ")}
+                            width="20" height="20" viewBox="0 0 20 20" fill="none"
+                          >
+                            <path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585"
+                              stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </button>
+                        {expandedPages && !collapsed && (
+                          <ul className="menu-dropdown">
+                            <li>
+                              <NavLink
+                                to="/pages"
+                                className={({ isActive }) =>
+                                  `menu-dropdown-item ${isActive ? "menu-dropdown-item-active" : "menu-dropdown-item-inactive"}`
+                                }
+                              >
+                                📄 Manage Pages
+                              </NavLink>
+                            </li>
+                            <li>
+                              <NavLink
+                                to="/admin/product-uploads"
+                                className={({ isActive }) =>
+                                  `menu-dropdown-item ${isActive ? "menu-dropdown-item-active" : "menu-dropdown-item-inactive"}`
+                                }
+                              >
+                                🔍 Product Review
+                              </NavLink>
+                            </li>
+                          </ul>
+                        )}
+                      </li>
+                    );
+                  }
+
                   return (
                     <li key={item.key}>
                       <NavLink
@@ -249,35 +303,6 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                     </li>
                   );
                 })}
-                {/* Product Upload Menu Items */}
-                {isAdmin && (
-                  <li>
-                    <NavLink
-                      to="/admin/product-uploads"
-                      className={({ isActive }) =>
-                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          <svg
-                            className={isActive
-                              ? "fill-brand-500 dark:fill-brand-400"
-                              : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
-                            width="24" height="24" viewBox="0 0 24 24" fill="none"
-                          >
-                            <path fillRule="evenodd" clipRule="evenodd"
-                              d="M11 2a1 1 0 011 1v4h7a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V9a2 2 0 012-2h7V3a1 1 0 011-1zm-6 9v9h14V11H5zm7-1h2v2h-2V9z"
-                            />
-                          </svg>
-                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            Product Review
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
-                )}
               </ul>
             </div>
 
