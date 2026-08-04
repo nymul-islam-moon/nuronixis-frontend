@@ -13,7 +13,21 @@ export default function Login() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (localStorage.getItem("admin_token")) navigate("/dashboard", { replace: true });
+    const token = localStorage.getItem("admin_token");
+    if (token) {
+      // Verify token is actually valid by calling fetchAdminMe
+      fetchAdminMe()
+        .then(() => {
+          // Token is valid, redirect to dashboard
+          navigate("/dashboard", { replace: true });
+        })
+        .catch(() => {
+          // Token is invalid, clear it and stay on login
+          localStorage.removeItem("admin_token");
+          localStorage.removeItem("admin_name");
+          localStorage.removeItem("admin_email");
+        });
+    }
   }, [navigate]);
 
   async function handleSubmit(e) {

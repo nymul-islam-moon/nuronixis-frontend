@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   fetchPages,
   fetchPageUploadsList,
   fetchPageProducts,
   checkMetaConnection,
 } from "../api";
-import { useAuthGuard } from "../hooks/useAuthGuard";
 import Layout from "../components/Layout";
 
 const isAdmin = () => !!localStorage.getItem("admin_token");
@@ -105,12 +105,20 @@ export default function Dashboard() {
 
   // Admin view
   if (userRole === "admin") {
+    const navigate = useNavigate();
+
+    useEffect(() => {
+      const adminToken = localStorage.getItem("admin_token");
+      if (!adminToken) {
+        navigate("/login", { replace: true });
+      }
+    }, [navigate]);
+
     const pagesQ = useQuery({
       queryKey: ["pages"],
-      queryFn: fetchPages
+      queryFn: fetchPages,
+      enabled: !!localStorage.getItem("admin_token")
     });
-
-    useAuthGuard(pagesQ.error);
     const allPages = pagesQ.data?.items ?? [];
     const pages = allPages.slice(0, 6);
 
@@ -197,19 +205,27 @@ export default function Dashboard() {
 
   // Page owner view
   if (userRole === "page") {
+    const navigate = useNavigate();
     const [metaConnected, setMetaConnected] = useState(false);
+
+    useEffect(() => {
+      const pageToken = localStorage.getItem("page_token");
+      if (!pageToken) {
+        navigate("/page/login", { replace: true });
+      }
+    }, [navigate]);
 
     const uploadsQ = useQuery({
       queryKey: ["page-uploads"],
-      queryFn: () => fetchPageUploadsList(0, 1000)
+      queryFn: () => fetchPageUploadsList(0, 1000),
+      enabled: !!localStorage.getItem("page_token")
     });
 
     const productsQ = useQuery({
       queryKey: ["page-products"],
-      queryFn: () => fetchPageProducts(0, 100)
+      queryFn: () => fetchPageProducts(0, 100),
+      enabled: !!localStorage.getItem("page_token")
     });
-
-    useAuthGuard(uploadsQ.error);
 
     useEffect(() => {
       checkMetaConnection()

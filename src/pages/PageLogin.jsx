@@ -14,7 +14,21 @@ export default function PageLogin() {
   const [pageName, setPageName] = useState("");
 
   useEffect(() => {
-    if (localStorage.getItem("page_token")) navigate("/page/dashboard", { replace: true });
+    const token = localStorage.getItem("page_token");
+    if (token) {
+      // Verify token is actually valid by calling pageMe
+      pageMe()
+        .then(() => {
+          // Token is valid, redirect to dashboard
+          navigate("/page/dashboard", { replace: true });
+        })
+        .catch(() => {
+          // Token is invalid, clear it and stay on login
+          localStorage.removeItem("page_token");
+          localStorage.removeItem("page_username");
+          localStorage.removeItem("page_name");
+        });
+    }
   }, [navigate]);
 
   async function handleSubmit(e) {
