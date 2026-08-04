@@ -318,7 +318,41 @@ export async function fetchPageUploadsList(offset = 0, limit = 20) {
   return data;
 }
 
-// PAGE OWNER: Delete upload
+// PAGE OWNER: Get single upload details
+export async function getPageUploadDetails(uploadId) {
+  const res = await fetch(`${BASE}/page/uploads/${uploadId}`, {
+    headers: authHeaders(),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load upload details.");
+  return data;
+}
+
+// PAGE OWNER: Update/edit upload (draft only)
+export async function updateProductUpload(uploadId, productData) {
+  const res = await fetch(`${BASE}/page/uploads/${uploadId}`, {
+    method: "PATCH",
+    headers: authHeaders(),
+    body: JSON.stringify(productData),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to update product.");
+  return data;
+}
+
+// PAGE OWNER: Submit product for admin review
+export async function submitProductForReview(uploadId) {
+  const res = await fetch(`${BASE}/page/uploads/${uploadId}/submit-for-review`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({}),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to submit for review.");
+  return data;
+}
+
+// PAGE OWNER: Delete upload (draft or rejected only)
 export async function deleteProductUpload(uploadId) {
   const res = await fetch(`${BASE}/page/uploads/${uploadId}`, {
     method: "DELETE",
