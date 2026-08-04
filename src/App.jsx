@@ -31,57 +31,17 @@ function Protected({ title }) {
 }
 
 export default function App() {
-  // Validate and clear stale/invalid tokens on app start
+  // Clear invalid/conflicting tokens on app start (don't validate via API - let components handle it)
   useEffect(() => {
-    async function validateTokens() {
-      const adminToken = localStorage.getItem("admin_token");
-      const pageToken = localStorage.getItem("page_token");
+    const adminToken = localStorage.getItem("admin_token");
+    const pageToken = localStorage.getItem("page_token");
 
-      // If both tokens exist, something is wrong - clear page token
-      if (adminToken && pageToken) {
-        localStorage.removeItem("page_token");
-        localStorage.removeItem("page_username");
-        localStorage.removeItem("page_name");
-      }
-
-      // Validate admin token if it exists
-      if (adminToken && !pageToken) {
-        try {
-          const res = await fetch("http://localhost:8000/admin/me", {
-            headers: { Authorization: `Bearer ${adminToken}` }
-          });
-          if (!res.ok) {
-            localStorage.removeItem("admin_token");
-            localStorage.removeItem("admin_name");
-            localStorage.removeItem("admin_email");
-          }
-        } catch {
-          localStorage.removeItem("admin_token");
-          localStorage.removeItem("admin_name");
-          localStorage.removeItem("admin_email");
-        }
-      }
-
-      // Validate page token if it exists
-      if (pageToken && !adminToken) {
-        try {
-          const res = await fetch("http://localhost:8000/page/me", {
-            headers: { Authorization: `Bearer ${pageToken}` }
-          });
-          if (!res.ok) {
-            localStorage.removeItem("page_token");
-            localStorage.removeItem("page_username");
-            localStorage.removeItem("page_name");
-          }
-        } catch {
-          localStorage.removeItem("page_token");
-          localStorage.removeItem("page_username");
-          localStorage.removeItem("page_name");
-        }
-      }
+    // If both tokens exist, something is wrong - clear page token to prevent conflicts
+    if (adminToken && pageToken) {
+      localStorage.removeItem("page_token");
+      localStorage.removeItem("page_username");
+      localStorage.removeItem("page_name");
     }
-
-    validateTokens();
   }, []);
 
   return (
