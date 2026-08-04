@@ -9,8 +9,6 @@ import MessagePacks from "./pages/MessagePacks";
 import PageAccounts from "./pages/PageAccounts";
 import AdaptivePipeline from "./pages/AdaptivePipeline";
 import PageLogin from "./pages/PageLogin";
-import PageDashboard from "./pages/PageDashboard";
-import ProductUpload from "./pages/ProductUpload";
 import AdminProductUploadReview from "./pages/AdminProductUploadReview";
 import ProductsList from "./pages/ProductsList";
 import AdminProductsList from "./pages/AdminProductsList";
@@ -44,9 +42,7 @@ export default function App() {
         <Route path="/page-accounts" element={<ProtectedRoute><PageAccounts /></ProtectedRoute>} />
         <Route path="/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
         <Route path="/page/login" element={<PageLogin />} />
-        <Route path="/page/dashboard" element={<PageProtectedRoute><PageDashboard /></PageProtectedRoute>} />
-        {/* Product Upload Flow (NEW Aug 2026) */}
-        <Route path="/page/uploads" element={<PageProtectedRoute><ProductUpload /></PageProtectedRoute>} />
+        <Route path="/page/dashboard" element={<PageProtectedRoute><Dashboard /></PageProtectedRoute>} />
         <Route path="/page/products" element={<PageProtectedRoute><ProductsList /></PageProtectedRoute>} />
         <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
         <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />

@@ -204,7 +204,13 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 <DotsIcon collapsed={collapsed} />
               </h3>
               <ul className="flex flex-col gap-1 mb-6">
-                {MENU_ITEMS.map((item) => (
+                {MENU_ITEMS.filter(item => {
+                  // Page owners only see dashboard
+                  if (isPageOwner) return item.key === "Dashboard";
+                  // Admins see all except subscription items
+                  if (isAdmin) return !["Server Access", "Product Packs", "Message Packs"].includes(item.key);
+                  return true;
+                }).map((item) => (
                   <li key={item.key}>
                     <NavLink
                       to={item.to}
@@ -255,7 +261,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 {isPageOwner && (
                   <li>
                     <NavLink
-                      to="/page/uploads"
+                      to="/page/dashboard"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -273,7 +279,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                             />
                           </svg>
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            Submit Products
+                            Products
                           </span>
                         </>
                       )}
@@ -313,7 +319,13 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                     <ul className={`menu-dropdown ${collapsed ? "lg:hidden" : ""}`}>
                       <li>
                         <button
-                          onClick={() => { localStorage.removeItem("admin_token"); window.location.href = "/login"; }}
+                          onClick={() => {
+                            localStorage.removeItem("admin_token");
+                            localStorage.removeItem("page_token");
+                            localStorage.removeItem("page_username");
+                            localStorage.removeItem("page_name");
+                            window.location.href = isAdmin ? "/login" : "/page/login";
+                          }}
                           className="menu-dropdown-item menu-dropdown-item-inactive w-full text-left"
                         >
                           Sign Out
