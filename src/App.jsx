@@ -2,7 +2,6 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
-import Customers from "./pages/Customers";
 import Pages from "./pages/Pages";
 import ServerAccessTiers from "./pages/ServerAccessTiers";
 import ProductPacks from "./pages/ProductPacks";
@@ -11,6 +10,10 @@ import PageAccounts from "./pages/PageAccounts";
 import AdaptivePipeline from "./pages/AdaptivePipeline";
 import PageLogin from "./pages/PageLogin";
 import PageDashboard from "./pages/PageDashboard";
+import ProductUpload from "./pages/ProductUpload";
+import AdminProductUploadReview from "./pages/AdminProductUploadReview";
+import ProductsList from "./pages/ProductsList";
+import AdminProductsList from "./pages/AdminProductsList";
 import Placeholder from "./pages/Placeholder";
 
 function ProtectedRoute({ children }) {
@@ -34,7 +37,6 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/customers" element={<ProtectedRoute><Customers /></ProtectedRoute>} />
         <Route path="/pages" element={<ProtectedRoute><Pages /></ProtectedRoute>} />
         <Route path="/server-access-tiers" element={<ProtectedRoute><ServerAccessTiers /></ProtectedRoute>} />
         <Route path="/product-packs" element={<ProtectedRoute><ProductPacks /></ProtectedRoute>} />
@@ -43,6 +45,11 @@ export default function App() {
         <Route path="/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
         <Route path="/page/login" element={<PageLogin />} />
         <Route path="/page/dashboard" element={<PageProtectedRoute><PageDashboard /></PageProtectedRoute>} />
+        {/* Product Upload Flow (NEW Aug 2026) */}
+        <Route path="/page/uploads" element={<PageProtectedRoute><ProductUpload /></PageProtectedRoute>} />
+        <Route path="/page/products" element={<PageProtectedRoute><ProductsList /></PageProtectedRoute>} />
+        <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
+        <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />
         <Route path="*" element={
           localStorage.getItem("admin_token")
             ? <Navigate to="/dashboard" replace />

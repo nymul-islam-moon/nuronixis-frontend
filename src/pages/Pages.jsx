@@ -5,7 +5,6 @@ import KebabMenu from "../components/KebabMenu";
 import {
   fetchPage,
   fetchPages,
-  fetchCustomers,
   registerPage,
   connectPageMeta,
   deletePage,
@@ -23,11 +22,8 @@ function fmtDate(iso) {
 
 /** Returns the first failing LLM gate condition, or null if all clear. */
 function getLlmBlocker(page) {
-  if (!page.customer_is_active)   return "Customer account is inactive";
-  if (!page.is_meta_connected)    return "Meta is not connected";
   if (!page.llm_remaining_days)   return "No active subscription (0 days remaining)";
-  if (!page.products_count)       return "No products uploaded";
-  if (!page.llm_enabled)          return "LLM is toggled off by admin";
+  if (!page.products_count)       return "No products uploaded yet — upload to auto-enable";
   return null;
 }
 
@@ -122,106 +118,9 @@ function NumField({ label, value, onChange, placeholder, hint, decimal }) {
 }
 
 /* ── Customer combobox (search-inside dropdown) ── */
-function CustomerCombobox({ customers, loading, error, value, onChange }) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const selected = customers.find((c) => c.id === value);
-
-  const filtered = customers.filter((c) => {
-    const q = search.toLowerCase();
-    return !q || c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q);
-  });
-
-  function pick(id) {
-    onChange(id);
-    setOpen(false);
-    setSearch("");
-  }
-
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className={`flex h-11 w-full items-center justify-between rounded-lg border px-4 text-sm transition-colors
-          ${open ? "border-brand-300 ring-3 ring-brand-500/10 dark:border-brand-800" : "border-gray-300 dark:border-gray-700"}
-          bg-white dark:bg-gray-900 text-left`}
-      >
-        {loading ? (
-          <span className="text-gray-400 dark:text-gray-500">Loading customers…</span>
-        ) : selected ? (
-          <span className="text-gray-800 dark:text-white/90">
-            <span className="font-medium">{selected.name}</span>
-            <span className="text-gray-400 dark:text-gray-500 ml-2 text-xs">{selected.email}</span>
-          </span>
-        ) : (
-          <span className="text-gray-400 dark:text-gray-500">Select a customer…</span>
-        )}
-        <svg className={`w-4 h-4 text-gray-400 flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" d="m19 9-7 7-7-7" />
-        </svg>
-      </button>
-
-      {open && (
-        <div className="absolute z-30 mt-1 w-full rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 shadow-lg overflow-hidden">
-          {/* Search inside dropdown */}
-          <div className="p-2 border-b border-gray-100 dark:border-gray-800">
-            <div className="relative">
-              <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-                <svg className="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                </svg>
-              </span>
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name or email…"
-                autoFocus
-                autoComplete="off"
-                className="h-8 w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 pl-8 pr-3 text-xs text-gray-800 dark:text-white/90 placeholder:text-gray-400 focus:outline-none focus:border-brand-300 dark:focus:border-brand-800"
-              />
-            </div>
-          </div>
-          {/* Options list */}
-          <ul className="max-h-48 overflow-y-auto py-1">
-            {error ? (
-              <li className="px-4 py-2.5 text-xs text-red-500">{error}</li>
-            ) : filtered.length === 0 ? (
-              <li className="px-4 py-2.5 text-xs text-gray-400 dark:text-gray-500">
-                {search ? `No customers match "${search}".` : "No customers found."}
-              </li>
-            ) : (
-              filtered.map((c) => (
-                <li key={c.id}>
-                  <button
-                    type="button"
-                    onClick={() => pick(c.id)}
-                    className={`w-full px-4 py-2.5 text-left text-sm transition-colors
-                      hover:bg-brand-50 dark:hover:bg-brand-500/10
-                      ${value === c.id ? "bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400" : "text-gray-800 dark:text-white/90"}`}
-                  >
-                    <span className="font-medium">{c.name}</span>
-                    <span className="ml-2 text-xs text-gray-400 dark:text-gray-500">{c.email}</span>
-                  </button>
-                </li>
-              ))
-            )}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
-}
-
 /* ── Register Page Modal ── */
 function RegisterModal({ onClose, onRegistered }) {
-  const [customers, setCustomers] = useState([]);
-  const [customersLoading, setCustomersLoading] = useState(true);
-  const [customersError, setCustomersError] = useState("");
-
   const [form, setForm] = useState({
-    customer_id: "",
     page_username: "",
     page_password: "",
     business_address: "",
@@ -249,20 +148,12 @@ function RegisterModal({ onClose, onRegistered }) {
     });
   }
 
-  useEffect(() => {
-    fetchCustomers({ limit: 100 })
-      .then((r) => setCustomers(r.items ?? []))
-      .catch((err) => setCustomersError(err.message || "Failed to load customers."))
-      .finally(() => setCustomersLoading(false));
-  }, []);
-
   function set(key) {
     return (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!form.customer_id) { setError("Please select a customer."); return; }
     setError("");
     setLoading(true);
     try {
@@ -277,7 +168,7 @@ function RegisterModal({ onClose, onRegistered }) {
       if (form.max_delivery_days) payload.max_delivery_days = parseInt(form.max_delivery_days, 10);
       if (form.return_policy) payload.return_policy = form.return_policy;
       if (form.cod_enabled) payload.cod_enabled = true;
-      const result = await registerPage(form.customer_id, payload);
+      const result = await registerPage(payload);
       onRegistered(result);
     } catch (err) {
       setError(err.message);
@@ -309,20 +200,6 @@ function RegisterModal({ onClose, onRegistered }) {
             {error && (
               <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
             )}
-
-            {/* Customer combobox */}
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                Customer<span className="text-red-500 ml-0.5">*</span>
-              </label>
-              <CustomerCombobox
-                customers={customers}
-                loading={customersLoading}
-                error={customersError}
-                value={form.customer_id}
-                onChange={(id) => setForm((f) => ({ ...f, customer_id: id }))}
-              />
-            </div>
 
             {/* Page identity */}
             <div className="pt-1 border-t border-gray-100 dark:border-gray-800">
@@ -542,16 +419,12 @@ function UploadModal({ page, onClose, onDone }) {
 
   // Check gates before allowing upload
   const canUpload = () => {
-    if (accountLoading) return false;
     if (!page.is_meta_connected) return false;
-    if (!account || account.server_status !== "active") return false;
     return true;
   };
 
   const uploadBlockReason = () => {
-    if (accountLoading) return "Loading...";
-    if (!page.is_meta_connected) return "Meta not connected";
-    if (!account || account.server_status !== "active") return "Server access not active";
+    if (!page.is_meta_connected) return "Meta must be connected first";
     return null;
   };
 
@@ -669,7 +542,6 @@ function UploadModal({ page, onClose, onDone }) {
               </p>
               <p className="text-xs text-amber-500 dark:text-amber-400 mt-1">
                 {!page.is_meta_connected && "Step 1: Connect Meta in the page actions"}
-                {page.is_meta_connected && (!account || account.server_status !== "active") && "Step 1: Buy a server tier to activate access"}
               </p>
             </div>
           )}
@@ -1051,8 +923,7 @@ export default function Pages() {
     return (
       !q ||
       p.page_name?.toLowerCase().includes(q) ||
-      p.page_username?.toLowerCase().includes(q) ||
-      p.customer_name?.toLowerCase().includes(q)
+      p.page_username?.toLowerCase().includes(q)
     );
   });
 
@@ -1118,7 +989,7 @@ export default function Pages() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search name, username, customer…"
+                placeholder="Search name, username…"
                 autoComplete="off"
                 className="h-9 w-full rounded-lg border border-gray-200 bg-transparent py-2 pl-9 pr-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
               />
@@ -1129,7 +1000,7 @@ export default function Pages() {
             <table className="min-w-full">
               <thead>
                 <tr className="border-b border-gray-100 dark:border-gray-800">
-                  {["Business", "Username", "Customer", "Meta", "Registered", "Actions"].map((h) => (
+                  {["Business", "Username", "Meta", "Registered", "Actions"].map((h) => (
                     <th key={h} className="px-5 py-3 sm:px-6 text-left">
                       <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
                     </th>
@@ -1138,10 +1009,10 @@ export default function Pages() {
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {loading ? (
-                  <SkeletonRows cols={6} rows={5} />
+                  <SkeletonRows cols={5} rows={5} />
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
+                    <td colSpan={5} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
                       {search
                         ? `No pages match "${search}".`
                         : 'No pages yet. Click "Register Page" to add one.'}
@@ -1167,10 +1038,6 @@ export default function Pages() {
                       <td className="px-5 py-4 sm:px-6">
                         <span className="text-sm font-mono text-gray-600 dark:text-gray-300">{p.page_username}</span>
                       </td>
-                      {/* Customer */}
-                      <td className="px-5 py-4 sm:px-6">
-                        <span className="text-sm text-gray-500 dark:text-gray-400">{p.customer_name || "—"}</span>
-                      </td>
                       {/* Meta status */}
                       <td className="px-5 py-4 sm:px-6">
                         <MetaBadge connected={p.is_meta_connected} />
@@ -1183,7 +1050,7 @@ export default function Pages() {
                       <td className="px-5 py-4 sm:px-6">
                         <KebabMenu items={[
                           { label: "View Details",    onClick: () => setShowTarget(p) },
-                          { label: "Upload Products", onClick: () => setUploadTarget(p), disabled: !p.is_meta_connected, title: !p.is_meta_connected ? "Meta must be connected first" : "" },
+                          { label: "Upload Products", onClick: () => setUploadTarget(p) },
                           "divider",
                           ...(!p.is_meta_connected ? [{ label: "Connect Meta", onClick: () => setConnectMetaTarget(p) }] : []),
                           { label: "Delete", onClick: () => setDeleteTarget(p), danger: true },

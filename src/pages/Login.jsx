@@ -200,9 +200,9 @@ export default function Login() {
               {/* Feature badges */}
               <div className="grid grid-cols-3 gap-3 w-full">
                 {[
-                  { emoji: "👥", label: "Customers" },
                   { emoji: "⚡", label: "Auto Orders" },
                   { emoji: "🤖", label: "AI Powered" },
+                  { emoji: "📊", label: "Analytics" },
                 ].map((f) => (
                   <div key={f.label} className="rounded-xl bg-white/5 border border-white/10 py-3 text-center">
                     <div className="text-xl mb-1">{f.emoji}</div>
