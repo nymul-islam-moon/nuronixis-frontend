@@ -1,5 +1,5 @@
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   fetchPages,
   fetchPageUploadsList,
@@ -9,6 +9,8 @@ import {
   submitProductForReview,
   fetchPageProducts,
   uploadProductsCSV,
+  checkMetaConnection,
+  bulkSubmitProductsForReview,
 } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import Layout from "../components/Layout";
@@ -216,10 +218,15 @@ export default function Dashboard() {
     const [activeTab, setActiveTab] = useState("upload");
     const [csvUploading, setCsvUploading] = useState(false);
     const [csvMsg, setCsvMsg] = useState({ type: "", text: "" });
+    const [metaConnected, setMetaConnected] = useState(false);
+    const [uploadPage, setUploadPage] = useState(0);
+    const [selectedUploads, setSelectedUploads] = useState(new Set());
+    const [bulkSubmitting, setBulkSubmitting] = useState(false);
 
+    const uploadsPerPage = 10;
     const uploadsQ = useQuery({
       queryKey: ["page-uploads"],
-      queryFn: () => fetchPageUploadsList(0, 100)
+      queryFn: () => fetchPageUploadsList(0, 1000)
     });
 
     const productsQ = useQuery({
@@ -227,8 +234,17 @@ export default function Dashboard() {
       queryFn: () => fetchPageProducts(0, 100)
     });
 
+    // Check Meta connection on mount
+    useEffect(() => {
+      checkMetaConnection()
+        .then(setMetaConnected)
+        .catch(() => setMetaConnected(false));
+    }, []);
+
     const uploads = uploadsQ.data?.data ?? [];
     const products = productsQ.data?.data ?? [];
+    const totalPages = Math.ceil(uploads.length / uploadsPerPage);
+    const paginatedUploads = uploads.slice(uploadPage * uploadsPerPage, (uploadPage + 1) * uploadsPerPage);
 
     const handleSubmitForm = async (e) => {
       e.preventDefault();
@@ -308,6 +324,43 @@ export default function Dashboard() {
       }
     };
 
+    const handleBulkSubmit = async () => {
+      if (selectedUploads.size === 0) {
+        setFormMsg({ type: "error", text: "Select at least one product" });
+        return;
+      }
+      setBulkSubmitting(true);
+      setFormMsg({ type: "", text: "" });
+      try {
+        await bulkSubmitProductsForReview(Array.from(selectedUploads));
+        setFormMsg({ type: "success", text: `✅ Submitted ${selectedUploads.size} products for review` });
+        setSelectedUploads(new Set());
+        await uploadsQ.refetch();
+      } catch (err) {
+        setFormMsg({ type: "error", text: err.message });
+      } finally {
+        setBulkSubmitting(false);
+      }
+    };
+
+    const toggleUploadSelection = (uploadId) => {
+      const newSet = new Set(selectedUploads);
+      if (newSet.has(uploadId)) {
+        newSet.delete(uploadId);
+      } else {
+        newSet.add(uploadId);
+      }
+      setSelectedUploads(newSet);
+    };
+
+    const selectAllOnPage = () => {
+      if (selectedUploads.size === paginatedUploads.length && paginatedUploads.length > 0) {
+        setSelectedUploads(new Set());
+      } else {
+        setSelectedUploads(new Set(paginatedUploads.map(u => u.id)));
+      }
+    };
+
     const handleCSVUpload = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -337,6 +390,20 @@ export default function Dashboard() {
     return (
       <Layout>
         <div className="space-y-6">
+          {!metaConnected && (
+            <div className="rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 p-4 flex items-start gap-3">
+              <svg className="w-5 h-5 text-amber-600 dark:text-amber-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+              </svg>
+              <div>
+                <p className="text-sm font-medium text-amber-900 dark:text-amber-100">Meta Not Connected</p>
+                <p className="text-xs text-amber-800 dark:text-amber-200 mt-1">
+                  Your Messenger integration is still pending. Contact admin to connect Meta before selling.
+                </p>
+              </div>
+            </div>
+          )}
+
           <div>
             <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">Product Management</h1>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
@@ -510,7 +577,26 @@ export default function Dashboard() {
               </div>
 
               <div className="lg:col-span-2 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">
-                <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">📋 Submissions</h2>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">📋 Submissions</h2>
+                  {selectedUploads.size > 0 && (
+                    <span className="text-xs font-medium text-brand-600 dark:text-brand-400">
+                      {selectedUploads.size} selected
+                    </span>
+                  )}
+                </div>
+
+                {selectedUploads.size > 0 && (
+                  <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-500/10 rounded-lg flex gap-2">
+                    <button
+                      onClick={handleBulkSubmit}
+                      disabled={bulkSubmitting}
+                      className="flex-1 px-3 py-2 bg-green-600 text-white text-sm font-medium rounded hover:bg-green-700 disabled:opacity-50"
+                    >
+                      {bulkSubmitting ? "Submitting..." : `📤 Submit ${selectedUploads.size} for Review`}
+                    </button>
+                  </div>
+                )}
 
                 {uploadsQ.error ? (
                   <div className="text-center py-8 text-red-600 dark:text-red-400">Error loading submissions: {uploadsQ.error.message}</div>
@@ -519,65 +605,103 @@ export default function Dashboard() {
                 ) : uploads.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">No submissions yet</div>
                 ) : (
-                  <div className="space-y-2">
-                    {uploads.map((upload) => (
-                      <div key={upload.id} className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
-                        <div className="flex items-start justify-between mb-2">
-                          <div>
-                            <p className="font-medium text-gray-900 dark:text-white">{upload.product_name}</p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                              {upload.category && `${upload.category} • `}
-                              {upload.post_link}
-                            </p>
-                          </div>
-                          <StatusBadge status={upload.submission_status || "draft"} />
-                        </div>
-
-                        <div className="flex gap-2 mt-3">
-                          {(upload.submission_status === "draft" || upload.submission_status === "rejected") && (
-                            <>
-                              <button
-                                onClick={() => handleEdit(upload)}
-                                className="text-xs px-2 py-1 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-100 dark:hover:bg-blue-500/20"
-                              >
-                                ✏️ Edit
-                              </button>
-                              <button
-                                onClick={() => handleDelete(upload.id)}
-                                className="text-xs px-2 py-1 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded hover:bg-red-100 dark:hover:bg-red-500/20"
-                              >
-                                🗑️ Delete
-                              </button>
-                              {upload.is_valid && (
-                                <button
-                                  onClick={() => handleSubmitForReview(upload.id)}
-                                  className="text-xs px-2 py-1 bg-green-50 dark:bg-green-500/10 text-green-600 dark:text-green-400 rounded hover:bg-green-100 dark:hover:bg-green-500/20"
-                                >
-                                  📤 Submit for Review
-                                </button>
+                  <>
+                    <div className="space-y-2 mb-4">
+                      {paginatedUploads.map((upload) => (
+                        <div key={upload.id} className={`p-4 border rounded-lg transition ${
+                          selectedUploads.has(upload.id)
+                            ? "border-brand-500 bg-brand-50 dark:bg-brand-500/10"
+                            : "border-gray-200 dark:border-gray-700"
+                        }`}>
+                          <div className="flex items-start justify-between mb-2">
+                            <div className="flex items-start gap-3 flex-1">
+                              {(upload.submission_status === "draft" || upload.submission_status === "rejected") && (
+                                <input
+                                  type="checkbox"
+                                  checked={selectedUploads.has(upload.id)}
+                                  onChange={() => toggleUploadSelection(upload.id)}
+                                  className="mt-1 w-4 h-4 rounded border-gray-300 text-brand-600"
+                                />
                               )}
-                            </>
+                              <div className="flex-1">
+                                <p className="font-medium text-gray-900 dark:text-white">{upload.product_name}</p>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                  {upload.category && `${upload.category} • `}
+                                  {upload.post_link}
+                                </p>
+                              </div>
+                            </div>
+                            <StatusBadge status={upload.submission_status || "draft"} />
+                          </div>
+
+                          <div className="flex gap-2 mt-3">
+                            {(upload.submission_status === "draft" || upload.submission_status === "rejected") && (
+                              <>
+                                <button
+                                  onClick={() => handleEdit(upload)}
+                                  className="text-xs px-2 py-1 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-100 dark:hover:bg-blue-500/20"
+                                >
+                                  ✏️ Edit
+                                </button>
+                                <button
+                                  onClick={() => handleDelete(upload.id)}
+                                  className="text-xs px-2 py-1 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded hover:bg-red-100 dark:hover:bg-red-500/20"
+                                >
+                                  🗑️ Delete
+                                </button>
+                                {upload.is_valid && (
+                                  <button
+                                    onClick={() => handleSubmitForReview(upload.id)}
+                                    className="text-xs px-2 py-1 bg-green-50 dark:bg-green-500/10 text-green-600 dark:text-green-400 rounded hover:bg-green-100 dark:hover:bg-green-500/20"
+                                  >
+                                    📤 Submit
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+
+                          {upload.rejection_reason && (
+                            <div className="mt-3 p-2 bg-red-50 dark:bg-red-500/10 rounded text-xs text-red-700 dark:text-red-400">
+                              <strong>Feedback:</strong> {upload.rejection_reason}
+                            </div>
+                          )}
+
+                          {!upload.is_valid && upload.validation_errors && (
+                            <div className="mt-3 space-y-1">
+                              {upload.validation_errors.map((err, i) => (
+                                <div key={i} className="text-xs text-red-600 dark:text-red-400">
+                                  • <strong>{err.field}:</strong> {err.error}
+                                </div>
+                              ))}
+                            </div>
                           )}
                         </div>
+                      ))}
+                    </div>
 
-                        {upload.rejection_reason && (
-                          <div className="mt-3 p-2 bg-red-50 dark:bg-red-500/10 rounded text-xs text-red-700 dark:text-red-400">
-                            <strong>Feedback:</strong> {upload.rejection_reason}
-                          </div>
-                        )}
-
-                        {!upload.is_valid && upload.validation_errors && (
-                          <div className="mt-3 space-y-1">
-                            {upload.validation_errors.map((err, i) => (
-                              <div key={i} className="text-xs text-red-600 dark:text-red-400">
-                                • <strong>{err.field}:</strong> {err.error}
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                    {totalPages > 1 && (
+                      <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-gray-700">
+                        <button
+                          onClick={() => setUploadPage(Math.max(0, uploadPage - 1))}
+                          disabled={uploadPage === 0}
+                          className="px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-300 disabled:opacity-50"
+                        >
+                          ← Previous
+                        </button>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">
+                          Page {uploadPage + 1} of {totalPages}
+                        </span>
+                        <button
+                          onClick={() => setUploadPage(Math.min(totalPages - 1, uploadPage + 1))}
+                          disabled={uploadPage === totalPages - 1}
+                          className="px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-300 disabled:opacity-50"
+                        >
+                          Next →
+                        </button>
                       </div>
-                    ))}
-                  </div>
+                    )}
+                  </>
                 )}
               </div>
             </div>
