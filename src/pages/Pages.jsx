@@ -9,8 +9,6 @@ import {
   connectPageMeta,
   deletePage,
   fetchPageTokenInfo,
-  uploadProductsCSV,
-  fetchUploadStatus,
 } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
@@ -383,319 +381,6 @@ function ConnectMetaModal({ page, onClose, onConnected }) {
   );
 }
 
-/* ── Upload Products Modal ── */
-const REQUIRED_COLS = ["product_name", "category", "price", "stock", "description", "post_link"];
-
-function UploadModal({ page, onClose, onDone }) {
-  const [file, setFile]               = useState(null);
-  const [dragOver, setDragOver]       = useState(false);
-  const [uploading, setUploading]     = useState(false);
-  const [job, setJob]                 = useState(null);
-  const [valErr, setValErr]           = useState(null);  // { message, errors: [] }
-  const [httpErr, setHttpErr]         = useState("");
-  const [account, setAccount]         = useState(null);
-  const [accountLoading, setAccountLoading] = useState(true);
-  const pollRef                       = useRef(null);
-  const inputRef                      = useRef(null);
-
-  const busy = uploading || (job && (job.status === "pending" || job.status === "processing"));
-
-  // Fetch page account on mount to check server status
-  useEffect(() => {
-    const fetchAccount = async () => {
-      try {
-        const acc = await fetch(`http://localhost:8000/admin/pages/${page.id}/account`, {
-          headers: { "Authorization": `Bearer ${localStorage.getItem("admin_token")}` }
-        }).then(r => r.json());
-        if (acc.success) setAccount(acc.data);
-      } catch (err) {
-        console.error(`[UPLOAD-FRONTEND] Failed to fetch page account:`, err);
-      } finally {
-        setAccountLoading(false);
-      }
-    };
-    fetchAccount();
-  }, [page.id]);
-
-  // Check gates before allowing upload
-  const canUpload = () => {
-    if (!page.is_meta_connected) return false;
-    return true;
-  };
-
-  const uploadBlockReason = () => {
-    if (!page.is_meta_connected) return "Meta must be connected first";
-    return null;
-  };
-
-  // Poll while job is in-flight
-  useEffect(() => {
-    if (!job || job.status === "done" || job.status === "failed") {
-      clearInterval(pollRef.current);
-      if (job) {
-        console.log(`[UPLOAD-FRONTEND] Job ${job.id} finished with status: ${job.status}`);
-      }
-      return;
-    }
-
-    console.log(`[UPLOAD-FRONTEND] Starting poll for job ${job.id}`);
-
-    pollRef.current = setInterval(async () => {
-      try {
-        const updated = await fetchUploadStatus(job.id);
-        console.log(`[UPLOAD-FRONTEND] Poll update - Job ${job.id}: status=${updated.status}, inserted=${updated.inserted}/${updated.total}`);
-        setJob(updated);
-      } catch (err) {
-        console.warn(`[UPLOAD-FRONTEND] Poll error for job ${job.id}:`, err.message);
-        // keep polling; transient error
-      }
-    }, 2000);
-
-    return () => clearInterval(pollRef.current);
-  }, [job?.id, job?.status]);
-
-  function pickFile(f) {
-    if (!f) return;
-    setFile(f);
-    setValErr(null);
-    setHttpErr("");
-    setJob(null);
-  }
-
-  function onDrop(e) {
-    e.preventDefault();
-    setDragOver(false);
-    const f = e.dataTransfer.files?.[0];
-    if (f) pickFile(f);
-  }
-
-  async function handleUpload() {
-    if (!file) return;
-
-    // Pre-flight gate checks
-    if (!canUpload()) {
-      const reason = uploadBlockReason();
-      const blockMsg = `UPLOAD_BLOCKED: ${reason}`;
-      console.warn(`[UPLOAD-FRONTEND] ${blockMsg}`);
-      setHttpErr(blockMsg);
-      return;
-    }
-
-    setUploading(true);
-    setValErr(null);
-    setHttpErr("");
-
-    console.log(`[UPLOAD-FRONTEND] Starting upload: page=${page.id}, file=${file.name}, size=${file.size} bytes`);
-
-    try {
-      console.log(`[UPLOAD-FRONTEND] Calling uploadProductsCSV for page ${page.id}`);
-      const result = await uploadProductsCSV(page.id, file);
-      console.log(`[UPLOAD-FRONTEND] ✓ Upload initiated. Job ID: ${result.job_id}, Total rows: ${result.total_rows}`);
-      setJob({ id: result.job_id, status: "pending", total: result.total_rows, inserted: 0, skipped: null, error: null });
-    } catch (err) {
-      console.error(`[UPLOAD-FRONTEND] ✗ Upload failed:`, err);
-      if (err.validation) {
-        console.error(`[UPLOAD-FRONTEND] Row validation errors:`, err.validation.errors);
-        setValErr(err.validation);
-      } else {
-        const errorMsg = err.message || "Upload failed.";
-        console.error(`[UPLOAD-FRONTEND] Error message: ${errorMsg}`);
-        setHttpErr(errorMsg);
-      }
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  function handleClose() {
-    if (busy) return;
-    if (job?.status === "done") onDone();
-    onClose();
-  }
-
-  const pct = job?.total > 0 ? Math.round(((job.inserted ?? 0) / job.total) * 100) : 0;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={handleClose} />
-      <div className="relative z-10 w-full max-w-lg mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
-          <div>
-            <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Upload Products</h2>
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{page.page_name || page.page_username}</p>
-          </div>
-          <button onClick={handleClose} disabled={busy} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 disabled:opacity-30 transition-colors">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="p-6 space-y-5">
-
-          {/* Pre-flight gate check */}
-          {!canUpload() && (
-            <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 px-4 py-3">
-              <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
-                ⚠️ Cannot upload: {uploadBlockReason()}
-              </p>
-              <p className="text-xs text-amber-500 dark:text-amber-400 mt-1">
-                {!page.is_meta_connected && "Step 1: Connect Meta in the page actions"}
-              </p>
-            </div>
-          )}
-
-          {/* Required columns info */}
-          {!job && canUpload() && (
-            <div className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
-              <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Required CSV Columns</p>
-              <div className="flex flex-wrap gap-1.5">
-                {REQUIRED_COLS.map((c) => (
-                  <span key={c} className="inline-block rounded-md bg-brand-50 dark:bg-brand-500/10 border border-brand-100 dark:border-brand-500/20 px-2 py-0.5 text-xs font-mono font-medium text-brand-600 dark:text-brand-400">{c}</span>
-                ))}
-                <span className="inline-block rounded-md bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-2 py-0.5 text-xs font-mono font-medium text-gray-500 dark:text-gray-400">discount_price <span className="font-sans font-normal">(optional)</span></span>
-              </div>
-            </div>
-          )}
-
-          {/* HTTP / generic error */}
-          {httpErr && (
-            <div className="rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 px-4 py-3">
-              <p className="text-sm font-medium text-red-600 dark:text-red-400">{httpErr}</p>
-            </div>
-          )}
-
-          {/* Validation errors */}
-          {valErr && (
-            <div className="rounded-xl border border-red-100 dark:border-red-500/20 bg-red-50 dark:bg-red-500/10 px-4 py-3 space-y-2">
-              <p className="text-sm font-semibold text-red-600 dark:text-red-400">
-                {valErr.invalid_row_count} row{valErr.invalid_row_count !== 1 ? "s" : ""} failed validation
-              </p>
-              <div className="space-y-1 max-h-36 overflow-y-auto">
-                {valErr.errors.map((e, i) => (
-                  <div key={i} className="text-xs text-red-500 dark:text-red-400">
-                    <span className="font-medium">Row {e.row}{e.product_name ? ` — ${e.product_name}` : ""}:</span>{" "}
-                    {e.issues.join(", ")}
-                  </div>
-                ))}
-              </div>
-              <button onClick={() => { setValErr(null); setFile(null); }} className="text-xs text-red-500 underline">Clear and try again</button>
-            </div>
-          )}
-
-          {/* Job progress / result */}
-          {job && !valErr && (
-            <div className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-4 space-y-3">
-              {/* Status header */}
-              <div className="flex items-center gap-2">
-                {(job.status === "pending" || job.status === "processing") && (
-                  <svg className="w-4 h-4 text-brand-500 animate-spin flex-shrink-0" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                )}
-                {job.status === "done" && <span className="w-4 h-4 rounded-full bg-green-500 flex-shrink-0" />}
-                {job.status === "failed" && <span className="w-4 h-4 rounded-full bg-red-500 flex-shrink-0" />}
-                <p className="text-sm font-semibold text-gray-800 dark:text-white/90 capitalize">
-                  {job.status === "pending" && "Queued — starting shortly…"}
-                  {job.status === "processing" && `Processing ${job.inserted ?? 0} / ${job.total} rows…`}
-                  {job.status === "done" && `Done — ${job.inserted} product${job.inserted !== 1 ? "s" : ""} added`}
-                  {job.status === "failed" && "Upload failed"}
-                </p>
-              </div>
-
-              {/* Progress bar */}
-              {(job.status === "pending" || job.status === "processing") && (
-                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5">
-                  <div
-                    className="bg-brand-500 h-1.5 rounded-full transition-all duration-500"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              )}
-
-              {/* Done detail */}
-              {job.status === "done" && (
-                <div className="flex gap-4 text-xs text-gray-500 dark:text-gray-400">
-                  <span><span className="font-semibold text-green-600 dark:text-green-400">{job.inserted}</span> inserted</span>
-                  {job.skipped > 0 && <span><span className="font-semibold text-amber-500">{job.skipped}</span> skipped (duplicates)</span>}
-                </div>
-              )}
-
-              {/* Failed detail */}
-              {job.status === "failed" && job.error && (
-                <p className="text-xs text-red-500 dark:text-red-400">{job.error}</p>
-              )}
-            </div>
-          )}
-
-          {/* Drop zone */}
-          {!job && !valErr && (
-            <div
-              onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={onDrop}
-              onClick={() => inputRef.current?.click()}
-              className={`cursor-pointer rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors ${
-                dragOver
-                  ? "border-brand-400 bg-brand-50 dark:bg-brand-500/10"
-                  : "border-gray-200 dark:border-gray-700 hover:border-brand-300 dark:hover:border-brand-700"
-              }`}
-            >
-              <input ref={inputRef} type="file" accept=".csv" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} />
-              <svg className="mx-auto mb-3 w-8 h-8 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
-              </svg>
-              {file ? (
-                <p className="text-sm font-medium text-gray-700 dark:text-white/80">{file.name}</p>
-              ) : (
-                <>
-                  <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Drop your CSV here, or click to browse</p>
-                  <p className="text-xs text-gray-400 dark:text-gray-600 mt-1">Only .csv files accepted</p>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-gray-100 dark:border-gray-800 flex items-center justify-end gap-3">
-          {job?.status === "done" ? (
-            <button
-              onClick={handleClose}
-              className="h-10 px-5 rounded-xl bg-green-500 text-white text-sm font-medium hover:bg-green-600 transition-colors"
-            >Done</button>
-          ) : job?.status === "failed" ? (
-            <>
-              <button onClick={() => { setJob(null); setFile(null); }} className="h-10 px-5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors">Try Again</button>
-              <button onClick={handleClose} className="h-10 px-5 rounded-xl bg-gray-800 dark:bg-white/10 text-white text-sm font-medium hover:bg-gray-700 transition-colors">Close</button>
-            </>
-          ) : (
-            <>
-              <button onClick={handleClose} disabled={busy} className="h-10 px-5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.04] disabled:opacity-40 transition-colors">Cancel</button>
-              <button
-                onClick={handleUpload}
-                disabled={!file || busy || !canUpload()}
-                title={!canUpload() ? uploadBlockReason() : ""}
-                className="h-10 px-5 rounded-xl bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
-              >
-                {uploading && (
-                  <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                )}
-                {uploading ? "Submitting…" : "Upload"}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /* ── Delete Confirm Modal ── */
 function DeleteModal({ page, onClose, onDeleted }) {
   const [loading, setLoading] = useState(false);
@@ -906,7 +591,6 @@ export default function Pages() {
   const [showTarget, setShowTarget] = useState(null);
   const [connectMetaTarget, setConnectMetaTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [uploadTarget, setUploadTarget] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
 
   const { data: pagesData, isLoading, error } = useQuery({
@@ -938,7 +622,6 @@ export default function Pages() {
   function onRegistered()        { setShowRegister(false); invalidate(); }
   function onMetaConnected()     { setConnectMetaTarget(null); invalidate(); }
   function onDeleted()           { setDeleteTarget(null); invalidate(); }
-  function onUploadDone()        { setUploadTarget(null); invalidate(); }
 
   return (
     <Layout>
@@ -1050,7 +733,6 @@ export default function Pages() {
                       <td className="px-5 py-4 sm:px-6">
                         <KebabMenu items={[
                           { label: "View Details",    onClick: () => setShowTarget(p) },
-                          { label: "Upload Products", onClick: () => setUploadTarget(p) },
                           "divider",
                           ...(!p.is_meta_connected ? [{ label: "Connect Meta", onClick: () => setConnectMetaTarget(p) }] : []),
                           { label: "Delete", onClick: () => setDeleteTarget(p), danger: true },
@@ -1080,13 +762,6 @@ export default function Pages() {
           page={deleteTarget}
           onClose={() => setDeleteTarget(null)}
           onDeleted={onDeleted}
-        />
-      )}
-      {uploadTarget && (
-        <UploadModal
-          page={uploadTarget}
-          onClose={() => setUploadTarget(null)}
-          onDone={onUploadDone}
         />
       )}
     </Layout>
