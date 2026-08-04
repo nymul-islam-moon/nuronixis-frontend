@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
+import { clearAuthState } from "../utils/clearCache";
 
 /* ── Each icon is a function (isActive) => <svg> so the fill class can go directly on the svg ── */
 const MENU_ITEMS = [
@@ -353,12 +354,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                       <li>
                         <button
                           onClick={() => {
-                            localStorage.removeItem("admin_token");
-                            localStorage.removeItem("admin_name");
-                            localStorage.removeItem("admin_email");
-                            localStorage.removeItem("page_token");
-                            localStorage.removeItem("page_username");
-                            localStorage.removeItem("page_name");
+                            clearAuthState();
                             window.location.href = isAdmin ? "/login" : "/page/login";
                           }}
                           className="menu-dropdown-item menu-dropdown-item-inactive w-full text-left"

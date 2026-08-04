@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDarkMode } from "../context/DarkModeContext";
+import { clearAuthState } from "../utils/clearCache";
 
 export default function Header({ sidebarToggle, setSidebarToggle }) {
   const navigate = useNavigate();
@@ -23,12 +24,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
   const dashboardLink = isPageOwner ? "/page/dashboard" : "/dashboard";
 
   function logout() {
-    localStorage.removeItem("admin_token");
-    localStorage.removeItem("page_token");
-    localStorage.removeItem("page_username");
-    localStorage.removeItem("page_name");
-    localStorage.removeItem("admin_name");
-    localStorage.removeItem("admin_email");
+    clearAuthState();
     navigate(isAdmin ? "/login" : "/page/login", { replace: true });
   }
 

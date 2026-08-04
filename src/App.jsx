@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -30,6 +31,19 @@ function Protected({ title }) {
 }
 
 export default function App() {
+  // Clear invalid/conflicting tokens on app start
+  useEffect(() => {
+    const adminToken = localStorage.getItem("admin_token");
+    const pageToken = localStorage.getItem("page_token");
+
+    // If both tokens exist, something is wrong - clear page token
+    if (adminToken && pageToken) {
+      localStorage.removeItem("page_token");
+      localStorage.removeItem("page_username");
+      localStorage.removeItem("page_name");
+    }
+  }, []);
+
   return (
     <BrowserRouter>
       <Routes>
