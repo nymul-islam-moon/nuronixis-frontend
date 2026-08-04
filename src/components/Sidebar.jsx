@@ -131,6 +131,22 @@ const MENU_ITEMS = [
       </svg>
     ),
   },
+  {
+    key: "Products",
+    to: "/page/products",
+    icon: (active) => (
+      <svg
+        className={active
+          ? "fill-brand-500 dark:fill-brand-400"
+          : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
+        width="24" height="24" viewBox="0 0 24 24" fill="none"
+      >
+        <path fillRule="evenodd" clipRule="evenodd"
+          d="M9 2a2 2 0 00-2 2v4H5a2 2 0 00-2 2v11a2 2 0 002 2h14a2 2 0 002-2V10a2 2 0 00-2-2h-2V4a2 2 0 00-2-2H9zm0 2h6v4H9V4zm-4 8h14v11H5V12zm2 2a1 1 0 100 2 1 1 0 000-2zm6 0a1 1 0 100 2 1 1 0 000-2zm6 0a1 1 0 100 2 1 1 0 000-2zm-8 4a1 1 0 100 2 1 1 0 000-2zm6 0a1 1 0 100 2 1 1 0 000-2z"
+        />
+      </svg>
+    ),
+  },
 ];
 
 /* ── Settings icon ── */
@@ -222,10 +238,10 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
               </h3>
               <ul className="flex flex-col gap-1 mb-6">
                 {MENU_ITEMS.filter(item => {
-                  // Page owners only see dashboard and business info
-                  if (isPageOwner) return ["Dashboard", "Business Info"].includes(item.key);
+                  // Page owners only see dashboard, products, and business info
+                  if (isPageOwner) return ["Dashboard", "Products", "Business Info"].includes(item.key);
                   // Admins see all except subscription items
-                  if (isAdmin) return !["Server Access", "Product Packs", "Message Packs", "Business Info"].includes(item.key);
+                  if (isAdmin) return !["Server Access", "Product Packs", "Message Packs", "Business Info", "Products"].includes(item.key);
                   return true;
                 }).map((item) => {
                   // Override dashboard route based on role
