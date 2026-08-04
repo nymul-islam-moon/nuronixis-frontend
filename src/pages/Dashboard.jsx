@@ -8,6 +8,7 @@ import {
   deleteProductUpload,
   submitProductForReview,
   fetchPageProducts,
+  uploadProductsCSV,
 } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import Layout from "../components/Layout";
@@ -213,6 +214,8 @@ export default function Dashboard() {
     const [formMsg, setFormMsg] = useState({ type: "", text: "" });
     const [editingId, setEditingId] = useState(null);
     const [activeTab, setActiveTab] = useState("upload");
+    const [csvUploading, setCsvUploading] = useState(false);
+    const [csvMsg, setCsvMsg] = useState({ type: "", text: "" });
 
     const uploadsQ = useQuery({
       queryKey: ["page-uploads"],
@@ -302,6 +305,32 @@ export default function Dashboard() {
         await uploadsQ.refetch();
       } catch (err) {
         setFormMsg({ type: "error", text: err.message });
+      }
+    };
+
+    const handleCSVUpload = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!file.name.endsWith('.csv')) {
+        setCsvMsg({ type: "error", text: "❌ Please select a CSV file" });
+        return;
+      }
+
+      setCsvUploading(true);
+      setCsvMsg({ type: "", text: "" });
+
+      try {
+        const result = await uploadProductsCSV(file);
+        setCsvMsg({
+          type: "success",
+          text: `✅ ${result.data.created} products created. ${result.data.errors.length > 0 ? result.data.errors.length + ' errors.' : 'All uploaded successfully!'}`
+        });
+        e.target.value = '';
+        await uploadsQ.refetch();
+      } catch (err) {
+        setCsvMsg({ type: "error", text: err.message });
+      } finally {
+        setCsvUploading(false);
       }
     };
 
@@ -441,6 +470,43 @@ export default function Dashboard() {
                     {submitting ? "Saving..." : editingId ? "📝 Update" : "➕ Create Draft"}
                   </button>
                 </form>
+
+                {/* CSV Bulk Upload */}
+                <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
+                  <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-3">📦 Bulk Upload (CSV)</h3>
+
+                  {csvMsg.text && (
+                    <div
+                      className={`p-2.5 rounded-lg text-sm mb-3 ${
+                        csvMsg.type === "success"
+                          ? "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400"
+                          : "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400"
+                      }`}
+                    >
+                      {csvMsg.text}
+                    </div>
+                  )}
+
+                  <label className="block">
+                    <div className="relative border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-4 text-center cursor-pointer hover:border-brand-400 dark:hover:border-brand-500 transition">
+                      <input
+                        type="file"
+                        accept=".csv"
+                        onChange={handleCSVUpload}
+                        disabled={csvUploading}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
+                      />
+                      <div className="pointer-events-none">
+                        <p className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                          {csvUploading ? "Uploading..." : "Click to select CSV file"}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                          Columns: product_name, post_link, category, description, price, discount_price, stock
+                        </p>
+                      </div>
+                    </div>
+                  </label>
+                </div>
               </div>
 
               <div className="lg:col-span-2 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">

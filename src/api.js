@@ -363,6 +363,23 @@ export async function deleteProductUpload(uploadId) {
   return data;
 }
 
+// PAGE OWNER: Bulk upload via CSV
+export async function uploadProductsCSV(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const token = localStorage.getItem("page_token");
+  const res = await fetch(`${BASE}/page/uploads/csv`, {
+    method: "POST",
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: formData,
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to upload CSV.");
+  return data;
+}
+
 // ADMIN: List pending uploads
 export async function fetchPendingUploads(offset = 0, limit = 20) {
   const url = new URL(`${BASE}/admin/product-uploads/pending`);

@@ -210,25 +210,29 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   // Admins see all except subscription items
                   if (isAdmin) return !["Server Access", "Product Packs", "Message Packs"].includes(item.key);
                   return true;
-                }).map((item) => (
-                  <li key={item.key}>
-                    <NavLink
-                      to={item.to}
-                      className={({ isActive }) =>
-                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {item.icon(isActive)}
-                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            {item.key}
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
-                ))}
+                }).map((item) => {
+                  // Override dashboard route based on role
+                  const itemRoute = item.key === "Dashboard" && isPageOwner ? "/page/dashboard" : item.to;
+                  return (
+                    <li key={item.key}>
+                      <NavLink
+                        to={itemRoute}
+                        className={({ isActive }) =>
+                          `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                        }
+                      >
+                        {({ isActive }) => (
+                          <>
+                            {item.icon(isActive)}
+                            <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                              {item.key}
+                            </span>
+                          </>
+                        )}
+                      </NavLink>
+                    </li>
+                  );
+                })}
                 {/* Product Upload Menu Items */}
                 {isAdmin && (
                   <li>
