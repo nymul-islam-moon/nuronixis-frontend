@@ -11,6 +11,7 @@ export default function PageLogin() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [pageName, setPageName] = useState("");
 
   useEffect(() => {
     if (localStorage.getItem("page_token")) navigate("/page/dashboard", { replace: true });
@@ -27,9 +28,12 @@ export default function PageLogin() {
       try {
         const me = await pageMe();
         if (me?.page_username) localStorage.setItem("page_username", me.page_username);
-        if (me?.page_name) localStorage.setItem("page_name", me.page_name);
+        if (me?.page_name) {
+          localStorage.setItem("page_name", me.page_name);
+          setPageName(me.page_name);
+        }
       } catch { /* ignore — token is valid, name is nice-to-have */ }
-      navigate("/page/dashboard", { replace: true });
+      setTimeout(() => navigate("/page/dashboard", { replace: true }), 300);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -59,8 +63,12 @@ export default function PageLogin() {
               style={{ boxShadow: "0 8px 32px rgba(70,95,255,0.45)" }}
               alt="CueBee"
             />
-            <h2 className="mt-4 text-xl font-bold text-gray-800 dark:text-white/90 tracking-tight">CueBee — Page Owner</h2>
-            <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">Sign in to manage your bot balance</p>
+            <h2 className="mt-4 text-xl font-bold text-gray-800 dark:text-white/90 tracking-tight">
+              {pageName || "CueBee — Page Owner"}
+            </h2>
+            <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
+              {pageName ? "✅ Logged in successfully" : "Sign in to manage your bot balance"}
+            </p>
           </div>
 
           <div className="mb-7 text-center">
