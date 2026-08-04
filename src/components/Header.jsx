@@ -10,12 +10,26 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
   const [userOpen, setUserOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const isAdmin = !!localStorage.getItem("admin_token");
+  const isPageOwner = !!localStorage.getItem("page_token");
+
   const adminName = localStorage.getItem("admin_name") || "Admin";
   const adminEmail = localStorage.getItem("admin_email") || "";
+  const pageName = localStorage.getItem("page_name") || "Page";
+  const pageUsername = localStorage.getItem("page_username") || "";
+
+  const displayName = isPageOwner ? pageName : adminName;
+  const displaySubtitle = isPageOwner ? pageUsername : adminEmail;
+  const dashboardLink = isPageOwner ? "/page/dashboard" : "/dashboard";
 
   function logout() {
     localStorage.removeItem("admin_token");
-    navigate("/login", { replace: true });
+    localStorage.removeItem("page_token");
+    localStorage.removeItem("page_username");
+    localStorage.removeItem("page_name");
+    localStorage.removeItem("admin_name");
+    localStorage.removeItem("admin_email");
+    navigate(isAdmin ? "/login" : "/page/login", { replace: true });
   }
 
   return (
@@ -189,7 +203,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
               aria-label="User menu"
             >
               <img src="/cuebee-logo.png" className="w-11 h-11 rounded-full object-cover ring-2 ring-brand-500/30" alt="CueBee" />
-              <span className="hidden text-sm font-medium sm:block">{adminName}</span>
+              <span className="hidden text-sm font-medium sm:block">{displayName}</span>
               <svg
                 className={`stroke-gray-500 dark:stroke-gray-400 transition-transform ${userOpen ? "rotate-180" : ""}`}
                 width="18" height="20" viewBox="0 0 18 20" fill="none"
@@ -204,16 +218,18 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
                 <div className="fixed inset-0 z-40" onClick={() => setUserOpen(false)} />
                 <div className="absolute right-0 mt-[17px] flex w-[260px] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg dark:border-gray-800 dark:bg-gray-900 z-50">
                   <div className="mb-3 pb-3 border-b border-gray-200 dark:border-gray-800">
-                    <span className="block text-sm font-medium text-gray-800 dark:text-white">{adminName}</span>
-                    <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{adminEmail}</span>
+                    <span className="block text-sm font-medium text-gray-800 dark:text-white">{displayName}</span>
+                    {displaySubtitle && (
+                      <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{displaySubtitle}</span>
+                    )}
                   </div>
                   <ul className="flex flex-col gap-1 pb-3 border-b border-gray-200 dark:border-gray-800">
                     <li>
-                      <a href="/dashboard" className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5">
+                      <a href={dashboardLink} className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5">
                         <svg className="stroke-gray-500 group-hover:stroke-gray-700 dark:stroke-gray-400 dark:group-hover:stroke-gray-300" width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth={1.5}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
                         </svg>
-                        Profile
+                        Dashboard
                       </a>
                     </li>
                   </ul>

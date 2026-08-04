@@ -1,7 +1,9 @@
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 function authHeaders() {
-  const token = localStorage.getItem("admin_token");
+  const adminToken = localStorage.getItem("admin_token");
+  const pageToken = localStorage.getItem("page_token");
+  const token = adminToken || pageToken;
   return {
     "Content-Type": "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
