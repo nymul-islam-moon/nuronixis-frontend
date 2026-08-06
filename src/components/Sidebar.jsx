@@ -2,151 +2,89 @@ import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { clearAuthState } from "../utils/clearCache";
 
-/* ── Each icon is a function (isActive) => <svg> so the fill class can go directly on the svg ── */
+/* ── Popular, recognizable icons for better UX ── */
+const HOME_ICON = (active) => (
+  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <path fillRule="evenodd" clipRule="evenodd" d="M2 12L12 3L22 12V20C22 20.5304 21.7893 21.0391 21.4142 21.4142C21.0391 21.7893 20.5304 22 20 22H4C3.46957 22 2.96086 21.7893 2.58579 21.4142C2.21071 21.0391 2 20.5304 2 20V12Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+    <path d="M9 22V12H15V22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+  </svg>
+);
+
+const DOCUMENT_ICON = (active) => (
+  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+    <path d="M14 2V8H20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+  </svg>
+);
+
+const CHECK_ICON = (active) => (
+  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+  </svg>
+);
+
+const BOX_ICON = (active) => (
+  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <path d="M21 16.5V8.25C21.0003 7.85257 20.8656 7.46694 20.6146 7.15505L12.3646 1.1363C12.154 0.981 11.8972 0.981 11.6866 1.1363L3.4366 7.15505C3.18563 7.46694 3.05066 7.85257 3.051 8.25V16.5C3.051 17.2956 3.36614 18.0587 3.93104 18.6237C4.49595 19.1886 5.25916 19.5037 6.055 19.5037H17.945C18.7408 19.5037 19.504 19.1886 20.0689 18.6237C20.6339 18.0587 20.949 17.2956 20.949 16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+    <path d="M3.5 8.5L12 14.25L20.5 8.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+    <path d="M12 21V14.25" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+  </svg>
+);
+
+const SHOPPING_ICON = (active) => (
+  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <path d="M9 2C8.44772 2 8 2.44772 8 3C8 3.55228 8.44772 4 9 4H10.0899C10.3877 4 10.6654 4.1527 10.8299 4.404L11 4.65V4.65L12.5399 7H19C20.6569 7 22 8.34315 22 10V18C22 19.6569 20.6569 21 19 21H5C3.34315 21 2 19.6569 2 18V9C2 8.44772 2.44772 8 3 8H8.16978C8.399 8 8.61595 7.89325 8.75 7.70711L10.0899 5.607" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+    <circle cx="9" cy="17" r="1" fill="currentColor"/>
+    <circle cx="17" cy="17" r="1" fill="currentColor"/>
+  </svg>
+);
+
+const BUILDING_ICON = (active) => (
+  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <path d="M3 21H21V3H13V9H11V3H3V21Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+    <path d="M9 9H15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+    <path d="M9 13H15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+    <path d="M9 17H15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+  </svg>
+);
+
+const DATABASE_ICON = (active) => (
+  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <ellipse cx="12" cy="5" rx="9" ry="3" stroke="currentColor" strokeWidth="2" fill="none"/>
+    <path d="M3 5V19C3 20.66 7.03 22 12 22C16.97 22 21 20.66 21 19V5" stroke="currentColor" strokeWidth="2" fill="none"/>
+    <path d="M3 12C3 13.66 7.03 15 12 15C16.97 15 21 13.66 21 12" stroke="currentColor" strokeWidth="2" fill="none"/>
+  </svg>
+);
+
+const ENVELOPE_ICON = (active) => (
+  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <path d="M4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+    <path d="M22 6L12 13L2 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+  </svg>
+);
+
+const WORKFLOW_ICON = (active) => (
+  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <circle cx="6" cy="6" r="2" stroke="currentColor" strokeWidth="2" fill="none"/>
+    <circle cx="18" cy="6" r="2" stroke="currentColor" strokeWidth="2" fill="none"/>
+    <circle cx="12" cy="18" r="2" stroke="currentColor" strokeWidth="2" fill="none"/>
+    <path d="M8 6H16" stroke="currentColor" strokeWidth="2" fill="none"/>
+    <path d="M16 8V14M8 8V14" stroke="currentColor" strokeWidth="2" fill="none"/>
+    <path d="M12 16V14" stroke="currentColor" strokeWidth="2" fill="none"/>
+  </svg>
+);
+
+const USERS_ICON = (active) => (
+  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <path d="M17 21H19C20.1046 21 21 20.1046 21 19V19C21 17.3431 19.6569 16 18 16H6C4.34315 16 3 17.3431 3 19V19C3 20.1046 3.89543 21 5 21H7M12 13C14.2091 13 16 11.2091 16 9C16 6.79086 14.2091 5 12 5C9.79086 5 8 6.79086 8 9C8 11.2091 9.79086 13 12 13Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+  </svg>
+);
+
 const MENU_ITEMS = [
   {
     key: "Dashboard",
     to: "/dashboard",
-    icon: (active) => (
-      <svg
-        className={active
-          ? "fill-brand-500 dark:fill-brand-400"
-          : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
-        width="24" height="24" viewBox="0 0 24 24" fill="none"
-      >
-        <path fillRule="evenodd" clipRule="evenodd"
-          d="M5.5 3.25C4.25736 3.25 3.25 4.25736 3.25 5.5V8.99998C3.25 10.2426 4.25736 11.25 5.5 11.25H9C10.2426 11.25 11.25 10.2426 11.25 8.99998V5.5C11.25 4.25736 10.2426 3.25 9 3.25H5.5ZM4.75 5.5C4.75 5.08579 5.08579 4.75 5.5 4.75H9C9.41421 4.75 9.75 5.08579 9.75 5.5V8.99998C9.75 9.41419 9.41421 9.74998 9 9.74998H5.5C5.08579 9.74998 4.75 9.41419 4.75 8.99998V5.5ZM5.5 12.75C4.25736 12.75 3.25 13.7574 3.25 15V18.5C3.25 19.7426 4.25736 20.75 5.5 20.75H9C10.2426 20.75 11.25 19.7427 11.25 18.5V15C11.25 13.7574 10.2426 12.75 9 12.75H5.5ZM4.75 15C4.75 14.5858 5.08579 14.25 5.5 14.25H9C9.41421 14.25 9.75 14.5858 9.75 15V18.5C9.75 18.9142 9.41421 19.25 9 19.25H5.5C5.08579 19.25 4.75 18.9142 4.75 18.5V15ZM12.75 5.5C12.75 4.25736 13.7574 3.25 15 3.25H18.5C19.7426 3.25 20.75 4.25736 20.75 5.5V8.99998C20.75 10.2426 19.7426 11.25 18.5 11.25H15C13.7574 11.25 12.75 10.2426 12.75 8.99998V5.5ZM15 4.75C14.5858 4.75 14.25 5.08579 14.25 5.5V8.99998C14.25 9.41419 14.5858 9.74998 15 9.74998H18.5C18.9142 9.74998 19.25 9.41419 19.25 8.99998V5.5C19.25 5.08579 18.9142 4.75 18.5 4.75H15ZM15 12.75C13.7574 12.75 12.75 13.7574 12.75 15V18.5C12.75 19.7426 13.7574 20.75 15 20.75H18.5C19.7426 20.75 20.75 19.7427 20.75 18.5V15C20.75 13.7574 19.7426 12.75 18.5 12.75H15ZM14.25 15C14.25 14.5858 14.5858 14.25 15 14.25H18.5C18.9142 14.25 19.25 14.5858 19.25 15V18.5C19.25 18.9142 18.9142 19.25 18.5 19.25H15C14.5858 19.25 14.25 18.9142 14.25 18.5V15Z"
-        />
-      </svg>
-    ),
-  },
-  {
-    key: "Pages",
-    to: "/pages",
-    icon: (active) => (
-      <svg
-        className={active
-          ? "fill-brand-500 dark:fill-brand-400"
-          : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
-        width="24" height="24" viewBox="0 0 24 24" fill="none"
-      >
-        <path fillRule="evenodd" clipRule="evenodd"
-          d="M8.50391 4.25C8.50391 3.83579 8.83969 3.5 9.25391 3.5H15.2777C15.4766 3.5 15.6674 3.57902 15.8081 3.71967L18.2807 6.19234C18.4214 6.333 18.5004 6.52376 18.5004 6.72268V16.75C18.5004 17.1642 18.1646 17.5 17.7504 17.5H16.248V17.4993H14.748V17.5H9.25391C8.83969 17.5 8.50391 17.1642 8.50391 16.75V4.25ZM14.748 19H9.25391C8.01126 19 7.00391 17.9926 7.00391 16.75V6.49854H6.24805C5.83383 6.49854 5.49805 6.83432 5.49805 7.24854V19.75C5.49805 20.1642 5.83383 20.5 6.24805 20.5H13.998C14.4123 20.5 14.748 20.1642 14.748 19.75L14.748 19ZM7.00391 4.99854V4.25C7.00391 3.00736 8.01127 2 9.25391 2H15.2777C15.8745 2 16.4468 2.23705 16.8687 2.659L19.3414 5.13168C19.7634 5.55364 20.0004 6.12594 20.0004 6.72268V16.75C20.0004 17.9926 18.9931 19 17.7504 19H16.248L16.248 19.75C16.248 20.9926 15.2407 22 13.998 22H6.24805C5.00541 22 3.99805 20.9926 3.99805 19.75V7.24854C3.99805 6.00589 5.00541 4.99854 6.24805 4.99854H7.00391Z"
-        />
-      </svg>
-    ),
-  },
-  {
-    key: "Server Access",
-    to: "/server-access-tiers",
-    icon: (active) => (
-      <svg
-        className={active
-          ? "fill-brand-500 dark:fill-brand-400"
-          : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
-        width="24" height="24" viewBox="0 0 24 24" fill="none"
-      >
-        <path fillRule="evenodd" clipRule="evenodd"
-          d="M4 4h16v6H4V4zm0 10h16v6H4v-6zm3 3a1 1 0 100-2 1 1 0 000 2zm-1-10a1 1 0 112 0 1 1 0 01-2 0z"
-        />
-      </svg>
-    ),
-  },
-  {
-    key: "Product Packs",
-    to: "/product-packs",
-    icon: (active) => (
-      <svg
-        className={active
-          ? "fill-brand-500 dark:fill-brand-400"
-          : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
-        width="24" height="24" viewBox="0 0 24 24" fill="none"
-      >
-        <path fillRule="evenodd" clipRule="evenodd"
-          d="M12 2l9 4v6c0 5.55-3.84 10.74-9 12-5.16-1.26-9-6.45-9-12V6l9-4zm-4 8l4-2 4 2v2l-4 2-4-2v-2z"
-        />
-      </svg>
-    ),
-  },
-  {
-    key: "Page Accounts",
-    to: "/page-accounts",
-    icon: (active) => (
-      <svg
-        className={active
-          ? "fill-brand-500 dark:fill-brand-400"
-          : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
-        width="24" height="24" viewBox="0 0 24 24" fill="none"
-      >
-        <path fillRule="evenodd" clipRule="evenodd"
-          d="M12 2a5 5 0 100 10 5 5 0 000-10zm-9 20a9 9 0 0118 0H3z"
-        />
-      </svg>
-    ),
-  },
-  {
-    key: "Message Packs",
-    to: "/message-packs",
-    icon: (active) => (
-      <svg
-        className={active
-          ? "fill-brand-500 dark:fill-brand-400"
-          : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
-        width="24" height="24" viewBox="0 0 24 24" fill="none"
-      >
-        <path fillRule="evenodd" clipRule="evenodd"
-          d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zm0 4l8 5 8-5V6l-8 5-8-5v2z"
-        />
-      </svg>
-    ),
-  },
-  {
-    key: "Adaptive Pipeline",
-    to: "/adaptive-pipeline",
-    icon: (active) => (
-      <svg
-        className={active
-          ? "fill-brand-500 dark:fill-brand-400"
-          : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
-        width="24" height="24" viewBox="0 0 24 24" fill="none"
-      >
-        <path fillRule="evenodd" clipRule="evenodd"
-          d="M12 2a1 1 0 011 1v3.07A7 7 0 0118.93 12H22a1 1 0 010 2h-3.07A7 7 0 0113 20.93V22a1 1 0 01-2 0v-1.07A7 7 0 015.07 14H2a1 1 0 010-2h3.07A7 7 0 0111 6.07V3a1 1 0 011-1zm0 6a5 5 0 100 10 5 5 0 000-10zm0 3a2 2 0 110 4 2 2 0 010-4z"
-        />
-      </svg>
-    ),
-  },
-  {
-    key: "Business Info",
-    to: "/page/business-info/edit",
-    icon: (active) => (
-      <svg
-        className={active
-          ? "fill-brand-500 dark:fill-brand-400"
-          : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
-        width="24" height="24" viewBox="0 0 24 24" fill="none"
-      >
-        <path fillRule="evenodd" clipRule="evenodd"
-          d="M5 3a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2H5zm0 2h14v4H5V5zm0 6h14v8H5v-8zm2 2a1 1 0 100 2h4a1 1 0 100-2H7z"
-        />
-      </svg>
-    ),
-  },
-  {
-    key: "Products",
-    to: "/page/products",
-    icon: (active) => (
-      <svg
-        className={active
-          ? "fill-brand-500 dark:fill-brand-400"
-          : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"}
-        width="24" height="24" viewBox="0 0 24 24" fill="none"
-      >
-        <path fillRule="evenodd" clipRule="evenodd"
-          d="M9 2a2 2 0 00-2 2v4H5a2 2 0 00-2 2v11a2 2 0 002 2h14a2 2 0 002-2V10a2 2 0 00-2-2h-2V4a2 2 0 00-2-2H9zm0 2h6v4H9V4zm-4 8h14v11H5V12zm2 2a1 1 0 100 2 1 1 0 000-2zm6 0a1 1 0 100 2 1 1 0 000-2zm6 0a1 1 0 100 2 1 1 0 000-2zm-8 4a1 1 0 100 2 1 1 0 000-2zm6 0a1 1 0 100 2 1 1 0 000-2z"
-        />
-      </svg>
-    ),
+    icon: HOME_ICON,
   },
 ];
 
@@ -180,7 +118,6 @@ function DotsIcon({ collapsed }) {
 
 export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
   const [openSection, setOpenSection] = useState(null);
-  const [expandedPages, setExpandedPages] = useState(false);
 
   /* true = 90px icon-only on desktop, visible on mobile */
   const collapsed = sidebarToggle;
@@ -231,102 +168,249 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
         <div className="flex flex-col overflow-y-auto no-scrollbar duration-300 ease-linear">
           <nav className="px-4 py-4">
 
-            {/* MENU group */}
-            <div>
-              <h3 className="mb-4 text-xs font-semibold uppercase leading-5 text-gray-400">
-                <span className={`menu-group-title ${collapsed ? "lg:hidden" : ""}`}>Menu</span>
-                <DotsIcon collapsed={collapsed} />
-              </h3>
-              <ul className="flex flex-col gap-1 mb-6">
-                {MENU_ITEMS.filter(item => {
-                  // Page owners only see dashboard, products, and business info
-                  if (isPageOwner) return ["Dashboard", "Products", "Business Info"].includes(item.key);
-                  // Admins see all except subscription items
-                  if (isAdmin) return !["Server Access", "Product Packs", "Message Packs", "Business Info", "Products"].includes(item.key);
-                  return true;
-                }).map((item) => {
-                  // Override dashboard route based on role
-                  const itemRoute = item.key === "Dashboard" && isPageOwner ? "/page/dashboard" : item.to;
-
-                  // Special handling for Pages: make it collapsible for admins
-                  if (item.key === "Pages" && isAdmin) {
-                    return (
-                      <li key={item.key}>
-                        <button
-                          onClick={() => setExpandedPages(!expandedPages)}
-                          className={`menu-item group w-full ${expandedPages ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
-                        >
-                          {item.icon(expandedPages)}
+            {/* Dashboard */}
+            <ul className="flex flex-col gap-1 mb-6">
+              {MENU_ITEMS.map((item) => {
+                const itemRoute = item.key === "Dashboard" && isPageOwner ? "/page/dashboard" : item.to;
+                return (
+                  <li key={item.key}>
+                    <NavLink
+                      to={itemRoute}
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {item.icon(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             {item.key}
                           </span>
-                          <svg
-                            className={[
-                              "menu-item-arrow",
-                              expandedPages ? "menu-item-arrow-active" : "menu-item-arrow-inactive",
-                              collapsed ? "lg:hidden" : "",
-                            ].join(" ")}
-                            width="20" height="20" viewBox="0 0 20 20" fill="none"
-                          >
-                            <path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585"
-                              stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                        </button>
-                        {expandedPages && !collapsed && (
-                          <ul className="menu-dropdown">
-                            <li>
-                              <NavLink
-                                to="/pages"
-                                className={({ isActive }) =>
-                                  `menu-dropdown-item ${isActive ? "menu-dropdown-item-active" : "menu-dropdown-item-inactive"}`
-                                }
-                              >
-                                📄 Manage Pages
-                              </NavLink>
-                            </li>
-                            <li>
-                              <NavLink
-                                to="/admin/product-uploads"
-                                className={({ isActive }) =>
-                                  `menu-dropdown-item ${isActive ? "menu-dropdown-item-active" : "menu-dropdown-item-inactive"}`
-                                }
-                              >
-                                🔍 Product Review
-                              </NavLink>
-                            </li>
-                          </ul>
-                        )}
-                      </li>
-                    );
-                  }
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                );
+              })}
+            </ul>
 
-                  return (
-                    <li key={item.key}>
-                      <NavLink
-                        to={itemRoute}
-                        className={({ isActive }) =>
-                          `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
-                        }
-                      >
-                        {({ isActive }) => (
-                          <>
-                            {item.icon(isActive)}
-                            <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                              {item.key}
-                            </span>
-                          </>
-                        )}
-                      </NavLink>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+            {/* Page Owners: Products & Business */}
+            {isPageOwner && (
+              <>
+                <h3 className="mb-4 text-xs font-semibold uppercase leading-5 text-gray-400">
+                  <span className={`menu-group-title ${collapsed ? "lg:hidden" : ""}`}>Manage</span>
+                  <DotsIcon collapsed={collapsed} />
+                </h3>
+                <ul className="flex flex-col gap-1 mb-6">
+                  <li>
+                    <NavLink
+                      to="/page/products"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {SHOPPING_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Products
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
+                      to="/page/business-info/edit"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {BUILDING_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Business Info
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                </ul>
+              </>
+            )}
 
-            {/* OTHERS group */}
+            {/* Admin: Content Management */}
+            {isAdmin && (
+              <>
+                <h3 className="mb-4 text-xs font-semibold uppercase leading-5 text-gray-400">
+                  <span className={`menu-group-title ${collapsed ? "lg:hidden" : ""}`}>Content</span>
+                  <DotsIcon collapsed={collapsed} />
+                </h3>
+                <ul className="flex flex-col gap-1 mb-6">
+                  <li>
+                    <NavLink
+                      to="/pages"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {DOCUMENT_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Manage Pages
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                </ul>
+              </>
+            )}
+
+            {/* Admin: Products & Inventory */}
+            {isAdmin && (
+              <>
+                <h3 className="mb-4 text-xs font-semibold uppercase leading-5 text-gray-400">
+                  <span className={`menu-group-title ${collapsed ? "lg:hidden" : ""}`}>Inventory</span>
+                  <DotsIcon collapsed={collapsed} />
+                </h3>
+                <ul className="flex flex-col gap-1 mb-6">
+                  <li>
+                    <NavLink
+                      to="/product-packs"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {BOX_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Product Packs
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
+                      to="/admin/product-uploads"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {CHECK_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Product Review
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                </ul>
+              </>
+            )}
+
+            {/* Admin: Communications */}
+            {isAdmin && (
+              <>
+                <h3 className="mb-4 text-xs font-semibold uppercase leading-5 text-gray-400">
+                  <span className={`menu-group-title ${collapsed ? "lg:hidden" : ""}`}>Communication</span>
+                  <DotsIcon collapsed={collapsed} />
+                </h3>
+                <ul className="flex flex-col gap-1 mb-6">
+                  <li>
+                    <NavLink
+                      to="/message-packs"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {ENVELOPE_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Message Packs
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                </ul>
+              </>
+            )}
+
+            {/* Admin: Business & Infrastructure */}
+            {isAdmin && (
+              <>
+                <h3 className="mb-4 text-xs font-semibold uppercase leading-5 text-gray-400">
+                  <span className={`menu-group-title ${collapsed ? "lg:hidden" : ""}`}>Operations</span>
+                  <DotsIcon collapsed={collapsed} />
+                </h3>
+                <ul className="flex flex-col gap-1 mb-6">
+                  <li>
+                    <NavLink
+                      to="/server-access-tiers"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {DATABASE_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Access Tiers
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
+                      to="/page-accounts"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {USERS_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Page Accounts
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
+                      to="/adaptive-pipeline"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {WORKFLOW_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Message Pipeline
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                </ul>
+              </>
+            )}
+
+            {/* Settings */}
             <div>
               <h3 className="mb-4 text-xs font-semibold uppercase leading-5 text-gray-400">
-                <span className={`menu-group-title ${collapsed ? "lg:hidden" : ""}`}>Others</span>
+                <span className={`menu-group-title ${collapsed ? "lg:hidden" : ""}`}>System</span>
                 <DotsIcon collapsed={collapsed} />
               </h3>
               <ul className="flex flex-col gap-1">

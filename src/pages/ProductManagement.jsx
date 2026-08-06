@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 import {
   fetchPageUploadsList,
   submitProductUpload,
@@ -11,6 +10,8 @@ import {
   uploadProductsCSV,
   bulkSubmitProductsForReview,
 } from "../api";
+import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
+import { getProductValidationSummary, formatTokenInfo } from "../utils/tokenCalculator";
 import Layout from "../components/Layout";
 
 function StatusBadge({ status }) {
@@ -41,15 +42,10 @@ function StatusBadge({ status }) {
 }
 
 export default function ProductManagement() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  useEffect(() => {
-    const pageToken = localStorage.getItem("page_token");
-    if (!pageToken) {
-      navigate("/page/login", { replace: true });
-    }
-  }, [navigate]);
+  // Validate page owner is authenticated and page still exists
+  usePageOwnerAuth();
 
   const [formData, setFormData] = useState({
     product_name: "",
@@ -69,6 +65,7 @@ export default function ProductManagement() {
   const [uploadPage, setUploadPage] = useState(0);
   const [selectedUploads, setSelectedUploads] = useState(new Set());
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
+  const [validation, setValidation] = useState({ is_valid: true, errors: [], tokenData: null });
 
   const uploadsPerPage = 10;
   const uploadsQ = useQuery({
@@ -86,10 +83,31 @@ export default function ProductManagement() {
   const totalPages = Math.ceil(uploads.length / uploadsPerPage);
   const paginatedUploads = uploads.slice(uploadPage * uploadsPerPage, (uploadPage + 1) * uploadsPerPage);
 
+  // Validate form on any change
+  const handleFormChange = (field, value) => {
+    const newFormData = { ...formData, [field]: value };
+    setFormData(newFormData);
+
+    // Real-time validation
+    const validationResult = getProductValidationSummary(newFormData);
+    setValidation(validationResult);
+  };
+
   const handleSubmitForm = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     setFormMsg({ type: "", text: "" });
+
+    // Final validation check
+    const validationResult = getProductValidationSummary(formData);
+    if (!validationResult.is_valid) {
+      setFormMsg({
+        type: "error",
+        text: "❌ Fix validation errors above before submitting"
+      });
+      setSubmitting(false);
+      return;
+    }
 
     try {
       const cleanData = {
@@ -120,6 +138,7 @@ export default function ProductManagement() {
         discount_price: "",
         stock: ""
       });
+      setValidation({ is_valid: true, errors: [], tokenData: null });
 
       await uploadsQ.refetch();
     } catch (err) {
@@ -191,6 +210,18 @@ export default function ProductManagement() {
       newSet.add(uploadId);
     }
     setSelectedUploads(newSet);
+  };
+
+  const selectAllOnPage = () => {
+    const selectableIds = paginatedUploads
+      .filter(u => u.submission_status === "draft" || u.submission_status === "rejected")
+      .map(u => u.id);
+
+    if (selectedUploads.size === selectableIds.length && selectableIds.length > 0) {
+      setSelectedUploads(new Set());
+    } else {
+      setSelectedUploads(new Set(selectableIds));
+    }
   };
 
   const handleCSVUpload = async (e) => {
@@ -269,6 +300,36 @@ export default function ProductManagement() {
                 </div>
               )}
 
+              {/* Token & Validation Status */}
+              {validation.tokenData && (
+                <div className={`p-3 rounded-lg text-xs mb-4 ${
+                  validation.is_valid
+                    ? "bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400"
+                    : "bg-yellow-50 dark:bg-yellow-500/10 text-yellow-700 dark:text-yellow-400"
+                }`}>
+                  <div className="font-medium mb-1">📊 Token Usage: {formatTokenInfo(validation.tokenData.total_tokens, validation.tokenData.max_tokens)}</div>
+                  {Object.entries(validation.tokenData.breakdown).map(([field, info]) => {
+                    if (info.chars === 0) return null;
+                    return (
+                      <div key={field} className="text-xs opacity-80 ml-2">
+                        • {field}: {info.chars}/{info.max_chars} chars ({info.tokens}/{info.max_tokens} tokens)
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Validation Errors */}
+              {validation.errors.length > 0 && (
+                <div className="p-3 rounded-lg text-sm mb-4 bg-red-50 dark:bg-red-500/10 space-y-1">
+                  {validation.errors.map((err, i) => (
+                    <div key={i} className="text-red-700 dark:text-red-400">
+                      {err.error}
+                    </div>
+                  ))}
+                </div>
+              )}
+
               <form onSubmit={handleSubmitForm} className="space-y-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -278,9 +339,13 @@ export default function ProductManagement() {
                     type="text"
                     required
                     value={formData.product_name}
-                    onChange={(e) => setFormData({ ...formData, product_name: e.target.value })}
+                    onChange={(e) => handleFormChange("product_name", e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                    placeholder="Enter product name (max 200 chars)"
                   />
+                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    {formData.product_name.length}/200 characters
+                  </div>
                 </div>
 
                 <div>
@@ -291,8 +356,9 @@ export default function ProductManagement() {
                     type="url"
                     required
                     value={formData.post_link}
-                    onChange={(e) => setFormData({ ...formData, post_link: e.target.value })}
+                    onChange={(e) => handleFormChange("post_link", e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                    placeholder="https://..."
                   />
                 </div>
 
@@ -301,38 +367,48 @@ export default function ProductManagement() {
                   <input
                     type="text"
                     value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    onChange={(e) => handleFormChange("category", e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                    placeholder="e.g. Electronics, Clothing (max 100 chars)"
                   />
+                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    {formData.category.length}/100 characters
+                  </div>
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
                   <textarea
                     value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    rows="2"
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                    onChange={(e) => handleFormChange("description", e.target.value)}
+                    rows="3"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm resize-none"
+                    placeholder="Describe your product (max 2500 chars for LLM efficiency)"
                   />
+                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    {formData.description.length}/2500 characters
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Price</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Price (BDT)</label>
                     <input
                       type="number"
                       value={formData.price}
-                      onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                      onChange={(e) => handleFormChange("price", e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                      placeholder="0-100,000,000"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Discount</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Discount (BDT)</label>
                     <input
                       type="number"
                       value={formData.discount_price}
-                      onChange={(e) => setFormData({ ...formData, discount_price: e.target.value })}
+                      onChange={(e) => handleFormChange("discount_price", e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                      placeholder="Less than price"
                     />
                   </div>
                 </div>
@@ -342,15 +418,20 @@ export default function ProductManagement() {
                   <input
                     type="number"
                     value={formData.stock}
-                    onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
+                    onChange={(e) => handleFormChange("stock", e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                    placeholder="0-1,000,000"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="w-full px-4 py-2 bg-brand-500 text-white rounded-lg hover:bg-brand-600 disabled:opacity-50 font-medium"
+                  disabled={submitting || !validation.is_valid}
+                  className={`w-full px-4 py-2 text-white rounded-lg font-medium transition ${
+                    !validation.is_valid
+                      ? "bg-gray-400 cursor-not-allowed opacity-50"
+                      : "bg-brand-500 hover:bg-brand-600"
+                  }`}
                 >
                   {submitting ? "Saving..." : editingId ? "📝 Update" : "➕ Create Draft"}
                 </button>
@@ -404,12 +485,16 @@ export default function ProductManagement() {
                 )}
               </div>
 
+              {/* Bulk Submit Section */}
               {selectedUploads.size > 0 && (
-                <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-500/10 rounded-lg flex gap-2">
+                <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg space-y-3">
+                  <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
+                    {selectedUploads.size} product{selectedUploads.size !== 1 ? 's' : ''} ready to submit
+                  </p>
                   <button
                     onClick={handleBulkSubmit}
                     disabled={bulkSubmitting}
-                    className="flex-1 px-3 py-2 bg-green-600 text-white text-sm font-medium rounded hover:bg-green-700 disabled:opacity-50"
+                    className="w-full px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 disabled:opacity-50 transition"
                   >
                     {bulkSubmitting ? "Submitting..." : `📤 Submit ${selectedUploads.size} for Review`}
                   </button>
@@ -424,6 +509,26 @@ export default function ProductManagement() {
                 <div className="text-center py-8 text-gray-500">No submissions yet</div>
               ) : (
                 <>
+                  {/* Select All Checkbox */}
+                  {paginatedUploads.some(u => u.submission_status === "draft" || u.submission_status === "rejected") && (
+                    <div className="flex items-center gap-2 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg mb-4">
+                      <input
+                        type="checkbox"
+                        checked={
+                          selectedUploads.size > 0 &&
+                          paginatedUploads
+                            .filter(u => u.submission_status === "draft" || u.submission_status === "rejected")
+                            .every(u => selectedUploads.has(u.id))
+                        }
+                        onChange={selectAllOnPage}
+                        className="w-4 h-4 rounded border-gray-300 text-brand-600"
+                      />
+                      <span className="text-sm text-gray-700 dark:text-gray-400">
+                        Select all editable products on this page
+                      </span>
+                    </div>
+                  )}
+
                   <div className="space-y-2 mb-4">
                     {paginatedUploads.map((upload) => (
                       <div key={upload.id} className={`p-4 border rounded-lg transition ${

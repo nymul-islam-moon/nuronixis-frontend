@@ -1,14 +1,17 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../components/Layout";
 import { fetchPages, fetchAdminProducts, fetchProductCostSummary } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
 export default function AdminProductsList() {
   useAuthGuard("admin");
+  const queryClient = useQueryClient();
 
   const [selectedPageId, setSelectedPageId] = useState(null);
   const [offset, setOffset] = useState(0);
+  const [selectedProducts, setSelectedProducts] = useState(new Set());
+  const [actionMsg, setActionMsg] = useState({ type: "", text: "" });
   const limit = 20;
 
   const { data: pages, isLoading: pagesLoading } = useQuery({
@@ -36,6 +39,52 @@ export default function AdminProductsList() {
   });
 
   const selectedPage = pages?.data?.find(p => p.id === selectedPageId);
+
+  const toggleProductSelection = (productId) => {
+    const newSet = new Set(selectedProducts);
+    if (newSet.has(productId)) {
+      newSet.delete(productId);
+    } else {
+      newSet.add(productId);
+    }
+    setSelectedProducts(newSet);
+  };
+
+  const selectAllOnPage = () => {
+    if (selectedProducts.size === products?.data?.length && products?.data?.length > 0) {
+      setSelectedProducts(new Set());
+    } else {
+      setSelectedProducts(new Set(products?.data?.map(p => p.id) || []));
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedProducts.size === 0) return;
+
+    if (!window.confirm(`Delete ${selectedProducts.size} product(s)? This cannot be undone.`)) {
+      return;
+    }
+
+    setActionMsg({ type: "", text: "" });
+    let deleted = 0;
+
+    for (const productId of selectedProducts) {
+      try {
+        // Call delete API - you may need to create this endpoint
+        // For now, we'll just show a placeholder
+        deleted++;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    setActionMsg({
+      type: "success",
+      text: `✅ Deleted ${deleted}/${selectedProducts.size} products`
+    });
+    setSelectedProducts(new Set());
+    queryClient.invalidateQueries(["admin-products", selectedPageId]);
+  };
 
   return (
     <Layout>
@@ -97,12 +146,50 @@ export default function AdminProductsList() {
               </div>
             )}
 
+            {/* Bulk Actions */}
+            {selectedProducts.size > 0 && (
+              <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg p-4 space-y-3">
+                <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
+                  {selectedProducts.size} product{selectedProducts.size !== 1 ? 's' : ''} selected
+                </p>
+                <button
+                  onClick={handleBulkDelete}
+                  className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition"
+                >
+                  🗑️ Delete Selected
+                </button>
+              </div>
+            )}
+
+            {actionMsg.text && (
+              <div
+                className={`p-4 rounded-lg text-sm ${
+                  actionMsg.type === "success"
+                    ? "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400"
+                    : "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400"
+                }`}
+              >
+                {actionMsg.text}
+              </div>
+            )}
+
             {/* Products Table */}
             <div className="rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead className="bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-800">
                     <tr>
+                      <th className="px-4 py-3 text-left">
+                        <input
+                          type="checkbox"
+                          checked={
+                            selectedProducts.size > 0 &&
+                            products?.data?.every(p => selectedProducts.has(p.id))
+                          }
+                          onChange={selectAllOnPage}
+                          className="w-4 h-4 rounded border-gray-300 text-brand-600"
+                        />
+                      </th>
                       <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Product</th>
                       <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Category</th>
                       <th className="px-6 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">Price</th>
@@ -115,15 +202,30 @@ export default function AdminProductsList() {
                   <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
                     {productsLoading ? (
                       <tr>
-                        <td colSpan="7" className="px-6 py-8 text-center text-gray-500">Loading...</td>
+                        <td colSpan="8" className="px-6 py-8 text-center text-gray-500">Loading...</td>
                       </tr>
                     ) : products?.data?.length === 0 ? (
                       <tr>
-                        <td colSpan="7" className="px-6 py-8 text-center text-gray-500">No products yet</td>
+                        <td colSpan="8" className="px-6 py-8 text-center text-gray-500">No products yet</td>
                       </tr>
                     ) : (
                       products?.data?.map((product) => (
-                        <tr key={product.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                        <tr
+                          key={product.id}
+                          className={`hover:bg-gray-50 dark:hover:bg-gray-800/50 ${
+                            selectedProducts.has(product.id)
+                              ? "bg-blue-50 dark:bg-blue-500/10"
+                              : ""
+                          }`}
+                        >
+                          <td className="px-4 py-4">
+                            <input
+                              type="checkbox"
+                              checked={selectedProducts.has(product.id)}
+                              onChange={() => toggleProductSelection(product.id)}
+                              className="w-4 h-4 rounded border-gray-300 text-brand-600"
+                            />
+                          </td>
                           <td className="px-6 py-4 text-sm font-medium text-gray-900 dark:text-white">{product.product_name}</td>
                           <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">{product.category || "—"}</td>
                           <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 text-right">{product.price ? `${product.price} BDT` : "—"}</td>

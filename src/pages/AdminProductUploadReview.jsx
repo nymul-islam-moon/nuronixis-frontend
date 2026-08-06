@@ -13,6 +13,7 @@ export default function AdminProductUploadReview() {
   const [activeModal, setActiveModal] = useState(null); // "detail", "bulkReject"
   const [selectedUploadDetail, setSelectedUploadDetail] = useState(null);
   const [adminNotes, setAdminNotes] = useState("");
+  const [rejectionReason, setRejectionReason] = useState("");
   const [bulkRejectionReason, setBulkRejectionReason] = useState("");
   const [actionMsg, setActionMsg] = useState({ type: "", text: "" });
   const [actionInProgress, setActionInProgress] = useState(false);
@@ -36,7 +37,7 @@ export default function AdminProductUploadReview() {
     enabled: !!selectedUploadDetail && activeModal === "detail"
   });
 
-  const pages = pagesData?.data ?? [];
+  const pages = pagesData?.items ?? [];
   const allUploadsList = allUploads?.data ?? [];
 
   const pageUploads = useMemo(() => {
@@ -88,17 +89,19 @@ export default function AdminProductUploadReview() {
     }
   };
 
-  const handleReject = async (uploadId, reason) => {
-    if (!reason?.trim()) {
-      setActionMsg({ type: "error", text: "Rejection reason is required" });
+  const handleReject = async (uploadId) => {
+    if (!rejectionReason?.trim()) {
+      setActionMsg({ type: "error", text: "❌ Rejection reason is required" });
       return;
     }
     setActionInProgress(true);
     setActionMsg({ type: "", text: "" });
     try {
-      await rejectUpload(uploadId, { rejection_reason: reason });
+      await rejectUpload(uploadId, { rejection_reason: rejectionReason });
       setActionMsg({ type: "success", text: "✗ Rejected. Page owner will be notified." });
       await refetchUploads();
+      setRejectionReason("");
+      setAdminNotes("");
       setTimeout(() => {
         setActiveModal(null);
         setSelectedUploadDetail(null);
@@ -354,6 +357,8 @@ export default function AdminProductUploadReview() {
                   onClick={() => {
                     setActiveModal(null);
                     setSelectedUploadDetail(null);
+                    setAdminNotes("");
+                    setRejectionReason("");
                   }}
                   className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
                 >
@@ -475,15 +480,15 @@ export default function AdminProductUploadReview() {
                           Rejection Reason <span className="text-red-500">*</span>
                         </label>
                         <textarea
-                          value={adminNotes}
-                          onChange={(e) => setAdminNotes(e.target.value)}
-                          placeholder="What needs to be fixed?"
+                          value={rejectionReason}
+                          onChange={(e) => setRejectionReason(e.target.value)}
+                          placeholder="What needs to be fixed? Page owner will see this message."
                           rows="3"
                           className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
                         />
                         <button
-                          onClick={() => handleReject(selectedUploadDetail.id, adminNotes)}
-                          disabled={actionInProgress}
+                          onClick={() => handleReject(selectedUploadDetail.id)}
+                          disabled={actionInProgress || !rejectionReason.trim()}
                           className="w-full px-4 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium"
                         >
                           {actionInProgress ? "Processing..." : "❌ Reject"}
