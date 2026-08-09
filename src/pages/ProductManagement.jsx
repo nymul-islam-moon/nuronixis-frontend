@@ -8,7 +8,6 @@ import {
   submitProductForReview,
   fetchPageProducts,
   uploadProductsCSV,
-  bulkSubmitProductsForReview,
 } from "../api";
 import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
 import { getProductValidationSummary } from "../utils/tokenCalculator";
@@ -63,8 +62,6 @@ export default function ProductManagement() {
   const [csvUploading, setCsvUploading] = useState(false);
   const [csvMsg, setCsvMsg] = useState({ type: "", text: "" });
   const [uploadPage, setUploadPage] = useState(0);
-  const [selectedUploads, setSelectedUploads] = useState(new Set());
-  const [bulkSubmitting, setBulkSubmitting] = useState(false);
   const [validation, setValidation] = useState({ is_valid: true, errors: [], tokenData: null });
   const [sendingAllProgress, setSendingAllProgress] = useState({ isProcessing: false, current: 0, total: 0 });
 
@@ -184,25 +181,6 @@ export default function ProductManagement() {
     }
   };
 
-  const handleBulkSubmit = async () => {
-    if (selectedUploads.size === 0) {
-      setFormMsg({ type: "error", text: "Select at least one product" });
-      return;
-    }
-    setBulkSubmitting(true);
-    setFormMsg({ type: "", text: "" });
-    try {
-      await bulkSubmitProductsForReview(Array.from(selectedUploads));
-      setFormMsg({ type: "success", text: `✅ Submitted ${selectedUploads.size} products for review` });
-      setSelectedUploads(new Set());
-      await uploadsQ.refetch();
-    } catch (err) {
-      setFormMsg({ type: "error", text: err.message });
-    } finally {
-      setBulkSubmitting(false);
-    }
-  };
-
   const handleSendAllValidProducts = async () => {
     const validProducts = uploads.filter(u => u.is_valid);
 
@@ -259,28 +237,6 @@ export default function ProductManagement() {
         type: "warning",
         text: `⚠️ Sent ${successCount}/${validProducts.length} products. ${failedCount} failed.`
       });
-    }
-  };
-
-  const toggleUploadSelection = (uploadId) => {
-    const newSet = new Set(selectedUploads);
-    if (newSet.has(uploadId)) {
-      newSet.delete(uploadId);
-    } else {
-      newSet.add(uploadId);
-    }
-    setSelectedUploads(newSet);
-  };
-
-  const selectAllOnPage = () => {
-    const selectableIds = paginatedUploads
-      .filter(u => u.submission_status === "draft" || u.submission_status === "rejected")
-      .map(u => u.id);
-
-    if (selectedUploads.size === selectableIds.length && selectableIds.length > 0) {
-      setSelectedUploads(new Set());
-    } else {
-      setSelectedUploads(new Set(selectableIds));
     }
   };
 
@@ -526,11 +482,6 @@ export default function ProductManagement() {
                       {uploads.filter(u => u.is_valid).length}/{uploads.length} valid
                     </span>
                   )}
-                  {selectedUploads.size > 0 && (
-                    <span className="text-xs font-medium text-brand-600 dark:text-brand-400">
-                      {selectedUploads.size} selected
-                    </span>
-                  )}
                 </div>
               </div>
 
@@ -573,22 +524,6 @@ export default function ProductManagement() {
                 </div>
               )}
 
-              {/* Bulk Submit Section (for selected products) */}
-              {selectedUploads.size > 0 && (
-                <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg space-y-3">
-                  <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
-                    {selectedUploads.size} product{selectedUploads.size !== 1 ? 's' : ''} selected for submit
-                  </p>
-                  <button
-                    onClick={handleBulkSubmit}
-                    disabled={bulkSubmitting}
-                    className="w-full px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 transition"
-                  >
-                    {bulkSubmitting ? "Submitting..." : `📤 Submit Selected ${selectedUploads.size} for Review`}
-                  </button>
-                </div>
-              )}
-
               {uploadsQ.error ? (
                 <div className="text-center py-8 text-red-600 dark:text-red-400">Error: {uploadsQ.error.message}</div>
               ) : uploadsQ.isLoading ? (
@@ -597,45 +532,15 @@ export default function ProductManagement() {
                 <div className="text-center py-8 text-gray-500">No submissions yet</div>
               ) : (
                 <>
-                  {/* Select All Checkbox */}
-                  {paginatedUploads.some(u => u.submission_status === "draft" || u.submission_status === "rejected") && (
-                    <div className="flex items-center gap-2 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg mb-4">
-                      <input
-                        type="checkbox"
-                        checked={
-                          selectedUploads.size > 0 &&
-                          paginatedUploads
-                            .filter(u => u.submission_status === "draft" || u.submission_status === "rejected")
-                            .every(u => selectedUploads.has(u.id))
-                        }
-                        onChange={selectAllOnPage}
-                        className="w-4 h-4 rounded border-gray-300 text-brand-600"
-                      />
-                      <span className="text-sm text-gray-700 dark:text-gray-400">
-                        Select all editable products on this page
-                      </span>
-                    </div>
-                  )}
-
                   <div className="space-y-2 mb-4">
                     {paginatedUploads.map((upload) => (
                       <div key={upload.id} className={`p-4 border rounded-lg transition ${
-                        selectedUploads.has(upload.id)
-                          ? "border-brand-500 bg-brand-50 dark:bg-brand-500/10"
-                          : upload.is_valid
+                        upload.is_valid
                           ? "border-green-200 dark:border-green-800 bg-green-50/30 dark:bg-green-500/10"
                           : "border-red-200 dark:border-red-800 bg-red-50/30 dark:bg-red-500/10"
                       }`}>
                         <div className="flex items-start justify-between mb-2">
-                          <div className="flex items-start gap-3 flex-1">
-                            {(upload.submission_status === "draft" || upload.submission_status === "rejected") && (
-                              <input
-                                type="checkbox"
-                                checked={selectedUploads.has(upload.id)}
-                                onChange={() => toggleUploadSelection(upload.id)}
-                                className="mt-1 w-4 h-4 rounded border-gray-300 text-brand-600"
-                              />
-                            )}
+                          <div className="flex-1">
                             <div className="flex-1">
                               <div className="flex items-center gap-2">
                                 <p className="font-medium text-gray-900 dark:text-white">{upload.product_name}</p>
