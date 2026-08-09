@@ -23,7 +23,7 @@ function ProtectedRoute({ children }) {
 
 function PageProtectedRoute({ children }) {
   const token = localStorage.getItem("page_token");
-  return token ? children : <Navigate to="/page/login" replace />;
+  return token ? children : <Navigate to="/login" replace />;
 }
 
 function Protected({ title }) {

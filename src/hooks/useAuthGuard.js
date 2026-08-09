@@ -22,8 +22,32 @@ export function usePageAuthGuard() {
   useEffect(() => {
     const pageToken = localStorage.getItem("page_token");
     if (!pageToken) {
-      navigate("/page/login", { replace: true });
+      navigate("/login", { replace: true });
       return;
     }
+
+    // Validate page still exists by checking if /me endpoint works
+    const validatePage = async () => {
+      try {
+        const BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
+        const res = await fetch(`${BASE}/api/page/me`, {
+          headers: { Authorization: `Bearer ${pageToken}` }
+        });
+
+        // If page is deleted or token invalid, redirect to login
+        if (!res.ok) {
+          localStorage.removeItem("page_token");
+          localStorage.removeItem("page_username");
+          navigate("/login", { replace: true });
+        }
+      } catch (err) {
+        console.error("Page validation error:", err);
+        localStorage.removeItem("page_token");
+        localStorage.removeItem("page_username");
+        navigate("/login", { replace: true });
+      }
+    };
+
+    validatePage();
   }, [navigate]);
 }

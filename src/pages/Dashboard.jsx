@@ -8,6 +8,7 @@ import {
   checkMetaConnection,
 } from "../api";
 import Layout from "../components/Layout";
+import { usePageAuthGuard } from "../hooks/useAuthGuard";
 
 const isAdmin = () => !!localStorage.getItem("admin_token");
 const isPageOwner = () => !!localStorage.getItem("page_token");
@@ -205,15 +206,10 @@ export default function Dashboard() {
 
   // Page owner view
   if (userRole === "page") {
-    const navigate = useNavigate();
     const [metaConnected, setMetaConnected] = useState(false);
 
-    useEffect(() => {
-      const pageToken = localStorage.getItem("page_token");
-      if (!pageToken) {
-        navigate("/page/login", { replace: true });
-      }
-    }, [navigate]);
+    // Validate page still exists - redirects to login if deleted
+    usePageAuthGuard();
 
     const uploadsQ = useQuery({
       queryKey: ["page-uploads"],
