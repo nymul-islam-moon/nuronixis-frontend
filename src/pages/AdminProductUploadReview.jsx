@@ -208,7 +208,7 @@ export default function AdminProductUploadReview() {
 
             <div className="bg-white dark:bg-white/[0.03] rounded-xl border border-gray-200 dark:border-gray-800 p-4">
               <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                {pages.find(p => p.id === selectedPage)?.page_name || "Unknown"} ({pageUploads.length} submissions)
+                {pages.find(p => p.id === selectedPage)?.page_name || pages.find(p => p.id === selectedPage)?.page_username || "Unknown Page"} ({pageUploads.length} submissions)
               </p>
             </div>
 
