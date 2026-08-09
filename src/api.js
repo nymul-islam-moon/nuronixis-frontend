@@ -12,7 +12,7 @@ function authHeaders() {
 
 
 export async function adminLogin(email, password) {
-  const res = await fetch(`${BASE}/admin/login`, {
+  const res = await fetch(`${BASE}/api/auth/admin/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
@@ -23,28 +23,28 @@ export async function adminLogin(email, password) {
 }
 
 export async function fetchAdminMe() {
-  const res = await fetch(`${BASE}/admin/me`, { headers: authHeaders() });
+  const res = await fetch(`${BASE}/api/admin/me`, { headers: authHeaders() });
   if (!res.ok) return null;
   const data = await res.json();
   return data.data;
 }
 
 export async function fetchPage(pageId) {
-  const res = await fetch(`${BASE}/admin/pages/${pageId}`, { headers: authHeaders() });
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   return data.data;
 }
 
 export async function fetchPages() {
-  const res = await fetch(`${BASE}/admin/pages`, { headers: authHeaders() });
+  const res = await fetch(`${BASE}/api/admin/pages`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   return data.data; // { items, pagination }
 }
 
 export async function registerPage(payload) {
-  const res = await fetch(`${BASE}/admin/pages`, {
+  const res = await fetch(`${BASE}/api/admin/pages`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify(payload),
@@ -56,7 +56,7 @@ export async function registerPage(payload) {
 }
 
 export async function connectPageMeta(pageId, payload) {
-  const res = await fetch(`${BASE}/admin/pages/${pageId}/meta`, {
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/meta`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify(payload),
@@ -68,7 +68,7 @@ export async function connectPageMeta(pageId, payload) {
 }
 
 export async function deletePage(pageId) {
-  const res = await fetch(`${BASE}/admin/pages/${pageId}`, {
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}`, {
     method: "DELETE",
     headers: authHeaders(),
   });
@@ -79,7 +79,7 @@ export async function deletePage(pageId) {
 }
 
 export async function fetchAllSubscriptions() {
-  const res = await fetch(`${BASE}/admin/subscriptions?limit=500`, {
+  const res = await fetch(`${BASE}/api/admin/subscriptions?limit=500`, {
     headers: authHeaders(),
   });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
@@ -88,7 +88,7 @@ export async function fetchAllSubscriptions() {
 }
 
 export async function fetchPageTokenInfo(pageId) {
-  const res = await fetch(`${BASE}/admin/pages/${pageId}/token-info`, { headers: authHeaders() });
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/token-info`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to fetch token info.");
@@ -175,7 +175,7 @@ export const fetchFailedProducts = (pageId, offset = 0, limit = 50) =>
   _adminGet(`/admin/pages/${pageId}/failed-products?offset=${offset}&limit=${limit}`);
 
 export async function deleteFailedProduct(pageId, fpId) {
-  const res = await fetch(`${BASE}/admin/pages/${pageId}/failed-products/${fpId}`, {
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/failed-products/${fpId}`, {
     method: "DELETE", headers: authHeaders(),
   });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
@@ -185,7 +185,7 @@ export async function deleteFailedProduct(pageId, fpId) {
 }
 
 export async function clearFailedProducts(pageId) {
-  const res = await fetch(`${BASE}/admin/pages/${pageId}/failed-products`, {
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/failed-products`, {
     method: "DELETE", headers: authHeaders(),
   });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
@@ -195,7 +195,7 @@ export async function clearFailedProducts(pageId) {
 }
 
 export async function recordPurchase(pageId, payload) {
-  const res = await fetch(`${BASE}/admin/pages/${pageId}/purchases`, {
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/purchases`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify(payload),
@@ -208,7 +208,7 @@ export async function recordPurchase(pageId, payload) {
 
 // ── Page-owner: login, profile, my account, my costs ────────────────────
 export async function pageLogin(page_username, page_password) {
-  const res = await fetch(`${BASE}/page/login`, {
+  const res = await fetch(`${BASE}/api/auth/page/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ page_username, page_password }),
@@ -224,7 +224,7 @@ function _pageAuthHeaders() {
 }
 
 export async function pageMe() {
-  const res = await fetch(`${BASE}/page/me`, { headers: _pageAuthHeaders() });
+  const res = await fetch(`${BASE}/api/page/me`, { headers: _pageAuthHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load profile.");
@@ -232,7 +232,7 @@ export async function pageMe() {
 }
 
 export async function checkMetaConnection() {
-  const res = await fetch(`${BASE}/page/me`, { headers: _pageAuthHeaders() });
+  const res = await fetch(`${BASE}/api/page/me`, { headers: _pageAuthHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to check Meta status.");
@@ -240,7 +240,7 @@ export async function checkMetaConnection() {
 }
 
 export async function pageMeAccount() {
-  const res = await fetch(`${BASE}/page/me/account`, { headers: _pageAuthHeaders() });
+  const res = await fetch(`${BASE}/api/page/me/account`, { headers: _pageAuthHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load account.");
@@ -248,7 +248,7 @@ export async function pageMeAccount() {
 }
 
 export async function pageMeCosts(offset = 0, limit = 50) {
-  const res = await fetch(`${BASE}/page/me/costs?offset=${offset}&limit=${limit}`, { headers: _pageAuthHeaders() });
+  const res = await fetch(`${BASE}/api/page/me/costs?offset=${offset}&limit=${limit}`, { headers: _pageAuthHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load costs.");
@@ -261,7 +261,7 @@ export async function pageMeCosts(offset = 0, limit = 50) {
 // ── Adaptive multi-vector pipeline (admin) ─────────────────────────────────
 
 export async function fetchAdaptiveOverview(pageId) {
-  const url = new URL(`${BASE}/admin/adaptive/overview`);
+  const url = new URL(`${BASE}/api/admin/adaptive/overview`);
   if (pageId) url.searchParams.set("page_id", pageId);
   const res = await fetch(url, { headers: authHeaders() });
   const data = await res.json();
@@ -270,7 +270,7 @@ export async function fetchAdaptiveOverview(pageId) {
 }
 
 export async function fetchAdaptiveProducts({ pageId, status, tier, offset = 0, limit = 50 } = {}) {
-  const url = new URL(`${BASE}/admin/adaptive/products`);
+  const url = new URL(`${BASE}/api/admin/adaptive/products`);
   if (pageId) url.searchParams.set("page_id", pageId);
   if (status) url.searchParams.set("status", status);
   if (tier)   url.searchParams.set("tier", tier);
@@ -283,7 +283,7 @@ export async function fetchAdaptiveProducts({ pageId, status, tier, offset = 0, 
 }
 
 export async function reprocessAdaptiveProducts(payload) {
-  const res = await fetch(`${BASE}/admin/adaptive/reprocess`, {
+  const res = await fetch(`${BASE}/api/admin/adaptive/reprocess`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify(payload || {}),
@@ -294,7 +294,7 @@ export async function reprocessAdaptiveProducts(payload) {
 }
 
 export async function clearAdaptiveQueryCache() {
-  const res = await fetch(`${BASE}/admin/adaptive/query-cache/clear`, {
+  const res = await fetch(`${BASE}/api/admin/adaptive/query-cache/clear`, {
     method: "POST",
     headers: authHeaders(),
   });
@@ -307,7 +307,7 @@ export async function clearAdaptiveQueryCache() {
 
 // PAGE OWNER: Submit product
 export async function submitProductUpload(productData) {
-  const res = await fetch(`${BASE}/page/uploads`, {
+  const res = await fetch(`${BASE}/api/page/uploads`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify(productData),
@@ -319,7 +319,7 @@ export async function submitProductUpload(productData) {
 
 // PAGE OWNER: List their uploads
 export async function fetchPageUploadsList(offset = 0, limit = 20) {
-  const url = new URL(`${BASE}/page/uploads`);
+  const url = new URL(`${BASE}/api/page/uploads`);
   url.searchParams.set("offset", offset);
   url.searchParams.set("limit", limit);
   const res = await fetch(url, { headers: authHeaders() });
@@ -330,7 +330,7 @@ export async function fetchPageUploadsList(offset = 0, limit = 20) {
 
 // PAGE OWNER: Get single upload details
 export async function getPageUploadDetails(uploadId) {
-  const res = await fetch(`${BASE}/page/uploads/${uploadId}`, {
+  const res = await fetch(`${BASE}/api/page/uploads/${uploadId}`, {
     headers: authHeaders(),
   });
   const data = await res.json();
@@ -340,7 +340,7 @@ export async function getPageUploadDetails(uploadId) {
 
 // PAGE OWNER: Update/edit upload (draft only)
 export async function updateProductUpload(uploadId, productData) {
-  const res = await fetch(`${BASE}/page/uploads/${uploadId}`, {
+  const res = await fetch(`${BASE}/api/page/uploads/${uploadId}`, {
     method: "PATCH",
     headers: authHeaders(),
     body: JSON.stringify(productData),
@@ -352,7 +352,7 @@ export async function updateProductUpload(uploadId, productData) {
 
 // PAGE OWNER: Submit product for admin review
 export async function submitProductForReview(uploadId) {
-  const res = await fetch(`${BASE}/page/uploads/${uploadId}/submit-for-review`, {
+  const res = await fetch(`${BASE}/api/page/uploads/${uploadId}/submit-for-review`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify({}),
@@ -370,7 +370,7 @@ export async function bulkSubmitProductsForReview(uploadIds) {
 
 // PAGE OWNER: Delete upload (draft or rejected only)
 export async function deleteProductUpload(uploadId) {
-  const res = await fetch(`${BASE}/page/uploads/${uploadId}`, {
+  const res = await fetch(`${BASE}/api/page/uploads/${uploadId}`, {
     method: "DELETE",
     headers: authHeaders(),
   });
@@ -384,7 +384,7 @@ export async function uploadProductsCSV(file) {
   const formData = new FormData();
   formData.append("file", file);
   const token = localStorage.getItem("page_token");
-  const res = await fetch(`${BASE}/page/uploads/csv`, {
+  const res = await fetch(`${BASE}/api/page/uploads/csv`, {
     method: "POST",
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -398,7 +398,7 @@ export async function uploadProductsCSV(file) {
 
 // ADMIN: List pending uploads
 export async function fetchPendingUploads(offset = 0, limit = 20) {
-  const url = new URL(`${BASE}/admin/product-uploads/pending`);
+  const url = new URL(`${BASE}/api/admin/product-uploads/pending`);
   url.searchParams.set("offset", offset);
   url.searchParams.set("limit", limit);
   const res = await fetch(url, { headers: authHeaders() });
@@ -409,7 +409,7 @@ export async function fetchPendingUploads(offset = 0, limit = 20) {
 
 // ADMIN: Get upload details
 export async function getUploadDetails(uploadId) {
-  const res = await fetch(`${BASE}/admin/product-uploads/${uploadId}`, {
+  const res = await fetch(`${BASE}/api/admin/product-uploads/${uploadId}`, {
     headers: authHeaders(),
   });
   const data = await res.json();
@@ -419,7 +419,7 @@ export async function getUploadDetails(uploadId) {
 
 // ADMIN: Approve upload
 export async function approveUpload(uploadId, payload = {}) {
-  const res = await fetch(`${BASE}/admin/product-uploads/${uploadId}/approve`, {
+  const res = await fetch(`${BASE}/api/admin/product-uploads/${uploadId}/approve`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify(payload),
@@ -431,7 +431,7 @@ export async function approveUpload(uploadId, payload = {}) {
 
 // ADMIN: Reject upload
 export async function rejectUpload(uploadId, payload = {}) {
-  const res = await fetch(`${BASE}/admin/product-uploads/${uploadId}/reject`, {
+  const res = await fetch(`${BASE}/api/admin/product-uploads/${uploadId}/reject`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify(payload),
@@ -443,7 +443,7 @@ export async function rejectUpload(uploadId, payload = {}) {
 
 // ── Business Profile (Page Owner) ─────────────────────────────────────────────
 export async function getBusinessProfileStatus() {
-  const res = await fetch(`${BASE}/page/business-info/status`, {
+  const res = await fetch(`${BASE}/api/page/business-info/status`, {
     headers: authHeaders(),
   });
   const data = await res.json();
@@ -452,7 +452,7 @@ export async function getBusinessProfileStatus() {
 }
 
 export async function getBusinessProfile() {
-  const res = await fetch(`${BASE}/page/business-info`, {
+  const res = await fetch(`${BASE}/api/page/business-info`, {
     headers: authHeaders(),
   });
   const data = await res.json();
@@ -461,7 +461,7 @@ export async function getBusinessProfile() {
 }
 
 export async function updateBusinessProfile(profileData) {
-  const res = await fetch(`${BASE}/page/business-info`, {
+  const res = await fetch(`${BASE}/api/page/business-info`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify(profileData),
@@ -473,7 +473,7 @@ export async function updateBusinessProfile(profileData) {
 
 // PAGE OWNER: View products (NO costs)
 export async function fetchPageProducts(offset = 0, limit = 20) {
-  const url = new URL(`${BASE}/page/products`);
+  const url = new URL(`${BASE}/api/page/products`);
   url.searchParams.set("offset", offset);
   url.searchParams.set("limit", limit);
   const res = await fetch(url, { headers: authHeaders() });
@@ -484,7 +484,7 @@ export async function fetchPageProducts(offset = 0, limit = 20) {
 
 // ADMIN: View products WITH costs
 export async function fetchAdminProducts(pageId, offset = 0, limit = 20) {
-  const url = new URL(`${BASE}/admin/pages/${pageId}/products`);
+  const url = new URL(`${BASE}/api/admin/pages/${pageId}/products`);
   url.searchParams.set("offset", offset);
   url.searchParams.set("limit", limit);
   const res = await fetch(url, { headers: authHeaders() });
@@ -495,7 +495,7 @@ export async function fetchAdminProducts(pageId, offset = 0, limit = 20) {
 
 // ADMIN: Get cost summary
 export async function fetchProductCostSummary(pageId) {
-  const res = await fetch(`${BASE}/admin/pages/${pageId}/products/summary`, {
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/products/summary`, {
     headers: authHeaders(),
   });
   const data = await res.json();

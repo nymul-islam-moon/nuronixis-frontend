@@ -18,7 +18,7 @@ import Placeholder from "./pages/Placeholder";
 
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem("admin_token");
-  return token ? children : <Navigate to="/login" replace />;
+  return token ? children : <Navigate to="/auth/admin-secure-panel" replace />;
 }
 
 function PageProtectedRoute({ children }) {
@@ -48,7 +48,8 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<PageLogin />} />
+        <Route path="/auth/admin-secure-panel" element={<Login />} />
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/pages" element={<ProtectedRoute><Pages /></ProtectedRoute>} />
         <Route path="/server-access-tiers" element={<ProtectedRoute><ServerAccessTiers /></ProtectedRoute>} />
@@ -56,7 +57,6 @@ export default function App() {
         <Route path="/message-packs" element={<ProtectedRoute><MessagePacks /></ProtectedRoute>} />
         <Route path="/page-accounts" element={<ProtectedRoute><PageAccounts /></ProtectedRoute>} />
         <Route path="/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
-        <Route path="/page/login" element={<PageLogin />} />
         <Route path="/page/dashboard" element={<PageProtectedRoute><Dashboard /></PageProtectedRoute>} />
         <Route path="/page/business-info" element={<PageProtectedRoute><BusinessProfileForm isRequired={true} /></PageProtectedRoute>} />
         <Route path="/page/business-info/edit" element={<PageProtectedRoute><BusinessProfileForm isRequired={false} /></PageProtectedRoute>} />
