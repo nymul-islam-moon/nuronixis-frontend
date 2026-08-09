@@ -150,9 +150,9 @@ function makeCatalogClient(basePath, singularNoun) {
   };
 }
 
-export const serverTierApi  = makeCatalogClient("/admin/server-access-tiers", "server access tier");
-export const productPackApi = makeCatalogClient("/admin/product-packs",       "product pack");
-export const messagePackApi = makeCatalogClient("/admin/message-packs",       "message pack");
+export const serverTierApi  = makeCatalogClient("/api/admin/server-access-tiers", "server access tier");
+export const productPackApi = makeCatalogClient("/api/admin/product-packs",       "product pack");
+export const messagePackApi = makeCatalogClient("/api/admin/message-packs",       "message pack");
 
 // ── Admin: page account, purchases, costs ────────────────────────────────
 async function _adminGet(path) {
@@ -163,16 +163,16 @@ async function _adminGet(path) {
   return data.data;
 }
 
-export const fetchPageAccount   = (pageId) => _adminGet(`/admin/pages/${pageId}/account`);
+export const fetchPageAccount   = (pageId) => _adminGet(`/api/admin/pages/${pageId}/account`);
 export const fetchPagePurchases = (pageId, offset = 0, limit = 50) =>
-  _adminGet(`/admin/pages/${pageId}/purchases?offset=${offset}&limit=${limit}`);
+  _adminGet(`/api/admin/pages/${pageId}/purchases?offset=${offset}&limit=${limit}`);
 export const fetchPageCosts     = (pageId, offset = 0, limit = 50) =>
-  _adminGet(`/admin/pages/${pageId}/costs?offset=${offset}&limit=${limit}`);
-export const fetchPageCostSummary = (pageId) => _adminGet(`/admin/pages/${pageId}/costs/summary`);
+  _adminGet(`/api/admin/pages/${pageId}/costs?offset=${offset}&limit=${limit}`);
+export const fetchPageCostSummary = (pageId) => _adminGet(`/api/admin/pages/${pageId}/costs/summary`);
 
 // Failed product uploads (admin)
 export const fetchFailedProducts = (pageId, offset = 0, limit = 50) =>
-  _adminGet(`/admin/pages/${pageId}/failed-products?offset=${offset}&limit=${limit}`);
+  _adminGet(`/api/admin/pages/${pageId}/failed-products?offset=${offset}&limit=${limit}`);
 
 export async function deleteFailedProduct(pageId, fpId) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}/failed-products/${fpId}`, {
