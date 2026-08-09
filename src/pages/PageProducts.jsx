@@ -60,6 +60,7 @@ export default function PageProducts() {
   const navigate = useNavigate();
   usePageOwnerAuth();
   const [search, setSearch] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState(null);
 
   const productsQ = useQuery({
     queryKey: ["page-products"],
@@ -194,16 +195,12 @@ export default function PageProducts() {
                       </td>
                       {/* Actions */}
                       <td className="px-5 py-4 sm:px-6">
-                        <KebabMenu items={[
-                          { label: "View Details", onClick: () => console.log("View", product.id) },
-                          "divider",
-                          ...(["draft", "rejected"].includes(product.submission_status)
-                            ? [{ label: "Edit", onClick: () => navigate(`/page/upload?edit=${product.id}`) }]
-                            : []),
-                          ...(["draft", "rejected"].includes(product.submission_status)
-                            ? [{ label: "Delete", onClick: () => console.log("Delete", product.id), danger: true }]
-                            : []),
-                        ]} />
+                        <button
+                          onClick={() => setSelectedProduct(product)}
+                          className="px-3 py-1.5 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-500/20 text-xs font-medium transition-colors"
+                        >
+                          View Details
+                        </button>
                       </td>
                     </tr>
                   ))
@@ -213,6 +210,133 @@ export default function PageProducts() {
           </div>
         </div>
       </div>
+
+      {/* Product Details Modal */}
+      {selectedProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto mx-4 p-6 space-y-4">
+            {/* Header */}
+            <div className="flex items-start justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-gray-900 dark:text-white">{selectedProduct.product_name}</h2>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Product ID: {selectedProduct.id.slice(0, 8)}...</p>
+              </div>
+              <button
+                onClick={() => setSelectedProduct(null)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Status Badge */}
+            <div>
+              <StatusBadge status={selectedProduct.submission_status} />
+            </div>
+
+            {/* Product Info */}
+            <div className="grid grid-cols-2 gap-3">
+              {selectedProduct.category && (
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg">
+                  <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Category</p>
+                  <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{selectedProduct.category}</p>
+                </div>
+              )}
+              {selectedProduct.price && (
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg">
+                  <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Price</p>
+                  <p className="text-sm font-medium text-gray-900 dark:text-white">৳{parseFloat(selectedProduct.price).toFixed(0)}</p>
+                </div>
+              )}
+              {selectedProduct.discount_price && (
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg">
+                  <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Discount Price</p>
+                  <p className="text-sm font-medium text-gray-900 dark:text-white">৳{parseFloat(selectedProduct.discount_price).toFixed(0)}</p>
+                </div>
+              )}
+              {selectedProduct.stock !== undefined && (
+                <div className="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg">
+                  <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Stock</p>
+                  <p className="text-sm font-medium text-gray-900 dark:text-white">{selectedProduct.stock} units</p>
+                </div>
+              )}
+            </div>
+
+            {/* Description */}
+            {selectedProduct.description && (
+              <div>
+                <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Description</p>
+                <p className="text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg">{selectedProduct.description}</p>
+              </div>
+            )}
+
+            {/* Post Link */}
+            {selectedProduct.post_link && (
+              <div>
+                <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Post Link</p>
+                <a
+                  href={selectedProduct.post_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-blue-600 dark:text-blue-400 hover:underline break-all"
+                >
+                  {selectedProduct.post_link}
+                </a>
+              </div>
+            )}
+
+            {/* Enriched Metadata (if live) */}
+            {selectedProduct.enriched_metadata && (
+              <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+                <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">Enriched Data</p>
+                <div className="space-y-2 text-xs">
+                  {selectedProduct.enriched_metadata.synonyms_english && (
+                    <div>
+                      <p className="font-medium text-gray-700 dark:text-gray-300">English Synonyms:</p>
+                      <p className="text-gray-600 dark:text-gray-400">{selectedProduct.enriched_metadata.synonyms_english.join(", ")}</p>
+                    </div>
+                  )}
+                  {selectedProduct.enriched_metadata.synonyms_bangla && selectedProduct.enriched_metadata.synonyms_bangla.length > 0 && (
+                    <div>
+                      <p className="font-medium text-gray-700 dark:text-gray-300">Bangla Synonyms:</p>
+                      <p className="text-gray-600 dark:text-gray-400">{selectedProduct.enriched_metadata.synonyms_bangla.join(", ")}</p>
+                    </div>
+                  )}
+                  {selectedProduct.enriched_metadata.use_cases && selectedProduct.enriched_metadata.use_cases.length > 0 && (
+                    <div>
+                      <p className="font-medium text-gray-700 dark:text-gray-300">Use Cases:</p>
+                      <p className="text-gray-600 dark:text-gray-400">{selectedProduct.enriched_metadata.use_cases.join(", ")}</p>
+                    </div>
+                  )}
+                  {selectedProduct.enriched_metadata.keywords && selectedProduct.enriched_metadata.keywords.length > 0 && (
+                    <div>
+                      <p className="font-medium text-gray-700 dark:text-gray-300">Keywords:</p>
+                      <p className="text-gray-600 dark:text-gray-400">{selectedProduct.enriched_metadata.keywords.join(", ")}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Cost & Tokens (if enriched) */}
+            {selectedProduct.cost_usd && (
+              <div className="border-t border-gray-200 dark:border-gray-700 pt-4 bg-blue-50 dark:bg-blue-500/10 p-3 rounded-lg">
+                <p className="text-xs font-medium text-blue-900 dark:text-blue-100">💰 Processing Cost: ${selectedProduct.cost_usd.toFixed(4)} USD / ৳{selectedProduct.cost_bdt.toFixed(0)} BDT</p>
+              </div>
+            )}
+
+            {/* Close Button */}
+            <button
+              onClick={() => setSelectedProduct(null)}
+              className="w-full px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm transition-colors"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 }
