@@ -43,10 +43,12 @@ export default function AdminProductUploadReview() {
     return acc;
   }, {});
 
-  // Get page name
+  // Get page display name - prefer page_name, fallback to username
   const getPageName = (pageId) => {
     const page = pages.find(p => p.id === pageId);
-    return page?.page_name || page?.page_username || "Unknown";
+    if (!page) return "Unknown";
+    // Use page_name if it exists, otherwise fallback to username
+    return page.page_name && page.page_name.trim() ? page.page_name : (page.page_username || "Unknown");
   };
 
   // Filter uploads by page
@@ -217,54 +219,57 @@ export default function AdminProductUploadReview() {
         </div>
 
         {/* Filters */}
-        <div className="space-y-4 bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg">
-          {/* Page Filter */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Filter by Page</label>
-            <select
-              value={selectedPageId || "all"}
-              onChange={(e) => {
-                const value = e.target.value;
-                setSelectedPageId(value === "all" ? null : value);
-                setSelectedUploads(new Set());
-                setCurrentPage(1);
-                setSearchQuery("");
-              }}
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <option value="all">📦 All Pages ({uploads.length} products)</option>
-              {pages.map((page) => {
-                const count = uploadsByPage[page.id]?.length || 0;
-                return count > 0 ? (
-                  <option key={page.id} value={page.id}>
-                    📄 {page.page_name || page.page_username} ({count} products)
-                  </option>
-                ) : null;
-              })}
-            </select>
+        <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Page Filter */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Filter by Page</label>
+              <select
+                value={selectedPageId || "all"}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setSelectedPageId(value === "all" ? null : value);
+                  setSelectedUploads(new Set());
+                  setCurrentPage(1);
+                  setSearchQuery("");
+                }}
+                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="all">📦 All Pages ({uploads.length})</option>
+                {pages.map((page) => {
+                  const count = uploadsByPage[page.id]?.length || 0;
+                  return count > 0 ? (
+                    <option key={page.id} value={page.id}>
+                      📄 {page.page_name || page.page_username} ({count})
+                    </option>
+                  ) : null;
+                })}
+              </select>
+            </div>
+
+            {/* Search Filter */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Search {selectedPageId && `in ${getPageName(selectedPageId)}`}
+              </label>
+              <input
+                type="text"
+                placeholder="Product name, category..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
           </div>
 
-          {/* Search Filter */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Search {selectedPageId && `in ${getPageName(selectedPageId)}`}
-            </label>
-            <input
-              type="text"
-              placeholder="Search by product name, category, description..."
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-            {searchQuery && (
-              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                Found {filteredUploads.length} product{filteredUploads.length !== 1 ? "s" : ""}
-              </p>
-            )}
-          </div>
+          {searchQuery && (
+            <p className="text-xs text-gray-600 dark:text-gray-400">
+              Found {filteredUploads.length} product{filteredUploads.length !== 1 ? "s" : ""}
+            </p>
+          )}
         </div>
 
         {/* Bulk Actions */}
