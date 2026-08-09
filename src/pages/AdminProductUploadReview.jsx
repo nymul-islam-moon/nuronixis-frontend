@@ -335,13 +335,13 @@ export default function AdminProductUploadReview() {
                           ) : null}
                         </td>
                         <td className="px-4 py-3 text-sm font-medium text-green-600 dark:text-green-400">
-                          💵 ${((upload.cost_usd || 0) || (upload.estimated_cost_usd || 0)).toFixed(3)}
+                          💵 ${((upload.cost_usd || 0) || (upload.estimated_cost_usd || 0)).toFixed(6)}
                           {!upload.cost_usd && upload.estimated_cost_usd ? (
                             <span className="text-xs text-green-500 dark:text-green-400 ml-1">est.</span>
                           ) : null}
                         </td>
                         <td className="px-4 py-3 text-sm font-medium text-green-600 dark:text-green-400">
-                          💱 ৳{Math.round((upload.cost_bdt || 0) || (upload.estimated_cost_bdt || 0))}
+                          💱 ৳{((upload.cost_bdt || 0) || (upload.estimated_cost_bdt || 0)).toFixed(2)}
                           {!upload.cost_bdt && upload.estimated_cost_bdt ? (
                             <span className="text-xs text-green-500 dark:text-green-400 ml-1">est.</span>
                           ) : null}
@@ -428,10 +428,10 @@ export default function AdminProductUploadReview() {
                         🔢 Tokens: {displayTokens || 0} {isEstimate ? <span className="text-xs text-blue-700">(estimated)</span> : ""}
                       </p>
                       <p className="font-medium text-blue-900 dark:text-blue-100">
-                        💵 Cost USD: ${(displayCostUsd || 0).toFixed(3)} {isEstimate ? <span className="text-xs text-blue-700">(est.)</span> : ""}
+                        💵 Cost USD: ${(displayCostUsd || 0).toFixed(6)} {isEstimate ? <span className="text-xs text-blue-700">(est.)</span> : ""}
                       </p>
                       <p className="font-medium text-blue-900 dark:text-blue-100">
-                        💱 Cost BDT: ৳{Math.round(displayCostBdt || 0)} {isEstimate ? <span className="text-xs text-blue-700">(est.)</span> : ""}
+                        💱 Cost BDT: ৳{(displayCostBdt || 0).toFixed(2)} {isEstimate ? <span className="text-xs text-blue-700">(est.)</span> : ""}
                       </p>
                       {isEstimate && (
                         <p className="text-xs text-blue-600 dark:text-blue-400 mt-2 italic">
