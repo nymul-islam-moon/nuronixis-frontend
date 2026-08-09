@@ -232,13 +232,18 @@ export default function AdminProductUploadReview() {
               </p>
               {(() => {
                 const selected = pageUploads.filter(u => selectedUploads.has(u.id));
-                const totalTokens = selected.reduce((s, u) => s + ((u.tokens_input || 0) + (u.tokens_output || 0)), 0);
-                const totalUsd = selected.reduce((s, u) => s + (u.cost_usd || 0), 0);
-                const totalBdt = selected.reduce((s, u) => s + (u.cost_bdt || 0), 0);
+                const totalTokens = selected.reduce((s, u) => {
+                  const actual = (u.tokens_input || 0) + (u.tokens_output || 0);
+                  return s + (actual || u.estimated_tokens || 0);
+                }, 0);
+                const totalUsd = selected.reduce((s, u) => s + ((u.cost_usd || 0) || (u.estimated_cost_usd || 0)), 0);
+                const totalBdt = selected.reduce((s, u) => s + ((u.cost_bdt || 0) || (u.estimated_cost_bdt || 0)), 0);
+                const hasEstimates = selected.some(u => !u.cost_usd && u.estimated_cost_usd);
                 return (
                   <div className="text-right space-y-1">
                     <p className="text-xs font-medium text-blue-700 dark:text-blue-300">
                       🔢 {totalTokens} tokens | 💵 ${totalUsd.toFixed(3)} | 💱 ৳{Math.round(totalBdt)}
+                      {hasEstimates && <span className="ml-2 text-blue-600">est.</span>}
                     </p>
                   </div>
                 );
@@ -279,8 +284,8 @@ export default function AdminProductUploadReview() {
         )}
 
         {/* Info Note */}
-        <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg p-3 text-sm text-blue-700 dark:text-blue-300">
-          💡 <strong>Token counts appear after approval</strong> — Tokens are calculated during the LLM enrichment process when you approve a product.
+        <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 rounded-lg p-3 text-sm text-green-700 dark:text-green-300">
+          ✅ <strong>Estimated tokens shown for all products</strong> — Calculated using tiktoken. Actual tokens will update after approval when LLM enrichment completes.
         </div>
 
         {/* Table */}
@@ -352,13 +357,22 @@ export default function AdminProductUploadReview() {
                           ৳{upload.price ? Math.round(upload.price) : "—"}
                         </td>
                         <td className="px-4 py-3 text-sm font-medium text-blue-600 dark:text-blue-400">
-                          🔢 {totalTokens}
+                          🔢 {totalTokens || upload.estimated_tokens || 0}
+                          {totalTokens === 0 && upload.estimated_tokens ? (
+                            <span className="text-xs text-blue-500 dark:text-blue-400 ml-1">est.</span>
+                          ) : null}
                         </td>
                         <td className="px-4 py-3 text-sm font-medium text-green-600 dark:text-green-400">
-                          💵 ${(upload.cost_usd || 0).toFixed(3)}
+                          💵 ${((upload.cost_usd || 0) || (upload.estimated_cost_usd || 0)).toFixed(3)}
+                          {!upload.cost_usd && upload.estimated_cost_usd ? (
+                            <span className="text-xs text-green-500 dark:text-green-400 ml-1">est.</span>
+                          ) : null}
                         </td>
                         <td className="px-4 py-3 text-sm font-medium text-green-600 dark:text-green-400">
-                          💱 ৳{Math.round(upload.cost_bdt || 0)}
+                          💱 ৳{Math.round((upload.cost_bdt || 0) || (upload.estimated_cost_bdt || 0))}
+                          {!upload.cost_bdt && upload.estimated_cost_bdt ? (
+                            <span className="text-xs text-green-500 dark:text-green-400 ml-1">est.</span>
+                          ) : null}
                         </td>
                         <td className="px-4 py-3 text-sm">
                           <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400">
@@ -429,15 +443,32 @@ export default function AdminProductUploadReview() {
 
               {/* Cost & Tokens */}
               <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-sm space-y-1">
-                <p className="font-medium text-blue-900 dark:text-blue-100">
-                  🔢 Tokens: {(selectedUpload.tokens_input || 0) + (selectedUpload.tokens_output || 0)}
-                </p>
-                <p className="font-medium text-blue-900 dark:text-blue-100">
-                  💵 Cost USD: ${(selectedUpload.cost_usd || 0).toFixed(3)}
-                </p>
-                <p className="font-medium text-blue-900 dark:text-blue-100">
-                  💱 Cost BDT: ৳{Math.round(selectedUpload.cost_bdt || 0)}
-                </p>
+                {(() => {
+                  const actualTokens = (selectedUpload.tokens_input || 0) + (selectedUpload.tokens_output || 0);
+                  const displayTokens = actualTokens || selectedUpload.estimated_tokens;
+                  const displayCostUsd = selectedUpload.cost_usd || selectedUpload.estimated_cost_usd;
+                  const displayCostBdt = selectedUpload.cost_bdt || selectedUpload.estimated_cost_bdt;
+                  const isEstimate = !actualTokens && selectedUpload.estimated_tokens;
+
+                  return (
+                    <>
+                      <p className="font-medium text-blue-900 dark:text-blue-100">
+                        🔢 Tokens: {displayTokens || 0} {isEstimate ? <span className="text-xs text-blue-700">(estimated)</span> : ""}
+                      </p>
+                      <p className="font-medium text-blue-900 dark:text-blue-100">
+                        💵 Cost USD: ${(displayCostUsd || 0).toFixed(3)} {isEstimate ? <span className="text-xs text-blue-700">(est.)</span> : ""}
+                      </p>
+                      <p className="font-medium text-blue-900 dark:text-blue-100">
+                        💱 Cost BDT: ৳{Math.round(displayCostBdt || 0)} {isEstimate ? <span className="text-xs text-blue-700">(est.)</span> : ""}
+                      </p>
+                      {isEstimate && (
+                        <p className="text-xs text-blue-600 dark:text-blue-400 mt-2 italic">
+                          Estimates based on tiktoken calculation. Actual tokens shown after approval.
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
 
               {actionMsg.text && (
