@@ -432,7 +432,7 @@ export async function approveUpload(uploadId, payload = {}) {
   const res = await fetch(`${BASE}/api/admin/product-uploads/${uploadId}/approve`, {
     method: "POST",
     headers: authHeaders(),
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ admin_notes: payload.admin_notes || null, ...payload }),
   });
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to approve upload.");
@@ -451,6 +451,90 @@ export async function rejectUpload(uploadId, payload = {}) {
   return data;
 }
 
+// ADMIN: Bulk approve uploads (background job with intelligent batching)
+export async function bulkApproveUploads(uploadIds) {
+  const res = await fetch(`${BASE}/api/admin/product-uploads/bulk-approve`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({ upload_ids: uploadIds }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Bulk approval failed.");
+  return data;
+}
+
+// Stream job progress via SSE (page owner)
+export function streamPageJobProgress(jobId, onUpdate, onComplete, onError) {
+  const token = localStorage.getItem("page_token");
+  const url = new URL(`${BASE}/api/page/jobs/${jobId}/stream`);
+  if (token) {
+    url.searchParams.set("token", token);
+  }
+
+  const eventSource = new EventSource(url.toString());
+
+  eventSource.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data);
+      if (data.error) {
+        onError?.(data.error);
+        eventSource.close();
+      } else {
+        onUpdate?.(data);
+        if (data.status === "completed" || data.status === "failed") {
+          onComplete?.(data);
+          eventSource.close();
+        }
+      }
+    } catch (err) {
+      onError?.(err.message);
+    }
+  };
+
+  eventSource.onerror = () => {
+    onError?.("Connection lost");
+    eventSource.close();
+  };
+
+  return eventSource;
+}
+
+// Stream job progress via SSE (admin)
+export function streamAdminJobProgress(jobId, onUpdate, onComplete, onError) {
+  const token = localStorage.getItem("admin_token");
+  const url = new URL(`${BASE}/api/admin/jobs/${jobId}/stream`);
+  if (token) {
+    url.searchParams.set("token", token);
+  }
+
+  const eventSource = new EventSource(url.toString());
+
+  eventSource.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data);
+      if (data.error) {
+        onError?.(data.error);
+        eventSource.close();
+      } else {
+        onUpdate?.(data);
+        if (data.status === "completed" || data.status === "failed") {
+          onComplete?.(data);
+          eventSource.close();
+        }
+      }
+    } catch (err) {
+      onError?.(err.message);
+    }
+  };
+
+  eventSource.onerror = () => {
+    onError?.("Connection lost");
+    eventSource.close();
+  };
+
+  return eventSource;
+}
+
 // ── Business Profile (Page Owner) ─────────────────────────────────────────────
 export async function getBusinessProfileStatus() {
   const res = await fetch(`${BASE}/api/page/business-info/status`, {
@@ -465,6 +549,7 @@ export async function getBusinessProfile() {
   const res = await fetch(`${BASE}/api/page/business-info`, {
     headers: authHeaders(),
   });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load business profile.");
   return data.data;

@@ -53,7 +53,11 @@ export default function BusinessProfileForm({ isRequired = false }) {
       }
     } catch (err) {
       console.error("Failed to load profile:", err);
-      setError("Failed to load profile data. Please refresh the page.");
+      if (err.message === "UNAUTHORIZED") {
+        navigate("/page/login", { replace: true });
+      } else {
+        setError("Failed to load profile data. Please refresh the page.");
+      }
     } finally {
       setIsLoadingProfile(false);
     }

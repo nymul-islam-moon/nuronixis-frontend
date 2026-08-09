@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   fetchPageUploadsList,
   submitProductUpload,
@@ -8,6 +8,8 @@ import {
   submitProductForReview,
   fetchPageProducts,
   uploadProductsCSV,
+  bulkSubmitProductsForReview,
+  streamPageJobProgress,
 } from "../api";
 import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
 import { getProductValidationSummary } from "../utils/tokenCalculator";
@@ -58,12 +60,13 @@ export default function ProductManagement() {
   const [submitting, setSubmitting] = useState(false);
   const [formMsg, setFormMsg] = useState({ type: "", text: "" });
   const [editingId, setEditingId] = useState(null);
-  const [activeTab, setActiveTab] = useState("upload");
   const [csvUploading, setCsvUploading] = useState(false);
   const [csvMsg, setCsvMsg] = useState({ type: "", text: "" });
   const [uploadPage, setUploadPage] = useState(0);
   const [validation, setValidation] = useState({ is_valid: true, errors: [], tokenData: null });
   const [sendingAllProgress, setSendingAllProgress] = useState({ isProcessing: false, current: 0, total: 0 });
+  const [bulkSubmitJob, setBulkSubmitJob] = useState(null);
+  const [bulkSubmitProgress, setBulkSubmitProgress] = useState({});
 
   const uploadsPerPage = 10;
   const uploadsQ = useQuery({
@@ -71,13 +74,38 @@ export default function ProductManagement() {
     queryFn: () => fetchPageUploadsList(0, 1000)
   });
 
-  const productsQ = useQuery({
-    queryKey: ["page-products"],
-    queryFn: () => fetchPageProducts(0, 100)
-  });
-
   const uploads = uploadsQ.data?.data ?? [];
-  const products = productsQ.data?.data ?? [];
+
+  // Setup SSE subscription for bulk submit job
+  useEffect(() => {
+    if (!bulkSubmitJob) return;
+
+    const eventSource = streamPageJobProgress(
+      bulkSubmitJob,
+      (data) => {
+        setBulkSubmitProgress(data);
+      },
+      (data) => {
+        setBulkSubmitProgress(data);
+        setFormMsg({
+          type: data.status === "completed" ? "success" : "error",
+          text: data.status === "completed"
+            ? `✅ All products submitted! ${data.processed_items} sent for admin review.`
+            : `❌ Submission failed: ${data.error_message || "Unknown error"}`
+        });
+        setSendingAllProgress({ isProcessing: false, current: 0, total: 0 });
+        setBulkSubmitJob(null);
+        setTimeout(() => uploadsQ.refetch(), 1500);
+      },
+      (error) => {
+        setFormMsg({ type: "error", text: `❌ Connection error: ${error}` });
+        setSendingAllProgress({ isProcessing: false, current: 0, total: 0 });
+        setBulkSubmitJob(null);
+      }
+    );
+
+    return () => eventSource.close();
+  }, [bulkSubmitJob, uploadsQ]);
   const totalPages = Math.ceil(uploads.length / uploadsPerPage);
   const paginatedUploads = uploads.slice(uploadPage * uploadsPerPage, (uploadPage + 1) * uploadsPerPage);
 
@@ -182,12 +210,15 @@ export default function ProductManagement() {
   };
 
   const handleSendAllValidProducts = async () => {
-    const validProducts = uploads.filter(u => u.is_valid);
+    // Only include products that are: valid AND in draft/rejected status (not yet submitted)
+    const validProducts = uploads.filter(u =>
+      u.is_valid && (u.submission_status === "draft" || u.submission_status === "rejected")
+    );
 
     if (validProducts.length === 0) {
       setFormMsg({
         type: "error",
-        text: "❌ No valid products to send. Please fix validation errors first."
+        text: "❌ No valid products to send. Please fix validation errors first or check that products haven't already been submitted."
       });
       return;
     }
@@ -201,42 +232,19 @@ export default function ProductManagement() {
     }
 
     setSendingAllProgress({ isProcessing: true, current: 0, total: validProducts.length });
-    setFormMsg({ type: "", text: "" });
+    setFormMsg({ type: "", text: "📤 Starting bulk submission..." });
 
-    let successCount = 0;
-    let failedCount = 0;
-    const failedProducts = [];
-
-    for (let i = 0; i < validProducts.length; i++) {
-      const product = validProducts[i];
-      setSendingAllProgress({ isProcessing: true, current: i + 1, total: validProducts.length });
-
-      try {
-        await submitProductForReview(product.id);
-        successCount++;
-      } catch (err) {
-        failedCount++;
-        failedProducts.push({ name: product.product_name, error: err.message });
-        console.error(`Failed to send ${product.product_name}:`, err);
-      }
-
-      // Small delay to avoid overwhelming the server
-      await new Promise(resolve => setTimeout(resolve, 200));
-    }
-
-    setSendingAllProgress({ isProcessing: false, current: 0, total: 0 });
-    await uploadsQ.refetch();
-
-    if (failedCount === 0) {
+    try {
+      const uploadIds = validProducts.map(p => p.id);
+      const result = await bulkSubmitProductsForReview(uploadIds);
+      setBulkSubmitJob(result.data.job_id);
+      setFormMsg({ type: "info", text: "📤 Submitting products sequentially to admin..." });
+    } catch (err) {
       setFormMsg({
-        type: "success",
-        text: `✅ Successfully sent all ${successCount} product(s) for admin approval!`
+        type: "error",
+        text: `❌ Failed to start bulk submission: ${err.message}`
       });
-    } else {
-      setFormMsg({
-        type: "warning",
-        text: `⚠️ Sent ${successCount}/${validProducts.length} products. ${failedCount} failed.`
-      });
+      setSendingAllProgress({ isProcessing: false, current: 0, total: 0 });
     }
   };
 
@@ -276,31 +284,7 @@ export default function ProductManagement() {
           </p>
         </div>
 
-        <div className="flex gap-2 border-b border-gray-200 dark:border-gray-800">
-          <button
-            onClick={() => setActiveTab("upload")}
-            className={`px-4 py-2 font-medium border-b-2 transition ${
-              activeTab === "upload"
-                ? "border-brand-500 text-brand-600 dark:text-brand-400"
-                : "border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-300"
-            }`}
-          >
-            📤 Upload Products
-          </button>
-          <button
-            onClick={() => setActiveTab("products")}
-            className={`px-4 py-2 font-medium border-b-2 transition ${
-              activeTab === "products"
-                ? "border-brand-500 text-brand-600 dark:text-brand-400"
-                : "border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-300"
-            }`}
-          >
-            🎉 Live Products
-          </button>
-        </div>
-
-        {activeTab === "upload" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">📝 New Product</h2>
 
@@ -488,39 +472,51 @@ export default function ProductManagement() {
               {/* Send All Valid Products Section */}
               {uploads.length > 0 && (
                 <div className="mb-4 p-3 bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 rounded-lg space-y-3">
-                  <p className="text-sm font-medium text-purple-900 dark:text-purple-100">
-                    📤 Send All Valid Products ({uploads.filter(u => u.is_valid).length}/{uploads.length})
-                  </p>
+                  {(() => {
+                    const readyToSend = uploads.filter(u => u.is_valid && (u.submission_status === "draft" || u.submission_status === "rejected"));
+                    return (
+                      <>
+                        <p className="text-sm font-medium text-purple-900 dark:text-purple-100">
+                          📤 Send Valid Products for Review ({readyToSend.length}/{uploads.length} ready)
+                        </p>
+                        {readyToSend.length < uploads.filter(u => u.is_valid).length && (
+                          <p className="text-xs text-purple-600 dark:text-purple-300">
+                            💡 {uploads.filter(u => u.is_valid && (u.submission_status !== "draft" && u.submission_status !== "rejected")).length} product(s) already submitted/approved
+                          </p>
+                        )}
 
-                  {/* Progress Bar */}
-                  {sendingAllProgress.isProcessing && (
-                    <div className="space-y-2">
-                      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                        <div
-                          className="bg-purple-600 h-2 rounded-full transition-all"
-                          style={{
-                            width: `${(sendingAllProgress.current / sendingAllProgress.total) * 100}%`
-                          }}
-                        />
-                      </div>
-                      <p className="text-xs text-purple-700 dark:text-purple-300">
-                        Processing: {sendingAllProgress.current}/{sendingAllProgress.total} products...
-                      </p>
-                    </div>
-                  )}
+                        {/* Progress Bar */}
+                        {sendingAllProgress.isProcessing && (
+                          <div className="space-y-2">
+                            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                              <div
+                                className="bg-purple-600 h-2 rounded-full transition-all"
+                                style={{
+                                  width: `${(sendingAllProgress.current / sendingAllProgress.total) * 100}%`
+                                }}
+                              />
+                            </div>
+                            <p className="text-xs text-purple-700 dark:text-purple-300">
+                              Processing: {sendingAllProgress.current}/{sendingAllProgress.total} products...
+                            </p>
+                          </div>
+                        )}
 
-                  <button
-                    onClick={handleSendAllValidProducts}
-                    disabled={sendingAllProgress.isProcessing || uploads.filter(u => u.is_valid).length === 0}
-                    className="w-full px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 disabled:opacity-50 transition"
-                  >
-                    {sendingAllProgress.isProcessing
-                      ? `Sending... ${sendingAllProgress.current}/${sendingAllProgress.total}`
-                      : `📤 Send All ${uploads.filter(u => u.is_valid).length} Valid Products for Review`}
-                  </button>
-                  <p className="text-xs text-purple-700 dark:text-purple-300">
-                    ℹ️ Sends only valid products. Invalid ones need to be fixed first.
-                  </p>
+                        <button
+                          onClick={handleSendAllValidProducts}
+                          disabled={sendingAllProgress.isProcessing || readyToSend.length === 0}
+                          className="w-full px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 disabled:opacity-50 transition"
+                        >
+                          {sendingAllProgress.isProcessing
+                            ? `Sending... ${sendingAllProgress.current}/${sendingAllProgress.total}`
+                            : `📤 Send ${readyToSend.length} Valid Products for Review`}
+                        </button>
+                        <p className="text-xs text-purple-700 dark:text-purple-300">
+                          ℹ️ Sends only valid products in draft/rejected status. Invalid ones need to be fixed first.
+                        </p>
+                      </>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -634,52 +630,7 @@ export default function ProductManagement() {
               )}
             </div>
           </div>
-        )}
 
-        {activeTab === "products" && (
-          <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">
-            <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">📦 Published Products</h2>
-
-            {productsQ.error ? (
-              <div className="text-center py-8 text-red-600 dark:text-red-400">Error: {productsQ.error.message}</div>
-            ) : productsQ.isLoading ? (
-              <div className="text-gray-500">Loading...</div>
-            ) : products.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">No live products yet</div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-gray-200 dark:border-gray-700">
-                      <th className="text-left px-4 py-3 font-semibold text-gray-900 dark:text-white">Product Name</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-900 dark:text-white">Category</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-900 dark:text-white">Price</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-900 dark:text-white">Stock</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-900 dark:text-white">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {products.map((product) => (
-                      <tr key={product.id} className="border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
-                        <td className="px-4 py-3 text-gray-900 dark:text-white font-medium">{product.product_name}</td>
-                        <td className="px-4 py-3 text-gray-600 dark:text-gray-400">{product.category || "—"}</td>
-                        <td className="px-4 py-3 text-gray-900 dark:text-white font-medium">
-                          {product.price ? `৳${parseFloat(product.price).toFixed(0)}` : "—"}
-                        </td>
-                        <td className="px-4 py-3 text-gray-600 dark:text-gray-400">{product.stock ?? "—"}</td>
-                        <td className="px-4 py-3">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400">
-                            ✓ Live & Searchable
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
       </div>
     </Layout>
   );

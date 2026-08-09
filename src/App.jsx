@@ -14,6 +14,7 @@ import AdminProductUploadReview from "./pages/AdminProductUploadReview";
 import AdminProductsList from "./pages/AdminProductsList";
 import BusinessProfileForm from "./pages/BusinessProfileForm";
 import ProductManagement from "./pages/ProductManagement";
+import PageProducts from "./pages/PageProducts";
 import Placeholder from "./pages/Placeholder";
 
 function ProtectedRoute({ children }) {
@@ -62,7 +63,8 @@ export default function App() {
         <Route path="/page/dashboard" element={<PageProtectedRoute><Dashboard /></PageProtectedRoute>} />
         <Route path="/page/business-info" element={<PageProtectedRoute><BusinessProfileForm isRequired={true} /></PageProtectedRoute>} />
         <Route path="/page/business-info/edit" element={<PageProtectedRoute><BusinessProfileForm isRequired={false} /></PageProtectedRoute>} />
-        <Route path="/page/products" element={<PageProtectedRoute><ProductManagement /></PageProtectedRoute>} />
+        <Route path="/page/products" element={<PageProtectedRoute><PageProducts /></PageProtectedRoute>} />
+        <Route path="/page/upload" element={<PageProtectedRoute><ProductManagement /></PageProtectedRoute>} />
         <Route path="*" element={
           localStorage.getItem("admin_token")
             ? <Navigate to="/admin/dashboard" replace />

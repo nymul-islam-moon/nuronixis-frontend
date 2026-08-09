@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../components/Layout";
-import { fetchPages, fetchPendingUploads, approveUpload, rejectUpload } from "../api";
+import { fetchPages, fetchPendingUploads, approveUpload, rejectUpload, bulkApproveUploads, streamAdminJobProgress } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
 const ITEMS_PER_PAGE = 10;
@@ -12,13 +12,13 @@ export default function AdminProductUploadReview() {
   const [selectedPageId, setSelectedPageId] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedUploads, setSelectedUploads] = useState(new Set());
   const [activeModal, setActiveModal] = useState(null);
   const [selectedUpload, setSelectedUpload] = useState(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const [actionMsg, setActionMsg] = useState({ type: "", text: "" });
   const [actionInProgress, setActionInProgress] = useState(false);
-  const [bulkRejectionReason, setBulkRejectionReason] = useState("");
+  const [bulkApproveJob, setBulkApproveJob] = useState(null);
+  const [bulkApproveProgress, setBulkApproveProgress] = useState({});
 
   // Fetch data
   const { data: pagesData } = useQuery({
@@ -76,24 +76,39 @@ export default function AdminProductUploadReview() {
     totalCostUsd: filteredUploads.reduce((s, u) => s + (u.estimated_cost_usd || 0), 0),
   };
 
-  // Selection handlers
-  const toggleSelection = (uploadId) => {
-    const newSet = new Set(selectedUploads);
-    if (newSet.has(uploadId)) {
-      newSet.delete(uploadId);
-    } else {
-      newSet.add(uploadId);
-    }
-    setSelectedUploads(newSet);
-  };
+  // Setup SSE subscription when bulk approve job starts
+  useEffect(() => {
+    if (!bulkApproveJob) return;
 
-  const selectAll = () => {
-    if (selectedUploads.size === pageUploads.length) {
-      setSelectedUploads(new Set());
-    } else {
-      setSelectedUploads(new Set(pageUploads.map(u => u.id)));
-    }
-  };
+    const eventSource = streamAdminJobProgress(
+      bulkApproveJob,
+      (data) => {
+        setBulkApproveProgress(data);
+      },
+      (data) => {
+        setBulkApproveProgress(data);
+        setActionMsg({
+          type: data.status === "completed" ? "success" : "error",
+          text: data.status === "completed"
+            ? `✅ Bulk approval completed! ${data.processed_items} products enriched.`
+            : `❌ Bulk approval failed: ${data.error_message || "Unknown error"}`
+        });
+        setBulkApproveJob(null);
+        setActionInProgress(false);
+        setTimeout(() => {
+          setActiveModal(null);
+          refetchUploads();
+        }, 2000);
+      },
+      (error) => {
+        setActionMsg({ type: "error", text: `❌ Connection error: ${error}` });
+        setBulkApproveJob(null);
+        setActionInProgress(false);
+      }
+    );
+
+    return () => eventSource.close();
+  }, [bulkApproveJob, refetchUploads]);
 
   // Handlers
   const handleApprove = async (uploadId) => {
@@ -139,49 +154,27 @@ export default function AdminProductUploadReview() {
     }
   };
 
-  const handleBulkApprove = async () => {
-    if (selectedUploads.size === 0) return;
-    setActionInProgress(true);
-    setActionMsg({ type: "", text: "" });
-    let successCount = 0;
-    for (const uploadId of selectedUploads) {
-      try {
-        await approveUpload(uploadId, {});
-        successCount++;
-      } catch (err) {
-        console.error(err);
-      }
-    }
-    setActionMsg({ type: "success", text: `✅ Approved ${successCount}/${selectedUploads.size} products` });
-    setSelectedUploads(new Set());
-    await refetchUploads();
-    setActionInProgress(false);
-    setTimeout(() => setActionMsg({ type: "", text: "" }), 2000);
-  };
-
-  const handleBulkReject = async () => {
-    if (selectedUploads.size === 0 || !bulkRejectionReason.trim()) {
-      setActionMsg({ type: "error", text: "❌ Select products and enter rejection reason" });
+  const handleApproveAll = async () => {
+    if (filteredUploads.length === 0) {
+      setActionMsg({ type: "error", text: "❌ No products to approve" });
       return;
     }
+
     setActionInProgress(true);
     setActionMsg({ type: "", text: "" });
-    let rejectedCount = 0;
-    for (const uploadId of selectedUploads) {
-      try {
-        await rejectUpload(uploadId, { rejection_reason: bulkRejectionReason });
-        rejectedCount++;
-      } catch (err) {
-        console.error(err);
-      }
+    setActiveModal("bulkApproveProgress");
+
+    try {
+      const uploadIds = filteredUploads.map(u => u.id);
+      const result = await bulkApproveUploads(uploadIds);
+      setBulkApproveJob(result.data.job_id);
+      setActionMsg({ type: "info", text: "📝 Starting bulk approval with intelligent batching..." });
+    } catch (err) {
+      setActionMsg({ type: "error", text: `❌ Failed to start bulk approval: ${err.message}` });
+      setActionInProgress(false);
+      setActiveModal(null);
+      setTimeout(() => setActionMsg({ type: "", text: "" }), 3000);
     }
-    setActionMsg({ type: "success", text: `✗ Rejected ${rejectedCount}/${selectedUploads.size} products` });
-    setSelectedUploads(new Set());
-    setBulkRejectionReason("");
-    await refetchUploads();
-    setActiveModal(null);
-    setActionInProgress(false);
-    setTimeout(() => setActionMsg({ type: "", text: "" }), 2000);
   };
 
   const handlePageChange = (pageNum) => {
@@ -191,146 +184,83 @@ export default function AdminProductUploadReview() {
 
   return (
     <Layout>
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">🔍 Product Review Queue</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Review and approve pending product submissions
-          </p>
-        </div>
-
-        {/* Summary Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg p-4">
-            <p className="text-sm text-blue-600 dark:text-blue-400 font-medium">Total Products</p>
-            <p className="text-2xl font-bold text-blue-900 dark:text-blue-100 mt-1">{filteredUploads.length}</p>
-          </div>
-          <div className="bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 rounded-lg p-4">
-            <p className="text-sm text-purple-600 dark:text-purple-400 font-medium">Total Tokens (Est.)</p>
-            <p className="text-2xl font-bold text-purple-900 dark:text-purple-100 mt-1">🔢 {summaryStats.totalTokens}</p>
-          </div>
-          <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 rounded-lg p-4">
-            <p className="text-sm text-green-600 dark:text-green-400 font-medium">Total Cost</p>
-            <p className="text-lg font-bold text-green-900 dark:text-green-100 mt-1">
-              💵 ${summaryStats.totalCostUsd.toFixed(6)} / 💱 ৳{summaryStats.totalCostBdt.toFixed(2)}
-            </p>
-          </div>
-        </div>
-
-        {/* Filters */}
-        <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Page Filter */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Filter by Page</label>
-              <select
-                value={selectedPageId || "all"}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setSelectedPageId(value === "all" ? null : value);
-                  setSelectedUploads(new Set());
-                  setCurrentPage(1);
-                  setSearchQuery("");
-                }}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="all">📦 All Pages ({uploads.length})</option>
-                {pages.map((page) => {
-                  const count = uploadsByPage[page.id]?.length || 0;
-                  return count > 0 ? (
-                    <option key={page.id} value={page.id}>
-                      📄 {page.page_name || page.page_username} ({count})
-                    </option>
-                  ) : null;
-                })}
-              </select>
-            </div>
-
-            {/* Search Filter */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Search {selectedPageId && `in ${getPageName(selectedPageId)}`}
-              </label>
-              <input
-                type="text"
-                placeholder="Product name, category..."
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-          </div>
-
-          {searchQuery && (
-            <p className="text-xs text-gray-600 dark:text-gray-400">
-              Found {filteredUploads.length} product{filteredUploads.length !== 1 ? "s" : ""}
-            </p>
+      <div className="max-w-7xl mx-auto space-y-4">
+        {/* Minimal Header */}
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Product Review</h1>
+          {filteredUploads.length > 0 && (
+            <span className="text-xs text-gray-600 dark:text-gray-400">
+              {filteredUploads.length} pending • 🔢 {summaryStats.totalTokens.toLocaleString()} tokens • 💵 ${summaryStats.totalCostUsd.toFixed(3)}
+            </span>
           )}
         </div>
 
-        {/* Bulk Actions */}
-        {selectedUploads.size > 0 && (
-          <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
-                {selectedUploads.size} selected {selectedPageId && `from ${getPageName(selectedPageId)}`}
-              </p>
-              {(() => {
-                const selected = pageUploads.filter(u => selectedUploads.has(u.id));
-                const totalTokens = selected.reduce((s, u) => s + (u.estimated_tokens || 0), 0);
-                const totalUsd = selected.reduce((s, u) => s + (u.estimated_cost_usd || 0), 0);
-                const totalBdt = selected.reduce((s, u) => s + (u.estimated_cost_bdt || 0), 0);
-                return (
-                  <div className="text-right space-y-1">
-                    <p className="text-xs font-medium text-blue-700 dark:text-blue-300">
-                      🔢 {totalTokens} tokens | 💵 ${totalUsd.toFixed(6)} | 💱 ৳{totalBdt.toFixed(2)}
-                    </p>
-                  </div>
-                );
-              })()}
-            </div>
-            <div className="flex gap-2 flex-wrap">
-              <button
-                onClick={handleBulkApprove}
-                disabled={actionInProgress}
-                className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 disabled:opacity-50"
-              >
-                ✅ Approve All
-              </button>
-              <button
-                onClick={() => setActiveModal("bulkReject")}
-                disabled={actionInProgress}
-                className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 disabled:opacity-50"
-              >
-                ❌ Reject All
-              </button>
-            </div>
+        {/* Compact Filters */}
+        <div className="flex gap-2 items-end flex-wrap">
+          {/* Page Filter - Compact */}
+          <div className="flex-1 min-w-48">
+            <select
+              value={selectedPageId || "all"}
+              onChange={(e) => {
+                const value = e.target.value;
+                setSelectedPageId(value === "all" ? null : value);
+                setCurrentPage(1);
+                setSearchQuery("");
+              }}
+              className="w-full px-2 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+            >
+              <option value="all">All Pages ({uploads.length})</option>
+              {pages.map((page) => {
+                const count = uploadsByPage[page.id]?.length || 0;
+                return count > 0 ? (
+                  <option key={page.id} value={page.id}>
+                    {page.page_name || page.page_username} ({count})
+                  </option>
+                ) : null;
+              })}
+            </select>
           </div>
-        )}
 
-        {/* Status Message */}
+          {/* Search - Compact */}
+          <div className="flex-1 min-w-48">
+            <input
+              type="text"
+              placeholder="Search products..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="w-full px-2 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
+            />
+          </div>
+
+          {/* Approve All Button - Compact */}
+          {filteredUploads.length > 0 && (
+            <button
+              onClick={handleApproveAll}
+              disabled={actionInProgress}
+              className="px-3 py-1.5 bg-green-600 text-white text-xs font-medium rounded hover:bg-green-700 disabled:opacity-50 transition whitespace-nowrap"
+            >
+              ✅ Approve All ({filteredUploads.length})
+            </button>
+          )}
+        </div>
+
+        {/* Status Message - Compact */}
         {actionMsg.text && (
           <div
-            className={`p-4 rounded-lg text-sm ${
+            className={`p-2 rounded text-xs ${
               actionMsg.type === "success"
                 ? "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400"
                 : actionMsg.type === "error"
                 ? "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400"
-                : "bg-yellow-50 dark:bg-yellow-500/10 text-yellow-700 dark:text-yellow-400"
+                : "bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400"
             }`}
           >
             {actionMsg.text}
           </div>
         )}
-
-        {/* Info Note */}
-        <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 rounded-lg p-3 text-sm text-green-700 dark:text-green-300">
-          ✅ <strong>Estimated tokens shown for all products</strong> — Calculated using tiktoken. Actual tokens will update after approval when LLM enrichment completes.
-        </div>
 
         {/* Table */}
         {isLoading ? (
@@ -347,7 +277,6 @@ export default function AdminProductUploadReview() {
                   {/* Header */}
                   <thead className="bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
                     <tr>
-                      <th className="px-4 py-3 text-left"></th>
                       <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Page</th>
                       <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Product Name</th>
                       <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Category</th>
@@ -367,18 +296,8 @@ export default function AdminProductUploadReview() {
                       return (
                         <tr
                           key={upload.id}
-                          className={`hover:bg-gray-50 dark:hover:bg-gray-800/30 transition ${
-                            selectedUploads.has(upload.id) ? "bg-blue-50 dark:bg-blue-500/10" : ""
-                          }`}
+                          className="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition"
                         >
-                          <td className="px-4 py-3">
-                            <input
-                              type="checkbox"
-                              checked={selectedUploads.has(upload.id)}
-                              onChange={() => toggleSelection(upload.id)}
-                              className="w-4 h-4 rounded border-gray-300 text-brand-600"
-                            />
-                          </td>
                           <td className="px-4 py-3 text-sm text-gray-900 dark:text-white font-medium">
                             {getPageName(upload.page_id)}
                           </td>
@@ -476,50 +395,47 @@ export default function AdminProductUploadReview() {
           </>
         )}
 
-        {/* Detail Modal */}
+        {/* Detail Modal - Compact */}
         {activeModal === "detail" && selectedUpload && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto mx-4 p-6 space-y-4">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Review Product</h2>
+            <div className="bg-white dark:bg-gray-900 rounded-lg shadow-xl max-w-sm w-full max-h-[85vh] overflow-y-auto mx-4 p-4 space-y-3">
+              <h2 className="text-base font-bold text-gray-900 dark:text-white">{selectedUpload.product_name}</h2>
 
-              {/* Product Info */}
-              <div className="space-y-2 text-sm">
-                <p className="text-gray-600 dark:text-gray-400">Name</p>
-                <p className="font-medium text-gray-900 dark:text-white">{selectedUpload.product_name}</p>
-              </div>
-
-              {selectedUpload.category && (
-                <div className="space-y-2 text-sm">
-                  <p className="text-gray-600 dark:text-gray-400">Category</p>
-                  <p className="font-medium text-gray-900 dark:text-white">{selectedUpload.category}</p>
-                </div>
-              )}
-
-              {selectedUpload.description && (
-                <div className="space-y-2 text-sm">
-                  <p className="text-gray-600 dark:text-gray-400">Description</p>
-                  <p className="text-gray-900 dark:text-white">{selectedUpload.description}</p>
-                </div>
-              )}
-
-              {/* Validation */}
-              <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-800 text-sm">
-                {selectedUpload.is_valid ? (
-                  <p className="text-green-700 dark:text-green-400">✅ Validation passed</p>
-                ) : (
-                  <div className="space-y-1">
-                    <p className="text-red-700 dark:text-red-400 font-medium">❌ Validation errors:</p>
-                    {selectedUpload.validation_errors?.map((err, i) => (
-                      <p key={i} className="text-red-600 dark:text-red-400 text-xs">
-                        • {err.field}: {err.error}
-                      </p>
-                    ))}
+              {/* Quick Info Grid */}
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                {selectedUpload.category && (
+                  <div className="bg-gray-50 dark:bg-gray-800 p-2 rounded">
+                    <p className="text-gray-600 dark:text-gray-400">Category</p>
+                    <p className="font-medium text-gray-900 dark:text-white truncate">{selectedUpload.category}</p>
+                  </div>
+                )}
+                {selectedUpload.price && (
+                  <div className="bg-gray-50 dark:bg-gray-800 p-2 rounded">
+                    <p className="text-gray-600 dark:text-gray-400">Price</p>
+                    <p className="font-medium text-gray-900 dark:text-white">৳{selectedUpload.price}</p>
                   </div>
                 )}
               </div>
 
-              {/* Cost & Tokens */}
-              <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-sm space-y-1">
+              {/* Validation - Compact */}
+              {!selectedUpload.is_valid && (
+                <div className="p-2 rounded-lg bg-red-50 dark:bg-red-500/10 text-xs">
+                  <p className="text-red-700 dark:text-red-400 font-medium">❌ Errors:</p>
+                  <div className="space-y-0.5 mt-1">
+                    {selectedUpload.validation_errors?.map((err, i) => (
+                      <p key={i} className="text-red-600 dark:text-red-400">• {err.field}</p>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {selectedUpload.is_valid && (
+                <div className="p-2 rounded-lg bg-green-50 dark:bg-green-500/10 text-xs">
+                  <p className="text-green-700 dark:text-green-400">✅ Valid</p>
+                </div>
+              )}
+
+              {/* Cost & Tokens - Compact */}
+              <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-xs space-y-1">
                 {(() => {
                   const actualTokens = (selectedUpload.tokens_input || 0) + (selectedUpload.tokens_output || 0);
                   const displayTokens = actualTokens || selectedUpload.estimated_tokens;
@@ -529,120 +445,145 @@ export default function AdminProductUploadReview() {
 
                   return (
                     <>
-                      <p className="font-medium text-blue-900 dark:text-blue-100">
-                        🔢 Tokens: {displayTokens || 0} {isEstimate ? <span className="text-xs text-blue-700">(estimated)</span> : ""}
+                      <p className="text-blue-900 dark:text-blue-100">
+                        🔢 {displayTokens || 0} tokens {isEstimate && "(est.)"} • 💵 ${(displayCostUsd || 0).toFixed(4)} • 💱 ৳{(displayCostBdt || 0).toFixed(0)}
                       </p>
-                      <p className="font-medium text-blue-900 dark:text-blue-100">
-                        💵 Cost USD: ${(displayCostUsd || 0).toFixed(6)} {isEstimate ? <span className="text-xs text-blue-700">(est.)</span> : ""}
-                      </p>
-                      <p className="font-medium text-blue-900 dark:text-blue-100">
-                        💱 Cost BDT: ৳{(displayCostBdt || 0).toFixed(2)} {isEstimate ? <span className="text-xs text-blue-700">(est.)</span> : ""}
-                      </p>
-                      {isEstimate && (
-                        <p className="text-xs text-blue-600 dark:text-blue-400 mt-2 italic">
-                          Estimates based on tiktoken calculation. Actual tokens shown after approval.
-                        </p>
-                      )}
                     </>
                   );
                 })()}
               </div>
 
               {actionMsg.text && (
-                <div
-                  className={`p-3 rounded-lg text-sm ${
-                    actionMsg.type === "success"
-                      ? "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400"
-                      : "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400"
-                  }`}
-                >
+                <div className={`p-2 rounded text-xs ${actionMsg.type === "error" ? "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400" : "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400"}`}>
                   {actionMsg.text}
                 </div>
               )}
 
-              {/* Approve Section - REMOVED: Only show reject */}
-              <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Reject This Product</h3>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Rejection Reason</label>
-                  <textarea
-                    value={rejectionReason}
-                    onChange={(e) => setRejectionReason(e.target.value)}
-                    rows="3"
-                    placeholder="Tell the merchant what needs to be fixed..."
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
-                  />
-                  <button
-                    onClick={() => handleReject(selectedUpload.id)}
-                    disabled={actionInProgress}
-                    className="w-full px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium text-sm"
-                  >
-                    ❌ Reject
-                  </button>
-                </div>
+              {/* Reject Section - Compact */}
+              <div className="border-t border-gray-200 dark:border-gray-700 pt-2">
+                <label className="text-xs font-medium text-gray-700 dark:text-gray-300 block mb-1">Reject reason (optional)</label>
+                <textarea
+                  value={rejectionReason}
+                  onChange={(e) => setRejectionReason(e.target.value)}
+                  rows="2"
+                  placeholder="Why reject..."
+                  className="w-full px-2 py-1 border border-gray-300 dark:border-gray-700 rounded text-xs bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                />
               </div>
 
-              {/* Approve Button */}
-              <button
-                onClick={() => handleApprove(selectedUpload.id)}
-                disabled={actionInProgress}
-                className="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium text-sm"
-              >
-                ✅ Approve & Enrich
-              </button>
-
-              {/* Close */}
-              <button
-                onClick={() => {
-                  setActiveModal(null);
-                  setSelectedUpload(null);
-                  setRejectionReason("");
-                  setActionMsg({ type: "", text: "" });
-                }}
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 font-medium text-sm"
-              >
-                Close
-              </button>
+              {/* Actions - Compact */}
+              <div className="flex gap-2 pt-2">
+                <button
+                  onClick={() => handleApprove(selectedUpload.id)}
+                  disabled={actionInProgress}
+                  className="flex-1 px-2 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 font-medium text-xs"
+                >
+                  ✅ Approve
+                </button>
+                <button
+                  onClick={() => handleReject(selectedUpload.id)}
+                  disabled={actionInProgress || !rejectionReason.trim()}
+                  className="flex-1 px-2 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50 font-medium text-xs"
+                >
+                  ❌ Reject
+                </button>
+                <button
+                  onClick={() => {
+                    setActiveModal(null);
+                    setSelectedUpload(null);
+                    setRejectionReason("");
+                    setActionMsg({ type: "", text: "" });
+                  }}
+                  className="flex-1 px-2 py-1.5 border border-gray-300 dark:border-gray-700 rounded text-gray-700 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 font-medium text-xs"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Bulk Reject Modal */}
-        {activeModal === "bulkReject" && (
+        {/* Bulk Approve Progress Modal */}
+        {activeModal === "bulkApproveProgress" && bulkApproveJob && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
             <div className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl max-w-md w-full mx-4 p-6 space-y-4">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Reject {selectedUploads.size} Products</h2>
+              <h2 className="text-lg font-bold text-gray-900 dark:text-white">📊 Bulk Approval in Progress</h2>
 
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Rejection Reason *</label>
-              <textarea
-                value={bulkRejectionReason}
-                onChange={(e) => setBulkRejectionReason(e.target.value)}
-                rows="4"
-                placeholder="This reason will be sent to all selected products..."
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
-              />
+              {bulkApproveProgress.total_items && (
+                <div className="space-y-4">
+                  {/* Progress Bar */}
+                  <div>
+                    <div className="flex justify-between items-center mb-2">
+                      <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Processing: {bulkApproveProgress.processed_items + bulkApproveProgress.failed_items}/{bulkApproveProgress.total_items}
+                      </p>
+                      <p className="text-sm font-bold text-green-600 dark:text-green-400">
+                        {bulkApproveProgress.progress_percent || 0}%
+                      </p>
+                    </div>
+                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3">
+                      <div
+                        className="bg-green-500 h-3 rounded-full transition-all"
+                        style={{ width: `${bulkApproveProgress.progress_percent || 0}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Stats */}
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="bg-green-50 dark:bg-green-500/10 p-2 rounded">
+                      <p className="text-green-700 dark:text-green-400 font-medium">✅ Completed</p>
+                      <p className="text-lg font-bold text-green-600 dark:text-green-400">{bulkApproveProgress.processed_items || 0}</p>
+                    </div>
+                    <div className="bg-red-50 dark:bg-red-500/10 p-2 rounded">
+                      <p className="text-red-700 dark:text-red-400 font-medium">❌ Failed</p>
+                      <p className="text-lg font-bold text-red-600 dark:text-red-400">{bulkApproveProgress.failed_items || 0}</p>
+                    </div>
+                  </div>
+
+                  {/* Recent Items */}
+                  {bulkApproveProgress.items_progress && (
+                    <div className="max-h-48 overflow-y-auto space-y-2 bg-gray-50 dark:bg-gray-800/50 p-3 rounded text-xs">
+                      {bulkApproveProgress.items_progress.slice(-5).map((item, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          {item.status === "completed" && <span className="text-green-600">✅</span>}
+                          {item.status === "failed" && <span className="text-red-600">❌</span>}
+                          {item.status === "processing" && <span className="text-yellow-600">⏳</span>}
+                          {item.status === "pending" && <span className="text-gray-600">⋯</span>}
+                          <span className="text-gray-600 dark:text-gray-300 truncate">{item.message}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {actionMsg.text && (
-                <div className={`p-3 rounded-lg text-sm ${actionMsg.type === "error" ? "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400" : ""}`}>
+                <div className={`p-3 rounded-lg text-sm ${
+                  actionMsg.type === "success"
+                    ? "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400"
+                    : "bg-yellow-50 dark:bg-yellow-500/10 text-yellow-700 dark:text-yellow-400"
+                }`}>
                   {actionMsg.text}
                 </div>
               )}
 
-              <div className="flex gap-2">
+              {bulkApproveProgress.status === "completed" || bulkApproveProgress.status === "failed" ? (
                 <button
-                  onClick={() => setActiveModal(null)}
-                  className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 font-medium text-sm"
+                  onClick={() => {
+                    setActiveModal(null);
+                    setBulkApproveJob(null);
+                    setBulkApproveProgress({});
+                  }}
+                  className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm"
                 >
-                  Cancel
+                  Close
                 </button>
-                <button
-                  onClick={handleBulkReject}
-                  disabled={actionInProgress}
-                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium text-sm"
-                >
-                  Reject All
-                </button>
-              </div>
+              ) : (
+                <p className="text-center text-xs text-gray-500 dark:text-gray-400">
+                  Processing... Please wait
+                </p>
+              )}
             </div>
           </div>
         )}
