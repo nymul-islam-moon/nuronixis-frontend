@@ -1,18 +1,20 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Layout from "../components/Layout";
 import { fetchPages, fetchPendingUploads, approveUpload, rejectUpload } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
+const ITEMS_PER_PAGE = 10;
+
 export default function AdminProductUploadReview() {
   useAuthGuard("admin");
-  const queryClient = useQueryClient();
 
   const [selectedPageId, setSelectedPageId] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [selectedUploads, setSelectedUploads] = useState(new Set());
   const [activeModal, setActiveModal] = useState(null);
   const [selectedUpload, setSelectedUpload] = useState(null);
-  const [adminNotes, setAdminNotes] = useState("");
   const [rejectionReason, setRejectionReason] = useState("");
   const [actionMsg, setActionMsg] = useState({ type: "", text: "" });
   const [actionInProgress, setActionInProgress] = useState(false);
@@ -26,13 +28,13 @@ export default function AdminProductUploadReview() {
 
   const { data: uploadsData, isLoading, refetch: refetchUploads } = useQuery({
     queryKey: ["pending-uploads"],
-    queryFn: () => fetchPendingUploads(0, 1000)
+    queryFn: () => fetchPendingUploads(0, 10000)
   });
 
   const pages = pagesData?.items ?? [];
   const uploads = uploadsData?.data ?? [];
 
-  // Group uploads by page and count
+  // Group uploads by page
   const uploadsByPage = uploads.reduce((acc, upload) => {
     if (!acc[upload.page_id]) {
       acc[upload.page_id] = [];
@@ -41,14 +43,36 @@ export default function AdminProductUploadReview() {
     return acc;
   }, {});
 
-  // Get page details
+  // Get page name
   const getPageName = (pageId) => {
     const page = pages.find(p => p.id === pageId);
     return page?.page_name || page?.page_username || "Unknown";
   };
 
-  // Get uploads for selected page (or all if none selected)
-  const pageUploads = selectedPageId ? (uploadsByPage[selectedPageId] || []) : uploads;
+  // Filter uploads by page
+  let filteredUploads = selectedPageId ? (uploadsByPage[selectedPageId] || []) : uploads;
+
+  // Filter by search query (name, category, description)
+  if (searchQuery.trim()) {
+    const query = searchQuery.toLowerCase();
+    filteredUploads = filteredUploads.filter(u =>
+      (u.product_name || "").toLowerCase().includes(query) ||
+      (u.category || "").toLowerCase().includes(query) ||
+      (u.description || "").toLowerCase().includes(query)
+    );
+  }
+
+  // Pagination
+  const totalPages = Math.ceil(filteredUploads.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const pageUploads = filteredUploads.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
+  // Calculate summary stats
+  const summaryStats = {
+    totalTokens: filteredUploads.reduce((s, u) => s + (u.estimated_tokens || 0), 0),
+    totalCostBdt: filteredUploads.reduce((s, u) => s + (u.estimated_cost_bdt || 0), 0),
+    totalCostUsd: filteredUploads.reduce((s, u) => s + (u.estimated_cost_usd || 0), 0),
+  };
 
   // Selection handlers
   const toggleSelection = (uploadId) => {
@@ -69,14 +93,13 @@ export default function AdminProductUploadReview() {
     }
   };
 
-  // Action handlers
+  // Handlers
   const handleApprove = async (uploadId) => {
     setActionInProgress(true);
     setActionMsg({ type: "", text: "" });
     try {
-      await approveUpload(uploadId, { admin_notes: adminNotes });
+      await approveUpload(uploadId, {});
       setActionMsg({ type: "success", text: "✅ Approved! Product is being enriched..." });
-      setAdminNotes("");
       await refetchUploads();
       setTimeout(() => {
         setActiveModal(null);
@@ -101,7 +124,6 @@ export default function AdminProductUploadReview() {
       await rejectUpload(uploadId, { rejection_reason: rejectionReason });
       setActionMsg({ type: "success", text: "✗ Rejected. Page owner will be notified." });
       setRejectionReason("");
-      setAdminNotes("");
       await refetchUploads();
       setTimeout(() => {
         setActiveModal(null);
@@ -122,7 +144,7 @@ export default function AdminProductUploadReview() {
     let successCount = 0;
     for (const uploadId of selectedUploads) {
       try {
-        await approveUpload(uploadId, { admin_notes: "" });
+        await approveUpload(uploadId, {});
         successCount++;
       } catch (err) {
         console.error(err);
@@ -160,6 +182,11 @@ export default function AdminProductUploadReview() {
     setTimeout(() => setActionMsg({ type: "", text: "" }), 2000);
   };
 
+  const handlePageChange = (pageNum) => {
+    setCurrentPage(pageNum);
+    setSelectedUploads(new Set());
+  };
+
   return (
     <Layout>
       <div className="max-w-7xl mx-auto space-y-6">
@@ -171,28 +198,73 @@ export default function AdminProductUploadReview() {
           </p>
         </div>
 
-        {/* Page Filter Dropdown */}
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">📋 Filter by Page</label>
-          <select
-            value={selectedPageId || "all"}
-            onChange={(e) => {
-              const value = e.target.value;
-              setSelectedPageId(value === "all" ? null : value);
-              setSelectedUploads(new Set());
-            }}
-            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
-            <option value="all">📦 All Pages ({uploads.length} products)</option>
-            {pages.map((page) => {
-              const count = uploadsByPage[page.id]?.length || 0;
-              return count > 0 ? (
-                <option key={page.id} value={page.id}>
-                  📄 {page.page_name || page.page_username} ({count} product{count !== 1 ? "s" : ""})
-                </option>
-              ) : null;
-            })}
-          </select>
+        {/* Summary Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg p-4">
+            <p className="text-sm text-blue-600 dark:text-blue-400 font-medium">Total Products</p>
+            <p className="text-2xl font-bold text-blue-900 dark:text-blue-100 mt-1">{filteredUploads.length}</p>
+          </div>
+          <div className="bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 rounded-lg p-4">
+            <p className="text-sm text-purple-600 dark:text-purple-400 font-medium">Total Tokens (Est.)</p>
+            <p className="text-2xl font-bold text-purple-900 dark:text-purple-100 mt-1">🔢 {summaryStats.totalTokens}</p>
+          </div>
+          <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 rounded-lg p-4">
+            <p className="text-sm text-green-600 dark:text-green-400 font-medium">Total Cost</p>
+            <p className="text-lg font-bold text-green-900 dark:text-green-100 mt-1">
+              💵 ${summaryStats.totalCostUsd.toFixed(6)} / 💱 ৳{summaryStats.totalCostBdt.toFixed(2)}
+            </p>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="space-y-4 bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg">
+          {/* Page Filter */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Filter by Page</label>
+            <select
+              value={selectedPageId || "all"}
+              onChange={(e) => {
+                const value = e.target.value;
+                setSelectedPageId(value === "all" ? null : value);
+                setSelectedUploads(new Set());
+                setCurrentPage(1);
+                setSearchQuery("");
+              }}
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="all">📦 All Pages ({uploads.length} products)</option>
+              {pages.map((page) => {
+                const count = uploadsByPage[page.id]?.length || 0;
+                return count > 0 ? (
+                  <option key={page.id} value={page.id}>
+                    📄 {page.page_name || page.page_username} ({count} products)
+                  </option>
+                ) : null;
+              })}
+            </select>
+          </div>
+
+          {/* Search Filter */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Search {selectedPageId && `in ${getPageName(selectedPageId)}`}
+            </label>
+            <input
+              type="text"
+              placeholder="Search by product name, category, description..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+            {searchQuery && (
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                Found {filteredUploads.length} product{filteredUploads.length !== 1 ? "s" : ""}
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Bulk Actions */}
@@ -204,18 +276,13 @@ export default function AdminProductUploadReview() {
               </p>
               {(() => {
                 const selected = pageUploads.filter(u => selectedUploads.has(u.id));
-                const totalTokens = selected.reduce((s, u) => {
-                  const actual = (u.tokens_input || 0) + (u.tokens_output || 0);
-                  return s + (actual || u.estimated_tokens || 0);
-                }, 0);
-                const totalUsd = selected.reduce((s, u) => s + ((u.cost_usd || 0) || (u.estimated_cost_usd || 0)), 0);
-                const totalBdt = selected.reduce((s, u) => s + ((u.cost_bdt || 0) || (u.estimated_cost_bdt || 0)), 0);
-                const hasEstimates = selected.some(u => !u.cost_usd && u.estimated_cost_usd);
+                const totalTokens = selected.reduce((s, u) => s + (u.estimated_tokens || 0), 0);
+                const totalUsd = selected.reduce((s, u) => s + (u.estimated_cost_usd || 0), 0);
+                const totalBdt = selected.reduce((s, u) => s + (u.estimated_cost_bdt || 0), 0);
                 return (
                   <div className="text-right space-y-1">
                     <p className="text-xs font-medium text-blue-700 dark:text-blue-300">
-                      🔢 {totalTokens} tokens | 💵 ${totalUsd.toFixed(3)} | 💱 ৳{Math.round(totalBdt)}
-                      {hasEstimates && <span className="ml-2 text-blue-600">est.</span>}
+                      🔢 {totalTokens} tokens | 💵 ${totalUsd.toFixed(6)} | 💱 ৳{totalBdt.toFixed(2)}
                     </p>
                   </div>
                 );
@@ -265,110 +332,150 @@ export default function AdminProductUploadReview() {
           <div className="text-center py-12 text-gray-500">Loading products...</div>
         ) : pageUploads.length === 0 ? (
           <div className="text-center py-12 text-gray-500">
-            {selectedPageId ? `No pending submissions for this page` : "No pending submissions"}
+            {searchQuery ? "No products match your search" : "No pending submissions"}
           </div>
         ) : (
-          <div className="rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                {/* Header */}
-                <thead className="bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
-                  <tr>
-                    <th className="px-4 py-3 text-left">
-                      <input
-                        type="checkbox"
-                        checked={selectedUploads.size === uploads.length && uploads.length > 0}
-                        onChange={selectAll}
-                        className="w-4 h-4 rounded border-gray-300 text-brand-600"
-                      />
-                    </th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Page</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Product Name</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Category</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Price</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Tokens</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Cost USD</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Cost BDT</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Status</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Actions</th>
-                  </tr>
-                </thead>
+          <>
+            <div className="rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  {/* Header */}
+                  <thead className="bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
+                    <tr>
+                      <th className="px-4 py-3 text-left">
+                        <input
+                          type="checkbox"
+                          checked={selectedUploads.size === pageUploads.length && pageUploads.length > 0}
+                          onChange={selectAll}
+                          className="w-4 h-4 rounded border-gray-300 text-brand-600"
+                        />
+                      </th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Page</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Product Name</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Category</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Price</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Tokens</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Cost USD</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Cost BDT</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Status</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Actions</th>
+                    </tr>
+                  </thead>
 
-                {/* Body */}
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                  {pageUploads.map((upload) => {
-                    const totalTokens = (upload.tokens_input || 0) + (upload.tokens_output || 0);
-                    return (
-                      <tr
-                        key={upload.id}
-                        className={`hover:bg-gray-50 dark:hover:bg-gray-800/30 transition ${
-                          selectedUploads.has(upload.id) ? "bg-blue-50 dark:bg-blue-500/10" : ""
-                        }`}
-                      >
-                        <td className="px-4 py-3">
-                          <input
-                            type="checkbox"
-                            checked={selectedUploads.has(upload.id)}
-                            onChange={() => toggleSelection(upload.id)}
-                            className="w-4 h-4 rounded border-gray-300 text-brand-600"
-                          />
-                        </td>
-                        <td className="px-4 py-3 text-sm text-gray-900 dark:text-white font-medium">
-                          {getPageName(upload.page_id)}
-                        </td>
-                        <td className="px-4 py-3 text-sm text-gray-900 dark:text-white">
-                          {upload.product_name}
-                          {!upload.is_valid && (
-                            <div className="text-xs text-red-600 dark:text-red-400 mt-1">❌ Invalid</div>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
-                          {upload.category || "—"}
-                        </td>
-                        <td className="px-4 py-3 text-sm text-gray-900 dark:text-white">
-                          ৳{upload.price ? Math.round(upload.price) : "—"}
-                        </td>
-                        <td className="px-4 py-3 text-sm font-medium text-blue-600 dark:text-blue-400">
-                          🔢 {totalTokens || upload.estimated_tokens || 0}
-                          {totalTokens === 0 && upload.estimated_tokens ? (
-                            <span className="text-xs text-blue-500 dark:text-blue-400 ml-1">est.</span>
-                          ) : null}
-                        </td>
-                        <td className="px-4 py-3 text-sm font-medium text-green-600 dark:text-green-400">
-                          💵 ${((upload.cost_usd || 0) || (upload.estimated_cost_usd || 0)).toFixed(6)}
-                          {!upload.cost_usd && upload.estimated_cost_usd ? (
-                            <span className="text-xs text-green-500 dark:text-green-400 ml-1">est.</span>
-                          ) : null}
-                        </td>
-                        <td className="px-4 py-3 text-sm font-medium text-green-600 dark:text-green-400">
-                          💱 ৳{((upload.cost_bdt || 0) || (upload.estimated_cost_bdt || 0)).toFixed(2)}
-                          {!upload.cost_bdt && upload.estimated_cost_bdt ? (
-                            <span className="text-xs text-green-500 dark:text-green-400 ml-1">est.</span>
-                          ) : null}
-                        </td>
-                        <td className="px-4 py-3 text-sm">
-                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400">
-                            👀 {upload.submission_status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-sm space-x-2">
-                          <button
-                            onClick={() => {
-                              setSelectedUpload(upload);
-                              setActiveModal("detail");
-                            }}
-                            className="px-3 py-1 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-100 dark:hover:bg-blue-500/20 text-xs font-medium"
-                          >
-                            View
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                  {/* Body */}
+                  <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                    {pageUploads.map((upload) => {
+                      const totalTokens = (upload.tokens_input || 0) + (upload.tokens_output || 0);
+                      return (
+                        <tr
+                          key={upload.id}
+                          className={`hover:bg-gray-50 dark:hover:bg-gray-800/30 transition ${
+                            selectedUploads.has(upload.id) ? "bg-blue-50 dark:bg-blue-500/10" : ""
+                          }`}
+                        >
+                          <td className="px-4 py-3">
+                            <input
+                              type="checkbox"
+                              checked={selectedUploads.has(upload.id)}
+                              onChange={() => toggleSelection(upload.id)}
+                              className="w-4 h-4 rounded border-gray-300 text-brand-600"
+                            />
+                          </td>
+                          <td className="px-4 py-3 text-sm text-gray-900 dark:text-white font-medium">
+                            {getPageName(upload.page_id)}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-gray-900 dark:text-white">
+                            {upload.product_name}
+                            {!upload.is_valid && (
+                              <div className="text-xs text-red-600 dark:text-red-400 mt-1">❌ Invalid</div>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
+                            {upload.category || "—"}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-gray-900 dark:text-white">
+                            ৳{upload.price ? Math.round(upload.price) : "—"}
+                          </td>
+                          <td className="px-4 py-3 text-sm font-medium text-blue-600 dark:text-blue-400">
+                            🔢 {totalTokens || upload.estimated_tokens || 0}
+                            {totalTokens === 0 && upload.estimated_tokens ? (
+                              <span className="text-xs text-blue-500 dark:text-blue-400 ml-1">est.</span>
+                            ) : null}
+                          </td>
+                          <td className="px-4 py-3 text-sm font-medium text-green-600 dark:text-green-400">
+                            💵 ${((upload.cost_usd || 0) || (upload.estimated_cost_usd || 0)).toFixed(6)}
+                            {!upload.cost_usd && upload.estimated_cost_usd ? (
+                              <span className="text-xs text-green-500 dark:text-green-400 ml-1">est.</span>
+                            ) : null}
+                          </td>
+                          <td className="px-4 py-3 text-sm font-medium text-green-600 dark:text-green-400">
+                            💱 ৳{((upload.cost_bdt || 0) || (upload.estimated_cost_bdt || 0)).toFixed(2)}
+                            {!upload.cost_bdt && upload.estimated_cost_bdt ? (
+                              <span className="text-xs text-green-500 dark:text-green-400 ml-1">est.</span>
+                            ) : null}
+                          </td>
+                          <td className="px-4 py-3 text-sm">
+                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400">
+                              👀 {upload.submission_status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-sm space-x-2">
+                            <button
+                              onClick={() => {
+                                setSelectedUpload(upload);
+                                setActiveModal("detail");
+                              }}
+                              className="px-3 py-1 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-100 dark:hover:bg-blue-500/20 text-xs font-medium"
+                            >
+                              View
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  Showing {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, filteredUploads.length)} of {filteredUploads.length}
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    disabled={currentPage === 1}
+                    className="px-3 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm disabled:opacity-50"
+                  >
+                    ← Previous
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                    <button
+                      key={page}
+                      onClick={() => handlePageChange(page)}
+                      className={`px-3 py-1 rounded text-sm ${
+                        currentPage === page
+                          ? "bg-blue-600 text-white"
+                          : "border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                    className="px-3 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm disabled:opacity-50"
+                  >
+                    Next →
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
 
         {/* Detail Modal */}
@@ -455,49 +562,42 @@ export default function AdminProductUploadReview() {
                 </div>
               )}
 
-              {/* Approve */}
-              <div className="space-y-2 border-t border-gray-200 dark:border-gray-700 pt-4">
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Admin Notes (optional)</label>
-                <textarea
-                  value={adminNotes}
-                  onChange={(e) => setAdminNotes(e.target.value)}
-                  rows="2"
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
-                />
-                <button
-                  onClick={() => handleApprove(selectedUpload.id)}
-                  disabled={actionInProgress}
-                  className="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium text-sm"
-                >
-                  ✅ Approve & Enrich
-                </button>
+              {/* Approve Section - REMOVED: Only show reject */}
+              <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Reject This Product</h3>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Rejection Reason</label>
+                  <textarea
+                    value={rejectionReason}
+                    onChange={(e) => setRejectionReason(e.target.value)}
+                    rows="3"
+                    placeholder="Tell the merchant what needs to be fixed..."
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                  />
+                  <button
+                    onClick={() => handleReject(selectedUpload.id)}
+                    disabled={actionInProgress}
+                    className="w-full px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium text-sm"
+                  >
+                    ❌ Reject
+                  </button>
+                </div>
               </div>
 
-              {/* Reject */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Rejection Reason</label>
-                <textarea
-                  value={rejectionReason}
-                  onChange={(e) => setRejectionReason(e.target.value)}
-                  rows="2"
-                  placeholder="Tell the merchant what needs to be fixed..."
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
-                />
-                <button
-                  onClick={() => handleReject(selectedUpload.id)}
-                  disabled={actionInProgress}
-                  className="w-full px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium text-sm"
-                >
-                  ❌ Reject
-                </button>
-              </div>
+              {/* Approve Button */}
+              <button
+                onClick={() => handleApprove(selectedUpload.id)}
+                disabled={actionInProgress}
+                className="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium text-sm"
+              >
+                ✅ Approve & Enrich
+              </button>
 
               {/* Close */}
               <button
                 onClick={() => {
                   setActiveModal(null);
                   setSelectedUpload(null);
-                  setAdminNotes("");
                   setRejectionReason("");
                   setActionMsg({ type: "", text: "" });
                 }}
