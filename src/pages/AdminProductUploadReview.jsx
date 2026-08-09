@@ -406,8 +406,7 @@ export default function AdminProductUploadReview() {
                     })}
                   </tbody>
                 </table>
-              )}
-            </div>
+            )}
           </div>
 
           {/* Pagination */}
