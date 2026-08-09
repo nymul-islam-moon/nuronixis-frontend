@@ -31,7 +31,7 @@ You should see the HTML response with the React app.
 
 **View only frontend logs:**
 ```bash
-docker compose logs -f cuebee-admin
+docker compose logs -f frontend
 ```
 
 **View last 100 lines:**
@@ -303,7 +303,7 @@ const API_URL = process.env.REACT_APP_API_URL || "http://localhost:8000/api";
 docker ps
 
 # Check logs
-docker compose logs -f cuebee-admin
+docker compose logs -f frontend
 
 # Restart
 docker compose restart cuebee-admin

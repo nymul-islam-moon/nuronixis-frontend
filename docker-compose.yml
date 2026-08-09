@@ -1,9 +1,9 @@
 version: '3.8'
 
 services:
-  cuebee-admin:
+  frontend:
     build: .
-    container_name: cuebee-admin-frontend
+    container_name: cuebee-frontend
     restart: unless-stopped
     ports:
       - "3001:80"
