@@ -171,56 +171,28 @@ export default function AdminProductUploadReview() {
           </p>
         </div>
 
-        {/* Page List Filter */}
-        <div className="space-y-3">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">📋 Filter by Page</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {/* All Pages Button */}
-            <button
-              onClick={() => {
-                setSelectedPageId(null);
-                setSelectedUploads(new Set());
-              }}
-              className={`p-4 rounded-lg border-2 transition text-left ${
-                selectedPageId === null
-                  ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10"
-                  : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
-              }`}
-            >
-              <p className={`font-medium ${selectedPageId === null ? "text-blue-900 dark:text-blue-100" : "text-gray-900 dark:text-white"}`}>
-                📦 All Pages
-              </p>
-              <p className={`text-sm mt-1 ${selectedPageId === null ? "text-blue-700 dark:text-blue-300" : "text-gray-600 dark:text-gray-400"}`}>
-                {uploads.length} pending products
-              </p>
-            </button>
-
-            {/* Individual Page Buttons */}
+        {/* Page Filter Dropdown */}
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">📋 Filter by Page</label>
+          <select
+            value={selectedPageId || "all"}
+            onChange={(e) => {
+              const value = e.target.value;
+              setSelectedPageId(value === "all" ? null : value);
+              setSelectedUploads(new Set());
+            }}
+            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          >
+            <option value="all">📦 All Pages ({uploads.length} products)</option>
             {pages.map((page) => {
               const count = uploadsByPage[page.id]?.length || 0;
               return count > 0 ? (
-                <button
-                  key={page.id}
-                  onClick={() => {
-                    setSelectedPageId(page.id);
-                    setSelectedUploads(new Set());
-                  }}
-                  className={`p-4 rounded-lg border-2 transition text-left ${
-                    selectedPageId === page.id
-                      ? "border-green-500 bg-green-50 dark:bg-green-500/10"
-                      : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
-                  }`}
-                >
-                  <p className={`font-medium truncate ${selectedPageId === page.id ? "text-green-900 dark:text-green-100" : "text-gray-900 dark:text-white"}`}>
-                    📄 {page.page_name || page.page_username}
-                  </p>
-                  <p className={`text-sm mt-1 ${selectedPageId === page.id ? "text-green-700 dark:text-green-300" : "text-gray-600 dark:text-gray-400"}`}>
-                    {count} pending product{count !== 1 ? "s" : ""}
-                  </p>
-                </button>
+                <option key={page.id} value={page.id}>
+                  📄 {page.page_name || page.page_username} ({count} product{count !== 1 ? "s" : ""})
+                </option>
               ) : null;
             })}
-          </div>
+          </select>
         </div>
 
         {/* Bulk Actions */}
