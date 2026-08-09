@@ -66,6 +66,7 @@ export default function ProductManagement() {
   const [selectedUploads, setSelectedUploads] = useState(new Set());
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
   const [validation, setValidation] = useState({ is_valid: true, errors: [], tokenData: null });
+  const [sendingAllProgress, setSendingAllProgress] = useState({ isProcessing: false, current: 0, total: 0 });
 
   const uploadsPerPage = 10;
   const uploadsQ = useQuery({
@@ -199,6 +200,65 @@ export default function ProductManagement() {
       setFormMsg({ type: "error", text: err.message });
     } finally {
       setBulkSubmitting(false);
+    }
+  };
+
+  const handleSendAllValidProducts = async () => {
+    const validProducts = uploads.filter(u => u.is_valid);
+
+    if (validProducts.length === 0) {
+      setFormMsg({
+        type: "error",
+        text: "❌ No valid products to send. Please fix validation errors first."
+      });
+      return;
+    }
+
+    const invalidCount = uploads.length - validProducts.length;
+    if (invalidCount > 0) {
+      setFormMsg({
+        type: "warning",
+        text: `⚠️ Found ${invalidCount} invalid product(s). Sending only ${validProducts.length} valid product(s)...`
+      });
+    }
+
+    setSendingAllProgress({ isProcessing: true, current: 0, total: validProducts.length });
+    setFormMsg({ type: "", text: "" });
+
+    let successCount = 0;
+    let failedCount = 0;
+    const failedProducts = [];
+
+    for (let i = 0; i < validProducts.length; i++) {
+      const product = validProducts[i];
+      setSendingAllProgress({ isProcessing: true, current: i + 1, total: validProducts.length });
+
+      try {
+        await submitProductForReview(product.id);
+        successCount++;
+      } catch (err) {
+        failedCount++;
+        failedProducts.push({ name: product.product_name, error: err.message });
+        console.error(`Failed to send ${product.product_name}:`, err);
+      }
+
+      // Small delay to avoid overwhelming the server
+      await new Promise(resolve => setTimeout(resolve, 200));
+    }
+
+    setSendingAllProgress({ isProcessing: false, current: 0, total: 0 });
+    await uploadsQ.refetch();
+
+    if (failedCount === 0) {
+      setFormMsg({
+        type: "success",
+        text: `✅ Successfully sent all ${successCount} product(s) for admin approval!`
+      });
+    } else {
+      setFormMsg({
+        type: "warning",
+        text: `⚠️ Sent ${successCount}/${validProducts.length} products. ${failedCount} failed.`
+      });
     }
   };
 
@@ -460,25 +520,71 @@ export default function ProductManagement() {
             <div className="lg:col-span-2 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-bold text-gray-900 dark:text-white">📋 Submissions</h2>
-                {selectedUploads.size > 0 && (
-                  <span className="text-xs font-medium text-brand-600 dark:text-brand-400">
-                    {selectedUploads.size} selected
-                  </span>
-                )}
+                <div className="flex items-center gap-2">
+                  {uploads.filter(u => u.is_valid).length > 0 && (
+                    <span className="text-xs font-medium text-green-600 dark:text-green-400">
+                      {uploads.filter(u => u.is_valid).length}/{uploads.length} valid
+                    </span>
+                  )}
+                  {selectedUploads.size > 0 && (
+                    <span className="text-xs font-medium text-brand-600 dark:text-brand-400">
+                      {selectedUploads.size} selected
+                    </span>
+                  )}
+                </div>
               </div>
 
-              {/* Bulk Submit Section */}
+              {/* Send All Valid Products Section */}
+              {uploads.length > 0 && (
+                <div className="mb-4 p-3 bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 rounded-lg space-y-3">
+                  <p className="text-sm font-medium text-purple-900 dark:text-purple-100">
+                    📤 Send All Valid Products ({uploads.filter(u => u.is_valid).length}/{uploads.length})
+                  </p>
+
+                  {/* Progress Bar */}
+                  {sendingAllProgress.isProcessing && (
+                    <div className="space-y-2">
+                      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                        <div
+                          className="bg-purple-600 h-2 rounded-full transition-all"
+                          style={{
+                            width: `${(sendingAllProgress.current / sendingAllProgress.total) * 100}%`
+                          }}
+                        />
+                      </div>
+                      <p className="text-xs text-purple-700 dark:text-purple-300">
+                        Processing: {sendingAllProgress.current}/{sendingAllProgress.total} products...
+                      </p>
+                    </div>
+                  )}
+
+                  <button
+                    onClick={handleSendAllValidProducts}
+                    disabled={sendingAllProgress.isProcessing || uploads.filter(u => u.is_valid).length === 0}
+                    className="w-full px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 disabled:opacity-50 transition"
+                  >
+                    {sendingAllProgress.isProcessing
+                      ? `Sending... ${sendingAllProgress.current}/${sendingAllProgress.total}`
+                      : `📤 Send All ${uploads.filter(u => u.is_valid).length} Valid Products for Review`}
+                  </button>
+                  <p className="text-xs text-purple-700 dark:text-purple-300">
+                    ℹ️ Sends only valid products. Invalid ones need to be fixed first.
+                  </p>
+                </div>
+              )}
+
+              {/* Bulk Submit Section (for selected products) */}
               {selectedUploads.size > 0 && (
                 <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg space-y-3">
                   <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
-                    {selectedUploads.size} product{selectedUploads.size !== 1 ? 's' : ''} ready to submit
+                    {selectedUploads.size} product{selectedUploads.size !== 1 ? 's' : ''} selected for submit
                   </p>
                   <button
                     onClick={handleBulkSubmit}
                     disabled={bulkSubmitting}
-                    className="w-full px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 disabled:opacity-50 transition"
+                    className="w-full px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 transition"
                   >
-                    {bulkSubmitting ? "Submitting..." : `📤 Submit ${selectedUploads.size} for Review`}
+                    {bulkSubmitting ? "Submitting..." : `📤 Submit Selected ${selectedUploads.size} for Review`}
                   </button>
                 </div>
               )}
@@ -516,7 +622,9 @@ export default function ProductManagement() {
                       <div key={upload.id} className={`p-4 border rounded-lg transition ${
                         selectedUploads.has(upload.id)
                           ? "border-brand-500 bg-brand-50 dark:bg-brand-500/10"
-                          : "border-gray-200 dark:border-gray-700"
+                          : upload.is_valid
+                          ? "border-green-200 dark:border-green-800 bg-green-50/30 dark:bg-green-500/10"
+                          : "border-red-200 dark:border-red-800 bg-red-50/30 dark:bg-red-500/10"
                       }`}>
                         <div className="flex items-start justify-between mb-2">
                           <div className="flex items-start gap-3 flex-1">
@@ -529,7 +637,18 @@ export default function ProductManagement() {
                               />
                             )}
                             <div className="flex-1">
-                              <p className="font-medium text-gray-900 dark:text-white">{upload.product_name}</p>
+                              <div className="flex items-center gap-2">
+                                <p className="font-medium text-gray-900 dark:text-white">{upload.product_name}</p>
+                                {upload.is_valid ? (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-400">
+                                    ✅ Valid
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400">
+                                    ❌ Invalid
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                 {upload.category && `${upload.category} • `}
                                 {upload.post_link}
