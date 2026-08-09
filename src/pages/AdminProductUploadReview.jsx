@@ -215,9 +215,23 @@ export default function AdminProductUploadReview() {
             {/* Bulk Actions */}
             {selectedUploads.size > 0 && (
               <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg p-4 space-y-3">
-                <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
-                  {selectedUploads.size} product{selectedUploads.size !== 1 ? 's' : ''} selected
-                </p>
+                <div className="flex items-start justify-between">
+                  <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
+                    {selectedUploads.size} product{selectedUploads.size !== 1 ? 's' : ''} selected
+                  </p>
+                  {(() => {
+                    const selectedItems = paginatedUploads.filter(u => selectedUploads.has(u.id));
+                    const totalUsd = selectedItems.reduce((sum, u) => sum + (u.cost_usd || 0), 0);
+                    const totalBdt = selectedItems.reduce((sum, u) => sum + (u.cost_bdt || 0), 0);
+                    return (
+                      <div className="text-right">
+                        <p className="text-xs font-medium text-blue-700 dark:text-blue-300">
+                          Total Cost: ${totalUsd.toFixed(3)} USD | ৳{Math.round(totalBdt)} BDT
+                        </p>
+                      </div>
+                    );
+                  })()}
+                </div>
                 <div className="flex gap-2 flex-wrap">
                   <button
                     onClick={handleBulkApprove}
@@ -290,11 +304,25 @@ export default function AdminProductUploadReview() {
                         className="mt-1 w-4 h-4 rounded border-gray-300 text-brand-600"
                       />
                       <div className="flex-1">
-                        <p className="font-medium text-gray-900 dark:text-white">{upload.product_name}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                          {upload.category && `${upload.category} • `}
-                          {upload.post_link}
-                        </p>
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <p className="font-medium text-gray-900 dark:text-white">{upload.product_name}</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                              {upload.category && `${upload.category} • `}
+                              {upload.post_link}
+                            </p>
+                          </div>
+                          {(upload.cost_usd || upload.cost_bdt) && (
+                            <div className="text-right ml-4">
+                              <p className="text-xs font-medium text-green-600 dark:text-green-400">
+                                ${upload.cost_usd?.toFixed(3) || "0.000"}
+                              </p>
+                              <p className="text-xs text-green-600 dark:text-green-400">
+                                ৳{Math.round(upload.cost_bdt || 0)}
+                              </p>
+                            </div>
+                          )}
+                        </div>
                         {!upload.is_valid && upload.validation_errors && (
                           <div className="mt-2 space-y-1">
                             {upload.validation_errors.map((err, i) => (

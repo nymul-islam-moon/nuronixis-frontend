@@ -11,7 +11,7 @@ import {
   bulkSubmitProductsForReview,
 } from "../api";
 import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
-import { getProductValidationSummary, formatTokenInfo } from "../utils/tokenCalculator";
+import { getProductValidationSummary } from "../utils/tokenCalculator";
 import Layout from "../components/Layout";
 
 function StatusBadge({ status }) {
@@ -300,24 +300,6 @@ export default function ProductManagement() {
                 </div>
               )}
 
-              {/* Token & Validation Status */}
-              {validation.tokenData && (
-                <div className={`p-3 rounded-lg text-xs mb-4 ${
-                  validation.is_valid
-                    ? "bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400"
-                    : "bg-yellow-50 dark:bg-yellow-500/10 text-yellow-700 dark:text-yellow-400"
-                }`}>
-                  <div className="font-medium mb-1">📊 Token Usage: {formatTokenInfo(validation.tokenData.total_tokens, validation.tokenData.max_tokens)}</div>
-                  {Object.entries(validation.tokenData.breakdown).map(([field, info]) => {
-                    if (info.chars === 0) return null;
-                    return (
-                      <div key={field} className="text-xs opacity-80 ml-2">
-                        • {field}: {info.chars}/{info.max_chars} chars ({info.tokens}/{info.max_tokens} tokens)
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
 
               {/* Validation Errors */}
               {validation.errors.length > 0 && (
@@ -632,7 +614,7 @@ export default function ProductManagement() {
 
         {activeTab === "products" && (
           <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">
-            <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">🎉 Live Products</h2>
+            <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">📦 Published Products</h2>
 
             {productsQ.error ? (
               <div className="text-center py-8 text-red-600 dark:text-red-400">Error: {productsQ.error.message}</div>
@@ -641,21 +623,35 @@ export default function ProductManagement() {
             ) : products.length === 0 ? (
               <div className="text-center py-8 text-gray-500">No live products yet</div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {products.map((product) => (
-                  <div key={product.id} className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
-                    <p className="font-medium text-gray-900 dark:text-white">{product.product_name}</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{product.category}</p>
-                    {product.price && (
-                      <p className="text-sm font-medium text-gray-900 dark:text-white mt-2">
-                        ৳{parseFloat(product.price).toFixed(0)}
-                      </p>
-                    )}
-                    {product.stock && (
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Stock: {product.stock}</p>
-                    )}
-                  </div>
-                ))}
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-200 dark:border-gray-700">
+                      <th className="text-left px-4 py-3 font-semibold text-gray-900 dark:text-white">Product Name</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-900 dark:text-white">Category</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-900 dark:text-white">Price</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-900 dark:text-white">Stock</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-900 dark:text-white">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {products.map((product) => (
+                      <tr key={product.id} className="border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
+                        <td className="px-4 py-3 text-gray-900 dark:text-white font-medium">{product.product_name}</td>
+                        <td className="px-4 py-3 text-gray-600 dark:text-gray-400">{product.category || "—"}</td>
+                        <td className="px-4 py-3 text-gray-900 dark:text-white font-medium">
+                          {product.price ? `৳${parseFloat(product.price).toFixed(0)}` : "—"}
+                        </td>
+                        <td className="px-4 py-3 text-gray-600 dark:text-gray-400">{product.stock ?? "—"}</td>
+                        <td className="px-4 py-3">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400">
+                            ✓ Live & Searchable
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
