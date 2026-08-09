@@ -50,22 +50,22 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<PageLogin />} />
         <Route path="/auth/admin-secure-panel" element={<Login />} />
-        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/pages" element={<ProtectedRoute><Pages /></ProtectedRoute>} />
-        <Route path="/server-access-tiers" element={<ProtectedRoute><ServerAccessTiers /></ProtectedRoute>} />
-        <Route path="/product-packs" element={<ProtectedRoute><ProductPacks /></ProtectedRoute>} />
-        <Route path="/message-packs" element={<ProtectedRoute><MessagePacks /></ProtectedRoute>} />
-        <Route path="/page-accounts" element={<ProtectedRoute><PageAccounts /></ProtectedRoute>} />
-        <Route path="/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
+        <Route path="/admin/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/admin/pages" element={<ProtectedRoute><Pages /></ProtectedRoute>} />
+        <Route path="/admin/server-access-tiers" element={<ProtectedRoute><ServerAccessTiers /></ProtectedRoute>} />
+        <Route path="/admin/product-packs" element={<ProtectedRoute><ProductPacks /></ProtectedRoute>} />
+        <Route path="/admin/message-packs" element={<ProtectedRoute><MessagePacks /></ProtectedRoute>} />
+        <Route path="/admin/page-accounts" element={<ProtectedRoute><PageAccounts /></ProtectedRoute>} />
+        <Route path="/admin/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
+        <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
+        <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />
         <Route path="/page/dashboard" element={<PageProtectedRoute><Dashboard /></PageProtectedRoute>} />
         <Route path="/page/business-info" element={<PageProtectedRoute><BusinessProfileForm isRequired={true} /></PageProtectedRoute>} />
         <Route path="/page/business-info/edit" element={<PageProtectedRoute><BusinessProfileForm isRequired={false} /></PageProtectedRoute>} />
         <Route path="/page/products" element={<PageProtectedRoute><ProductManagement /></PageProtectedRoute>} />
-        <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
-        <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />
         <Route path="*" element={
           localStorage.getItem("admin_token")
-            ? <Navigate to="/dashboard" replace />
+            ? <Navigate to="/admin/dashboard" replace />
             : localStorage.getItem("page_token")
               ? <Navigate to="/page/dashboard" replace />
               : <Navigate to="/login" replace />

@@ -19,7 +19,7 @@ export default function Login() {
       fetchAdminMe()
         .then(() => {
           // Token is valid, redirect to dashboard
-          navigate("/dashboard", { replace: true });
+          navigate("/admin/dashboard", { replace: true });
         })
         .catch(() => {
           // Token is invalid, clear it and stay on login
@@ -43,7 +43,7 @@ export default function Login() {
         localStorage.setItem("admin_name", me.full_name || "");
         localStorage.setItem("admin_email", me.email || "");
       }
-      navigate("/dashboard", { replace: true });
+      navigate("/admin/dashboard", { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
