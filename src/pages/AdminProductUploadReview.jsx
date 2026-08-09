@@ -223,10 +223,14 @@ export default function AdminProductUploadReview() {
                     const selectedItems = paginatedUploads.filter(u => selectedUploads.has(u.id));
                     const totalUsd = selectedItems.reduce((sum, u) => sum + (u.cost_usd || 0), 0);
                     const totalBdt = selectedItems.reduce((sum, u) => sum + (u.cost_bdt || 0), 0);
+                    const totalTokens = selectedItems.reduce((sum, u) => sum + ((u.tokens_input || 0) + (u.tokens_output || 0)), 0);
                     return (
-                      <div className="text-right">
+                      <div className="text-right space-y-1">
                         <p className="text-xs font-medium text-blue-700 dark:text-blue-300">
-                          Total Cost: ${totalUsd.toFixed(3)} USD | ৳{Math.round(totalBdt)} BDT
+                          🔢 Total Tokens: {totalTokens}
+                        </p>
+                        <p className="text-xs font-medium text-green-700 dark:text-green-300">
+                          💵 Cost: ${totalUsd.toFixed(3)} USD | 💱 ৳{Math.round(totalBdt)} BDT
                         </p>
                       </div>
                     );
@@ -312,16 +316,23 @@ export default function AdminProductUploadReview() {
                               {upload.post_link}
                             </p>
                           </div>
-                          {(upload.cost_usd || upload.cost_bdt) && (
-                            <div className="text-right ml-4">
-                              <p className="text-xs font-medium text-green-600 dark:text-green-400">
-                                ${upload.cost_usd?.toFixed(3) || "0.000"}
+                          <div className="text-right ml-4 space-y-1">
+                            {(upload.tokens_input || upload.tokens_output) && (
+                              <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
+                                🔢 {(upload.tokens_input || 0) + (upload.tokens_output || 0)} tokens
                               </p>
-                              <p className="text-xs text-green-600 dark:text-green-400">
-                                ৳{Math.round(upload.cost_bdt || 0)}
-                              </p>
-                            </div>
-                          )}
+                            )}
+                            {(upload.cost_usd || upload.cost_bdt) && (
+                              <>
+                                <p className="text-xs font-medium text-green-600 dark:text-green-400">
+                                  💵 ${upload.cost_usd?.toFixed(3) || "0.000"} USD
+                                </p>
+                                <p className="text-xs text-green-600 dark:text-green-400">
+                                  💱 ৳{Math.round(upload.cost_bdt || 0)} BDT
+                                </p>
+                              </>
+                            )}
+                          </div>
                         </div>
                         {!upload.is_valid && upload.validation_errors && (
                           <div className="mt-2 space-y-1">
