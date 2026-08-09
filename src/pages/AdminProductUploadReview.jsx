@@ -342,14 +342,7 @@ export default function AdminProductUploadReview() {
                   {/* Header */}
                   <thead className="bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
                     <tr>
-                      <th className="px-4 py-3 text-left">
-                        <input
-                          type="checkbox"
-                          checked={selectedUploads.size === pageUploads.length && pageUploads.length > 0}
-                          onChange={selectAll}
-                          className="w-4 h-4 rounded border-gray-300 text-brand-600"
-                        />
-                      </th>
+                      <th className="px-4 py-3 text-left"></th>
                       <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Page</th>
                       <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Product Name</th>
                       <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Category</th>
