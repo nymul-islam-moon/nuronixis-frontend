@@ -362,10 +362,20 @@ export async function submitProductForReview(uploadId) {
   return data;
 }
 
-// PAGE OWNER: Bulk submit products for admin review
+// PAGE OWNER: Bulk submit products for admin review (background job - non-blocking)
 export async function bulkSubmitProductsForReview(uploadIds) {
-  const requests = uploadIds.map(id => submitProductForReview(id));
-  return Promise.all(requests);
+  const token = localStorage.getItem("page_token");
+  const res = await fetch(`${BASE}/api/page/uploads/bulk-submit`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ upload_ids: uploadIds }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Bulk submission failed.");
+  return data;
 }
 
 // PAGE OWNER: Delete upload (draft or rejected only)
