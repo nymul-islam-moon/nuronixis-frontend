@@ -5,15 +5,10 @@ import KebabMenu from "../components/KebabMenu";
 import {
   fetchPage,
   fetchPages,
-  fetchCustomers,
   registerPage,
   connectPageMeta,
-  activatePage,
-  deactivatePage,
   deletePage,
   fetchPageTokenInfo,
-  uploadProductsCSV,
-  fetchUploadStatus,
 } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
@@ -25,12 +20,7 @@ function fmtDate(iso) {
 
 /** Returns the first failing LLM gate condition, or null if all clear. */
 function getLlmBlocker(page) {
-  if (!page.customer_is_active)   return "Customer account is inactive";
-  if (!page.is_active)            return "Page is inactive";
-  if (!page.is_meta_connected)    return "Meta is not connected";
-  if (!page.llm_remaining_days)   return "No active subscription (0 days remaining)";
-  if (!page.products_count)       return "No products uploaded";
-  if (!page.llm_enabled)          return "LLM is toggled off by admin";
+  // LLM is active if admin enabled it (no product check needed)
   return null;
 }
 
@@ -60,21 +50,6 @@ function MetaBadge({ connected }) {
     <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
       <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
       Pending
-    </span>
-  );
-}
-
-/* ── Active badge ── */
-function Badge({ active }) {
-  return active ? (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-500">
-      <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-      Active
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400">
-      <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
-      Inactive
     </span>
   );
 }
@@ -140,139 +115,14 @@ function NumField({ label, value, onChange, placeholder, hint, decimal }) {
 }
 
 /* ── Customer combobox (search-inside dropdown) ── */
-function CustomerCombobox({ customers, loading, error, value, onChange }) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const selected = customers.find((c) => c.id === value);
-
-  const filtered = customers.filter((c) => {
-    const q = search.toLowerCase();
-    return !q || c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q);
-  });
-
-  function pick(id) {
-    onChange(id);
-    setOpen(false);
-    setSearch("");
-  }
-
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className={`flex h-11 w-full items-center justify-between rounded-lg border px-4 text-sm transition-colors
-          ${open ? "border-brand-300 ring-3 ring-brand-500/10 dark:border-brand-800" : "border-gray-300 dark:border-gray-700"}
-          bg-white dark:bg-gray-900 text-left`}
-      >
-        {loading ? (
-          <span className="text-gray-400 dark:text-gray-500">Loading customers…</span>
-        ) : selected ? (
-          <span className="text-gray-800 dark:text-white/90">
-            <span className="font-medium">{selected.name}</span>
-            <span className="text-gray-400 dark:text-gray-500 ml-2 text-xs">{selected.email}</span>
-          </span>
-        ) : (
-          <span className="text-gray-400 dark:text-gray-500">Select a customer…</span>
-        )}
-        <svg className={`w-4 h-4 text-gray-400 flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" d="m19 9-7 7-7-7" />
-        </svg>
-      </button>
-
-      {open && (
-        <div className="absolute z-30 mt-1 w-full rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 shadow-lg overflow-hidden">
-          {/* Search inside dropdown */}
-          <div className="p-2 border-b border-gray-100 dark:border-gray-800">
-            <div className="relative">
-              <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-                <svg className="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                </svg>
-              </span>
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name or email…"
-                autoFocus
-                autoComplete="off"
-                className="h-8 w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 pl-8 pr-3 text-xs text-gray-800 dark:text-white/90 placeholder:text-gray-400 focus:outline-none focus:border-brand-300 dark:focus:border-brand-800"
-              />
-            </div>
-          </div>
-          {/* Options list */}
-          <ul className="max-h-48 overflow-y-auto py-1">
-            {error ? (
-              <li className="px-4 py-2.5 text-xs text-red-500">{error}</li>
-            ) : filtered.length === 0 ? (
-              <li className="px-4 py-2.5 text-xs text-gray-400 dark:text-gray-500">
-                {search ? `No customers match "${search}".` : "No customers found."}
-              </li>
-            ) : (
-              filtered.map((c) => (
-                <li key={c.id}>
-                  <button
-                    type="button"
-                    onClick={() => pick(c.id)}
-                    className={`w-full px-4 py-2.5 text-left text-sm transition-colors
-                      hover:bg-brand-50 dark:hover:bg-brand-500/10
-                      ${value === c.id ? "bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400" : "text-gray-800 dark:text-white/90"}`}
-                  >
-                    <span className="font-medium">{c.name}</span>
-                    <span className="ml-2 text-xs text-gray-400 dark:text-gray-500">{c.email}</span>
-                  </button>
-                </li>
-              ))
-            )}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
-}
-
 /* ── Register Page Modal ── */
 function RegisterModal({ onClose, onRegistered }) {
-  const [customers, setCustomers] = useState([]);
-  const [customersLoading, setCustomersLoading] = useState(true);
-  const [customersError, setCustomersError] = useState("");
-
   const [form, setForm] = useState({
-    customer_id: "",
     page_username: "",
     page_password: "",
-    business_address: "",
-    delivery_charge_default: "",
-    delivery_area_overrides: [],
-    max_delivery_days: "",
-    return_policy: "",
-    cod_enabled: false,
   });
-  const [showBizInfo, setShowBizInfo] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-
-  function addOverride() {
-    setForm((f) => ({ ...f, delivery_area_overrides: [...f.delivery_area_overrides, { area: "", charge: "" }] }));
-  }
-  function removeOverride(i) {
-    setForm((f) => ({ ...f, delivery_area_overrides: f.delivery_area_overrides.filter((_, idx) => idx !== i) }));
-  }
-  function setOverride(i, key, val) {
-    setForm((f) => {
-      const overrides = [...f.delivery_area_overrides];
-      overrides[i] = { ...overrides[i], [key]: val };
-      return { ...f, delivery_area_overrides: overrides };
-    });
-  }
-
-  useEffect(() => {
-    fetchCustomers({ limit: 100 })
-      .then((r) => setCustomers(r.items ?? []))
-      .catch((err) => setCustomersError(err.message || "Failed to load customers."))
-      .finally(() => setCustomersLoading(false));
-  }, []);
 
   function set(key) {
     return (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -280,7 +130,6 @@ function RegisterModal({ onClose, onRegistered }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!form.customer_id) { setError("Please select a customer."); return; }
     setError("");
     setLoading(true);
     try {
@@ -288,14 +137,7 @@ function RegisterModal({ onClose, onRegistered }) {
         page_username: form.page_username,
         page_password: form.page_password,
       };
-      if (form.business_address) payload.business_address = form.business_address;
-      if (form.delivery_charge_default) payload.delivery_charge_default = parseFloat(form.delivery_charge_default);
-      const validOverrides = form.delivery_area_overrides.filter((o) => o.area.trim() && o.charge !== "");
-      if (validOverrides.length > 0) payload.delivery_area_overrides = validOverrides.map((o) => ({ area: o.area.trim(), charge: parseFloat(o.charge) }));
-      if (form.max_delivery_days) payload.max_delivery_days = parseInt(form.max_delivery_days, 10);
-      if (form.return_policy) payload.return_policy = form.return_policy;
-      if (form.cod_enabled) payload.cod_enabled = true;
-      const result = await registerPage(form.customer_id, payload);
+      const result = await registerPage(payload);
       onRegistered(result);
     } catch (err) {
       setError(err.message);
@@ -328,112 +170,14 @@ function RegisterModal({ onClose, onRegistered }) {
               <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
             )}
 
-            {/* Customer combobox */}
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                Customer<span className="text-red-500 ml-0.5">*</span>
-              </label>
-              <CustomerCombobox
-                customers={customers}
-                loading={customersLoading}
-                error={customersError}
-                value={form.customer_id}
-                onChange={(id) => setForm((f) => ({ ...f, customer_id: id }))}
-              />
-            </div>
-
             {/* Page identity */}
             <div className="pt-1 border-t border-gray-100 dark:border-gray-800">
               <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">Page Details</p>
               <div className="space-y-4">
                 <Field label="Page Username" value={form.page_username} onChange={set("page_username")} placeholder="myshopbd" required hint="Unique login username for the page operator." />
                 <Field label="Page Password" type="password" value={form.page_password} onChange={set("page_password")} placeholder="Min. 6 characters" required />
+                <p className="text-xs text-gray-500 dark:text-gray-400 italic">Business information will be set by the page owner after login.</p>
               </div>
-            </div>
-
-            {/* Optional business info (collapsible) */}
-            <div className="border-t border-gray-100 dark:border-gray-800 pt-1">
-              <button
-                type="button"
-                onClick={() => setShowBizInfo((v) => !v)}
-                className="flex w-full items-center justify-between py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
-              >
-                <span>Business Info <span className="text-xs font-normal text-gray-400">(optional)</span></span>
-                <svg className={`w-4 h-4 transition-transform ${showBizInfo ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="m19 9-7 7-7-7" />
-                </svg>
-              </button>
-
-              {showBizInfo && (
-                <div className="mt-3 space-y-4">
-                  <Field label="Business Address" value={form.business_address} onChange={set("business_address")} placeholder="Mirpur-10, Dhaka, Bangladesh" />
-                  <NumField label="Default Delivery Charge (BDT)" decimal value={form.delivery_charge_default} onChange={set("delivery_charge_default")} placeholder="120" />
-
-                  {/* Per-area delivery overrides */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-400">
-                        Per-Area Charges <span className="text-xs font-normal text-gray-400">(optional)</span>
-                      </label>
-                      <button type="button" onClick={addOverride} className="text-xs font-medium text-brand-500 hover:text-brand-600 transition-colors">
-                        + Add Area
-                      </button>
-                    </div>
-                    {form.delivery_area_overrides.length === 0 ? (
-                      <p className="text-xs text-gray-400 dark:text-gray-500 italic">No overrides — default charge applies everywhere.</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {form.delivery_area_overrides.map((row, i) => (
-                          <div key={i} className="flex gap-2 items-center">
-                            <input
-                              type="text"
-                              placeholder="Area (e.g. Dhaka)"
-                              value={row.area}
-                              onChange={(e) => setOverride(i, "area", e.target.value)}
-                              className="flex-1 h-9 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-                            />
-                            <input
-                              type="number"
-                              placeholder="BDT"
-                              min="0"
-                              value={row.charge}
-                              onChange={(e) => setOverride(i, "charge", e.target.value)}
-                              className="w-24 h-9 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-                            />
-                            <button type="button" onClick={() => removeOverride(i)} className="flex-shrink-0 text-gray-400 hover:text-red-500 transition-colors">
-                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                              </svg>
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <NumField label="Max Delivery Days" value={form.max_delivery_days} onChange={set("max_delivery_days")} placeholder="4" />
-                  <div>
-                    <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Return Policy</label>
-                    <textarea
-                      value={form.return_policy}
-                      onChange={set("return_policy")}
-                      placeholder="Defective items can be returned within 3 days of delivery."
-                      rows={3}
-                      autoComplete="off"
-                      className="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 resize-none"
-                    />
-                  </div>
-                  <label className="flex items-center gap-3 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.cod_enabled}
-                      onChange={(e) => setForm((f) => ({ ...f, cod_enabled: e.target.checked }))}
-                      className="w-4 h-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500"
-                    />
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Cash on Delivery (COD) enabled</span>
-                  </label>
-                </div>
-              )}
             </div>
           </form>
         </div>
@@ -524,245 +268,6 @@ function ConnectMetaModal({ page, onClose, onConnected }) {
   );
 }
 
-/* ── Upload Products Modal ── */
-const REQUIRED_COLS = ["product_name", "category", "price", "stock", "description", "post_link"];
-
-function UploadModal({ page, onClose, onDone }) {
-  const [file, setFile]               = useState(null);
-  const [dragOver, setDragOver]       = useState(false);
-  const [uploading, setUploading]     = useState(false);
-  const [job, setJob]                 = useState(null);
-  const [valErr, setValErr]           = useState(null);  // { message, errors: [] }
-  const [httpErr, setHttpErr]         = useState("");
-  const pollRef                       = useRef(null);
-  const inputRef                      = useRef(null);
-
-  const busy = uploading || (job && (job.status === "pending" || job.status === "processing"));
-
-  // Poll while job is in-flight
-  useEffect(() => {
-    if (!job || job.status === "done" || job.status === "failed") {
-      clearInterval(pollRef.current);
-      return;
-    }
-    pollRef.current = setInterval(async () => {
-      try {
-        const updated = await fetchUploadStatus(job.id);
-        setJob(updated);
-      } catch {
-        // keep polling; transient error
-      }
-    }, 2000);
-    return () => clearInterval(pollRef.current);
-  }, [job?.id, job?.status]);
-
-  function pickFile(f) {
-    if (!f) return;
-    setFile(f);
-    setValErr(null);
-    setHttpErr("");
-    setJob(null);
-  }
-
-  function onDrop(e) {
-    e.preventDefault();
-    setDragOver(false);
-    const f = e.dataTransfer.files?.[0];
-    if (f) pickFile(f);
-  }
-
-  async function handleUpload() {
-    if (!file) return;
-    setUploading(true);
-    setValErr(null);
-    setHttpErr("");
-    try {
-      const result = await uploadProductsCSV(page.id, file);
-      setJob({ id: result.job_id, status: "pending", total: result.total_rows, inserted: 0, skipped: null, error: null });
-    } catch (err) {
-      if (err.validation) setValErr(err.validation);
-      else setHttpErr(err.message || "Upload failed.");
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  function handleClose() {
-    if (busy) return;
-    if (job?.status === "done") onDone();
-    onClose();
-  }
-
-  const pct = job?.total > 0 ? Math.round(((job.inserted ?? 0) / job.total) * 100) : 0;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={handleClose} />
-      <div className="relative z-10 w-full max-w-lg mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
-          <div>
-            <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Upload Products</h2>
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{page.page_name || page.page_username}</p>
-          </div>
-          <button onClick={handleClose} disabled={busy} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 disabled:opacity-30 transition-colors">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="p-6 space-y-5">
-
-          {/* Required columns info */}
-          {!job && (
-            <div className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
-              <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Required CSV Columns</p>
-              <div className="flex flex-wrap gap-1.5">
-                {REQUIRED_COLS.map((c) => (
-                  <span key={c} className="inline-block rounded-md bg-brand-50 dark:bg-brand-500/10 border border-brand-100 dark:border-brand-500/20 px-2 py-0.5 text-xs font-mono font-medium text-brand-600 dark:text-brand-400">{c}</span>
-                ))}
-                <span className="inline-block rounded-md bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-2 py-0.5 text-xs font-mono font-medium text-gray-500 dark:text-gray-400">discount_price <span className="font-sans font-normal">(optional)</span></span>
-              </div>
-            </div>
-          )}
-
-          {/* HTTP / generic error */}
-          {httpErr && (
-            <div className="rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 px-4 py-3">
-              <p className="text-sm font-medium text-red-600 dark:text-red-400">{httpErr}</p>
-            </div>
-          )}
-
-          {/* Validation errors */}
-          {valErr && (
-            <div className="rounded-xl border border-red-100 dark:border-red-500/20 bg-red-50 dark:bg-red-500/10 px-4 py-3 space-y-2">
-              <p className="text-sm font-semibold text-red-600 dark:text-red-400">
-                {valErr.invalid_row_count} row{valErr.invalid_row_count !== 1 ? "s" : ""} failed validation
-              </p>
-              <div className="space-y-1 max-h-36 overflow-y-auto">
-                {valErr.errors.map((e, i) => (
-                  <div key={i} className="text-xs text-red-500 dark:text-red-400">
-                    <span className="font-medium">Row {e.row}{e.product_name ? ` — ${e.product_name}` : ""}:</span>{" "}
-                    {e.issues.join(", ")}
-                  </div>
-                ))}
-              </div>
-              <button onClick={() => { setValErr(null); setFile(null); }} className="text-xs text-red-500 underline">Clear and try again</button>
-            </div>
-          )}
-
-          {/* Job progress / result */}
-          {job && !valErr && (
-            <div className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-4 space-y-3">
-              {/* Status header */}
-              <div className="flex items-center gap-2">
-                {(job.status === "pending" || job.status === "processing") && (
-                  <svg className="w-4 h-4 text-brand-500 animate-spin flex-shrink-0" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                )}
-                {job.status === "done" && <span className="w-4 h-4 rounded-full bg-green-500 flex-shrink-0" />}
-                {job.status === "failed" && <span className="w-4 h-4 rounded-full bg-red-500 flex-shrink-0" />}
-                <p className="text-sm font-semibold text-gray-800 dark:text-white/90 capitalize">
-                  {job.status === "pending" && "Queued — starting shortly…"}
-                  {job.status === "processing" && `Processing ${job.inserted ?? 0} / ${job.total} rows…`}
-                  {job.status === "done" && `Done — ${job.inserted} product${job.inserted !== 1 ? "s" : ""} added`}
-                  {job.status === "failed" && "Upload failed"}
-                </p>
-              </div>
-
-              {/* Progress bar */}
-              {(job.status === "pending" || job.status === "processing") && (
-                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5">
-                  <div
-                    className="bg-brand-500 h-1.5 rounded-full transition-all duration-500"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              )}
-
-              {/* Done detail */}
-              {job.status === "done" && (
-                <div className="flex gap-4 text-xs text-gray-500 dark:text-gray-400">
-                  <span><span className="font-semibold text-green-600 dark:text-green-400">{job.inserted}</span> inserted</span>
-                  {job.skipped > 0 && <span><span className="font-semibold text-amber-500">{job.skipped}</span> skipped (duplicates)</span>}
-                </div>
-              )}
-
-              {/* Failed detail */}
-              {job.status === "failed" && job.error && (
-                <p className="text-xs text-red-500 dark:text-red-400">{job.error}</p>
-              )}
-            </div>
-          )}
-
-          {/* Drop zone */}
-          {!job && !valErr && (
-            <div
-              onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={onDrop}
-              onClick={() => inputRef.current?.click()}
-              className={`cursor-pointer rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors ${
-                dragOver
-                  ? "border-brand-400 bg-brand-50 dark:bg-brand-500/10"
-                  : "border-gray-200 dark:border-gray-700 hover:border-brand-300 dark:hover:border-brand-700"
-              }`}
-            >
-              <input ref={inputRef} type="file" accept=".csv" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} />
-              <svg className="mx-auto mb-3 w-8 h-8 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
-              </svg>
-              {file ? (
-                <p className="text-sm font-medium text-gray-700 dark:text-white/80">{file.name}</p>
-              ) : (
-                <>
-                  <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Drop your CSV here, or click to browse</p>
-                  <p className="text-xs text-gray-400 dark:text-gray-600 mt-1">Only .csv files accepted</p>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-gray-100 dark:border-gray-800 flex items-center justify-end gap-3">
-          {job?.status === "done" ? (
-            <button
-              onClick={handleClose}
-              className="h-10 px-5 rounded-xl bg-green-500 text-white text-sm font-medium hover:bg-green-600 transition-colors"
-            >Done</button>
-          ) : job?.status === "failed" ? (
-            <>
-              <button onClick={() => { setJob(null); setFile(null); }} className="h-10 px-5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors">Try Again</button>
-              <button onClick={handleClose} className="h-10 px-5 rounded-xl bg-gray-800 dark:bg-white/10 text-white text-sm font-medium hover:bg-gray-700 transition-colors">Close</button>
-            </>
-          ) : (
-            <>
-              <button onClick={handleClose} disabled={busy} className="h-10 px-5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.04] disabled:opacity-40 transition-colors">Cancel</button>
-              <button
-                onClick={handleUpload}
-                disabled={!file || busy}
-                className="h-10 px-5 rounded-xl bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 disabled:opacity-40 transition-colors flex items-center gap-2"
-              >
-                {uploading && (
-                  <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                )}
-                {uploading ? "Submitting…" : "Upload"}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /* ── Delete Confirm Modal ── */
 function DeleteModal({ page, onClose, onDeleted }) {
   const [loading, setLoading] = useState(false);
@@ -793,7 +298,7 @@ function DeleteModal({ page, onClose, onDeleted }) {
         </div>
         <h3 className="text-center text-base font-semibold text-gray-800 dark:text-white/90 mb-1">Delete Page</h3>
         <p className="text-center text-sm text-gray-500 dark:text-gray-400 mb-5">
-          This will permanently delete <span className="font-medium text-gray-700 dark:text-gray-300">{page.page_name || page.page_username}</span> and all its subscriptions. This cannot be undone.
+          This will permanently delete <span className="font-medium text-gray-700 dark:text-gray-300">{page.page_name || page.page_username}</span> and all its data. This cannot be undone.
         </p>
         {error && (
           <p className="mb-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
@@ -881,7 +386,6 @@ function ShowModal({ pageId, onClose }) {
                     { label: "Username",     value: data.page_username },
                     { label: "Meta Page ID", value: data.meta_page_id || "—" },
                     { label: "Meta",         value: data.is_meta_connected ? "Connected" : "Pending" },
-                    { label: "Status",       value: data.is_active ? "Active" : "Inactive" },
                     { label: "LLM",          value: data.llm_enabled ? "Enabled" : "Disabled" },
                     { label: "Remaining",    value: data.llm_remaining_days != null ? `${data.llm_remaining_days} days` : "—" },
                     { label: "Products",     value: data.products_count ?? "—" },
@@ -974,7 +478,6 @@ export default function Pages() {
   const [showTarget, setShowTarget] = useState(null);
   const [connectMetaTarget, setConnectMetaTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [uploadTarget, setUploadTarget] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
 
   const { data: pagesData, isLoading, error } = useQuery({
@@ -991,8 +494,7 @@ export default function Pages() {
     return (
       !q ||
       p.page_name?.toLowerCase().includes(q) ||
-      p.page_username?.toLowerCase().includes(q) ||
-      p.customer_name?.toLowerCase().includes(q)
+      p.page_username?.toLowerCase().includes(q)
     );
   });
 
@@ -1004,22 +506,9 @@ export default function Pages() {
 
   function invalidate() { qc.invalidateQueries({ queryKey: ["pages"] }); }
 
-  async function handleToggleActive(page) {
-    setActionLoading(page.id);
-    try {
-      await (page.is_active ? deactivatePage(page.id) : activatePage(page.id));
-      invalidate();
-    } catch {
-      // keep state
-    } finally {
-      setActionLoading(null);
-    }
-  }
-
   function onRegistered()        { setShowRegister(false); invalidate(); }
   function onMetaConnected()     { setConnectMetaTarget(null); invalidate(); }
   function onDeleted()           { setDeleteTarget(null); invalidate(); }
-  function onUploadDone()        { setUploadTarget(null); invalidate(); }
 
   return (
     <Layout>
@@ -1070,7 +559,7 @@ export default function Pages() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search name, username, customer…"
+                placeholder="Search name, username…"
                 autoComplete="off"
                 className="h-9 w-full rounded-lg border border-gray-200 bg-transparent py-2 pl-9 pr-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
               />
@@ -1081,7 +570,7 @@ export default function Pages() {
             <table className="min-w-full">
               <thead>
                 <tr className="border-b border-gray-100 dark:border-gray-800">
-                  {["Business", "Username", "Customer", "Meta", "Status", "Registered", "Actions"].map((h) => (
+                  {["Business", "Username", "Meta", "Registered", "Actions"].map((h) => (
                     <th key={h} className="px-5 py-3 sm:px-6 text-left">
                       <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
                     </th>
@@ -1090,10 +579,10 @@ export default function Pages() {
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {loading ? (
-                  <SkeletonRows cols={7} rows={5} />
+                  <SkeletonRows cols={5} rows={5} />
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
+                    <td colSpan={5} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
                       {search
                         ? `No pages match "${search}".`
                         : 'No pages yet. Click "Register Page" to add one.'}
@@ -1119,17 +608,9 @@ export default function Pages() {
                       <td className="px-5 py-4 sm:px-6">
                         <span className="text-sm font-mono text-gray-600 dark:text-gray-300">{p.page_username}</span>
                       </td>
-                      {/* Customer */}
-                      <td className="px-5 py-4 sm:px-6">
-                        <span className="text-sm text-gray-500 dark:text-gray-400">{p.customer_name || "—"}</span>
-                      </td>
                       {/* Meta status */}
                       <td className="px-5 py-4 sm:px-6">
                         <MetaBadge connected={p.is_meta_connected} />
-                      </td>
-                      {/* Active status */}
-                      <td className="px-5 py-4 sm:px-6">
-                        <Badge active={p.is_active} />
                       </td>
                       {/* Date */}
                       <td className="px-5 py-4 sm:px-6">
@@ -1139,11 +620,8 @@ export default function Pages() {
                       <td className="px-5 py-4 sm:px-6">
                         <KebabMenu items={[
                           { label: "View Details",    onClick: () => setShowTarget(p) },
-                          { label: "Upload Products", onClick: () => setUploadTarget(p) },
                           "divider",
                           ...(!p.is_meta_connected ? [{ label: "Connect Meta", onClick: () => setConnectMetaTarget(p) }] : []),
-                          { label: p.is_active ? "Deactivate" : "Activate", onClick: () => handleToggleActive(p), disabled: actionLoading === p.id },
-                          "divider",
                           { label: "Delete", onClick: () => setDeleteTarget(p), danger: true },
                         ]} />
                       </td>
@@ -1171,13 +649,6 @@ export default function Pages() {
           page={deleteTarget}
           onClose={() => setDeleteTarget(null)}
           onDeleted={onDeleted}
-        />
-      )}
-      {uploadTarget && (
-        <UploadModal
-          page={uploadTarget}
-          onClose={() => setUploadTarget(null)}
-          onDone={onUploadDone}
         />
       )}
     </Layout>

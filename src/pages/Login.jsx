@@ -13,7 +13,21 @@ export default function Login() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (localStorage.getItem("admin_token")) navigate("/dashboard", { replace: true });
+    const token = localStorage.getItem("admin_token");
+    if (token) {
+      // Verify token is actually valid by calling fetchAdminMe
+      fetchAdminMe()
+        .then(() => {
+          // Token is valid, redirect to dashboard
+          navigate("/admin/dashboard", { replace: true });
+        })
+        .catch(() => {
+          // Token is invalid, clear it and stay on login
+          localStorage.removeItem("admin_token");
+          localStorage.removeItem("admin_name");
+          localStorage.removeItem("admin_email");
+        });
+    }
   }, [navigate]);
 
   async function handleSubmit(e) {
@@ -29,7 +43,7 @@ export default function Login() {
         localStorage.setItem("admin_name", me.full_name || "");
         localStorage.setItem("admin_email", me.email || "");
       }
-      navigate("/dashboard", { replace: true });
+      navigate("/admin/dashboard", { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -200,9 +214,9 @@ export default function Login() {
               {/* Feature badges */}
               <div className="grid grid-cols-3 gap-3 w-full">
                 {[
-                  { emoji: "👥", label: "Customers" },
                   { emoji: "⚡", label: "Auto Orders" },
                   { emoji: "🤖", label: "AI Powered" },
+                  { emoji: "📊", label: "Analytics" },
                 ].map((f) => (
                   <div key={f.label} className="rounded-xl bg-white/5 border border-white/10 py-3 text-center">
                     <div className="text-xl mb-1">{f.emoji}</div>

@@ -37,6 +37,7 @@ export default function KebabMenu({ items }) {
                 key={item.label}
                 onClick={() => { setOpen(false); item.onClick(); }}
                 disabled={item.disabled}
+                title={item.title}
                 className={`w-full px-4 py-2 text-left text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed
                   ${item.danger
                     ? "text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10"
