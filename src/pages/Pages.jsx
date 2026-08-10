@@ -20,8 +20,7 @@ function fmtDate(iso) {
 
 /** Returns the first failing LLM gate condition, or null if all clear. */
 function getLlmBlocker(page) {
-  if (!page.llm_remaining_days)   return "No active subscription (0 days remaining)";
-  if (!page.products_count)       return "No products uploaded yet — upload to auto-enable";
+  if (!page.products_count)       return "No products uploaded yet";
   return null;
 }
 
@@ -299,7 +298,7 @@ function DeleteModal({ page, onClose, onDeleted }) {
         </div>
         <h3 className="text-center text-base font-semibold text-gray-800 dark:text-white/90 mb-1">Delete Page</h3>
         <p className="text-center text-sm text-gray-500 dark:text-gray-400 mb-5">
-          This will permanently delete <span className="font-medium text-gray-700 dark:text-gray-300">{page.page_name || page.page_username}</span> and all its subscriptions. This cannot be undone.
+          This will permanently delete <span className="font-medium text-gray-700 dark:text-gray-300">{page.page_name || page.page_username}</span> and all its data. This cannot be undone.
         </p>
         {error && (
           <p className="mb-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>

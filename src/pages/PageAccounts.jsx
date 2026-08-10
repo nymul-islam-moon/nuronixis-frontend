@@ -282,15 +282,11 @@ export default function PageAccounts() {
                   Record Purchase
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Metric label="Server Status" value={<StatusChip status={acc.server_status} />}
-                  sub={acc.server_paid_until ? `Paid until ${fmtDate(acc.server_paid_until)}` : "No server access"} />
-                <Metric label="Catalog Status" value={<StatusChip status={acc.catalog_status} />}
-                  sub={acc.messages_depleted_at ? `Depleted ${fmtDate(acc.messages_depleted_at)}` : null} />
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <Metric label="Product Slots" value={`${fmtN(acc.product_slots_remaining)} / ${fmtN(acc.product_slots_purchased)}`}
                   sub={`${fmtN(acc.product_slots_used)} used`} />
-                <Metric label="Messages Remaining" value={fmtN(acc.messages_remaining)}
-                  sub={acc.messages_remaining === 0 ? "Bot will not respond" : "Live"} />
+                <Metric label="Messages Available" value={fmtN(acc.messages_remaining)}
+                  sub="Message balance" />
               </div>
             </div>
 

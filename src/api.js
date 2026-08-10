@@ -78,15 +78,6 @@ export async function deletePage(pageId) {
   return data.data;
 }
 
-export async function fetchAllSubscriptions() {
-  const res = await fetch(`${BASE}/api/admin/subscriptions?limit=500`, {
-    headers: authHeaders(),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  return data.data;
-}
-
 export async function fetchPageTokenInfo(pageId) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}/token-info`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
