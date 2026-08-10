@@ -115,17 +115,24 @@ export default function AdminProductUploadReview() {
     setActionInProgress(true);
     setActionMsg({ type: "", text: "" });
     try {
-      await approveUpload(uploadId, {});
-      setActionMsg({ type: "success", text: "✅ Approved! Product is being enriched..." });
-      await refetchUploads();
-      setTimeout(() => {
-        setActiveModal(null);
-        setSelectedUpload(null);
-        setActionMsg({ type: "", text: "" });
-      }, 1500);
+      // Single approve now returns job_id like bulk approve
+      const result = await approveUpload(uploadId, {});
+      setActiveModal("bulkApproveProgress");
+
+      // Initialize progress
+      setBulkApproveProgress({
+        total_items: 1,
+        processed_items: 0,
+        failed_items: 0,
+        progress_percent: 0,
+        items_progress: [],
+        status: "processing"
+      });
+
+      setBulkApproveJob(result.data.job_id);
+      setActionMsg({ type: "info", text: "⏳ Enriching product..." });
     } catch (err) {
       setActionMsg({ type: "error", text: "❌ Error: " + err.message });
-    } finally {
       setActionInProgress(false);
     }
   };
