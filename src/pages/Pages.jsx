@@ -20,7 +20,7 @@ function fmtDate(iso) {
 
 /** Returns the first failing LLM gate condition, or null if all clear. */
 function getLlmBlocker(page) {
-  if (!page.products_count)       return "No products uploaded yet";
+  // LLM is active if admin enabled it (no product check needed)
   return null;
 }
 
