@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../components/Layout";
-import { fetchPages, fetchPendingUploads, approveUpload, rejectUpload, bulkApproveUploads, streamAdminJobProgress } from "../api";
+import { fetchPages, fetchPendingUploads, approveUpload, rejectUpload, bulkApproveUploads, pollAdminJobProgress } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
 const ITEMS_PER_PAGE = 10;
@@ -76,16 +76,24 @@ export default function AdminProductUploadReview() {
     totalCostUsd: filteredUploads.reduce((s, u) => s + (u.estimated_cost_usd || 0), 0),
   };
 
-  // Setup SSE subscription when bulk approve job starts
+  // Setup job status polling when bulk approve job starts
   useEffect(() => {
     if (!bulkApproveJob) return;
 
-    const eventSource = streamAdminJobProgress(
+    console.log("[ADMIN REVIEW] Starting job polling for", bulkApproveJob);
+    const stopPolling = pollAdminJobProgress(
       bulkApproveJob,
       (data) => {
+        console.log("[ADMIN REVIEW] Poll update:", {
+          processed: data.processed_items,
+          failed: data.failed_items,
+          total: data.total_items,
+          status: data.status
+        });
         setBulkApproveProgress(data);
       },
       (data) => {
+        console.log("[ADMIN REVIEW] Poll complete:", data.status);
         setBulkApproveProgress(data);
         setActionMsg({
           type: data.status === "completed" ? "success" : "error",
@@ -101,13 +109,17 @@ export default function AdminProductUploadReview() {
         }, 2000);
       },
       (error) => {
-        setActionMsg({ type: "error", text: `❌ Connection error: ${error}` });
+        console.error("[ADMIN REVIEW] Poll error:", error);
+        setActionMsg({ type: "error", text: `❌ Error: ${error}` });
         setBulkApproveJob(null);
         setActionInProgress(false);
       }
     );
 
-    return () => eventSource.close();
+    return () => {
+      console.log("[ADMIN REVIEW] Stopping polling");
+      stopPolling();
+    };
   }, [bulkApproveJob, refetchUploads]);
 
   // Handlers
@@ -115,8 +127,8 @@ export default function AdminProductUploadReview() {
     setActionInProgress(true);
     setActionMsg({ type: "", text: "" });
     try {
-      // Single approve now returns job_id like bulk approve
       const result = await approveUpload(uploadId, {});
+      const jobId = result.data.job_id;
       setActiveModal("bulkApproveProgress");
 
       // Initialize progress
@@ -129,7 +141,7 @@ export default function AdminProductUploadReview() {
         status: "processing"
       });
 
-      setBulkApproveJob(result.data.job_id);
+      setBulkApproveJob(jobId);
       setActionMsg({ type: "info", text: "⏳ Enriching product..." });
     } catch (err) {
       setActionMsg({ type: "error", text: "❌ Error: " + err.message });
@@ -566,83 +578,51 @@ export default function AdminProductUploadReview() {
         {/* Bulk Approve Progress Modal */}
         {activeModal === "bulkApproveProgress" && bulkApproveJob && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl max-w-md w-full mx-4 p-6 space-y-4">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white">📊 Bulk Approval in Progress</h2>
-
-              {bulkApproveProgress.total_items && (
-                <div className="space-y-4">
-                  {/* Progress Bar */}
-                  <div>
-                    <div className="flex justify-between items-center mb-2">
-                      <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        Processing: {bulkApproveProgress.processed_items + bulkApproveProgress.failed_items}/{bulkApproveProgress.total_items}
-                      </p>
-                      <p className="text-sm font-bold text-green-600 dark:text-green-400">
-                        {bulkApproveProgress.progress_percent || 0}%
-                      </p>
-                    </div>
-                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3">
-                      <div
-                        className="bg-green-500 h-3 rounded-full transition-all"
-                        style={{ width: `${bulkApproveProgress.progress_percent || 0}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Stats */}
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="bg-green-50 dark:bg-green-500/10 p-2 rounded">
-                      <p className="text-green-700 dark:text-green-400 font-medium">✅ Completed</p>
-                      <p className="text-lg font-bold text-green-600 dark:text-green-400">{bulkApproveProgress.processed_items || 0}</p>
-                    </div>
-                    <div className="bg-red-50 dark:bg-red-500/10 p-2 rounded">
-                      <p className="text-red-700 dark:text-red-400 font-medium">❌ Failed</p>
-                      <p className="text-lg font-bold text-red-600 dark:text-red-400">{bulkApproveProgress.failed_items || 0}</p>
-                    </div>
-                  </div>
-
-                  {/* Recent Items */}
-                  {bulkApproveProgress.items_progress && (
-                    <div className="max-h-48 overflow-y-auto space-y-2 bg-gray-50 dark:bg-gray-800/50 p-3 rounded text-xs">
-                      {bulkApproveProgress.items_progress.slice(-5).map((item, idx) => (
-                        <div key={idx} className="flex items-center gap-2">
-                          {item.status === "completed" && <span className="text-green-600">✅</span>}
-                          {item.status === "failed" && <span className="text-red-600">❌</span>}
-                          {item.status === "processing" && <span className="text-yellow-600">⏳</span>}
-                          {item.status === "pending" && <span className="text-gray-600">⋯</span>}
-                          <span className="text-gray-600 dark:text-gray-300 truncate">{item.message}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {actionMsg.text && (
-                <div className={`p-3 rounded-lg text-sm ${
-                  actionMsg.type === "success"
-                    ? "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400"
-                    : "bg-yellow-50 dark:bg-yellow-500/10 text-yellow-700 dark:text-yellow-400"
-                }`}>
-                  {actionMsg.text}
-                </div>
-              )}
-
-              {bulkApproveProgress.status === "completed" || bulkApproveProgress.status === "failed" ? (
-                <button
-                  onClick={() => {
-                    setActiveModal(null);
-                    setBulkApproveJob(null);
-                    setBulkApproveProgress({});
-                  }}
-                  className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm"
-                >
-                  Close
-                </button>
+            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl max-w-sm w-full mx-4 p-8 text-center space-y-4">
+              {bulkApproveProgress.status === "completed" ? (
+                <>
+                  <div className="text-5xl mb-2">✅</div>
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">Done!</h2>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Product is now live</p>
+                  <button
+                    onClick={() => {
+                      setActiveModal(null);
+                      setBulkApproveJob(null);
+                      setBulkApproveProgress({});
+                    }}
+                    className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm mt-4"
+                  >
+                    Close
+                  </button>
+                </>
+              ) : bulkApproveProgress.status === "failed" ? (
+                <>
+                  <div className="text-5xl mb-2">❌</div>
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">Failed</h2>
+                  <p className="text-sm text-red-600 dark:text-red-400">{bulkApproveProgress.error_message || "Something went wrong"}</p>
+                  <button
+                    onClick={() => {
+                      setActiveModal(null);
+                      setBulkApproveJob(null);
+                      setBulkApproveProgress({});
+                    }}
+                    className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm mt-4"
+                  >
+                    Close
+                  </button>
+                </>
               ) : (
-                <p className="text-center text-xs text-gray-500 dark:text-gray-400">
-                  Processing... Please wait
-                </p>
+                <>
+                  <div className="flex justify-center mb-4">
+                    <div className="inline-flex items-center justify-center w-12 h-12 border-4 border-blue-200 dark:border-blue-800 border-t-blue-600 rounded-full animate-spin" />
+                  </div>
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">Processing...</h2>
+                  {bulkApproveProgress.items_progress && bulkApproveProgress.items_progress.length > 0 && (
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      {bulkApproveProgress.items_progress[0]?.message}
+                    </p>
+                  )}
+                </>
               )}
             </div>
           </div>

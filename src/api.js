@@ -455,75 +455,112 @@ export async function bulkApproveUploads(uploadIds) {
 }
 
 // Stream job progress via SSE (page owner)
-export function streamPageJobProgress(jobId, onUpdate, onComplete, onError) {
+export function pollPageJobProgress(jobId, onUpdate, onComplete, onError) {
   const token = localStorage.getItem("page_token");
-  const url = new URL(`${BASE}/api/page/jobs/${jobId}/stream`);
+  const url = new URL(`${BASE}/api/page/jobs/${jobId}`);
   if (token) {
     url.searchParams.set("token", token);
   }
 
-  const eventSource = new EventSource(url.toString());
+  console.log("[POLL PAGE] Starting for job", jobId);
 
-  eventSource.onmessage = (event) => {
+  let isRunning = true;
+  const pollInterval = setInterval(async () => {
+    if (!isRunning) return;
+
     try {
-      const data = JSON.parse(event.data);
-      if (data.error) {
-        onError?.(data.error);
-        eventSource.close();
-      } else {
-        onUpdate?.(data);
-        if (data.status === "completed" || data.status === "failed") {
-          onComplete?.(data);
-          eventSource.close();
-        }
+      const res = await fetch(url.toString(), { headers: authHeaders() });
+      if (!res.ok) {
+        console.error("[POLL PAGE] HTTP error:", res.status);
+        isRunning = false;
+        clearInterval(pollInterval);
+        onError?.(`HTTP ${res.status}`);
+        return;
+      }
+
+      const data = await res.json();
+      console.log("[POLL PAGE] Received:", {
+        processed: data.processed_items,
+        failed: data.failed_items,
+        status: data.status
+      });
+
+      if (onUpdate) onUpdate(data);
+
+      if (data.status === "completed" || data.status === "failed") {
+        console.log("[POLL PAGE] Job finished:", data.status);
+        isRunning = false;
+        clearInterval(pollInterval);
+        if (onComplete) onComplete(data);
       }
     } catch (err) {
-      onError?.(err.message);
+      console.error("[POLL PAGE] Error:", err);
+      isRunning = false;
+      clearInterval(pollInterval);
+      if (onError) onError(err.message);
     }
-  };
+  }, 2000);
 
-  eventSource.onerror = () => {
-    onError?.("Connection lost");
-    eventSource.close();
+  return () => {
+    console.log("[POLL PAGE] Stopping");
+    isRunning = false;
+    clearInterval(pollInterval);
   };
-
-  return eventSource;
 }
 
 // Stream job progress via SSE (admin)
-export function streamAdminJobProgress(jobId, onUpdate, onComplete, onError) {
+export function pollAdminJobProgress(jobId, onUpdate, onComplete, onError) {
   const token = localStorage.getItem("admin_token");
-  const url = new URL(`${BASE}/api/admin/jobs/${jobId}/stream`);
+  const url = new URL(`${BASE}/api/admin/jobs/${jobId}`);
   if (token) {
     url.searchParams.set("token", token);
   }
 
-  const eventSource = new EventSource(url.toString());
+  console.log("[POLL ADMIN] Starting for job", jobId);
 
-  eventSource.onmessage = (event) => {
+  let isRunning = true;
+  const pollInterval = setInterval(async () => {
+    if (!isRunning) return;
+
     try {
-      const data = JSON.parse(event.data);
-      if (data.error) {
-        onError?.(data.error);
-        eventSource.close();
-      } else {
-        onUpdate?.(data);
-        if (data.status === "completed" || data.status === "failed") {
-          onComplete?.(data);
-          eventSource.close();
-        }
+      const res = await fetch(url.toString(), { headers: authHeaders() });
+      if (!res.ok) {
+        console.error("[POLL ADMIN] HTTP error:", res.status);
+        isRunning = false;
+        clearInterval(pollInterval);
+        onError?.(`HTTP ${res.status}`);
+        return;
+      }
+
+      const data = await res.json();
+      console.log("[POLL ADMIN] Received:", {
+        processed: data.processed_items,
+        failed: data.failed_items,
+        total: data.total_items,
+        status: data.status
+      });
+
+      if (onUpdate) onUpdate(data);
+
+      if (data.status === "completed" || data.status === "failed") {
+        console.log("[POLL ADMIN] Job finished:", data.status);
+        isRunning = false;
+        clearInterval(pollInterval);
+        if (onComplete) onComplete(data);
       }
     } catch (err) {
-      onError?.(err.message);
+      console.error("[POLL ADMIN] Error:", err);
+      isRunning = false;
+      clearInterval(pollInterval);
+      if (onError) onError(err.message);
     }
-  };
+  }, 2000);
 
-  eventSource.onerror = () => {
-    onError?.("Connection lost");
-    eventSource.close();
+  return () => {
+    console.log("[POLL ADMIN] Stopping");
+    isRunning = false;
+    clearInterval(pollInterval);
   };
-
-  return eventSource;
 }
 
 // ── Business Profile (Page Owner) ─────────────────────────────────────────────

@@ -9,7 +9,7 @@ import {
   fetchPageProducts,
   uploadProductsCSV,
   bulkSubmitProductsForReview,
-  streamPageJobProgress,
+  pollPageJobProgress,
 } from "../api";
 import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
 import { getProductValidationSummary } from "../utils/tokenCalculator";
@@ -74,13 +74,19 @@ export default function ProductManagement() {
     queryFn: () => fetchPageUploadsList(0, 1000)
   });
 
-  const uploads = uploadsQ.data?.data ?? [];
+  const allUploads = uploadsQ.data?.data ?? [];
 
-  // Setup SSE subscription for bulk submit job
+  // Separate live products from pending uploads
+  const pendingUploads = allUploads.filter(u => u.submission_status !== "live");
+  const liveProducts = allUploads.filter(u => u.submission_status === "live");
+
+  const uploads = pendingUploads;
+
+  // Setup job polling for bulk submit
   useEffect(() => {
     if (!bulkSubmitJob) return;
 
-    const eventSource = streamPageJobProgress(
+    const stopPolling = pollPageJobProgress(
       bulkSubmitJob,
       (data) => {
         setBulkSubmitProgress(data);
@@ -98,13 +104,13 @@ export default function ProductManagement() {
         setTimeout(() => uploadsQ.refetch(), 1500);
       },
       (error) => {
-        setFormMsg({ type: "error", text: `❌ Connection error: ${error}` });
+        setFormMsg({ type: "error", text: `❌ Error: ${error}` });
         setSendingAllProgress({ isProcessing: false, current: 0, total: 0 });
         setBulkSubmitJob(null);
       }
     );
 
-    return () => eventSource.close();
+    return () => stopPolling();
   }, [bulkSubmitJob, uploadsQ]);
   const totalPages = Math.ceil(uploads.length / uploadsPerPage);
   const paginatedUploads = uploads.slice(uploadPage * uploadsPerPage, (uploadPage + 1) * uploadsPerPage);
@@ -630,6 +636,39 @@ export default function ProductManagement() {
               )}
             </div>
           </div>
+
+          {/* Live Products Section */}
+          {liveProducts.length > 0 && (
+            <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-500/5 p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-bold text-emerald-900 dark:text-emerald-100">🎉 Published Products</h2>
+                <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
+                  {liveProducts.length} {liveProducts.length === 1 ? "product" : "products"} live
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                {liveProducts.map((product) => (
+                  <div key={product.id} className="p-4 bg-white dark:bg-white/10 border border-emerald-200 dark:border-emerald-800 rounded-lg hover:shadow-md transition">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <h3 className="font-medium text-gray-900 dark:text-white">{product.product_name}</h3>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{product.category || "Uncategorized"}</p>
+                        {product.description && (
+                          <p className="text-xs text-gray-500 dark:text-gray-500 mt-2 line-clamp-2">{product.description}</p>
+                        )}
+                      </div>
+                      <div className="ml-4 text-right">
+                        <span className="inline-block px-3 py-1 bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-medium rounded-full">
+                          🎉 Live
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
       </div>
     </Layout>
