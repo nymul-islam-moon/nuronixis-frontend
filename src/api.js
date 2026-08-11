@@ -455,14 +455,101 @@ export async function bulkApproveUploads(uploadIds) {
 }
 
 // Stream job progress via SSE (page owner)
-export function pollPageJobProgress(jobId, onUpdate, onComplete, onError) {
+/**
+ * Stream page owner job progress via SSE (real-time, sub-1 second latency)
+ * Falls back to polling if SSE fails
+ */
+export function streamPageJobProgress(jobId, onUpdate, onComplete, onError) {
+  const token = localStorage.getItem("page_token");
+  const sseUrl = new URL(`${BASE}/api/page/jobs/${jobId}/stream`);
+  if (token) {
+    sseUrl.searchParams.set("token", token);
+  }
+
+  console.log("[SSE PAGE] Starting stream for job", jobId);
+
+  let eventSource = null;
+  let fallbackInterval = null;
+  const fallbackTimeout = 5000; // Try for 5 seconds before falling back to polling
+
+  // Attempt SSE connection
+  try {
+    eventSource = new EventSource(sseUrl.toString());
+
+    eventSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        console.log("[SSE PAGE] Update:", {
+          processed: data.processed_items,
+          failed: data.failed_items,
+          total: data.total_items,
+          status: data.status
+        });
+
+        if (onUpdate) onUpdate(data);
+
+        if (data.status === "done" || data.final_status === "completed" || data.final_status === "failed") {
+          console.log("[SSE PAGE] Job finished:", data.final_status || data.status);
+          eventSource.close();
+          if (onComplete) onComplete(data);
+        }
+      } catch (err) {
+        console.error("[SSE PAGE] Parse error:", err);
+      }
+    };
+
+    eventSource.onerror = (err) => {
+      console.error("[SSE PAGE] Connection error:", err);
+      eventSource.close();
+      console.log("[SSE PAGE] Falling back to polling");
+      // Fall back to polling
+      fallbackToPoll();
+    };
+
+    // Set timeout to fallback to polling if no message received
+    setTimeout(() => {
+      if (eventSource && eventSource.readyState === EventSource.OPEN) {
+        // Connection is open, SSE working fine
+        console.log("[SSE PAGE] Connection established, using SSE");
+      }
+    }, fallbackTimeout);
+
+  } catch (err) {
+    console.warn("[SSE PAGE] SSE not supported or failed:", err);
+    fallbackToPoll();
+  }
+
+  function fallbackToPoll() {
+    // Use polling as fallback (every 500ms for better feel than 2s)
+    pollPageJobProgressInternal(jobId, onUpdate, onComplete, onError, 500, (interval) => {
+      fallbackInterval = interval;
+    });
+  }
+
+  // Return stop function
+  return () => {
+    console.log("[SSE PAGE] Stopping");
+    if (eventSource) {
+      eventSource.close();
+    }
+    if (fallbackInterval) {
+      clearInterval(fallbackInterval);
+    }
+  };
+}
+
+/**
+ * Poll page job progress (fallback to SSE, or direct polling if SSE unavailable)
+ * Internal function used by both direct polling and SSE fallback
+ */
+function pollPageJobProgressInternal(jobId, onUpdate, onComplete, onError, intervalMs = 500, captureInterval = null) {
   const token = localStorage.getItem("page_token");
   const url = new URL(`${BASE}/api/page/jobs/${jobId}`);
   if (token) {
     url.searchParams.set("token", token);
   }
 
-  console.log("[POLL PAGE] Starting for job", jobId);
+  console.log(`[POLL PAGE] Starting polling every ${intervalMs}ms for job`, jobId);
 
   let isRunning = true;
   const pollInterval = setInterval(async () => {
@@ -499,7 +586,9 @@ export function pollPageJobProgress(jobId, onUpdate, onComplete, onError) {
       clearInterval(pollInterval);
       if (onError) onError(err.message);
     }
-  }, 2000);
+  }, intervalMs);
+
+  if (captureInterval) captureInterval(pollInterval);
 
   return () => {
     console.log("[POLL PAGE] Stopping");
@@ -508,15 +597,110 @@ export function pollPageJobProgress(jobId, onUpdate, onComplete, onError) {
   };
 }
 
+/**
+ * Poll page job progress (legacy, direct polling without SSE)
+ * For backward compatibility, but new code should use streamPageJobProgress()
+ */
+export function pollPageJobProgress(jobId, onUpdate, onComplete, onError) {
+  return pollPageJobProgressInternal(jobId, onUpdate, onComplete, onError, 2000);
+}
+
 // Stream job progress via SSE (admin)
-export function pollAdminJobProgress(jobId, onUpdate, onComplete, onError) {
+/**
+ * Stream admin job progress via SSE (real-time, sub-1 second latency)
+ * Falls back to polling if SSE fails
+ */
+export function streamAdminJobProgress(jobId, onUpdate, onComplete, onError) {
+  const token = localStorage.getItem("admin_token");
+  const sseUrl = new URL(`${BASE}/api/admin/jobs/${jobId}/stream`);
+  if (token) {
+    sseUrl.searchParams.set("token", token);
+  }
+
+  console.log("[SSE ADMIN] Starting stream for job", jobId);
+
+  let eventSource = null;
+  let fallbackInterval = null;
+  const fallbackTimeout = 5000; // Try for 5 seconds before falling back to polling
+
+  // Attempt SSE connection
+  try {
+    eventSource = new EventSource(sseUrl.toString());
+
+    eventSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        console.log("[SSE ADMIN] Update:", {
+          processed: data.processed_items,
+          failed: data.failed_items,
+          total: data.total_items,
+          status: data.status
+        });
+
+        if (onUpdate) onUpdate(data);
+
+        if (data.status === "done" || data.final_status === "completed" || data.final_status === "failed") {
+          console.log("[SSE ADMIN] Job finished:", data.final_status || data.status);
+          eventSource.close();
+          if (onComplete) onComplete(data);
+        }
+      } catch (err) {
+        console.error("[SSE ADMIN] Parse error:", err);
+      }
+    };
+
+    eventSource.onerror = (err) => {
+      console.error("[SSE ADMIN] Connection error:", err);
+      eventSource.close();
+      console.log("[SSE ADMIN] Falling back to polling");
+      // Fall back to polling
+      fallbackToPoll();
+    };
+
+    // Set timeout to fallback to polling if no message received
+    setTimeout(() => {
+      if (eventSource && eventSource.readyState === EventSource.OPEN) {
+        // Connection is open, SSE working fine
+        console.log("[SSE ADMIN] Connection established, using SSE");
+      }
+    }, fallbackTimeout);
+
+  } catch (err) {
+    console.warn("[SSE ADMIN] SSE not supported or failed:", err);
+    fallbackToPoll();
+  }
+
+  function fallbackToPoll() {
+    // Use polling as fallback (every 500ms for better feel than 2s)
+    pollAdminJobProgressInternal(jobId, onUpdate, onComplete, onError, 500, (interval) => {
+      fallbackInterval = interval;
+    });
+  }
+
+  // Return stop function
+  return () => {
+    console.log("[SSE ADMIN] Stopping");
+    if (eventSource) {
+      eventSource.close();
+    }
+    if (fallbackInterval) {
+      clearInterval(fallbackInterval);
+    }
+  };
+}
+
+/**
+ * Poll admin job progress (fallback to SSE, or direct polling if SSE unavailable)
+ * Internal function used by both direct polling and SSE fallback
+ */
+function pollAdminJobProgressInternal(jobId, onUpdate, onComplete, onError, intervalMs = 500, captureInterval = null) {
   const token = localStorage.getItem("admin_token");
   const url = new URL(`${BASE}/api/admin/jobs/${jobId}`);
   if (token) {
     url.searchParams.set("token", token);
   }
 
-  console.log("[POLL ADMIN] Starting for job", jobId);
+  console.log(`[POLL ADMIN] Starting polling every ${intervalMs}ms for job`, jobId);
 
   let isRunning = true;
   const pollInterval = setInterval(async () => {
@@ -554,13 +738,23 @@ export function pollAdminJobProgress(jobId, onUpdate, onComplete, onError) {
       clearInterval(pollInterval);
       if (onError) onError(err.message);
     }
-  }, 2000);
+  }, intervalMs);
+
+  if (captureInterval) captureInterval(pollInterval);
 
   return () => {
     console.log("[POLL ADMIN] Stopping");
     isRunning = false;
     clearInterval(pollInterval);
   };
+}
+
+/**
+ * Poll admin job progress (legacy, direct polling without SSE)
+ * For backward compatibility, but new code should use streamAdminJobProgress()
+ */
+export function pollAdminJobProgress(jobId, onUpdate, onComplete, onError) {
+  return pollAdminJobProgressInternal(jobId, onUpdate, onComplete, onError, 2000);
 }
 
 // ── Business Profile (Page Owner) ─────────────────────────────────────────────

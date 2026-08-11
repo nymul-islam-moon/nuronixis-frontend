@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../components/Layout";
-import { fetchPages, fetchPendingUploads, approveUpload, rejectUpload, bulkApproveUploads, pollAdminJobProgress } from "../api";
+import { fetchPages, fetchPendingUploads, approveUpload, rejectUpload, bulkApproveUploads, streamAdminJobProgress, pollAdminJobProgress } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
 const ITEMS_PER_PAGE = 10;
@@ -76,28 +76,29 @@ export default function AdminProductUploadReview() {
     totalCostUsd: filteredUploads.reduce((s, u) => s + (u.estimated_cost_usd || 0), 0),
   };
 
-  // Setup job status polling when bulk approve job starts
+  // Setup job status streaming (SSE with fallback to polling) when bulk approve job starts
   useEffect(() => {
     if (!bulkApproveJob) return;
 
-    console.log("[ADMIN REVIEW] Starting job polling for", bulkApproveJob);
-    const stopPolling = pollAdminJobProgress(
+    console.log("[ADMIN REVIEW] Starting real-time job progress for", bulkApproveJob);
+    const stopStreaming = streamAdminJobProgress(
       bulkApproveJob,
       (data) => {
-        console.log("[ADMIN REVIEW] Poll update:", {
+        console.log("[ADMIN REVIEW] Progress update:", {
           processed: data.processed_items,
           failed: data.failed_items,
           total: data.total_items,
-          status: data.status
+          status: data.status,
+          percent: data.progress_percent
         });
         setBulkApproveProgress(data);
       },
       (data) => {
-        console.log("[ADMIN REVIEW] Poll complete:", data.status);
+        console.log("[ADMIN REVIEW] Job complete:", data.status || data.final_status);
         setBulkApproveProgress(data);
         setActionMsg({
-          type: data.status === "completed" ? "success" : "error",
-          text: data.status === "completed"
+          type: (data.status || data.final_status) === "completed" ? "success" : "error",
+          text: (data.status || data.final_status) === "completed"
             ? `✅ Bulk approval completed! ${data.processed_items} products enriched.`
             : `❌ Bulk approval failed: ${data.error_message || "Unknown error"}`
         });
@@ -109,7 +110,7 @@ export default function AdminProductUploadReview() {
         }, 2000);
       },
       (error) => {
-        console.error("[ADMIN REVIEW] Poll error:", error);
+        console.error("[ADMIN REVIEW] Progress error:", error);
         setActionMsg({ type: "error", text: `❌ Error: ${error}` });
         setBulkApproveJob(null);
         setActionInProgress(false);
@@ -117,8 +118,8 @@ export default function AdminProductUploadReview() {
     );
 
     return () => {
-      console.log("[ADMIN REVIEW] Stopping polling");
-      stopPolling();
+      console.log("[ADMIN REVIEW] Stopping real-time progress");
+      stopStreaming();
     };
   }, [bulkApproveJob, refetchUploads]);
 
@@ -297,7 +298,7 @@ export default function AdminProductUploadReview() {
                     setSearchQuery(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="h-9 w-full rounded-lg border border-gray-300 bg-transparent py-2 pl-9 pr-3 text-xs text-gray-800 placeholder:text-gray-400 focus:border-blue-300 focus:ring-[3px] focus:ring-blue-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-blue-800"
+                  className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 pl-10 text-sm text-gray-800 placeholder:text-gray-400 focus:border-blue-300 focus:ring-[3px] focus:ring-blue-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-blue-800"
                 />
               </div>
 
@@ -306,7 +307,7 @@ export default function AdminProductUploadReview() {
                 <button
                   onClick={handleApproveAll}
                   disabled={actionInProgress}
-                  className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-50 transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-2 rounded-lg bg-green-600 h-11 px-4 py-2.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50 transition-colors whitespace-nowrap shadow-sm"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -537,25 +538,25 @@ export default function AdminProductUploadReview() {
                 <textarea
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
-                  rows="2"
-                  placeholder="Why reject..."
-                  className="w-full px-2 py-1 border border-gray-300 dark:border-gray-700 rounded text-xs bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                  rows="3"
+                  placeholder="Provide reason for rejection..."
+                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-3 focus:ring-red-500/10 focus:border-red-300 dark:focus:border-red-800"
                 />
               </div>
 
               {/* Actions - Compact */}
-              <div className="flex gap-2 pt-2">
+              <div className="flex gap-3 pt-4">
                 <button
                   onClick={() => handleApprove(selectedUpload.id)}
                   disabled={actionInProgress}
-                  className="flex-1 px-2 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 font-medium text-xs"
+                  className="flex-1 h-10 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium text-sm transition shadow-sm"
                 >
                   ✅ Approve
                 </button>
                 <button
                   onClick={() => handleReject(selectedUpload.id)}
                   disabled={actionInProgress || !rejectionReason.trim()}
-                  className="flex-1 px-2 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50 font-medium text-xs"
+                  className="flex-1 h-10 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium text-sm transition shadow-sm"
                 >
                   ❌ Reject
                 </button>
@@ -614,11 +615,28 @@ export default function AdminProductUploadReview() {
               ) : (
                 <>
                   <div className="flex justify-center mb-4">
-                    <div className="inline-flex items-center justify-center w-12 h-12 border-4 border-blue-200 dark:border-blue-800 border-t-blue-600 rounded-full animate-spin" />
+                    <div className="inline-flex items-center justify-center w-12 h-12 border-4 border-blue-200 dark:border-blue-800 border-t-blue-600 dark:border-t-blue-400 rounded-full animate-spin" />
                   </div>
                   <h2 className="text-lg font-bold text-gray-900 dark:text-white">Processing...</h2>
+
+                  {bulkApproveProgress.total_items && (
+                    <div className="space-y-2 mt-4">
+                      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                        <div
+                          className="bg-blue-600 h-2 rounded-full transition-all"
+                          style={{
+                            width: `${bulkApproveProgress.progress_percent || 0}%`
+                          }}
+                        />
+                      </div>
+                      <p className="text-xs text-blue-700 dark:text-blue-300">
+                        {bulkApproveProgress.processed_items || 0}/{bulkApproveProgress.total_items} products processed
+                      </p>
+                    </div>
+                  )}
+
                   {bulkApproveProgress.items_progress && bulkApproveProgress.items_progress.length > 0 && (
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
                       {bulkApproveProgress.items_progress[0]?.message}
                     </p>
                   )}

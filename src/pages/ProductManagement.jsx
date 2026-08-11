@@ -9,6 +9,7 @@ import {
   fetchPageProducts,
   uploadProductsCSV,
   bulkSubmitProductsForReview,
+  streamPageJobProgress,
   pollPageJobProgress,
 } from "../api";
 import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
@@ -82,20 +83,22 @@ export default function ProductManagement() {
 
   const uploads = pendingUploads;
 
-  // Setup job polling for bulk submit
+  // Setup real-time job progress (SSE with fallback to polling) for bulk submit
   useEffect(() => {
     if (!bulkSubmitJob) return;
 
-    const stopPolling = pollPageJobProgress(
+    const stopStreaming = streamPageJobProgress(
       bulkSubmitJob,
       (data) => {
+        console.log("[BULK SUBMIT] Progress:", { processed: data.processed_items, total: data.total_items, percent: data.progress_percent });
         setBulkSubmitProgress(data);
       },
       (data) => {
+        console.log("[BULK SUBMIT] Complete:", data.status || data.final_status);
         setBulkSubmitProgress(data);
         setFormMsg({
-          type: data.status === "completed" ? "success" : "error",
-          text: data.status === "completed"
+          type: (data.status || data.final_status) === "completed" ? "success" : "error",
+          text: (data.status || data.final_status) === "completed"
             ? `✅ All products submitted! ${data.processed_items} sent for admin review.`
             : `❌ Submission failed: ${data.error_message || "Unknown error"}`
         });
@@ -104,13 +107,14 @@ export default function ProductManagement() {
         setTimeout(() => uploadsQ.refetch(), 1500);
       },
       (error) => {
+        console.error("[BULK SUBMIT] Error:", error);
         setFormMsg({ type: "error", text: `❌ Error: ${error}` });
         setSendingAllProgress({ isProcessing: false, current: 0, total: 0 });
         setBulkSubmitJob(null);
       }
     );
 
-    return () => stopPolling();
+    return () => stopStreaming();
   }, [bulkSubmitJob, uploadsQ]);
   const totalPages = Math.ceil(uploads.length / uploadsPerPage);
   const paginatedUploads = uploads.slice(uploadPage * uploadsPerPage, (uploadPage + 1) * uploadsPerPage);
@@ -328,7 +332,7 @@ export default function ProductManagement() {
                     required
                     value={formData.product_name}
                     onChange={(e) => handleFormChange("product_name", e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                    className="h-11 w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:focus:border-brand-800"
                     placeholder="Enter product name (max 200 chars)"
                   />
                   <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
@@ -345,7 +349,7 @@ export default function ProductManagement() {
                     required
                     value={formData.post_link}
                     onChange={(e) => handleFormChange("post_link", e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                    className="h-11 w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:focus:border-brand-800"
                     placeholder="https://..."
                   />
                 </div>
@@ -356,7 +360,7 @@ export default function ProductManagement() {
                     type="text"
                     value={formData.category}
                     onChange={(e) => handleFormChange("category", e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                    className="h-11 w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:focus:border-brand-800"
                     placeholder="e.g. Electronics, Clothing (max 100 chars)"
                   />
                   <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
@@ -370,7 +374,7 @@ export default function ProductManagement() {
                     value={formData.description}
                     onChange={(e) => handleFormChange("description", e.target.value)}
                     rows="3"
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm resize-none"
+                    className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:focus:border-brand-800 resize-none"
                     placeholder="Describe your product (max 2500 chars for LLM efficiency)"
                   />
                   <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
@@ -385,7 +389,7 @@ export default function ProductManagement() {
                       type="number"
                       value={formData.price}
                       onChange={(e) => handleFormChange("price", e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                      className="h-11 w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:focus:border-brand-800"
                       placeholder="0-100,000,000"
                     />
                   </div>
@@ -395,7 +399,7 @@ export default function ProductManagement() {
                       type="number"
                       value={formData.discount_price}
                       onChange={(e) => handleFormChange("discount_price", e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                      className="h-11 w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:focus:border-brand-800"
                       placeholder="Less than price"
                     />
                   </div>
@@ -407,7 +411,7 @@ export default function ProductManagement() {
                     type="number"
                     value={formData.stock}
                     onChange={(e) => handleFormChange("stock", e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                    className="h-11 w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:focus:border-brand-800"
                     placeholder="0-1,000,000"
                   />
                 </div>
@@ -415,10 +419,10 @@ export default function ProductManagement() {
                 <button
                   type="submit"
                   disabled={submitting || !validation.is_valid}
-                  className={`w-full px-4 py-2 text-white rounded-lg font-medium transition ${
+                  className={`w-full h-11 px-4 py-2.5 text-white rounded-lg font-medium transition ${
                     !validation.is_valid
                       ? "bg-gray-400 cursor-not-allowed opacity-50"
-                      : "bg-brand-500 hover:bg-brand-600"
+                      : "bg-brand-500 hover:bg-brand-600 shadow-sm"
                   }`}
                 >
                   {submitting ? "Saving..." : editingId ? "📝 Update" : "➕ Create Draft"}
@@ -511,7 +515,7 @@ export default function ProductManagement() {
                         <button
                           onClick={handleSendAllValidProducts}
                           disabled={sendingAllProgress.isProcessing || readyToSend.length === 0}
-                          className="w-full px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 disabled:opacity-50 transition"
+                          className="w-full h-11 px-4 py-2.5 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 disabled:opacity-50 shadow-sm transition"
                         >
                           {sendingAllProgress.isProcessing
                             ? `Sending... ${sendingAllProgress.current}/${sendingAllProgress.total}`

@@ -1,20 +1,23 @@
 # CLAUDE.md — frontend
 
-## Design Template
+## 🎨 Design Template — CHECK FIRST FOR ALL UI WORK
 
-**Always use this template as the design reference for all UI work:**
-
+**Parent Design Reference:**
 ```
 /Projects/Html/tailadmin-free-tailwind-dashboard-template-main/
 ```
 
-When the user says "add design", "use the design", or similar — open the relevant HTML file from that template directory, extract the exact class names, structure, and component patterns, then apply them here.
+### For ANY frontend task (fix, update, new component, design change):
+1. **ALWAYS check the template first** for existing patterns
+2. Extract exact Tailwind class names, structure, and component patterns
+3. Apply to CueBeeTest frontend
+4. Match spacing, colors, typography, and component behavior
 
-Key template files:
-- `index.html` — dashboard layout
-- `partials/header.html` — top navigation bar
-- `partials/sidebar.html` — sidebar nav
-- `pages/` — individual page layouts (tables, forms, modals, cards)
+### Key template files:
+- `index.html` — dashboard layout & overall structure
+- `partials/header.html` — top navigation bar styling
+- `partials/sidebar.html` — sidebar nav patterns
+- `pages/` — modals, tables, forms, cards, progress bars
 
 **Stack:** React 18 + Vite + Tailwind CSS v3 (NOT v4).
 When copying template classes, translate any Tailwind v4-only utilities (`@utility`, `size-*` shorthand etc.) to their v3 equivalents.
