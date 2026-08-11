@@ -1,10 +1,10 @@
 import React from "react";
-import AdminLayout from "../layouts/AdminLayout";
+import Layout from "../components/Layout";
 import WebhookMonitor from "../components/WebhookMonitor";
 
 export default function AdminWebhookMonitor() {
   return (
-    <AdminLayout>
+    <Layout>
       <div className="max-w-6xl mx-auto py-8 px-4">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Webhook Monitor</h1>
@@ -30,6 +30,6 @@ export default function AdminWebhookMonitor() {
           </p>
         </div>
       </div>
-    </AdminLayout>
+    </Layout>
   );
 }

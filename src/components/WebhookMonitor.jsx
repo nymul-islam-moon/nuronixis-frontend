@@ -1,5 +1,16 @@
 import React, { useEffect, useState } from "react";
-import api from "../api";
+
+const BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
+
+function authHeaders() {
+  const adminToken = localStorage.getItem("admin_token");
+  const pageToken = localStorage.getItem("page_token");
+  const token = adminToken || pageToken;
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
 
 export default function WebhookMonitor() {
   const [events, setEvents] = useState([]);
@@ -17,9 +28,14 @@ export default function WebhookMonitor() {
       if (statusFilter) params.append("status_filter", statusFilter);
       params.append("limit", "50");
 
-      const response = await api.get(`/admin/webhook/events?${params}`);
-      if (response.data.success) {
-        setEvents(response.data.data.events || []);
+      const response = await fetch(`${BASE}/admin/webhook/events?${params}`, {
+        headers: authHeaders(),
+      });
+      const data = await response.json();
+      if (data.success) {
+        setEvents(data.data.events || []);
+      } else {
+        setError(data.message || "Failed to fetch webhook events");
       }
     } catch (err) {
       setError(err.message);
