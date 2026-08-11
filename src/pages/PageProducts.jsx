@@ -77,7 +77,7 @@ export default function PageProducts() {
 
   const counts = {
     total: products.length,
-    live: products.filter((p) => p.submission_status === "live").length,
+    live: products.filter((p) => p.status === "live").length,
   };
 
   return (
@@ -191,7 +191,7 @@ export default function PageProducts() {
                       </td>
                       {/* Status */}
                       <td className="px-5 py-4 sm:px-6">
-                        <StatusBadge status={product.submission_status} />
+                        <StatusBadge status={product.status} />
                       </td>
                       {/* Actions */}
                       <td className="px-5 py-4 sm:px-6">
@@ -233,7 +233,7 @@ export default function PageProducts() {
 
             {/* Status Badge */}
             <div>
-              <StatusBadge status={selectedProduct.submission_status} />
+              <StatusBadge status={selectedProduct.status} />
             </div>
 
             {/* Product Info */}
