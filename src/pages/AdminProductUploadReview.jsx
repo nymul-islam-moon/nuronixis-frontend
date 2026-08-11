@@ -101,11 +101,12 @@ export default function AdminProductUploadReview() {
         console.log("[ADMIN REVIEW] Job complete:", resolvedStatus);
         logInfo("[ADMIN REVIEW] Job complete", { finalStatus: resolvedStatus, processed: data.processed_items });
         setBulkApproveProgress(data);
+        const enrichedCount = data.processed_items ?? data.total_items ?? 1;
         setActionMsg({
           type: finalStatus ? "success" : "error",
           text: finalStatus
-            ? `✅ Bulk approval completed! ${data.processed_items} products enriched.`
-            : `❌ Bulk approval failed: ${data.error_message || "Unknown error"}`
+            ? `✅ Approval completed! ${enrichedCount} product${enrichedCount !== 1 ? "s" : ""} enriched.`
+            : `❌ Approval failed: ${data.error_message || "Unknown error"}`
         });
         setBulkApproveJob(null);
         setActionInProgress(false);
