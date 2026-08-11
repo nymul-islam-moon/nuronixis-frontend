@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../components/Layout";
-import KebabMenu from "../components/KebabMenu";
-import { fetchPageProducts } from "../api";
+import { fetchPageProducts, deletePageProduct, pollPageJobProgress } from "../api";
 import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
 
 function StatCard({ label, value, dot, loading }) {
@@ -38,33 +37,89 @@ function fmtDate(iso) {
 }
 
 function StatusBadge({ status }) {
-  const statusConfig = {
-    live: { bg: "bg-emerald-50", text: "text-emerald-700", darkBg: "dark:bg-emerald-500/15", darkText: "dark:text-emerald-400", label: "Live" },
-    draft: { bg: "bg-gray-50", text: "text-gray-700", darkBg: "dark:bg-gray-500/15", darkText: "dark:text-gray-400", label: "Draft" },
-    submitted_for_review: { bg: "bg-blue-50", text: "text-blue-700", darkBg: "dark:bg-blue-500/15", darkText: "dark:text-blue-400", label: "Pending Review" },
-    under_review: { bg: "bg-blue-50", text: "text-blue-700", darkBg: "dark:bg-blue-500/15", darkText: "dark:text-blue-400", label: "Under Review" },
-    approved: { bg: "bg-purple-50", text: "text-purple-700", darkBg: "dark:bg-purple-500/15", darkText: "dark:text-purple-400", label: "Approved" },
-    enriching: { bg: "bg-orange-50", text: "text-orange-700", darkBg: "dark:bg-orange-500/15", darkText: "dark:text-orange-400", label: "Processing" },
-    rejected: { bg: "bg-red-50", text: "text-red-700", darkBg: "dark:bg-red-500/15", darkText: "dark:text-red-400", label: "Rejected" },
+  const cfg = {
+    live:      { cls: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400", label: "Live" },
+    enriching: { cls: "bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400",     label: "Processing" },
+    rejected:  { cls: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400",                label: "Rejected" },
+    draft:     { cls: "bg-gray-50 text-gray-700 dark:bg-gray-500/15 dark:text-gray-400",            label: "Draft" },
   };
-  const config = statusConfig[status] || statusConfig.draft;
+  const { cls, label } = cfg[status] || cfg.draft;
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full ${config.bg} ${config.text} ${config.darkBg} ${config.darkText}`}>
+    <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full ${cls}`}>
       <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "currentColor" }} />
-      {config.label}
+      {label}
     </span>
+  );
+}
+
+function StockBadge({ stock }) {
+  if (stock === undefined || stock === null) return <span className="text-sm text-gray-400">—</span>;
+  if (stock === 0) return <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400">Out of Stock</span>;
+  if (stock <= 10) return <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400">{stock} units · Low</span>;
+  return <span className="text-sm text-gray-600 dark:text-gray-300">{stock} units</span>;
+}
+
+function DeleteConfirmModal({ product, onConfirm, onCancel, deleting }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl max-w-sm w-full mx-4 p-6 space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="flex-shrink-0 w-10 h-10 rounded-full bg-red-100 dark:bg-red-500/15 flex items-center justify-center">
+            <svg className="w-5 h-5 text-red-600 dark:text-red-400" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+            </svg>
+          </div>
+          <div>
+            <h3 className="text-base font-semibold text-gray-900 dark:text-white">Delete Product</h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">This cannot be undone</p>
+          </div>
+        </div>
+        <p className="text-sm text-gray-600 dark:text-gray-300">
+          Are you sure you want to delete <span className="font-semibold text-gray-900 dark:text-white">{product.product_name}</span>? It will be permanently removed from your catalog and will no longer be searchable by customers.
+        </p>
+        <div className="flex gap-3 pt-1">
+          <button
+            onClick={onCancel}
+            disabled={deleting}
+            className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            disabled={deleting}
+            className="flex-1 px-4 py-2.5 rounded-xl bg-red-600 text-sm font-medium text-white hover:bg-red-700 transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+          >
+            {deleting ? (
+              <>
+                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                </svg>
+                Deleting…
+              </>
+            ) : "Delete Product"}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
 export default function PageProducts() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   usePageOwnerAuth();
+
   const [search, setSearch] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [actionMsg, setActionMsg] = useState(null);
 
   const productsQ = useQuery({
     queryKey: ["page-products"],
-    queryFn: () => fetchPageProducts(0, 1000)
+    queryFn: () => fetchPageProducts(0, 1000),
   });
 
   const products = productsQ.data?.data?.items ?? [];
@@ -80,6 +135,42 @@ export default function PageProducts() {
     live: products.filter((p) => p.status === "live").length,
   };
 
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setActionMsg(null);
+    try {
+      const res = await deletePageProduct(deleteTarget.id);
+      const jobId = res?.data?.job_id;
+      if (!jobId) throw new Error("No job ID returned");
+
+      setDeleteTarget(null);
+
+      pollPageJobProgress(
+        jobId,
+        () => {},
+        (data) => {
+          const ok = data.final_status === "completed" || data.status === "completed";
+          setActionMsg({
+            type: ok ? "success" : "error",
+            text: ok
+              ? `✅ "${deleteTarget.product_name}" deleted successfully.`
+              : `❌ Delete failed: ${data.error_message || "Unknown error"}`,
+          });
+          setDeleting(false);
+          queryClient.invalidateQueries({ queryKey: ["page-products"] });
+        },
+        (err) => {
+          setActionMsg({ type: "error", text: `❌ Delete failed: ${err.message}` });
+          setDeleting(false);
+        },
+      );
+    } catch (err) {
+      setActionMsg({ type: "error", text: `❌ ${err.message}` });
+      setDeleting(false);
+    }
+  }, [deleteTarget, queryClient]);
+
   return (
     <Layout>
       <div className="mx-auto max-w-screen-2xl space-y-6">
@@ -87,7 +178,7 @@ export default function PageProducts() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">My Products</h1>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">View and manage all your uploaded products.</p>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">View and manage all your live products.</p>
           </div>
           <button
             onClick={() => navigate("/page/upload")}
@@ -100,6 +191,14 @@ export default function PageProducts() {
           </button>
         </div>
 
+        {/* Action message */}
+        {actionMsg && (
+          <div className={`rounded-xl px-4 py-3 text-sm font-medium ${actionMsg.type === "success" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400" : "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400"}`}>
+            {actionMsg.text}
+            <button onClick={() => setActionMsg(null)} className="ml-3 opacity-60 hover:opacity-100">✕</button>
+          </div>
+        )}
+
         {/* Stat cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <StatCard label="Total Products" value={counts.total} dot="bg-blue-500" loading={loading} />
@@ -108,7 +207,6 @@ export default function PageProducts() {
 
         {/* Table */}
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-          {/* Table header: title + search */}
           <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-gray-100 dark:border-gray-800 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h3 className="text-base font-medium text-gray-800 dark:text-white/90">
               Product List
@@ -168,9 +266,7 @@ export default function PageProducts() {
                               <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125V4.875c0-.621-.504-1.125-1.125-1.125H2.25c-.621 0-1.125.504-1.125 1.125v1.625c0 .621.504 1.125 1.125 1.125Z" />
                             </svg>
                           </div>
-                          <div>
-                            <p className="text-sm font-medium text-gray-800 dark:text-white/90">{product.product_name}</p>
-                          </div>
+                          <p className="text-sm font-medium text-gray-800 dark:text-white/90">{product.product_name}</p>
                         </div>
                       </td>
                       {/* Category */}
@@ -185,9 +281,7 @@ export default function PageProducts() {
                       </td>
                       {/* Stock */}
                       <td className="px-5 py-4 sm:px-6">
-                        <span className="text-sm text-gray-600 dark:text-gray-300">
-                          {product.stock !== undefined ? `${product.stock} units` : "—"}
-                        </span>
+                        <StockBadge stock={product.stock} />
                       </td>
                       {/* Status */}
                       <td className="px-5 py-4 sm:px-6">
@@ -195,12 +289,21 @@ export default function PageProducts() {
                       </td>
                       {/* Actions */}
                       <td className="px-5 py-4 sm:px-6">
-                        <button
-                          onClick={() => setSelectedProduct(product)}
-                          className="px-3 py-1.5 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-500/20 text-xs font-medium transition-colors"
-                        >
-                          View Details
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setSelectedProduct(product)}
+                            className="px-3 py-1.5 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-500/20 text-xs font-medium transition-colors"
+                          >
+                            View
+                          </button>
+                          <button
+                            onClick={() => setDeleteTarget(product)}
+                            disabled={deleting}
+                            className="px-3 py-1.5 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-500/20 text-xs font-medium transition-colors disabled:opacity-40"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -215,28 +318,20 @@ export default function PageProducts() {
       {selectedProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto mx-4 p-6 space-y-4">
-            {/* Header */}
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-lg font-bold text-gray-900 dark:text-white">{selectedProduct.product_name}</h2>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Product ID: {selectedProduct.id.slice(0, 8)}...</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">ID: {selectedProduct.id.slice(0, 8)}…</p>
               </div>
-              <button
-                onClick={() => setSelectedProduct(null)}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
-              >
+              <button onClick={() => setSelectedProduct(null)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
 
-            {/* Status Badge */}
-            <div>
-              <StatusBadge status={selectedProduct.status} />
-            </div>
+            <StatusBadge status={selectedProduct.status} />
 
-            {/* Product Info */}
             <div className="grid grid-cols-2 gap-3">
               {selectedProduct.category && (
                 <div className="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg">
@@ -252,19 +347,16 @@ export default function PageProducts() {
               )}
               {selectedProduct.discount_price && (
                 <div className="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg">
-                  <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Discount Price</p>
+                  <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Discount</p>
                   <p className="text-sm font-medium text-gray-900 dark:text-white">৳{parseFloat(selectedProduct.discount_price).toFixed(0)}</p>
                 </div>
               )}
-              {selectedProduct.stock !== undefined && (
-                <div className="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg">
-                  <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Stock</p>
-                  <p className="text-sm font-medium text-gray-900 dark:text-white">{selectedProduct.stock} units</p>
-                </div>
-              )}
+              <div className="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg">
+                <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Stock</p>
+                <StockBadge stock={selectedProduct.stock} />
+              </div>
             </div>
 
-            {/* Description */}
             {selectedProduct.description && (
               <div>
                 <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Description</p>
@@ -272,70 +364,60 @@ export default function PageProducts() {
               </div>
             )}
 
-            {/* Post Link */}
             {selectedProduct.post_link && (
               <div>
                 <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Post Link</p>
-                <a
-                  href={selectedProduct.post_link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-blue-600 dark:text-blue-400 hover:underline break-all"
-                >
+                <a href={selectedProduct.post_link} target="_blank" rel="noopener noreferrer"
+                  className="text-sm text-blue-600 dark:text-blue-400 hover:underline break-all">
                   {selectedProduct.post_link}
                 </a>
               </div>
             )}
 
-            {/* Enriched Metadata (if live) */}
             {selectedProduct.enriched_metadata && (
               <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
                 <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">Enriched Data</p>
                 <div className="space-y-2 text-xs">
-                  {selectedProduct.enriched_metadata.synonyms_english && (
-                    <div>
-                      <p className="font-medium text-gray-700 dark:text-gray-300">English Synonyms:</p>
-                      <p className="text-gray-600 dark:text-gray-400">{selectedProduct.enriched_metadata.synonyms_english.join(", ")}</p>
-                    </div>
-                  )}
-                  {selectedProduct.enriched_metadata.synonyms_bangla && selectedProduct.enriched_metadata.synonyms_bangla.length > 0 && (
-                    <div>
-                      <p className="font-medium text-gray-700 dark:text-gray-300">Bangla Synonyms:</p>
-                      <p className="text-gray-600 dark:text-gray-400">{selectedProduct.enriched_metadata.synonyms_bangla.join(", ")}</p>
-                    </div>
-                  )}
-                  {selectedProduct.enriched_metadata.use_cases && selectedProduct.enriched_metadata.use_cases.length > 0 && (
-                    <div>
-                      <p className="font-medium text-gray-700 dark:text-gray-300">Use Cases:</p>
-                      <p className="text-gray-600 dark:text-gray-400">{selectedProduct.enriched_metadata.use_cases.join(", ")}</p>
-                    </div>
-                  )}
-                  {selectedProduct.enriched_metadata.keywords && selectedProduct.enriched_metadata.keywords.length > 0 && (
+                  {selectedProduct.enriched_metadata.keywords?.length > 0 && (
                     <div>
                       <p className="font-medium text-gray-700 dark:text-gray-300">Keywords:</p>
                       <p className="text-gray-600 dark:text-gray-400">{selectedProduct.enriched_metadata.keywords.join(", ")}</p>
+                    </div>
+                  )}
+                  {selectedProduct.enriched_metadata.use_cases?.length > 0 && (
+                    <div>
+                      <p className="font-medium text-gray-700 dark:text-gray-300">Use Cases:</p>
+                      <p className="text-gray-600 dark:text-gray-400">{selectedProduct.enriched_metadata.use_cases.join(", ")}</p>
                     </div>
                   )}
                 </div>
               </div>
             )}
 
-            {/* Cost & Tokens (if enriched) */}
-            {selectedProduct.cost_usd && (
-              <div className="border-t border-gray-200 dark:border-gray-700 pt-4 bg-blue-50 dark:bg-blue-500/10 p-3 rounded-lg">
-                <p className="text-xs font-medium text-blue-900 dark:text-blue-100">💰 Processing Cost: ${selectedProduct.cost_usd.toFixed(4)} USD / ৳{selectedProduct.cost_bdt.toFixed(0)} BDT</p>
-              </div>
-            )}
-
-            {/* Close Button */}
-            <button
-              onClick={() => setSelectedProduct(null)}
-              className="w-full px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm transition-colors"
-            >
-              Close
-            </button>
+            <div className="flex gap-3 pt-1">
+              <button onClick={() => setSelectedProduct(null)}
+                className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm transition-colors">
+                Close
+              </button>
+              <button
+                onClick={() => { setSelectedProduct(null); setDeleteTarget(selectedProduct); }}
+                className="px-4 py-2.5 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-500/20 font-medium text-sm transition-colors"
+              >
+                Delete
+              </button>
+            </div>
           </div>
         </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <DeleteConfirmModal
+          product={deleteTarget}
+          deleting={deleting}
+          onConfirm={handleDeleteConfirm}
+          onCancel={() => setDeleteTarget(null)}
+        />
       )}
     </Layout>
   );
