@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import Layout from "../components/Layout";
 import { fetchPages, fetchPendingUploads, approveUpload, rejectUpload, bulkApproveUploads, streamAdminJobProgress, pollAdminJobProgress } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
+import { logInfo, logWarn, logError } from "../logger";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -80,6 +81,7 @@ export default function AdminProductUploadReview() {
   useEffect(() => {
     if (!bulkApproveJob) return;
 
+    logInfo("[ADMIN REVIEW] Starting real-time job progress", { jobId: bulkApproveJob });
     console.log("[ADMIN REVIEW] Starting real-time job progress for", bulkApproveJob);
     const stopStreaming = streamAdminJobProgress(
       bulkApproveJob,
@@ -94,11 +96,14 @@ export default function AdminProductUploadReview() {
         setBulkApproveProgress(data);
       },
       (data) => {
-        console.log("[ADMIN REVIEW] Job complete:", data.status || data.final_status);
+        const finalStatus = data.final_status === "completed" || data.status === "completed";
+        const resolvedStatus = data.final_status || data.status;
+        console.log("[ADMIN REVIEW] Job complete:", resolvedStatus);
+        logInfo("[ADMIN REVIEW] Job complete", { finalStatus: resolvedStatus, processed: data.processed_items });
         setBulkApproveProgress(data);
         setActionMsg({
-          type: (data.status || data.final_status) === "completed" ? "success" : "error",
-          text: (data.status || data.final_status) === "completed"
+          type: finalStatus ? "success" : "error",
+          text: finalStatus
             ? `✅ Bulk approval completed! ${data.processed_items} products enriched.`
             : `❌ Bulk approval failed: ${data.error_message || "Unknown error"}`
         });
@@ -111,6 +116,7 @@ export default function AdminProductUploadReview() {
       },
       (error) => {
         console.error("[ADMIN REVIEW] Progress error:", error);
+        logError("[ADMIN REVIEW] Progress error", { error: String(error) });
         setActionMsg({ type: "error", text: `❌ Error: ${error}` });
         setBulkApproveJob(null);
         setActionInProgress(false);
@@ -125,11 +131,13 @@ export default function AdminProductUploadReview() {
 
   // Handlers
   const handleApprove = async (uploadId) => {
+    logInfo("[ADMIN REVIEW] Approve action initiated", { uploadId });
     setActionInProgress(true);
     setActionMsg({ type: "", text: "" });
     try {
       const result = await approveUpload(uploadId, {});
       const jobId = result.data.job_id;
+      logInfo("[ADMIN REVIEW] Approve job started", { uploadId, jobId });
       setActiveModal("bulkApproveProgress");
 
       // Initialize progress
@@ -145,6 +153,7 @@ export default function AdminProductUploadReview() {
       setBulkApproveJob(jobId);
       setActionMsg({ type: "info", text: "⏳ Enriching product..." });
     } catch (err) {
+      logError("[ADMIN REVIEW] Approve failed", { uploadId, error: err.message });
       setActionMsg({ type: "error", text: "❌ Error: " + err.message });
       setActionInProgress(false);
     }
@@ -155,10 +164,12 @@ export default function AdminProductUploadReview() {
       setActionMsg({ type: "error", text: "❌ Rejection reason is required" });
       return;
     }
+    logInfo("[ADMIN REVIEW] Reject action initiated", { uploadId });
     setActionInProgress(true);
     setActionMsg({ type: "", text: "" });
     try {
       await rejectUpload(uploadId, { rejection_reason: rejectionReason });
+      logInfo("[ADMIN REVIEW] Reject successful", { uploadId });
       setActionMsg({ type: "success", text: "✗ Rejected. Page owner will be notified." });
       setRejectionReason("");
       await refetchUploads();
@@ -168,6 +179,7 @@ export default function AdminProductUploadReview() {
         setActionMsg({ type: "", text: "" });
       }, 1500);
     } catch (err) {
+      logError("[ADMIN REVIEW] Reject failed", { uploadId, error: err.message });
       setActionMsg({ type: "error", text: "❌ Error: " + err.message });
     } finally {
       setActionInProgress(false);
@@ -180,6 +192,7 @@ export default function AdminProductUploadReview() {
       return;
     }
 
+    logInfo("[ADMIN REVIEW] Bulk approve initiated", { count: filteredUploads.length });
     setActionInProgress(true);
     setActionMsg({ type: "", text: "" });
     setActiveModal("bulkApproveProgress");
@@ -197,9 +210,11 @@ export default function AdminProductUploadReview() {
     try {
       const uploadIds = filteredUploads.map(u => u.id);
       const result = await bulkApproveUploads(uploadIds);
+      logInfo("[ADMIN REVIEW] Bulk approve job started", { jobId: result.data.job_id, count: uploadIds.length });
       setBulkApproveJob(result.data.job_id);
       setActionMsg({ type: "info", text: "📝 Starting bulk approval with intelligent batching..." });
     } catch (err) {
+      logError("[ADMIN REVIEW] Bulk approve failed to start", { error: err.message });
       setActionMsg({ type: "error", text: `❌ Failed to start bulk approval: ${err.message}` });
       setActionInProgress(false);
       setActiveModal(null);

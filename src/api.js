@@ -1,4 +1,5 @@
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
+import { logInfo, logWarn, logError } from "./logger";
 
 function authHeaders() {
   const adminToken = localStorage.getItem("admin_token");
@@ -617,6 +618,7 @@ export function streamAdminJobProgress(jobId, onUpdate, onComplete, onError) {
     sseUrl.searchParams.set("token", token);
   }
 
+  logInfo("[SSE ADMIN] Starting stream", { jobId });
   console.log("[SSE ADMIN] Starting stream for job", jobId);
 
   let eventSource = null;
@@ -640,17 +642,21 @@ export function streamAdminJobProgress(jobId, onUpdate, onComplete, onError) {
         if (onUpdate) onUpdate(data);
 
         if (data.status === "done" || data.final_status === "completed" || data.final_status === "failed") {
-          console.log("[SSE ADMIN] Job finished:", data.final_status || data.status);
+          const resolvedStatus = data.final_status || data.status;
+          console.log("[SSE ADMIN] Job finished:", resolvedStatus);
+          logInfo("[SSE ADMIN] Job finished", { jobId, finalStatus: resolvedStatus, processed: data.processed_items });
           eventSource.close();
           if (onComplete) onComplete(data);
         }
       } catch (err) {
         console.error("[SSE ADMIN] Parse error:", err);
+        logError("[SSE ADMIN] Parse error", { jobId, error: err.message });
       }
     };
 
     eventSource.onerror = (err) => {
       console.error("[SSE ADMIN] Connection error:", err);
+      logWarn("[SSE ADMIN] Connection error, falling back to polling", { jobId });
       eventSource.close();
       console.log("[SSE ADMIN] Falling back to polling");
       // Fall back to polling
@@ -700,6 +706,7 @@ function pollAdminJobProgressInternal(jobId, onUpdate, onComplete, onError, inte
     url.searchParams.set("token", token);
   }
 
+  logInfo("[POLL ADMIN] Starting polling", { jobId, intervalMs });
   console.log(`[POLL ADMIN] Starting polling every ${intervalMs}ms for job`, jobId);
 
   let isRunning = true;
@@ -728,12 +735,14 @@ function pollAdminJobProgressInternal(jobId, onUpdate, onComplete, onError, inte
 
       if (data.status === "completed" || data.status === "failed") {
         console.log("[POLL ADMIN] Job finished:", data.status);
+        logInfo("[POLL ADMIN] Job finished", { jobId, status: data.status, processed: data.processed_items });
         isRunning = false;
         clearInterval(pollInterval);
         if (onComplete) onComplete(data);
       }
     } catch (err) {
       console.error("[POLL ADMIN] Error:", err);
+      logError("[POLL ADMIN] Polling error", { jobId, error: err.message });
       isRunning = false;
       clearInterval(pollInterval);
       if (onError) onError(err.message);

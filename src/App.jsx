@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { logError } from "./logger";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -33,6 +34,23 @@ function Protected({ title }) {
 }
 
 export default function App() {
+  // Global error handler — forwards uncaught JS errors to backend docker logs
+  useEffect(() => {
+    const handler = (message, source, lineno, colno, error) => {
+      logError("[GLOBAL] Uncaught error", {
+        message: String(message),
+        source,
+        lineno,
+        colno,
+        stack: error?.stack,
+      });
+    };
+    window.onerror = handler;
+    return () => {
+      window.onerror = null;
+    };
+  }, []);
+
   // Clear invalid/conflicting tokens on app start (don't validate via API - let components handle it)
   useEffect(() => {
     const adminToken = localStorage.getItem("admin_token");
