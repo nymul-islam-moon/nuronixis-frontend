@@ -24,17 +24,17 @@ function StatusBadge({ status }) {
     approved: "bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-400",
     rejected: "bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400",
     enriching: "bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-400",
-    live: "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400"
+    processing_failed: "bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400",
   };
   const colors = statusColors[status] || statusColors.draft;
   const statusLabels = {
-    draft: "📝 Draft",
-    submitted_for_review: "📤 Submitted",
-    under_review: "👀 Reviewing",
-    approved: "✅ Approved",
-    rejected: "❌ Rejected",
-    enriching: "⚡ Enriching",
-    live: "🎉 Live"
+    draft: "Draft",
+    submitted_for_review: "Submitted",
+    under_review: "Under Review",
+    approved: "Approved",
+    rejected: "Rejected",
+    enriching: "Processing",
+    processing_failed: "Not Published",
   };
   return (
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${colors}`}>
@@ -75,13 +75,13 @@ export default function ProductManagement() {
     queryFn: () => fetchPageUploadsList(0, 1000)
   });
 
-  const allUploads = uploadsQ.data?.data ?? [];
+  const liveProductsQ = useQuery({
+    queryKey: ["page-live-products"],
+    queryFn: () => fetchPageProducts(0, 1000)
+  });
 
-  // Separate live products from pending uploads
-  const pendingUploads = allUploads.filter(u => u.submission_status !== "live");
-  const liveProducts = allUploads.filter(u => u.submission_status === "live");
-
-  const uploads = pendingUploads;
+  const uploads = uploadsQ.data?.data ?? [];
+  const liveProducts = liveProductsQ.data?.data ?? [];
 
   // Setup real-time job progress (SSE with fallback to polling) for bulk submit
   useEffect(() => {
@@ -118,6 +118,7 @@ export default function ProductManagement() {
   }, [bulkSubmitJob, uploadsQ]);
   const totalPages = Math.ceil(uploads.length / uploadsPerPage);
   const paginatedUploads = uploads.slice(uploadPage * uploadsPerPage, (uploadPage + 1) * uploadsPerPage);
+
 
   // Validate form on any change
   const handleFormChange = (field, value) => {
@@ -570,31 +571,45 @@ export default function ProductManagement() {
                         </div>
 
                         <div className="flex gap-2 mt-3">
+                          {upload.submission_status === "processing_failed" && (
+                            <button
+                              onClick={() => handleDelete(upload.id)}
+                              className="text-xs px-2 py-1 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded hover:bg-red-100 dark:hover:bg-red-500/20"
+                            >
+                              Delete
+                            </button>
+                          )}
                           {(upload.submission_status === "draft" || upload.submission_status === "rejected") && (
                             <>
                               <button
                                 onClick={() => handleEdit(upload)}
                                 className="text-xs px-2 py-1 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-100 dark:hover:bg-blue-500/20"
                               >
-                                ✏️ Edit
+                                Edit
                               </button>
                               <button
                                 onClick={() => handleDelete(upload.id)}
                                 className="text-xs px-2 py-1 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded hover:bg-red-100 dark:hover:bg-red-500/20"
                               >
-                                🗑️ Delete
+                                Delete
                               </button>
                               {upload.is_valid && (
                                 <button
                                   onClick={() => handleSubmitForReview(upload.id)}
                                   className="text-xs px-2 py-1 bg-green-50 dark:bg-green-500/10 text-green-600 dark:text-green-400 rounded hover:bg-green-100 dark:hover:bg-green-500/20"
                                 >
-                                  📤 Submit
+                                  Submit
                                 </button>
                               )}
                             </>
                           )}
                         </div>
+
+                        {upload.submission_status === "processing_failed" && (
+                          <div className="mt-3 p-2 bg-red-50 dark:bg-red-500/10 rounded text-xs text-red-700 dark:text-red-400">
+                            This product could not be published. Please contact support or delete and re-upload.
+                          </div>
+                        )}
 
                         {upload.rejection_reason && (
                           <div className="mt-3 p-2 bg-red-50 dark:bg-red-500/10 rounded text-xs text-red-700 dark:text-red-400">
