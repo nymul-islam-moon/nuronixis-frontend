@@ -17,7 +17,6 @@ import BusinessProfileForm from "./pages/BusinessProfileForm";
 import ProductManagement from "./pages/ProductManagement";
 import PageProducts from "./pages/PageProducts";
 import Placeholder from "./pages/Placeholder";
-import AdminWebhookMonitor from "./pages/AdminWebhookMonitor";
 
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem("admin_token");
@@ -79,7 +78,6 @@ export default function App() {
         <Route path="/admin/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
         <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
         <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />
-        <Route path="/admin/webhook-monitor" element={<ProtectedRoute><AdminWebhookMonitor /></ProtectedRoute>} />
         <Route path="/page/dashboard" element={<PageProtectedRoute><Dashboard /></PageProtectedRoute>} />
         <Route path="/page/business-info" element={<PageProtectedRoute><BusinessProfileForm isRequired={true} /></PageProtectedRoute>} />
         <Route path="/page/business-info/edit" element={<PageProtectedRoute><BusinessProfileForm isRequired={false} /></PageProtectedRoute>} />
