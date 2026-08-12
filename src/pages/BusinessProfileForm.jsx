@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getBusinessProfile, updateBusinessProfile } from "../api";
+import { getBusinessProfile, updateBusinessProfile, fetchBusinessTypes } from "../api";
 import { useDarkMode } from "../context/DarkModeContext";
 import Layout from "../components/Layout";
 
@@ -14,9 +14,11 @@ export default function BusinessProfileForm({ isRequired = false }) {
       navigate("/page/login", { replace: true });
     }
   }, [navigate]);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [businessTypeOptions, setBusinessTypeOptions] = useState([]);
 
   const [formData, setFormData] = useState({
     business_address: "",
@@ -26,6 +28,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
     cod_enabled: false,
     accepted_payment_methods: [],
     delivery_area_overrides: [],
+    business_types: [],
   });
 
   const [paymentMethod, setPaymentMethod] = useState({ method: "", number: "" });
@@ -33,12 +36,17 @@ export default function BusinessProfileForm({ isRequired = false }) {
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
   useEffect(() => {
-    loadProfile();
+    loadAll();
   }, [isRequired]);
 
-  async function loadProfile() {
+  async function loadAll() {
     setIsLoadingProfile(true);
     try {
+      // Fetch types first — no auth needed, always succeeds
+      const types = await fetchBusinessTypes().catch(() => []);
+      setBusinessTypeOptions(Array.isArray(types) ? types : []);
+
+      // Profile fetch may throw UNAUTHORIZED — let it bubble to catch
       const profile = await getBusinessProfile();
       if (profile?.profile) {
         setFormData({
@@ -49,11 +57,15 @@ export default function BusinessProfileForm({ isRequired = false }) {
           cod_enabled: profile.profile.cod_enabled || false,
           accepted_payment_methods: profile.profile.accepted_payment_methods || [],
           delivery_area_overrides: profile.profile.delivery_area_overrides || [],
+          business_types: profile.profile.business_types || [],
         });
       }
     } catch (err) {
       console.error("Failed to load profile:", err);
       if (err.message === "UNAUTHORIZED") {
+        localStorage.removeItem("page_token");
+        localStorage.removeItem("page_username");
+        localStorage.removeItem("page_name");
         navigate("/page/login", { replace: true });
       } else {
         setError("Failed to load profile data. Please refresh the page.");
@@ -69,6 +81,16 @@ export default function BusinessProfileForm({ isRequired = false }) {
       ...prev,
       [name]: type === "checkbox" ? checked : value,
     }));
+    setError("");
+  }
+
+  function toggleBusinessType(key) {
+    setFormData((prev) => {
+      const selected = prev.business_types.includes(key)
+        ? prev.business_types.filter((k) => k !== key)
+        : [...prev.business_types, key];
+      return { ...prev, business_types: selected };
+    });
     setError("");
   }
 
@@ -136,6 +158,11 @@ export default function BusinessProfileForm({ isRequired = false }) {
       return;
     }
 
+    if (formData.business_types.length === 0) {
+      setError("Please select at least one business type.");
+      return;
+    }
+
     setLoading(true);
     try {
       await updateBusinessProfile({
@@ -149,8 +176,9 @@ export default function BusinessProfileForm({ isRequired = false }) {
           formData.delivery_area_overrides.length > 0
             ? formData.delivery_area_overrides
             : undefined,
+        business_types: formData.business_types,
       });
-      setSuccess("✅ Profile saved successfully!");
+      setSuccess("Profile saved successfully!");
       setTimeout(() => {
         navigate("/page/dashboard", { replace: true });
       }, 1500);
@@ -165,7 +193,6 @@ export default function BusinessProfileForm({ isRequired = false }) {
     return (
       <Layout>
         <div className="max-w-3xl mx-auto">
-          {/* Header */}
           <div className="mb-8">
             <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">Business Information</h1>
             <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
@@ -204,7 +231,58 @@ export default function BusinessProfileForm({ isRequired = false }) {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6" disabled={isLoadingProfile}>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Section: Business Type */}
+          <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800">
+              <h2 className="text-sm font-semibold text-gray-800 dark:text-white/90 flex items-center gap-2">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                </svg>
+                Business Type<span className="text-red-500 ml-0.5">*</span>
+              </h2>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Select all categories that describe what your business sells. This helps customers understand your page.
+              </p>
+            </div>
+            <div className="p-6">
+              {businessTypeOptions.length === 0 ? (
+                <div className="text-sm text-gray-400 dark:text-gray-500">Loading options…</div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {businessTypeOptions.map((type) => {
+                    const selected = formData.business_types.includes(type.key);
+                    return (
+                      <button
+                        key={type.key}
+                        type="button"
+                        onClick={() => toggleBusinessType(type.key)}
+                        className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all ${
+                          selected
+                            ? "border-brand-500 bg-brand-50 text-brand-700 dark:border-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+                            : "border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50 dark:border-gray-700 dark:bg-transparent dark:text-gray-400 dark:hover:border-gray-600 dark:hover:bg-white/[0.03]"
+                        }`}
+                      >
+                        <span className="text-base leading-none">{type.emoji}</span>
+                        <span className="truncate">{type.label_en}</span>
+                        {selected && (
+                          <svg className="w-3.5 h-3.5 ml-auto flex-shrink-0 text-brand-600 dark:text-brand-400" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                          </svg>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {formData.business_types.length > 0 && (
+                <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                  {formData.business_types.length} type{formData.business_types.length !== 1 ? "s" : ""} selected
+                </p>
+              )}
+            </div>
+          </div>
+
           {/* Section: Location & Delivery */}
           <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800">

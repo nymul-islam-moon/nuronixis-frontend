@@ -797,6 +797,15 @@ export async function updateBusinessProfile(profileData) {
   return data.data;
 }
 
+export async function fetchBusinessTypes() {
+  const res = await fetch(`${BASE}/api/page/business-info/types`, {
+    headers: authHeaders(),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load business types.");
+  return data.data;
+}
+
 // PAGE OWNER: View products (NO costs)
 export async function fetchPageProducts(offset = 0, limit = 20) {
   const url = new URL(`${BASE}/api/page/products`);
