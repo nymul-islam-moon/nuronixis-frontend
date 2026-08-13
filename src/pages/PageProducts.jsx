@@ -5,6 +5,7 @@ import Layout from "../components/Layout";
 import KebabMenu from "../components/KebabMenu";
 import { fetchPageProducts } from "../api";
 import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
+import { logInfo, logWarn, logError } from "../logger";
 
 function StatCard({ label, value, dot, loading }) {
   return (
@@ -80,6 +81,47 @@ export default function PageProducts() {
     live: products.filter((p) => p.submission_status === "live").length,
   };
 
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setActionMsg(null);
+    logInfo("[PAGE PRODUCTS] Delete confirmed", { productId: deleteTarget.id, name: deleteTarget.product_name });
+    try {
+      const res = await deletePageProduct(deleteTarget.id);
+      const jobId = res?.data?.job_id;
+      if (!jobId) throw new Error("No job ID returned");
+      logInfo("[PAGE PRODUCTS] Delete job started", { jobId, productId: deleteTarget.id });
+      setDeleteTarget(null);
+
+      pollPageJobProgress(
+        jobId,
+        () => {},
+        (data) => {
+          const ok = data.final_status === "completed" || data.status === "completed";
+          const msg = ok
+            ? `✅ "${deleteTarget.product_name}" deleted successfully.`
+            : `❌ Delete failed: ${data.error_message || "Unknown error"}`;
+          if (ok) {
+            logInfo("[PAGE PRODUCTS] Delete job completed", { jobId, product: deleteTarget.product_name });
+          } else {
+            logError("[PAGE PRODUCTS] Delete job failed", { jobId, error: data.error_message });
+          }
+          setActionMsg({ type: ok ? "success" : "error", text: msg });
+          setDeleting(false);
+          queryClient.invalidateQueries({ queryKey: ["page-products"] });
+        },
+        (err) => {
+          logError("[PAGE PRODUCTS] Delete polling error", { jobId, error: err.message });
+          setActionMsg({ type: "error", text: `❌ Delete failed: ${err.message}` });
+          setDeleting(false);
+        },
+      );
+    } catch (err) {
+      logError("[PAGE PRODUCTS] Delete request failed", { productId: deleteTarget.id, error: err.message });
+      setActionMsg({ type: "error", text: `❌ ${err.message}` });
+      setDeleting(false);
+    }
+  }, [deleteTarget, queryClient]);
   return (
     <Layout>
       <div className="mx-auto max-w-screen-2xl space-y-6">

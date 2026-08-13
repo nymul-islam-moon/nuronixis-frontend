@@ -15,6 +15,7 @@ import {
 import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
 import { getProductValidationSummary } from "../utils/tokenCalculator";
 import Layout from "../components/Layout";
+import { logInfo, logWarn, logError } from "../logger";
 
 function StatusBadge({ status }) {
   const statusColors = {
@@ -94,20 +95,19 @@ export default function ProductManagement() {
         setBulkSubmitProgress(data);
       },
       (data) => {
-        console.log("[BULK SUBMIT] Complete:", data.status || data.final_status);
+        const resolvedStatus = data.final_status || data.status;
+        const msg = resolvedStatus === "completed"
+          ? `✅ All products submitted! ${data.processed_items} sent for admin review.`
+          : `❌ Submission failed: ${data.error_message || "Unknown error"}`;
+        logInfo("[PRODUCT MGT] Bulk submit complete", { resolvedStatus, processed: data.processed_items, msg });
         setBulkSubmitProgress(data);
-        setFormMsg({
-          type: (data.status || data.final_status) === "completed" ? "success" : "error",
-          text: (data.status || data.final_status) === "completed"
-            ? `✅ All products submitted! ${data.processed_items} sent for admin review.`
-            : `❌ Submission failed: ${data.error_message || "Unknown error"}`
-        });
+        setFormMsg({ type: resolvedStatus === "completed" ? "success" : "error", text: msg });
         setSendingAllProgress({ isProcessing: false, current: 0, total: 0 });
         setBulkSubmitJob(null);
         setTimeout(() => uploadsQ.refetch(), 1500);
       },
       (error) => {
-        console.error("[BULK SUBMIT] Error:", error);
+        logError("[PRODUCT MGT] Bulk submit stream error", { error: String(error) });
         setFormMsg({ type: "error", text: `❌ Error: ${error}` });
         setSendingAllProgress({ isProcessing: false, current: 0, total: 0 });
         setBulkSubmitJob(null);
@@ -156,28 +156,26 @@ export default function ProductManagement() {
         stock: formData.stock ? parseInt(formData.stock) : null
       };
 
+      logInfo("[PRODUCT MGT] Submitting product form", { editingId, product_name: cleanData.product_name });
+
       if (editingId) {
         await updateProductUpload(editingId, cleanData);
-        setFormMsg({ type: "success", text: "✅ Product updated" });
+        const msg = "✅ Product updated";
+        logInfo("[PRODUCT MGT] Product updated", { uploadId: editingId });
+        setFormMsg({ type: "success", text: msg });
         setEditingId(null);
       } else {
         await submitProductUpload(cleanData);
-        setFormMsg({ type: "success", text: "✅ Product saved as draft" });
+        const msg = "✅ Product saved as draft";
+        logInfo("[PRODUCT MGT] Product saved as draft", { product_name: cleanData.product_name });
+        setFormMsg({ type: "success", text: msg });
       }
 
-      setFormData({
-        product_name: "",
-        post_link: "",
-        category: "",
-        description: "",
-        price: "",
-        discount_price: "",
-        stock: ""
-      });
+      setFormData({ product_name: "", post_link: "", category: "", description: "", price: "", discount_price: "", stock: "" });
       setValidation({ is_valid: true, errors: [], tokenData: null });
-
       await uploadsQ.refetch();
     } catch (err) {
+      logError("[PRODUCT MGT] Product form submit failed", { editingId, error: err.message });
       setFormMsg({ type: "error", text: err.message || "Error saving product" });
     } finally {
       setSubmitting(false);
@@ -186,11 +184,14 @@ export default function ProductManagement() {
 
   const handleDelete = async (uploadId) => {
     if (!confirm("Delete this product?")) return;
+    logInfo("[PRODUCT MGT] Deleting upload", { uploadId });
     try {
       await deleteProductUpload(uploadId);
+      logInfo("[PRODUCT MGT] Upload deleted", { uploadId });
       setFormMsg({ type: "success", text: "✅ Deleted" });
       await uploadsQ.refetch();
     } catch (err) {
+      logError("[PRODUCT MGT] Delete upload failed", { uploadId, error: err.message });
       setFormMsg({ type: "error", text: err.message });
     }
   };
@@ -210,11 +211,14 @@ export default function ProductManagement() {
   };
 
   const handleSubmitForReview = async (uploadId) => {
+    logInfo("[PRODUCT MGT] Submitting single upload for review", { uploadId });
     try {
       await submitProductForReview(uploadId);
+      logInfo("[PRODUCT MGT] Single submit for review succeeded", { uploadId });
       setFormMsg({ type: "success", text: "✅ Submitted for review" });
       await uploadsQ.refetch();
     } catch (err) {
+      logError("[PRODUCT MGT] Single submit for review failed", { uploadId, error: err.message });
       setFormMsg({ type: "error", text: err.message });
     }
   };
@@ -246,14 +250,14 @@ export default function ProductManagement() {
 
     try {
       const uploadIds = validProducts.map(p => p.id);
+      logInfo("[PRODUCT MGT] Starting bulk submit", { count: uploadIds.length });
       const result = await bulkSubmitProductsForReview(uploadIds);
+      logInfo("[PRODUCT MGT] Bulk submit job started", { jobId: result.data.job_id, count: uploadIds.length });
       setBulkSubmitJob(result.data.job_id);
       setFormMsg({ type: "info", text: "📤 Submitting products sequentially to admin..." });
     } catch (err) {
-      setFormMsg({
-        type: "error",
-        text: `❌ Failed to start bulk submission: ${err.message}`
-      });
+      logError("[PRODUCT MGT] Bulk submit failed to start", { error: err.message });
+      setFormMsg({ type: "error", text: `❌ Failed to start bulk submission: ${err.message}` });
       setSendingAllProgress({ isProcessing: false, current: 0, total: 0 });
     }
   };
@@ -270,14 +274,17 @@ export default function ProductManagement() {
     setCsvMsg({ type: "", text: "" });
 
     try {
+      logInfo("[PRODUCT MGT] CSV upload started", { filename: file.name, size: file.size });
       const result = await uploadProductsCSV(file);
-      setCsvMsg({
-        type: "success",
-        text: `✅ ${result.data.created} products created. ${result.data.errors.length > 0 ? result.data.errors.length + ' errors.' : 'All uploaded successfully!'}`
-      });
+      const errCount = result.data.errors?.length || 0;
+      const msg = `✅ ${result.data.created} products created. ${errCount > 0 ? errCount + " errors." : "All uploaded successfully!"}`;
+      logInfo("[PRODUCT MGT] CSV upload complete", { created: result.data.created, errors: errCount });
+      if (errCount > 0) logWarn("[PRODUCT MGT] CSV upload had row errors", { errors: result.data.errors });
+      setCsvMsg({ type: "success", text: msg });
       e.target.value = '';
       await uploadsQ.refetch();
     } catch (err) {
+      logError("[PRODUCT MGT] CSV upload failed", { filename: file.name, error: err.message });
       setCsvMsg({ type: "error", text: err.message });
     } finally {
       setCsvUploading(false);
@@ -303,6 +310,10 @@ export default function ProductManagement() {
                   className={`p-3 rounded-lg text-sm mb-4 ${
                     formMsg.type === "success"
                       ? "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400"
+                      : formMsg.type === "warning"
+                      ? "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                      : formMsg.type === "info"
+                      ? "bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400"
                       : "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400"
                   }`}
                 >
@@ -438,6 +449,10 @@ export default function ProductManagement() {
                     className={`p-2.5 rounded-lg text-sm mb-3 ${
                       csvMsg.type === "success"
                         ? "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400"
+                        : csvMsg.type === "warning"
+                        ? "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                        : csvMsg.type === "info"
+                        ? "bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400"
                         : "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400"
                     }`}
                   >

@@ -9,6 +9,7 @@ import {
   serverTierApi, productPackApi, messagePackApi,
 } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
+import { logInfo, logWarn, logError } from "../logger";
 
 function fmtDate(iso) {
   if (!iso) return "—";
@@ -218,14 +219,26 @@ export default function PageAccounts() {
   const failedTotal = failedQ.data?.pagination?.count ?? 0;
 
   async function handleDeleteFailed(fpId) {
-    await deleteFailedProduct(pageId, fpId);
-    qc.invalidateQueries({ queryKey: ["page-failed-products", pageId] });
+    logInfo("[PAGE ACCOUNTS] Deleting failed product row", { pageId, fpId });
+    try {
+      await deleteFailedProduct(pageId, fpId);
+      logInfo("[PAGE ACCOUNTS] Failed product row deleted", { pageId, fpId });
+      qc.invalidateQueries({ queryKey: ["page-failed-products", pageId] });
+    } catch (err) {
+      logError("[PAGE ACCOUNTS] Delete failed product row error", { pageId, fpId, error: err.message });
+    }
   }
 
   async function handleClearFailed() {
     if (!confirm(`Delete all ${failedTotal} failed product row(s) for this page?`)) return;
-    await clearFailedProducts(pageId);
-    qc.invalidateQueries({ queryKey: ["page-failed-products", pageId] });
+    logInfo("[PAGE ACCOUNTS] Clearing all failed products", { pageId, count: failedTotal });
+    try {
+      await clearFailedProducts(pageId);
+      logInfo("[PAGE ACCOUNTS] All failed products cleared", { pageId, count: failedTotal });
+      qc.invalidateQueries({ queryKey: ["page-failed-products", pageId] });
+    } catch (err) {
+      logError("[PAGE ACCOUNTS] Clear failed products error", { pageId, error: err.message });
+    }
   }
 
   return (
