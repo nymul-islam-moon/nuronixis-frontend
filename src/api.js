@@ -11,6 +11,21 @@ function authHeaders() {
   };
 }
 
+// Central fetch wrapper — logs every request + response to Docker (via backend /api/log/frontend).
+async function _apiFetch(label, url, options = {}) {
+  const method = (options.method || "GET").toUpperCase();
+  logInfo(`[API →] ${label}`, { method, url: String(url).replace(BASE, "") });
+  const res = await fetch(url, options);
+  let data;
+  try { data = await res.json(); } catch { data = null; }
+  if (!res.ok || data?.success === false) {
+    logWarn(`[API ✗] ${label}`, { status: res.status, message: data?.message });
+  } else {
+    logInfo(`[API ✓] ${label}`, { status: res.status });
+  }
+  return { res, data };
+}
+
 
 export async function adminLogin(email, password) {
   const res = await fetch(`${BASE}/api/auth/admin/login`, {
@@ -96,46 +111,36 @@ function makeCatalogClient(basePath, singularNoun) {
       const params = new URLSearchParams({ offset, limit });
       if (search) params.set("search", search);
       if (onlyActive) params.set("only_active", "true");
-      const res = await fetch(`${BASE}${basePath}?${params}`, { headers: authHeaders() });
+      const { res, data } = await _apiFetch(`LIST ${basePath}`, `${BASE}${basePath}?${params}`, { headers: authHeaders() });
       if (res.status === 401) throw new Error("UNAUTHORIZED");
-      const data = await res.json();
       return data.data;
     },
     get: async (id) => {
-      const res = await fetch(`${BASE}${basePath}/${id}`, { headers: authHeaders() });
+      const { res, data } = await _apiFetch(`GET ${basePath}/${id}`, `${BASE}${basePath}/${id}`, { headers: authHeaders() });
       if (res.status === 401) throw new Error("UNAUTHORIZED");
-      const data = await res.json();
       return data.data;
     },
     create: async (payload) => {
-      const res = await fetch(`${BASE}${basePath}`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify(payload),
+      const { res, data } = await _apiFetch(`CREATE ${singularNoun}`, `${BASE}${basePath}`, {
+        method: "POST", headers: authHeaders(), body: JSON.stringify(payload),
       });
       if (res.status === 401) throw new Error("UNAUTHORIZED");
-      const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.message || `Failed to create ${singularNoun}.`);
       return data.data;
     },
     update: async (id, payload) => {
-      const res = await fetch(`${BASE}${basePath}/${id}`, {
-        method: "PATCH",
-        headers: authHeaders(),
-        body: JSON.stringify(payload),
+      const { res, data } = await _apiFetch(`UPDATE ${singularNoun} ${id}`, `${BASE}${basePath}/${id}`, {
+        method: "PATCH", headers: authHeaders(), body: JSON.stringify(payload),
       });
       if (res.status === 401) throw new Error("UNAUTHORIZED");
-      const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.message || `Failed to update ${singularNoun}.`);
       return data.data;
     },
     delete: async (id) => {
-      const res = await fetch(`${BASE}${basePath}/${id}`, {
-        method: "DELETE",
-        headers: authHeaders(),
+      const { res, data } = await _apiFetch(`DELETE ${singularNoun} ${id}`, `${BASE}${basePath}/${id}`, {
+        method: "DELETE", headers: authHeaders(),
       });
       if (res.status === 401) throw new Error("UNAUTHORIZED");
-      const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.message || `Failed to delete ${singularNoun}.`);
       return data.data;
     },
@@ -148,9 +153,8 @@ export const messagePackApi = makeCatalogClient("/api/admin/message-packs",     
 
 // ── Admin: page account, purchases, costs ────────────────────────────────
 async function _adminGet(path) {
-  const res = await fetch(`${BASE}${path}`, { headers: authHeaders() });
+  const { res, data } = await _apiFetch(`GET ${path}`, `${BASE}${path}`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Request failed.");
   return data.data;
 }
@@ -299,12 +303,9 @@ export async function clearAdaptiveQueryCache() {
 
 // PAGE OWNER: Submit product
 export async function submitProductUpload(productData) {
-  const res = await fetch(`${BASE}/api/page/uploads`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify(productData),
+  const { res, data } = await _apiFetch("submitProductUpload", `${BASE}/api/page/uploads`, {
+    method: "POST", headers: authHeaders(), body: JSON.stringify(productData),
   });
-  const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to submit product.");
   return data;
 }
@@ -314,42 +315,34 @@ export async function fetchPageUploadsList(offset = 0, limit = 20) {
   const url = new URL(`${BASE}/api/page/uploads`);
   url.searchParams.set("offset", offset);
   url.searchParams.set("limit", limit);
-  const res = await fetch(url, { headers: authHeaders() });
-  const data = await res.json();
+  const { res, data } = await _apiFetch("fetchPageUploadsList", url, { headers: authHeaders() });
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load uploads.");
   return data;
 }
 
 // PAGE OWNER: Get single upload details
 export async function getPageUploadDetails(uploadId) {
-  const res = await fetch(`${BASE}/api/page/uploads/${uploadId}`, {
+  const { res, data } = await _apiFetch(`getPageUploadDetails ${uploadId}`, `${BASE}/api/page/uploads/${uploadId}`, {
     headers: authHeaders(),
   });
-  const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load upload details.");
   return data;
 }
 
 // PAGE OWNER: Update/edit upload (draft only)
 export async function updateProductUpload(uploadId, productData) {
-  const res = await fetch(`${BASE}/api/page/uploads/${uploadId}`, {
-    method: "PATCH",
-    headers: authHeaders(),
-    body: JSON.stringify(productData),
+  const { res, data } = await _apiFetch(`updateProductUpload ${uploadId}`, `${BASE}/api/page/uploads/${uploadId}`, {
+    method: "PATCH", headers: authHeaders(), body: JSON.stringify(productData),
   });
-  const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to update product.");
   return data;
 }
 
 // PAGE OWNER: Submit product for admin review
 export async function submitProductForReview(uploadId) {
-  const res = await fetch(`${BASE}/api/page/uploads/${uploadId}/submit-for-review`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify({}),
+  const { res, data } = await _apiFetch(`submitProductForReview ${uploadId}`, `${BASE}/api/page/uploads/${uploadId}/submit-for-review`, {
+    method: "POST", headers: authHeaders(), body: JSON.stringify({}),
   });
-  const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to submit for review.");
   return data;
 }
@@ -357,26 +350,20 @@ export async function submitProductForReview(uploadId) {
 // PAGE OWNER: Bulk submit products for admin review (background job - non-blocking)
 export async function bulkSubmitProductsForReview(uploadIds) {
   const token = localStorage.getItem("page_token");
-  const res = await fetch(`${BASE}/api/page/uploads/bulk-submit`, {
+  const { res, data } = await _apiFetch(`bulkSubmitProductsForReview (${uploadIds.length} items)`, `${BASE}/api/page/uploads/bulk-submit`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify({ upload_ids: uploadIds }),
   });
-  const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Bulk submission failed.");
   return data;
 }
 
 // PAGE OWNER: Delete upload (draft or rejected only)
 export async function deleteProductUpload(uploadId) {
-  const res = await fetch(`${BASE}/api/page/uploads/${uploadId}`, {
-    method: "DELETE",
-    headers: authHeaders(),
+  const { res, data } = await _apiFetch(`deleteProductUpload ${uploadId}`, `${BASE}/api/page/uploads/${uploadId}`, {
+    method: "DELETE", headers: authHeaders(),
   });
-  const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete upload.");
   return data;
 }
@@ -386,15 +373,18 @@ export async function uploadProductsCSV(file) {
   const formData = new FormData();
   formData.append("file", file);
   const token = localStorage.getItem("page_token");
+  logInfo("[API →] uploadProductsCSV", { filename: file.name, size: file.size });
   const res = await fetch(`${BASE}/api/page/uploads/csv`, {
     method: "POST",
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: formData,
   });
   const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to upload CSV.");
+  if (!res.ok || !data.success) {
+    logWarn("[API ✗] uploadProductsCSV", { status: res.status, message: data?.message });
+    throw new Error(data.message || "Failed to upload CSV.");
+  }
+  logInfo("[API ✓] uploadProductsCSV", { status: res.status, created: data.data?.created });
   return data;
 }
 
@@ -403,56 +393,63 @@ export async function fetchPendingUploads(offset = 0, limit = 20) {
   const url = new URL(`${BASE}/api/admin/product-uploads/pending`);
   url.searchParams.set("offset", offset);
   url.searchParams.set("limit", limit);
-  const res = await fetch(url, { headers: authHeaders() });
-  const data = await res.json();
+  const { res, data } = await _apiFetch("fetchPendingUploads", url, { headers: authHeaders() });
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load pending uploads.");
   return data;
 }
 
 // ADMIN: Get upload details
 export async function getUploadDetails(uploadId) {
-  const res = await fetch(`${BASE}/api/admin/product-uploads/${uploadId}`, {
+  const { res, data } = await _apiFetch(`getUploadDetails ${uploadId}`, `${BASE}/api/admin/product-uploads/${uploadId}`, {
     headers: authHeaders(),
   });
-  const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load upload details.");
   return data;
 }
 
 // ADMIN: Approve upload
 export async function approveUpload(uploadId, payload = {}) {
-  const res = await fetch(`${BASE}/api/admin/product-uploads/${uploadId}/approve`, {
-    method: "POST",
-    headers: authHeaders(),
+  const { res, data } = await _apiFetch(`approveUpload ${uploadId}`, `${BASE}/api/admin/product-uploads/${uploadId}/approve`, {
+    method: "POST", headers: authHeaders(),
     body: JSON.stringify({ admin_notes: payload.admin_notes || null, ...payload }),
   });
-  const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to approve upload.");
   return data;
 }
 
 // ADMIN: Reject upload
 export async function rejectUpload(uploadId, payload = {}) {
-  const res = await fetch(`${BASE}/api/admin/product-uploads/${uploadId}/reject`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify(payload),
+  const { res, data } = await _apiFetch(`rejectUpload ${uploadId}`, `${BASE}/api/admin/product-uploads/${uploadId}/reject`, {
+    method: "POST", headers: authHeaders(), body: JSON.stringify(payload),
   });
-  const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to reject upload.");
   return data;
 }
 
 // ADMIN: Bulk approve uploads (background job with intelligent batching)
 export async function bulkApproveUploads(uploadIds) {
-  const res = await fetch(`${BASE}/api/admin/product-uploads/bulk-approve`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify({ upload_ids: uploadIds }),
+  const { res, data } = await _apiFetch(`bulkApproveUploads (${uploadIds.length} items)`, `${BASE}/api/admin/product-uploads/bulk-approve`, {
+    method: "POST", headers: authHeaders(), body: JSON.stringify({ upload_ids: uploadIds }),
   });
-  const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Bulk approval failed.");
   return data;
+}
+
+// ADMIN: Get active (pending/processing) jobs, optionally for a specific page
+export async function fetchActiveAdminJobs(pageId = null) {
+  const url = new URL(`${BASE}/api/admin/jobs/active`);
+  if (pageId) url.searchParams.set("page_id", pageId);
+  const { res, data } = await _apiFetch("fetchActiveAdminJobs", url, { headers: authHeaders() });
+  if (!res.ok) return [];
+  return Array.isArray(data) ? data : [];
+}
+
+// ADMIN: Delete a completed/failed job record
+export async function deleteAdminJob(jobId) {
+  const { res } = await _apiFetch(`deleteAdminJob ${jobId}`, `${BASE}/api/admin/jobs/${jobId}`, {
+    method: "DELETE", headers: authHeaders(),
+  });
+  return res.ok;
 }
 
 // Stream job progress via SSE (page owner)
@@ -467,75 +464,67 @@ export function streamPageJobProgress(jobId, onUpdate, onComplete, onError) {
     sseUrl.searchParams.set("token", token);
   }
 
-  console.log("[SSE PAGE] Starting stream for job", jobId);
+  logInfo("[SSE PAGE] Starting stream", { jobId });
 
   let eventSource = null;
   let fallbackInterval = null;
-  const fallbackTimeout = 5000; // Try for 5 seconds before falling back to polling
+  const fallbackTimeout = 5000;
 
-  // Attempt SSE connection
   try {
     eventSource = new EventSource(sseUrl.toString());
 
     eventSource.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        console.log("[SSE PAGE] Update:", {
+        logInfo("[SSE PAGE] Update", {
+          jobId,
+          status: data.status,
           processed: data.processed_items,
           failed: data.failed_items,
           total: data.total_items,
-          status: data.status
+          percent: data.progress_percent,
         });
 
         if (onUpdate) onUpdate(data);
 
         if (data.status === "done" || data.final_status === "completed" || data.final_status === "failed") {
-          console.log("[SSE PAGE] Job finished:", data.final_status || data.status);
+          const resolved = data.final_status || data.status;
+          logInfo("[SSE PAGE] Job finished", { jobId, resolved, processed: data.processed_items });
           eventSource.close();
           if (onComplete) onComplete(data);
         }
       } catch (err) {
-        console.error("[SSE PAGE] Parse error:", err);
+        logError("[SSE PAGE] Parse error", { jobId, error: err.message });
       }
     };
 
     eventSource.onerror = (err) => {
-      console.error("[SSE PAGE] Connection error:", err);
+      logWarn("[SSE PAGE] Connection error — falling back to polling", { jobId });
       eventSource.close();
-      console.log("[SSE PAGE] Falling back to polling");
-      // Fall back to polling
       fallbackToPoll();
     };
 
-    // Set timeout to fallback to polling if no message received
     setTimeout(() => {
       if (eventSource && eventSource.readyState === EventSource.OPEN) {
-        // Connection is open, SSE working fine
-        console.log("[SSE PAGE] Connection established, using SSE");
+        logInfo("[SSE PAGE] Connection established, using SSE", { jobId });
       }
     }, fallbackTimeout);
 
   } catch (err) {
-    console.warn("[SSE PAGE] SSE not supported or failed:", err);
+    logWarn("[SSE PAGE] SSE not supported, falling back to polling", { jobId, error: err.message });
     fallbackToPoll();
   }
 
   function fallbackToPoll() {
-    // Use polling as fallback (every 500ms for better feel than 2s)
     pollPageJobProgressInternal(jobId, onUpdate, onComplete, onError, 500, (interval) => {
       fallbackInterval = interval;
     });
   }
 
-  // Return stop function
   return () => {
-    console.log("[SSE PAGE] Stopping");
-    if (eventSource) {
-      eventSource.close();
-    }
-    if (fallbackInterval) {
-      clearInterval(fallbackInterval);
-    }
+    logInfo("[SSE PAGE] Stopping stream", { jobId });
+    if (eventSource) eventSource.close();
+    if (fallbackInterval) clearInterval(fallbackInterval);
   };
 }
 
@@ -550,7 +539,7 @@ function pollPageJobProgressInternal(jobId, onUpdate, onComplete, onError, inter
     url.searchParams.set("token", token);
   }
 
-  console.log(`[POLL PAGE] Starting polling every ${intervalMs}ms for job`, jobId);
+  logInfo(`[POLL PAGE] Starting polling`, { jobId, intervalMs });
 
   let isRunning = true;
   const pollInterval = setInterval(async () => {
@@ -559,7 +548,7 @@ function pollPageJobProgressInternal(jobId, onUpdate, onComplete, onError, inter
     try {
       const res = await fetch(url.toString(), { headers: authHeaders() });
       if (!res.ok) {
-        console.error("[POLL PAGE] HTTP error:", res.status);
+        logError("[POLL PAGE] HTTP error", { jobId, status: res.status });
         isRunning = false;
         clearInterval(pollInterval);
         onError?.(`HTTP ${res.status}`);
@@ -567,22 +556,24 @@ function pollPageJobProgressInternal(jobId, onUpdate, onComplete, onError, inter
       }
 
       const data = await res.json();
-      console.log("[POLL PAGE] Received:", {
+      logInfo("[POLL PAGE] Update", {
+        jobId,
+        status: data.status,
         processed: data.processed_items,
         failed: data.failed_items,
-        status: data.status
+        total: data.total_items,
       });
 
       if (onUpdate) onUpdate(data);
 
       if (data.status === "completed" || data.status === "failed") {
-        console.log("[POLL PAGE] Job finished:", data.status);
+        logInfo("[POLL PAGE] Job finished", { jobId, status: data.status, processed: data.processed_items });
         isRunning = false;
         clearInterval(pollInterval);
         if (onComplete) onComplete(data);
       }
     } catch (err) {
-      console.error("[POLL PAGE] Error:", err);
+      logError("[POLL PAGE] Error", { jobId, error: err.message });
       isRunning = false;
       clearInterval(pollInterval);
       if (onError) onError(err.message);

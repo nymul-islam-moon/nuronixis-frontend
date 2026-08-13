@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { ApprovalJobProvider } from "./context/ApprovalJobContext";
 import { logError } from "./logger";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -65,6 +66,7 @@ export default function App() {
   }, []);
 
   return (
+    <ApprovalJobProvider>
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
@@ -94,5 +96,6 @@ export default function App() {
         } />
       </Routes>
     </BrowserRouter>
+    </ApprovalJobProvider>
   );
 }
