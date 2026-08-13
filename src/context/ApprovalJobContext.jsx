@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useRef, useState } from "react";
-import { deleteAdminJob, streamAdminJobProgress } from "../api";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { deleteAdminJob, fetchActiveAdminJobs, streamAdminJobProgress } from "../api";
 import { logError, logInfo } from "../logger";
 
 const ApprovalJobContext = createContext(null);
@@ -9,6 +9,9 @@ const ApprovalJobContext = createContext(null);
  * Jobs survive React navigation — the component that started the job can
  * unmount and the polling continues. When admin returns to the same page,
  * the progress bar restores from context state.
+ *
+ * On mount, restores any in-progress jobs from the backend so a page
+ * refresh doesn't lose active progress bars.
  *
  * Job state shape:
  *   { jobId, pageName, status, progress, error, startedAt }
@@ -25,7 +28,7 @@ export function ApprovalJobProvider({ children }) {
     }));
   }, []);
 
-  const startJob = useCallback((pageId, jobId, totalItems = 0, pageName = "") => {
+  const startJob = useCallback((pageId, jobId, totalItems = 0, pageName = "", initialProgress = null) => {
     logInfo("[ApprovalJobContext] Starting job", { pageId, jobId, totalItems });
 
     // Stop any previous stream for this page
@@ -39,7 +42,7 @@ export function ApprovalJobProvider({ children }) {
         jobId,
         pageName,
         status: "processing",
-        progress: {
+        progress: initialProgress ?? {
           total_items: totalItems,
           processed_items: 0,
           failed_items: 0,
@@ -102,6 +105,36 @@ export function ApprovalJobProvider({ children }) {
   }, []);
 
   const getJob = useCallback((pageId) => jobs[pageId] ?? null, [jobs]);
+
+  // On mount: restore any active jobs from the backend so a browser refresh
+  // doesn't lose progress bars that are still running.
+  useEffect(() => {
+    fetchActiveAdminJobs()
+      .then((activeJobs) => {
+        if (!activeJobs.length) return;
+        logInfo("[ApprovalJobContext] Restoring active jobs after refresh", { count: activeJobs.length });
+        activeJobs.forEach((job) => {
+          const pageId = job.page_id;
+          const jobId  = job.job_id;
+          if (!pageId || !jobId) return;
+
+          // Seed the bar with current progress from the API — no flash to 0%
+          const initialProgress = {
+            total_items:      job.total_items,
+            processed_items:  job.processed_items,
+            failed_items:     job.failed_items,
+            progress_percent: job.progress_percent,
+            items_progress:   job.items_progress ?? [],
+            error_message:    job.error_message ?? null,
+          };
+
+          startJob(pageId, jobId, job.total_items, "", initialProgress);
+        });
+      })
+      .catch(() => {
+        // Not an admin session or network error — silently ignore
+      });
+  }, []);  // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <ApprovalJobContext.Provider value={{ jobs, startJob, dismissJob, getJob }}>
