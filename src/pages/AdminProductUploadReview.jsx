@@ -322,13 +322,13 @@ export default function AdminProductUploadReview() {
           />
           <StatCard
             label="Est. Cost (USD)"
-            value={isLoading ? null : `$${summaryStats.totalCostUsd.toFixed(3)}`}
+            value={isLoading ? null : `$${summaryStats.totalCostUsd.toFixed(4)}`}
             dot="bg-green-500"
             loading={isLoading}
           />
           <StatCard
             label="Est. Cost (BDT)"
-            value={isLoading ? null : `৳${Math.round(summaryStats.totalCostBdt).toLocaleString()}`}
+            value={isLoading ? null : `৳${summaryStats.totalCostBdt.toFixed(2)}`}
             dot="bg-purple-500"
             loading={isLoading}
           />
@@ -636,7 +636,7 @@ export default function AdminProductUploadReview() {
                   return (
                     <p className="text-blue-800 dark:text-blue-200">
                       🔢 {tokens.toLocaleString()} tokens{est ? " (est.)" : ""}&ensp;·&ensp;
-                      💵 ${costUsd.toFixed(4)}&ensp;·&ensp;💱 ৳{Math.round(costBdt)}
+                      💵 ${costUsd.toFixed(4)}&ensp;·&ensp;💱 ৳{costBdt.toFixed(2)}
                     </p>
                   );
                 })()}
