@@ -430,6 +430,16 @@ export default function AdminProductUploadReview() {
               </div>
             ) : isLoading ? (
               <div className="py-12 text-center text-sm text-gray-400 dark:text-gray-500">Loading products…</div>
+            ) : filteredUploads.length === 0 && hasActiveJob && !searchQuery ? (
+              <div className="py-14 text-center px-6">
+                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-blue-50 dark:bg-blue-500/10 mb-4">
+                  <span className="text-xl">⏳</span>
+                </div>
+                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">All products approved — enrichment in progress</p>
+                <p className="mt-1.5 text-xs text-gray-400 dark:text-gray-500 max-w-xs mx-auto">
+                  Products leave the pending queue the moment approval is triggered. The progress bar above is tracking the LLM enrichment running in the background.
+                </p>
+              </div>
             ) : filteredUploads.length === 0 ? (
               <div className="py-12 text-center">
                 <p className="text-sm text-gray-400 dark:text-gray-500">
