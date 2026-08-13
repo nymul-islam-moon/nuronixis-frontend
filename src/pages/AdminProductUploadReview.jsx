@@ -363,31 +363,51 @@ export default function AdminProductUploadReview() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="px-5 py-4 sm:px-6 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
+            <div className="px-5 py-4 sm:px-6 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-4 flex-wrap">
               <p className="text-sm text-gray-600 dark:text-gray-400">
                 Showing {startIndex + 1}–{Math.min(startIndex + ITEMS_PER_PAGE, filteredUploads.length)} of {filteredUploads.length}
               </p>
-              <div className="flex gap-2">
+              <div className="flex items-center gap-1">
                 <button
                   onClick={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage === 1}
                   className="px-3 py-1.5 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800/50 disabled:opacity-50 transition-colors"
                 >
-                  ← Previous
+                  ← Prev
                 </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                  <button
-                    key={page}
-                    onClick={() => handlePageChange(page)}
-                    className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                      currentPage === page
-                        ? "bg-blue-600 text-white"
-                        : "border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                    }`}
-                  >
-                    {page}
-                  </button>
-                ))}
+
+                {(() => {
+                  const delta = 2;
+                  const pages = [];
+                  const range = [];
+                  for (let i = Math.max(2, currentPage - delta); i <= Math.min(totalPages - 1, currentPage + delta); i++) {
+                    range.push(i);
+                  }
+                  pages.push(1);
+                  if (range[0] > 2) pages.push("…");
+                  pages.push(...range);
+                  if (range[range.length - 1] < totalPages - 1) pages.push("…");
+                  if (totalPages > 1) pages.push(totalPages);
+
+                  return pages.map((p, idx) =>
+                    p === "…" ? (
+                      <span key={`ellipsis-${idx}`} className="px-2 py-1.5 text-sm text-gray-400 dark:text-gray-500 select-none">…</span>
+                    ) : (
+                      <button
+                        key={p}
+                        onClick={() => handlePageChange(p)}
+                        className={`min-w-[2rem] px-3 py-1.5 rounded-lg text-sm transition-colors ${
+                          currentPage === p
+                            ? "bg-blue-600 text-white"
+                            : "border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    )
+                  );
+                })()}
+
                 <button
                   onClick={() => handlePageChange(currentPage + 1)}
                   disabled={currentPage === totalPages}
