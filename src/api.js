@@ -808,6 +808,16 @@ export async function fetchPageProducts(offset = 0, limit = 20) {
   return data;
 }
 
+export async function deletePageProduct(productId) {
+  const res = await fetch(`${BASE}/api/page/products/${productId}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete product.");
+  return data;
+}
+
 // ADMIN: View products WITH costs
 export async function fetchAdminProducts(pageId, offset = 0, limit = 20) {
   const url = new URL(`${BASE}/api/admin/pages/${pageId}/products`);
