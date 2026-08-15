@@ -3,24 +3,33 @@ import { useApprovalJobs } from "../context/ApprovalJobContext";
 const STALL_MS = 30 * 60 * 1000; // 30 minutes
 
 /**
- * In-table progress bar for an admin approval job.
- * Reads from ApprovalJobContext — no local state, purely presentational.
- * Renders nothing when there is no active job for this pageId.
+ * Aggregated in-table progress bar for a page's approval jobs.
+ * Sums progress across all concurrent jobs for the given pageId.
+ * Renders nothing when there are no active jobs for this page.
  */
 export default function ApprovalProgressBar({ pageId, pageName }) {
-  const { getJob, dismissJob } = useApprovalJobs();
-  const job = getJob(pageId);
-  if (!job) return null;
+  const { getJobs, dismissAllJobs } = useApprovalJobs();
+  const jobsForPage = getJobs(pageId);
+  if (!jobsForPage || jobsForPage.length === 0) return null;
 
-  const { jobId, status, progress, error, startedAt } = job;
-  const isStalled = status === "processing" && Date.now() - startedAt > STALL_MS;
-  const isDone = status === "completed" || status === "failed" || isStalled;
+  const total     = jobsForPage.reduce((s, j) => s + (j.progress?.total_items      ?? 0), 0);
+  const processed = jobsForPage.reduce((s, j) => s + (j.progress?.processed_items  ?? 0), 0);
+  const failed    = jobsForPage.reduce((s, j) => s + (j.progress?.failed_items     ?? 0), 0);
+  const done      = processed + failed;
+  const percent   = total > 0 ? Math.round((done / total) * 100) : 0;
+  const items     = jobsForPage.flatMap((j) => j.progress?.items_progress ?? []);
+  const earliestStart = Math.min(...jobsForPage.map((j) => j.startedAt));
+  const errors    = jobsForPage.filter((j) => j.status === "failed" && j.error).map((j) => j.error);
 
-  const percent  = progress?.progress_percent ?? 0;
-  const done     = (progress?.processed_items ?? 0) + (progress?.failed_items ?? 0);
-  const failed   = progress?.failed_items ?? 0;
-  const total    = progress?.total_items ?? 0;
-  const items    = progress?.items_progress ?? [];
+  const anyProcessing = jobsForPage.some((j) => j.status === "processing");
+  const anyFailed     = jobsForPage.some((j) => j.status === "failed");
+  const status =
+    anyProcessing ? "processing" :
+    anyFailed     ? "failed"     :
+                    "completed";
+
+  const isStalled = status === "processing" && Date.now() - earliestStart > STALL_MS;
+  const isDone    = status === "completed" || status === "failed" || isStalled;
 
   const barColor =
     status === "completed" ? "bg-green-500" :
@@ -43,14 +52,16 @@ export default function ApprovalProgressBar({ pageId, pageName }) {
     isStalled              ? "text-amber-700 dark:text-amber-400" :
                              "text-blue-700 dark:text-blue-400";
 
+  const jobCountSuffix = jobsForPage.length > 1 ? ` (${jobsForPage.length} jobs)` : "";
+
   const headline =
     status === "completed"
-      ? `Done — ${done - failed}/${total} enriched${failed > 0 ? `, ${failed} failed` : ""}`
+      ? `Done — ${done - failed}/${total} enriched${failed > 0 ? `, ${failed} failed` : ""}${jobCountSuffix}`
       : status === "failed"
-      ? `Failed — ${error || "Unknown error"}`
+      ? `Failed — ${errors[0] || "Unknown error"}${errors.length > 1 ? ` (+${errors.length - 1} more)` : ""}`
       : isStalled
       ? "Job may have stalled — check the Failed Products table"
-      : `Approving — ${done}/${total} products processed`;
+      : `Approving — ${done}/${total} products processed${jobCountSuffix}`;
 
   return (
     <div className={`mx-5 my-3 rounded-xl border px-5 py-4 ${wrapperColor}`}>
@@ -71,7 +82,7 @@ export default function ApprovalProgressBar({ pageId, pageName }) {
         </div>
         {isDone && (
           <button
-            onClick={() => dismissJob(pageId, jobId)}
+            onClick={() => dismissAllJobs(pageId)}
             className="ml-4 flex-shrink-0 text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 px-2 py-1 rounded hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
           >
             Dismiss
@@ -94,7 +105,7 @@ export default function ApprovalProgressBar({ pageId, pageName }) {
         </div>
       )}
 
-      {/* Per-item status list */}
+      {/* Per-item status list (combined across jobs) */}
       {items.length > 0 && (
         <div className="space-y-0.5 max-h-32 overflow-y-auto pr-1">
           {items.map((item) => (
