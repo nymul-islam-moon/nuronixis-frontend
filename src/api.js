@@ -227,14 +227,6 @@ export async function pageMe() {
   return data.data;
 }
 
-export async function checkMetaConnection() {
-  const res = await fetch(`${BASE}/api/page/me`, { headers: _pageAuthHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to check Meta status.");
-  return data.data?.is_meta_connected ?? false;
-}
-
 export async function pageMeAccount() {
   const res = await fetch(`${BASE}/api/page/me/account`, { headers: _pageAuthHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
