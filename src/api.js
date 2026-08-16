@@ -136,6 +136,15 @@ export async function bulkProductAction(action, productIds) {
   return data.data;
 }
 
+// S3.M3 — admin cross-page CustomerProfile search.
+export async function searchAdminCustomers(q, offset = 0, limit = 50) {
+  const p = new URLSearchParams({ q, offset, limit });
+  const res = await fetch(`${BASE}/api/admin/customers/search?${p}`, { headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Search failed.");
+  return data.data;
+}
+
 export async function fetchPageTokenInfo(pageId) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}/token-info`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
