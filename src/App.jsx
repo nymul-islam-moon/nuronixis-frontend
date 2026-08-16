@@ -19,6 +19,8 @@ import AdminActivityLog from "./pages/AdminActivityLog";
 import AdminCustomerSearch from "./pages/AdminCustomerSearch";
 import AdminLlmStats from "./pages/AdminLlmStats";
 import AdminTtfv from "./pages/AdminTtfv";
+import AdminTopUpRequests from "./pages/AdminTopUpRequests";
+import PageTopUpRequests from "./pages/PageTopUpRequests";
 import BusinessProfileForm from "./pages/BusinessProfileForm";
 import ProductManagement from "./pages/ProductManagement";
 import PageProducts from "./pages/PageProducts";
@@ -90,6 +92,8 @@ export default function App() {
         <Route path="/admin/customers" element={<ProtectedRoute><AdminCustomerSearch /></ProtectedRoute>} />
         <Route path="/admin/llm-stats" element={<ProtectedRoute><AdminLlmStats /></ProtectedRoute>} />
         <Route path="/admin/ttfv" element={<ProtectedRoute><AdminTtfv /></ProtectedRoute>} />
+        <Route path="/admin/topup-requests" element={<ProtectedRoute><AdminTopUpRequests /></ProtectedRoute>} />
+        <Route path="/page/topup" element={<PageProtectedRoute><PageTopUpRequests /></PageProtectedRoute>} />
         <Route path="/page/dashboard" element={<PageProtectedRoute><Dashboard /></PageProtectedRoute>} />
         <Route path="/page/business-info" element={<PageProtectedRoute><BusinessProfileForm isRequired={true} /></PageProtectedRoute>} />
         <Route path="/page/business-info/edit" element={<PageProtectedRoute><BusinessProfileForm isRequired={false} /></PageProtectedRoute>} />
