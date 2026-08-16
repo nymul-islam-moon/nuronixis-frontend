@@ -153,6 +153,14 @@ export async function fetchAdminLlmStats() {
   return data.data;
 }
 
+// S3.M6 — TTFV metric.
+export async function fetchAdminTtfv() {
+  const res = await fetch(`${BASE}/api/admin/metrics/ttfv`, { headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load TTFV.");
+  return data.data;
+}
+
 export async function fetchPageTokenInfo(pageId) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}/token-info`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
