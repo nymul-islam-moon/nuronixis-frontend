@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../components/Layout";
 import ApprovalProgressBar from "../components/ApprovalProgressBar";
 import { useApprovalJobs } from "../context/ApprovalJobContext";
@@ -141,10 +141,42 @@ function StatCard({ label, value, dot, loading, sub }) {
 }
 
 // ── Main page ─────────────────────────────────────────────────────────────────
+// Translate backend "Cannot X product in 'STATUS' status" errors into
+// something an admin can act on. Everything else falls through as-is.
+function friendlyActionError(rawMessage) {
+  const stale = /Cannot (approve|reject) product in '(\w+)' status/.exec(rawMessage || "");
+  if (stale) {
+    const [, action, status] = stale;
+    if (status === "approved") {
+      return "This product is already being processed. Refresh the list to see current pending items.";
+    }
+    if (status === "rejected") {
+      return "This product has already been rejected. Refresh the list to see current pending items.";
+    }
+    if (status === "live" || status === "enriching") {
+      return "This product is already live or enriching. Refresh the list to see current pending items.";
+    }
+    return `This product is in '${status}' status and can no longer be ${action}d. Refresh the list.`;
+  }
+  return rawMessage || "Unknown error";
+}
+
 export default function AdminProductUploadReview() {
   useAuthGuard("admin");
 
   const { startJob, jobs } = useApprovalJobs();
+  const queryClient = useQueryClient();
+
+  // Optimistically drop the given upload IDs from the cached pending list
+  // so the row disappears immediately, before the delayed refetch runs.
+  // Prevents a second click on a row that was just approved/rejected.
+  const dropFromPendingCache = (uploadIds) => {
+    const idSet = new Set(uploadIds);
+    queryClient.setQueryData(["pending-uploads"], (old) => {
+      if (!old?.data) return old;
+      return { ...old, data: old.data.filter((u) => !idSet.has(u.id)) };
+    });
+  };
 
   const [selectedPageId, setSelectedPageId]     = useState(null);
   const [searchQuery, setSearchQuery]           = useState("");
@@ -226,13 +258,16 @@ export default function AdminProductUploadReview() {
       const jobId  = result.data.job_id;
       logInfo("[ADMIN REVIEW] Approve job started", { uploadId: upload.id, jobId });
       startJob(upload.page_id, jobId, 1, getPageName(upload.page_id));
+      // Optimistically drop the row so a second click can't hit the stale
+      // list before refetch. Backend has already set submission_status=approved.
+      dropFromPendingCache([upload.id]);
       setActionMsg({ type: "success", text: "✅ Approval started — track progress below." });
       setActiveModal(null);
       setSelectedUpload(null);
       setTimeout(() => refetchUploads(), 3000);
     } catch (err) {
       logError("[ADMIN REVIEW] Approve failed", { uploadId: upload.id, error: err.message });
-      setActionMsg({ type: "error", text: "❌ Error: " + err.message });
+      setActionMsg({ type: "error", text: "❌ " + friendlyActionError(err.message) });
     } finally {
       setActionInProgress(false);
     }
@@ -249,6 +284,8 @@ export default function AdminProductUploadReview() {
     try {
       await rejectUpload(uploadId, { rejection_reason: rejectionReason });
       logInfo("[ADMIN REVIEW] Reject successful", { uploadId });
+      // Optimistically drop the row so a second click can't hit the stale list.
+      dropFromPendingCache([uploadId]);
       setActionMsg({ type: "success", text: "✗ Rejected. Page owner will be notified." });
       setRejectionReason("");
       await refetchUploads();
@@ -259,7 +296,7 @@ export default function AdminProductUploadReview() {
       }, 1500);
     } catch (err) {
       logError("[ADMIN REVIEW] Reject failed", { uploadId, error: err.message });
-      setActionMsg({ type: "error", text: "❌ Error: " + err.message });
+      setActionMsg({ type: "error", text: "❌ " + friendlyActionError(err.message) });
     } finally {
       setActionInProgress(false);
     }
@@ -280,11 +317,14 @@ export default function AdminProductUploadReview() {
       const pName     = selectedPageId ? getPageName(selectedPageId) : "All pages";
       logInfo("[ADMIN REVIEW] Bulk approve job started", { jobId, count: uploadIds.length });
       startJob(selectedPageId, jobId, uploadIds.length, pName);
+      // Optimistically drop the whole batch so nothing in this set can be
+      // clicked again before the delayed refetch lands.
+      dropFromPendingCache(uploadIds);
       setActionMsg({ type: "success", text: `✅ Approval started for ${uploadIds.length} products — track progress below.` });
       setTimeout(() => refetchUploads(), 3000);
     } catch (err) {
       logError("[ADMIN REVIEW] Bulk approve failed to start", { error: err.message });
-      setActionMsg({ type: "error", text: `❌ Failed to start: ${err.message}` });
+      setActionMsg({ type: "error", text: `❌ Failed to start: ${friendlyActionError(err.message)}` });
     } finally {
       setActionInProgress(false);
     }
