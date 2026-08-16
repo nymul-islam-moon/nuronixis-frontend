@@ -11,6 +11,7 @@ import {
   fetchPageTokenInfo,
   bulkPageAction,
   adminResetPagePassword,
+  fetchWebhookHealth,
 } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
@@ -590,6 +591,23 @@ export default function Pages() {
     }
   }
 
+  async function checkWebhookHealth(page) {
+    try {
+      const result = await fetchWebhookHealth(page.id);
+      const label = {
+        healthy: "✅ Healthy",
+        missing_messages_field: "⚠️ Subscribed but not on 'messages' field",
+        not_subscribed: "❌ Not subscribed",
+        not_connected: "ℹ️ Meta not connected yet",
+        error: "❌ Meta call failed",
+      }[result.status] || result.status;
+      const fields = result.subscribed_fields?.length ? `\nSubscribed fields: ${result.subscribed_fields.join(", ")}` : "";
+      alert(`${label}\n\n${result.message}${fields}`);
+    } catch (err) {
+      alert(err.message || "Webhook health check failed.");
+    }
+  }
+
   // ── Bulk selection helpers (S3.M1) ──
   const filteredIds = filtered.map((p) => p.id);
   const allVisibleSelected = filteredIds.length > 0 && filteredIds.every((id) => selectedIds.has(id));
@@ -789,7 +807,10 @@ export default function Pages() {
                           "divider",
                           ...(!p.is_meta_connected
                               ? [{ label: "Connect Meta", onClick: () => setConnectMetaTarget(p) }]
-                              : [{ label: "Reconnect Meta", onClick: () => setConnectMetaTarget(p) }]),
+                              : [
+                                  { label: "Reconnect Meta", onClick: () => setConnectMetaTarget(p) },
+                                  { label: "Check Webhook Health", onClick: () => checkWebhookHealth(p) },
+                                ]),
                           { label: "Reset Password", onClick: () => triggerReset(p) },
                           { label: "Delete", onClick: () => setDeleteTarget(p), danger: true },
                         ]} />
