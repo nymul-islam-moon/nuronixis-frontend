@@ -9,6 +9,7 @@ import {
   connectPageMeta,
   deletePage,
   fetchPageTokenInfo,
+  bulkPageAction,
 } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
@@ -479,6 +480,9 @@ export default function Pages() {
   const [connectMetaTarget, setConnectMetaTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkMsg, setBulkMsg] = useState(null);
 
   const { data: pagesData, isLoading, error } = useQuery({
     queryKey: ["pages"],
@@ -509,6 +513,41 @@ export default function Pages() {
   function onRegistered()        { setShowRegister(false); invalidate(); }
   function onMetaConnected()     { setConnectMetaTarget(null); invalidate(); }
   function onDeleted()           { setDeleteTarget(null); invalidate(); }
+
+  // ── Bulk selection helpers (S3.M1) ──
+  const filteredIds = filtered.map((p) => p.id);
+  const allVisibleSelected = filteredIds.length > 0 && filteredIds.every((id) => selectedIds.has(id));
+  function toggleId(id) {
+    const next = new Set(selectedIds);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    setSelectedIds(next);
+  }
+  function toggleAllVisible() {
+    const next = new Set(selectedIds);
+    if (allVisibleSelected) filteredIds.forEach((id) => next.delete(id));
+    else filteredIds.forEach((id) => next.add(id));
+    setSelectedIds(next);
+  }
+  function clearSelection() { setSelectedIds(new Set()); }
+  async function runBulk(action, confirmPrompt) {
+    if (selectedIds.size === 0) return;
+    if (confirmPrompt && !confirm(confirmPrompt.replace("{n}", selectedIds.size))) return;
+    setBulkBusy(true);
+    setBulkMsg(null);
+    try {
+      const result = await bulkPageAction(action, Array.from(selectedIds));
+      setBulkMsg({
+        type: result.failed_count > 0 ? "warn" : "success",
+        text: `${result.succeeded_count} succeeded, ${result.failed_count} failed.`,
+      });
+      clearSelection();
+      invalidate();
+    } catch (err) {
+      setBulkMsg({ type: "error", text: err.message || "Bulk action failed." });
+    } finally {
+      setBulkBusy(false);
+    }
+  }
 
   return (
     <Layout>
@@ -566,10 +605,54 @@ export default function Pages() {
             </div>
           </div>
 
+          {/* Bulk action bar (S3.M1) */}
+          {selectedIds.size > 0 && (
+            <div className="mx-5 my-3 flex flex-wrap items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 dark:border-blue-800 dark:bg-blue-500/10">
+              <span className="text-sm font-medium text-blue-800 dark:text-blue-300">
+                {selectedIds.size} selected
+              </span>
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <button disabled={bulkBusy}
+                        onClick={() => runBulk("enable_llm")}
+                        className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-700 dark:bg-gray-900 dark:text-blue-300">
+                  Enable LLM
+                </button>
+                <button disabled={bulkBusy}
+                        onClick={() => runBulk("disable_llm")}
+                        className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-700 dark:bg-gray-900 dark:text-blue-300">
+                  Disable LLM
+                </button>
+                <button disabled={bulkBusy}
+                        onClick={() => runBulk("delete", "Delete {n} pages? This cascades to business profiles and cannot be undone.")}
+                        className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-700 dark:bg-gray-900 dark:text-red-300">
+                  Delete
+                </button>
+                <button onClick={clearSelection}
+                        className="rounded-lg px-3 py-1.5 text-xs text-blue-700 hover:bg-blue-100 dark:text-blue-300 dark:hover:bg-blue-500/20">
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
+          {bulkMsg && (
+            <div className={`mx-5 my-2 rounded-lg px-3 py-2 text-xs ${
+              bulkMsg.type === "success" ? "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300" :
+              bulkMsg.type === "warn"    ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" :
+                                           "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300"
+            }`}>{bulkMsg.text}</div>
+          )}
+
           <div className="max-w-full overflow-x-auto">
             <table className="min-w-full">
               <thead>
                 <tr className="border-b border-gray-100 dark:border-gray-800">
+                  <th className="px-5 py-3 sm:px-6 text-left w-10">
+                    <input type="checkbox"
+                           checked={allVisibleSelected}
+                           onChange={toggleAllVisible}
+                           aria-label="Select all"
+                           className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500" />
+                  </th>
                   {["Business", "Username", "Meta", "Registered", "Actions"].map((h) => (
                     <th key={h} className="px-5 py-3 sm:px-6 text-left">
                       <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
@@ -579,10 +662,10 @@ export default function Pages() {
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {loading ? (
-                  <SkeletonRows cols={5} rows={5} />
+                  <SkeletonRows cols={6} rows={5} />
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
+                    <td colSpan={6} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
                       {search
                         ? `No pages match "${search}".`
                         : 'No pages yet. Click "Register Page" to add one.'}
@@ -591,6 +674,13 @@ export default function Pages() {
                 ) : (
                   filtered.map((p) => (
                     <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
+                      <td className="px-5 py-4 sm:px-6">
+                        <input type="checkbox"
+                               checked={selectedIds.has(p.id)}
+                               onChange={() => toggleId(p.id)}
+                               aria-label={`Select ${p.page_name || p.page_username}`}
+                               className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500" />
+                      </td>
                       {/* Business name */}
                       <td className="px-5 py-4 sm:px-6">
                         <div className="flex items-center gap-3">
