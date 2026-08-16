@@ -122,6 +122,20 @@ export async function bulkPageAction(action, pageIds) {
   return data.data;
 }
 
+// S3.M2 — bulk actions on products. action: delete | activate | deactivate.
+// activate/deactivate map to stock=1 / stock=0 on the backend.
+export async function bulkProductAction(action, productIds) {
+  const res = await fetch(`${BASE}/api/admin/products/bulk`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({ action, product_ids: productIds }),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Bulk action failed.");
+  return data.data;
+}
+
 export async function fetchPageTokenInfo(pageId) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}/token-info`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
