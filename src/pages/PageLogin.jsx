@@ -150,7 +150,7 @@ export default function PageLogin() {
             </button>
 
             <p className="text-center text-xs text-gray-500 dark:text-gray-400">
-              <a href="/page/forgot-password" className="hover:underline">Forgot password?</a>
+              Forgot password? Contact your admin for a reset.
             </p>
           </form>
 

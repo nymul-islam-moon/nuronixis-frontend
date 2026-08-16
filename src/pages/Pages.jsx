@@ -10,6 +10,7 @@ import {
   deletePage,
   fetchPageTokenInfo,
   bulkPageAction,
+  adminResetPagePassword,
 } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
@@ -478,6 +479,61 @@ function ShowModal({ pageId, onClose }) {
   );
 }
 
+/* ── Reset-password result modal (S2.M2 pivoted) ── */
+function ResetPasswordModal({ page, result, onClose }) {
+  const [copied, setCopied] = useState(false);
+  function copy() {
+    navigator.clipboard.writeText(result.new_password);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-md mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
+          <div>
+            <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Password reset</h2>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+              <span className="font-medium text-gray-600 dark:text-gray-300">{page.page_name || page.page_username}</span> — every existing session for this page has been invalidated.
+            </p>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="p-6 space-y-4">
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+            ⚠️ This is the only time the new password will be shown. Copy it now and hand it to the page owner.
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">New password</label>
+            <div className="flex gap-2">
+              <input readOnly value={result.new_password}
+                     className="flex-1 font-mono rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-800 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"/>
+              <button onClick={copy}
+                      className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+                {copied ? "Copied!" : "Copy"}
+              </button>
+            </div>
+          </div>
+          <div className="text-xs text-gray-500 dark:text-gray-400 space-y-1">
+            <p><span className="font-medium text-gray-700 dark:text-gray-300">Page:</span> {result.page_username}</p>
+            <p><span className="font-medium text-gray-700 dark:text-gray-300">Session generation:</span> {result.session_epoch}</p>
+          </div>
+          <button onClick={onClose}
+                  className="mt-2 w-full h-11 rounded-lg bg-gray-100 text-sm font-medium text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
 /* ── Main page ── */
 export default function Pages() {
   const qc = useQueryClient();
@@ -490,6 +546,8 @@ export default function Pages() {
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkMsg, setBulkMsg] = useState(null);
+  const [resetTarget, setResetTarget] = useState(null);
+  const [resetResult, setResetResult] = useState(null);
 
   const { data: pagesData, isLoading, error } = useQuery({
     queryKey: ["pages"],
@@ -520,6 +578,17 @@ export default function Pages() {
   function onRegistered()        { setShowRegister(false); invalidate(); }
   function onMetaConnected()     { setConnectMetaTarget(null); invalidate(); }
   function onDeleted()           { setDeleteTarget(null); invalidate(); }
+
+  async function triggerReset(page) {
+    if (!confirm(`Reset password for "${page.page_name || page.page_username}"? Every browser currently logged in as this page will be signed out immediately.`)) return;
+    try {
+      const result = await adminResetPagePassword(page.id);
+      setResetTarget(page);
+      setResetResult(result);
+    } catch (err) {
+      alert(err.message || "Password reset failed.");
+    }
+  }
 
   // ── Bulk selection helpers (S3.M1) ──
   const filteredIds = filtered.map((p) => p.id);
@@ -721,6 +790,7 @@ export default function Pages() {
                           ...(!p.is_meta_connected
                               ? [{ label: "Connect Meta", onClick: () => setConnectMetaTarget(p) }]
                               : [{ label: "Reconnect Meta", onClick: () => setConnectMetaTarget(p) }]),
+                          { label: "Reset Password", onClick: () => triggerReset(p) },
                           { label: "Delete", onClick: () => setDeleteTarget(p), danger: true },
                         ]} />
                       </td>
@@ -748,6 +818,13 @@ export default function Pages() {
           page={deleteTarget}
           onClose={() => setDeleteTarget(null)}
           onDeleted={onDeleted}
+        />
+      )}
+      {resetResult && resetTarget && (
+        <ResetPasswordModal
+          page={resetTarget}
+          result={resetResult}
+          onClose={() => { setResetResult(null); setResetTarget(null); }}
         />
       )}
     </Layout>
