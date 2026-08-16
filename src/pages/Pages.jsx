@@ -234,9 +234,14 @@ function ConnectMetaModal({ page, onClose, onConnected }) {
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
           <div>
-            <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Connect Meta</h2>
+            <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">
+              {page.is_meta_connected ? "Reconnect Meta" : "Connect Meta"}
+            </h2>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
-              <span className="font-medium text-gray-600 dark:text-gray-300">{page.page_name || page.page_username}</span> — credentials verified live via Graph API.
+              <span className="font-medium text-gray-600 dark:text-gray-300">{page.page_name || page.page_username}</span>
+              {page.is_meta_connected
+                ? " — replaces the stored credentials. Use this when the page access token has expired."
+                : " — credentials verified live via Graph API."}
             </p>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
@@ -260,7 +265,9 @@ function ConnectMetaModal({ page, onClose, onConnected }) {
               Cancel
             </button>
             <button type="submit" disabled={loading} className="flex-1 h-11 rounded-lg bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 transition-colors">
-              {loading ? "Connecting…" : "Connect Meta"}
+              {loading
+                ? (page.is_meta_connected ? "Reconnecting…" : "Connecting…")
+                : (page.is_meta_connected ? "Reconnect Meta" : "Connect Meta")}
             </button>
           </div>
         </form>
@@ -711,7 +718,9 @@ export default function Pages() {
                         <KebabMenu items={[
                           { label: "View Details",    onClick: () => setShowTarget(p) },
                           "divider",
-                          ...(!p.is_meta_connected ? [{ label: "Connect Meta", onClick: () => setConnectMetaTarget(p) }] : []),
+                          ...(!p.is_meta_connected
+                              ? [{ label: "Connect Meta", onClick: () => setConnectMetaTarget(p) }]
+                              : [{ label: "Reconnect Meta", onClick: () => setConnectMetaTarget(p) }]),
                           { label: "Delete", onClick: () => setDeleteTarget(p), danger: true },
                         ]} />
                       </td>
