@@ -352,7 +352,7 @@ export default function AdminProductUploadReview() {
               {selectedPageId && pageUploadsRaw.length > 0 && (
                 <button
                   onClick={handleApproveAll}
-                  disabled={actionInProgress || hasActiveJob}
+                  disabled={actionInProgress}
                   className="inline-flex items-center gap-2 rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-green-700 disabled:opacity-50 transition-colors whitespace-nowrap"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -362,8 +362,8 @@ export default function AdminProductUploadReview() {
                 </button>
               )}
               {hasActiveJob && (
-                <p className="text-xs text-amber-600 dark:text-amber-400">
-                  ⏳ Job running for this page — approval locked
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  ⏳ A job is running for this page — new approvals will queue alongside it.
                 </p>
               )}
             </div>
