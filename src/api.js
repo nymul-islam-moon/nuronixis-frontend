@@ -46,6 +46,19 @@ export async function fetchAdminMe() {
   return data.data;
 }
 
+// S2.M4 — admin activity log with filters. Returns
+// {items, total, offset, limit, scanned_from_end, known_kinds}
+export async function fetchAdminActivityLog(params = {}) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== "") q.set(k, v);
+  }
+  const res = await fetch(`${BASE}/api/admin/activity-log?${q.toString()}`, { headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load activity log.");
+  return data.data;
+}
+
 export async function fetchPage(pageId) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
