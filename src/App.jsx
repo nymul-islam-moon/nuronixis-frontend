@@ -14,6 +14,7 @@ import AdaptivePipeline from "./pages/AdaptivePipeline";
 import PageLogin from "./pages/PageLogin";
 import AdminProductUploadReview from "./pages/AdminProductUploadReview";
 import AdminProductsList from "./pages/AdminProductsList";
+import AdminProfile from "./pages/AdminProfile";
 import BusinessProfileForm from "./pages/BusinessProfileForm";
 import ProductManagement from "./pages/ProductManagement";
 import PageProducts from "./pages/PageProducts";
@@ -80,6 +81,7 @@ export default function App() {
         <Route path="/admin/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
         <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
         <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />
+        <Route path="/admin/profile" element={<ProtectedRoute><AdminProfile /></ProtectedRoute>} />
         <Route path="/page/dashboard" element={<PageProtectedRoute><Dashboard /></PageProtectedRoute>} />
         <Route path="/page/business-info" element={<PageProtectedRoute><BusinessProfileForm isRequired={true} /></PageProtectedRoute>} />
         <Route path="/page/business-info/edit" element={<PageProtectedRoute><BusinessProfileForm isRequired={false} /></PageProtectedRoute>} />
