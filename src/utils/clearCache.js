@@ -24,9 +24,11 @@ export function clearAllCache() {
 
 export function clearAuthState() {
   localStorage.removeItem("admin_token");
+  localStorage.removeItem("admin_refresh_token");
   localStorage.removeItem("admin_name");
   localStorage.removeItem("admin_email");
   localStorage.removeItem("page_token");
+  localStorage.removeItem("page_refresh_token");
   localStorage.removeItem("page_username");
   localStorage.removeItem("page_name");
 }
