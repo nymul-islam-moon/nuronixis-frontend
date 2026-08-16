@@ -7,6 +7,7 @@ import {
   fetchPageProducts,
 } from "../api";
 import Layout from "../components/Layout";
+import OnboardingTour from "../components/OnboardingTour";
 import { usePageAuthGuard } from "../hooks/useAuthGuard";
 import { usePageMe } from "../hooks/usePageMe";
 
@@ -237,6 +238,7 @@ export default function Dashboard() {
     return (
       <Layout>
         <div className="space-y-6">
+          <OnboardingTour />
           {meQ.isSuccess && meQ.data && !meQ.data.is_meta_connected && (
             <div className="rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 p-5 flex items-start gap-4 shadow-sm">
               <svg className="w-5 h-5 text-amber-600 dark:text-amber-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
