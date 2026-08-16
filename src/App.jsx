@@ -12,8 +12,6 @@ import MessagePacks from "./pages/MessagePacks";
 import PageAccounts from "./pages/PageAccounts";
 import AdaptivePipeline from "./pages/AdaptivePipeline";
 import PageLogin from "./pages/PageLogin";
-import PageForgotPassword from "./pages/PageForgotPassword";
-import PageResetPassword from "./pages/PageResetPassword";
 import AdminProductUploadReview from "./pages/AdminProductUploadReview";
 import AdminProductsList from "./pages/AdminProductsList";
 import AdminProfile from "./pages/AdminProfile";
@@ -77,8 +75,6 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<PageLogin />} />
-        <Route path="/page/forgot-password" element={<PageForgotPassword />} />
-        <Route path="/page/reset-password" element={<PageResetPassword />} />
         <Route path="/auth/admin-secure-panel" element={<Login />} />
         <Route path="/admin/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/admin/pages" element={<ProtectedRoute><Pages /></ProtectedRoute>} />

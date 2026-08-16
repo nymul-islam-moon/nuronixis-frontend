@@ -330,23 +330,15 @@ export async function authedFetch(url, opts = {}, tokenKind = "admin") {
   }
 }
 
-export async function pageForgotPassword(page_username) {
-  const res = await fetch(`${BASE}/api/auth/page/forgot-password`, {
+// S2.M2 (pivoted) — admin-triggered page password reset. Backend generates
+// a fresh password + invalidates every existing session for the page and
+// returns the plaintext ONCE for admin to hand over.
+export async function adminResetPagePassword(pageId) {
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/reset-password`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ page_username }),
+    headers: authHeaders(),
   });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Request failed.");
-  return data.data;
-}
-
-export async function pageResetPassword(token, new_password) {
-  const res = await fetch(`${BASE}/api/auth/page/reset-password`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token, new_password }),
-  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Password reset failed.");
   return data.data;
