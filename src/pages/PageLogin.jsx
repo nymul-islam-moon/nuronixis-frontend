@@ -147,6 +147,10 @@ export default function PageLogin() {
             >
               {loading ? "Signing in…" : "Sign In"}
             </button>
+
+            <p className="text-center text-xs text-gray-500 dark:text-gray-400">
+              <a href="/page/forgot-password" className="hover:underline">Forgot password?</a>
+            </p>
           </form>
 
           <p className="mt-6 text-center text-xs text-gray-400 dark:text-gray-500">
