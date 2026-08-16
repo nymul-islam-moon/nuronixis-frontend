@@ -507,7 +507,7 @@ export default function AdminProductUploadReview() {
                         {/* Cost BDT */}
                         <td className="px-5 py-4 sm:px-6">
                           <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                            ৳{((upload.cost_bdt || upload.estimated_cost_bdt) || 0).toFixed(1)}
+                            ৳{((upload.cost_bdt || upload.estimated_cost_bdt) || 0).toFixed(4)}
                             {!upload.cost_bdt && upload.estimated_cost_bdt && (
                               <span className="ml-1 text-xs font-normal opacity-60">est.</span>
                             )}
