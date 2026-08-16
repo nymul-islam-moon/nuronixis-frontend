@@ -35,7 +35,8 @@ export async function adminLogin(email, password) {
   });
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Login failed.");
-  return data.data.access_token;
+  // Returns {access_token, refresh_token, token_type} since S2.M3.
+  return data.data;
 }
 
 export async function fetchAdminMe() {
@@ -211,7 +212,56 @@ export async function pageLogin(page_username, page_password) {
   });
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Login failed.");
-  return data.data.access_token;
+  // Returns {access_token, refresh_token, token_type} since S2.M3.
+  return data.data;
+}
+
+
+// S2.M3 — rotate token pair. Returns new {access_token, refresh_token, token_type}.
+export async function refreshTokens(refresh_token) {
+  const res = await fetch(`${BASE}/api/auth/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Refresh failed.");
+  return data.data;
+}
+
+
+// S2.M3 — thin authed fetch wrapper: on 401 with a refresh token on hand,
+// tries one rotation, updates localStorage, and retries the original request.
+// tokenKind is "admin" | "page" so we know which slots to update.
+export async function authedFetch(url, opts = {}, tokenKind = "admin") {
+  const accessKey  = tokenKind === "page" ? "page_token" : "admin_token";
+  const refreshKey = tokenKind === "page" ? "page_refresh_token" : "admin_refresh_token";
+
+  const attempt = () => {
+    const token = localStorage.getItem(accessKey);
+    const headers = {
+      "Content-Type": "application/json",
+      ...(opts.headers || {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+    return fetch(url, { ...opts, headers });
+  };
+
+  let res = await attempt();
+  if (res.status !== 401) return res;
+
+  const refresh = localStorage.getItem(refreshKey);
+  if (!refresh) return res;
+  try {
+    const pair = await refreshTokens(refresh);
+    localStorage.setItem(accessKey, pair.access_token);
+    localStorage.setItem(refreshKey, pair.refresh_token);
+    return await attempt();
+  } catch {
+    localStorage.removeItem(accessKey);
+    localStorage.removeItem(refreshKey);
+    return res;
+  }
 }
 
 export async function pageForgotPassword(page_username) {

@@ -37,8 +37,9 @@ export default function PageLogin() {
     setError("");
     setLoading(true);
     try {
-      const token = await pageLogin(username, password);
-      localStorage.setItem("page_token", token);
+      const tokens = await pageLogin(username, password);
+      localStorage.setItem("page_token", tokens.access_token);
+      if (tokens.refresh_token) localStorage.setItem("page_refresh_token", tokens.refresh_token);
       try {
         const me = await pageMe();
         if (me?.page_username) localStorage.setItem("page_username", me.page_username);

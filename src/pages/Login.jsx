@@ -36,8 +36,9 @@ export default function Login() {
     setLoading(true);
     setError("");
     try {
-      const token = await adminLogin(email, password);
-      localStorage.setItem("admin_token", token);
+      const tokens = await adminLogin(email, password);
+      localStorage.setItem("admin_token", tokens.access_token);
+      if (tokens.refresh_token) localStorage.setItem("admin_refresh_token", tokens.refresh_token);
       const me = await fetchAdminMe();
       if (me) {
         localStorage.setItem("admin_name", me.full_name || "");
