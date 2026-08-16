@@ -241,6 +241,9 @@ export default function CatalogPage({
   const [showCreate, setShowCreate] = useState(false);
   const [editRow, setEditRow] = useState(null);
   const [deleteRow, setDeleteRow] = useState(null);
+  // S5.M3 — client-side sort + active filter over the current page.
+  const [sortBy, setSortBy] = useState("created_desc");
+  const [onlyActive, setOnlyActive] = useState(false);
 
   const { data: pageData, isLoading, error } = useQuery({
     queryKey: [queryKey, offset, search],
@@ -249,9 +252,24 @@ export default function CatalogPage({
   });
   useAuthGuard(error);
 
-  const rows = pageData?.items ?? [];
+  const rawRows = pageData?.items ?? [];
   const pagination = pageData?.pagination ?? { count: 0, offset, limit: PAGE_SIZE, has_next: false };
   const loading = isLoading;
+
+  // S5.M3 — apply client-side filter + sort on top of the paginated slice.
+  const rows = (() => {
+    let out = onlyActive ? rawRows.filter((r) => r.is_active) : rawRows.slice();
+    const cmp = {
+      created_desc: (a, b) => (b.created_at || "").localeCompare(a.created_at || ""),
+      created_asc:  (a, b) => (a.created_at || "").localeCompare(b.created_at || ""),
+      price_asc:    (a, b) => (a.price_cents ?? 0) - (b.price_cents ?? 0),
+      price_desc:   (a, b) => (b.price_cents ?? 0) - (a.price_cents ?? 0),
+      name_asc:     (a, b) => (a.display_name || "").localeCompare(b.display_name || ""),
+      name_desc:    (a, b) => (b.display_name || "").localeCompare(a.display_name || ""),
+    }[sortBy];
+    if (cmp) out.sort(cmp);
+    return out;
+  })();
 
   useEffect(() => {
     const t = setTimeout(() => { setSearch(searchInput); setOffset(0); }, 400);
@@ -322,20 +340,36 @@ export default function CatalogPage({
                 </span>
               )}
             </h3>
-            <div className="relative w-full sm:w-64">
-              <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-                <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                </svg>
-              </span>
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search by name…"
-                autoComplete="off"
-                className="h-9 w-full rounded-lg border border-gray-200 bg-transparent py-2 pl-9 pr-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
-              />
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+              <label className="inline-flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                <input type="checkbox" checked={onlyActive} onChange={(e) => setOnlyActive(e.target.checked)}
+                       className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500" />
+                Only active
+              </label>
+              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}
+                      className="h-9 rounded-lg border border-gray-200 bg-transparent px-2 text-xs text-gray-800 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+                <option value="created_desc">Newest first</option>
+                <option value="created_asc">Oldest first</option>
+                <option value="price_asc">Price low → high</option>
+                <option value="price_desc">Price high → low</option>
+                <option value="name_asc">Name A → Z</option>
+                <option value="name_desc">Name Z → A</option>
+              </select>
+              <div className="relative w-full sm:w-64">
+                <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                  <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                  </svg>
+                </span>
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search by name…"
+                  autoComplete="off"
+                  className="h-9 w-full rounded-lg border border-gray-200 bg-transparent py-2 pl-9 pr-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+                />
+              </div>
             </div>
           </div>
 
