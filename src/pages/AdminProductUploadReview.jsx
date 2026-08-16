@@ -482,9 +482,19 @@ export default function AdminProductUploadReview() {
               </div>
             ) : filteredUploads.length === 0 ? (
               <div className="py-12 text-center">
-                <p className="text-sm text-gray-400 dark:text-gray-500">
-                  {searchQuery ? `No products match "${searchQuery}"` : "No pending submissions for this page"}
-                </p>
+                {searchQuery ? (
+                  <p className="text-sm text-gray-400 dark:text-gray-500">
+                    No products match "{searchQuery}". Clear the search to see all pending submissions.
+                  </p>
+                ) : (
+                  <>
+                    <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-gray-100 text-3xl dark:bg-gray-800">📥</div>
+                    <p className="text-base font-semibold text-gray-800 dark:text-white/90">Nothing to review</p>
+                    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                      All caught up. New submissions from page owners will appear here for approval.
+                    </p>
+                  </>
+                )}
               </div>
             ) : (
               <table className="min-w-full">
