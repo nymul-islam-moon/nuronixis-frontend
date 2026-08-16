@@ -5,6 +5,7 @@ import { usePageAuthGuard } from "../hooks/useAuthGuard";
 import {
   fetchPageServerTiers, fetchPageProductPacks, fetchPageMessagePacks,
   createTopUpRequest, listMyTopUpRequests, cancelMyTopUpRequest,
+  downloadMyInvoicePdf,
 } from "../api";
 
 const PAGE_SIZE = 25;
@@ -228,6 +229,16 @@ export default function PageTopUpRequests() {
                         <button onClick={() => cancelMut.mutate(r.id)} disabled={cancelMut.isPending}
                                 className="rounded border border-gray-200 px-2 py-1 text-xs text-gray-700 hover:bg-gray-100 disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
                           Cancel
+                        </button>
+                      )}
+                      {r.status === "approved" && r.created_purchase_id && (
+                        <button
+                          onClick={async () => {
+                            try { await downloadMyInvoicePdf(r.created_purchase_id); }
+                            catch (e) { alert(e.message); }
+                          }}
+                          className="rounded border border-brand-200 px-2 py-1 text-xs font-medium text-brand-600 hover:bg-brand-50 dark:border-brand-500/40 dark:text-brand-300 dark:hover:bg-brand-500/10">
+                          Invoice PDF
                         </button>
                       )}
                     </td>
