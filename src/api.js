@@ -257,6 +257,48 @@ export async function clearFailedProducts(pageId) {
   return data.data;
 }
 
+// S6.M5 — download an invoice PDF blob and trigger a browser save-as.
+// Shared helper for both admin + page-owner surfaces. `tokenKind` picks
+// which localStorage token gets sent as the Bearer header.
+async function _downloadInvoicePdf(url, tokenKind /* "admin" | "page" */) {
+  const tokenKey = tokenKind === "page" ? "page_token" : "admin_token";
+  const token = localStorage.getItem(tokenKey);
+  const res = await fetch(url, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (!res.ok) {
+    // Backend returns JSON error via ApiErrorResponse when it isn't a PDF.
+    let msg = "Failed to download invoice.";
+    try { msg = (await res.json()).message || msg; } catch { /* not JSON */ }
+    throw new Error(msg);
+  }
+  const blob = await res.blob();
+  const cd = res.headers.get("Content-Disposition") || "";
+  const m = cd.match(/filename="?([^"]+)"?/i);
+  const filename = m ? m[1] : "invoice.pdf";
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = blobUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(blobUrl);
+}
+
+export const downloadAdminInvoicePdf = (pageId, purchaseId) =>
+  _downloadInvoicePdf(
+    `${BASE}/api/admin/pages/${pageId}/purchases/${purchaseId}/invoice.pdf`,
+    "admin",
+  );
+
+export const downloadMyInvoicePdf = (purchaseId) =>
+  _downloadInvoicePdf(
+    `${BASE}/api/page/purchases/${purchaseId}/invoice.pdf`,
+    "page",
+  );
+
 export async function recordPurchase(pageId, payload) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}/purchases`, {
     method: "POST",
@@ -380,6 +422,19 @@ export async function pageMeCosts(offset = 0, limit = 50) {
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load costs.");
   return data.data;
 }
+
+// ── S6.M5 — page-owner: read own purchases ───────────────────────────────
+export async function listMyPurchases({ offset = 0, limit = 50 } = {}) {
+  const url = new URL(`${BASE}/api/page/purchases`);
+  url.searchParams.set("offset", offset);
+  url.searchParams.set("limit", limit);
+  const res = await fetch(url, { headers: _pageAuthHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load purchases.");
+  return data.data;
+}
+
 
 // ── S6.M3 — page-owner-visible SKU catalog (read-only) ───────────────────
 async function _pageCatalogGet(path) {

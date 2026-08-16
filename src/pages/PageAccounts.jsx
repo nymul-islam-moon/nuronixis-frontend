@@ -4,7 +4,7 @@ import Layout from "../components/Layout";
 import {
   fetchPages,
   fetchPageAccount, fetchPagePurchases, fetchPageCosts, fetchPageCostSummary,
-  recordPurchase,
+  recordPurchase, downloadAdminInvoicePdf,
   fetchFailedProducts, deleteFailedProduct, clearFailedProducts,
   serverTierApi, productPackApi, messagePackApi,
 } from "../api";
@@ -324,7 +324,7 @@ export default function PageAccounts() {
                 <table className="min-w-full">
                   <thead>
                     <tr className="border-b border-gray-100 dark:border-gray-800">
-                      {["When", "SKU Type", "Amount", "Method", "Granted", "Ref"].map((h) => (
+                      {["When", "SKU Type", "Amount", "Method", "Granted", "Ref", "Invoice"].map((h) => (
                         <th key={h} className="px-5 py-3 sm:px-6 text-left">
                           <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
                         </th>
@@ -333,7 +333,7 @@ export default function PageAccounts() {
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                     {purchases.length === 0 && (
-                      <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-gray-400">No purchases yet.</td></tr>
+                      <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-gray-400">No purchases yet.</td></tr>
                     )}
                     {purchases.map((p) => (
                       <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02]">
@@ -347,6 +347,17 @@ export default function PageAccounts() {
                           {p.granted_messages > 0 && `${fmtN(p.granted_messages)} msgs`}
                         </td>
                         <td className="px-5 py-3 sm:px-6 text-sm text-gray-400 font-mono">{p.payment_ref || "—"}</td>
+                        <td className="px-5 py-3 sm:px-6 text-sm">
+                          <button
+                            onClick={async () => {
+                              try { await downloadAdminInvoicePdf(pageId, p.id); }
+                              catch (e) { logError("downloadAdminInvoicePdf", { err: e.message }); alert(e.message); }
+                            }}
+                            className="text-xs font-medium text-brand-500 hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-300"
+                          >
+                            Download PDF
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
