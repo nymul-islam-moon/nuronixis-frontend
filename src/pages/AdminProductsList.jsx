@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../components/Layout";
-import { fetchPages, fetchAdminProducts, fetchProductCostSummary } from "../api";
+import { fetchPages, fetchAdminProducts, fetchProductCostSummary, bulkProductAction } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
 export default function AdminProductsList() {
@@ -58,33 +58,28 @@ export default function AdminProductsList() {
     }
   };
 
-  const handleBulkDelete = async () => {
+  // S3.M2 — one call for delete/activate/deactivate; reports per-id results.
+  const runBulk = async (action, confirmPrompt) => {
     if (selectedProducts.size === 0) return;
-
-    if (!window.confirm(`Delete ${selectedProducts.size} product(s)? This cannot be undone.`)) {
-      return;
-    }
-
+    if (confirmPrompt && !window.confirm(confirmPrompt.replace("{n}", selectedProducts.size))) return;
     setActionMsg({ type: "", text: "" });
-    let deleted = 0;
-
-    for (const productId of selectedProducts) {
-      try {
-        // Call delete API - you may need to create this endpoint
-        // For now, we'll just show a placeholder
-        deleted++;
-      } catch (err) {
-        console.error(err);
-      }
+    try {
+      const result = await bulkProductAction(action, Array.from(selectedProducts));
+      setActionMsg({
+        type: result.failed_count > 0 ? "warn" : "success",
+        text: `✅ ${result.succeeded_count} succeeded, ${result.failed_count} failed.`,
+      });
+      setSelectedProducts(new Set());
+      queryClient.invalidateQueries({ queryKey: ["admin-products", selectedPageId] });
+      queryClient.invalidateQueries({ queryKey: ["cost-summary", selectedPageId] });
+    } catch (err) {
+      setActionMsg({ type: "error", text: `❌ ${err.message || "Bulk action failed."}` });
     }
-
-    setActionMsg({
-      type: "success",
-      text: `✅ Deleted ${deleted}/${selectedProducts.size} products`
-    });
-    setSelectedProducts(new Set());
-    queryClient.invalidateQueries(["admin-products", selectedPageId]);
   };
+
+  const handleBulkDelete    = () => runBulk("delete",    "Delete {n} product(s)? This cannot be undone.");
+  const handleBulkActivate  = () => runBulk("activate");
+  const handleBulkDeactivate = () => runBulk("deactivate");
 
   return (
     <Layout>
@@ -148,16 +143,30 @@ export default function AdminProductsList() {
 
             {/* Bulk Actions */}
             {selectedProducts.size > 0 && (
-              <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg p-4 space-y-3">
+              <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg p-4 flex flex-wrap items-center gap-3">
                 <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
                   {selectedProducts.size} product{selectedProducts.size !== 1 ? 's' : ''} selected
                 </p>
-                <button
-                  onClick={handleBulkDelete}
-                  className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition"
-                >
-                  🗑️ Delete Selected
-                </button>
+                <div className="ml-auto flex flex-wrap gap-2">
+                  <button
+                    onClick={handleBulkActivate}
+                    className="px-3 py-1.5 bg-white dark:bg-gray-900 border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 text-xs font-medium rounded-lg hover:bg-blue-100 dark:hover:bg-blue-500/20 transition"
+                  >
+                    Activate (stock=1)
+                  </button>
+                  <button
+                    onClick={handleBulkDeactivate}
+                    className="px-3 py-1.5 bg-white dark:bg-gray-900 border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 text-xs font-medium rounded-lg hover:bg-blue-100 dark:hover:bg-blue-500/20 transition"
+                  >
+                    Deactivate (stock=0)
+                  </button>
+                  <button
+                    onClick={handleBulkDelete}
+                    className="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-lg hover:bg-red-700 transition"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             )}
 
