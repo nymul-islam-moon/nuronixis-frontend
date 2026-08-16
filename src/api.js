@@ -344,6 +344,14 @@ export async function adminResetPagePassword(pageId) {
   return data.data;
 }
 
+// S4.M2 — webhook subscription health for a page.
+export async function fetchWebhookHealth(pageId) {
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/webhook-health`, { headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Webhook health check failed.");
+  return data.data;
+}
+
 function _pageAuthHeaders() {
   const token = localStorage.getItem("page_token");
   return { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
