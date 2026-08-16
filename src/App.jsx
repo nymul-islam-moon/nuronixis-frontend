@@ -19,6 +19,7 @@ import AdminProductsList from "./pages/AdminProductsList";
 import AdminProfile from "./pages/AdminProfile";
 import AdminActivityLog from "./pages/AdminActivityLog";
 import AdminCustomerSearch from "./pages/AdminCustomerSearch";
+import AdminLlmStats from "./pages/AdminLlmStats";
 import BusinessProfileForm from "./pages/BusinessProfileForm";
 import ProductManagement from "./pages/ProductManagement";
 import PageProducts from "./pages/PageProducts";
@@ -90,6 +91,7 @@ export default function App() {
         <Route path="/admin/profile" element={<ProtectedRoute><AdminProfile /></ProtectedRoute>} />
         <Route path="/admin/activity-log" element={<ProtectedRoute><AdminActivityLog /></ProtectedRoute>} />
         <Route path="/admin/customers" element={<ProtectedRoute><AdminCustomerSearch /></ProtectedRoute>} />
+        <Route path="/admin/llm-stats" element={<ProtectedRoute><AdminLlmStats /></ProtectedRoute>} />
         <Route path="/page/dashboard" element={<PageProtectedRoute><Dashboard /></PageProtectedRoute>} />
         <Route path="/page/business-info" element={<PageProtectedRoute><BusinessProfileForm isRequired={true} /></PageProtectedRoute>} />
         <Route path="/page/business-info/edit" element={<PageProtectedRoute><BusinessProfileForm isRequired={false} /></PageProtectedRoute>} />

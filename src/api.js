@@ -145,6 +145,14 @@ export async function searchAdminCustomers(q, offset = 0, limit = 50) {
   return data.data;
 }
 
+// S3.M4 / M5 — admin LLM cache stats.
+export async function fetchAdminLlmStats() {
+  const res = await fetch(`${BASE}/api/admin/llm/stats`, { headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load LLM stats.");
+  return data.data;
+}
+
 export async function fetchPageTokenInfo(pageId) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}/token-info`, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
