@@ -120,7 +120,7 @@ export default function ApprovalProgressBar({ pageId, pageName }) {
                 item.status === "completed" ? "text-green-700 dark:text-green-300" :
                                              "text-gray-600 dark:text-gray-400"
               }`}>
-                {item.message || item.upload_id}
+                {(item.message || item.upload_id).replace(/^\s*(✅|❌|⏳|⚠️|⬜)\s*/, "")}
               </span>
             </div>
           ))}
