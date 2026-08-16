@@ -214,6 +214,28 @@ export async function pageLogin(page_username, page_password) {
   return data.data.access_token;
 }
 
+export async function pageForgotPassword(page_username) {
+  const res = await fetch(`${BASE}/api/auth/page/forgot-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ page_username }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Request failed.");
+  return data.data;
+}
+
+export async function pageResetPassword(token, new_password) {
+  const res = await fetch(`${BASE}/api/auth/page/reset-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, new_password }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Password reset failed.");
+  return data.data;
+}
+
 function _pageAuthHeaders() {
   const token = localStorage.getItem("page_token");
   return { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
