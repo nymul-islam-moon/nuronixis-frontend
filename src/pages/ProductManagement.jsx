@@ -75,6 +75,9 @@ export default function ProductManagement() {
   // form data being submitted so "create as new anyway" can bypass the check.
   const [duplicateModal, setDuplicateModal] = useState(null);
   const [pendingSubmit, setPendingSubmit] = useState(null);
+  // S7.M3 — status filter chip + per-row selection for batch resubmit.
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [selectedUploadIds, setSelectedUploadIds] = useState(new Set());
 
   const uploadsPerPage = 10;
   const uploadsQ = useQuery({
@@ -122,8 +125,39 @@ export default function ProductManagement() {
 
     return () => stopStreaming();
   }, [bulkSubmitJob, uploadsQ]);
-  const totalPages = Math.ceil(uploads.length / uploadsPerPage);
-  const paginatedUploads = uploads.slice(uploadPage * uploadsPerPage, (uploadPage + 1) * uploadsPerPage);
+  // S7.M3 — status filter + selection derived from uploads.
+  const statusCounts = uploads.reduce((acc, u) => {
+    const key = u.submission_status || "draft";
+    acc[key] = (acc[key] || 0) + 1;
+    acc.all = (acc.all || 0) + 1;
+    return acc;
+  }, {});
+  const filteredUploads = statusFilter === "all"
+    ? uploads
+    : uploads.filter(u => (u.submission_status || "draft") === statusFilter);
+  const totalPages = Math.ceil(filteredUploads.length / uploadsPerPage);
+  const paginatedUploads = filteredUploads.slice(uploadPage * uploadsPerPage, (uploadPage + 1) * uploadsPerPage);
+
+  // Only rows in draft OR rejected + valid can be submitted — the checkbox
+  // is only actionable on those, matching the backend allow-list.
+  const isSelectable = (u) => u.is_valid
+    && (u.submission_status === "draft" || u.submission_status === "rejected");
+  const selectableIds = filteredUploads.filter(isSelectable).map(u => u.id);
+  const selectedSelectableIds = selectableIds.filter(id => selectedUploadIds.has(id));
+  const allFilteredSelectableSelected = selectableIds.length > 0
+    && selectableIds.every(id => selectedUploadIds.has(id));
+  const toggleSelectId = (id) => {
+    const next = new Set(selectedUploadIds);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    setSelectedUploadIds(next);
+  };
+  const toggleSelectAllFiltered = () => {
+    const next = new Set(selectedUploadIds);
+    if (allFilteredSelectableSelected) selectableIds.forEach(id => next.delete(id));
+    else selectableIds.forEach(id => next.add(id));
+    setSelectedUploadIds(next);
+  };
+  const clearSelection = () => setSelectedUploadIds(new Set());
 
 
   // Validate form on any change
@@ -341,6 +375,32 @@ export default function ProductManagement() {
     } catch (err) {
       logError("[PRODUCT MGT] Bulk submit failed to start", { error: err.message });
       setFormMsg({ type: "error", text: `❌ Failed to start bulk submission: ${err.message}` });
+      setSendingAllProgress({ isProcessing: false, current: 0, total: 0 });
+    }
+  };
+
+  // S7.M3 — batch resubmit of picked rows (drafts + rejected mixed OK). If
+  // no explicit selection, fall back to "all matching the current filter"
+  // so a user who just clicked the Rejected chip gets one-tap resubmit.
+  const handleSubmitSelected = async () => {
+    let ids = Array.from(selectedUploadIds);
+    if (ids.length === 0) {
+      ids = selectableIds;
+      if (ids.length === 0) {
+        setFormMsg({ type: "error", text: "❌ Nothing to submit in the current view." });
+        return;
+      }
+    }
+    setSendingAllProgress({ isProcessing: true, current: 0, total: ids.length });
+    setFormMsg({ type: "info", text: `📤 Submitting ${ids.length} product(s)…` });
+    try {
+      logInfo("[PRODUCT MGT] Batch resubmit start", { count: ids.length, statusFilter });
+      const result = await bulkSubmitProductsForReview(ids);
+      setBulkSubmitJob(result.data.job_id);
+      clearSelection();
+    } catch (err) {
+      logError("[PRODUCT MGT] Batch resubmit failed to start", { error: err.message });
+      setFormMsg({ type: "error", text: `❌ Failed to start submission: ${err.message}` });
       setSendingAllProgress({ isProcessing: false, current: 0, total: 0 });
     }
   };
@@ -628,14 +688,97 @@ export default function ProductManagement() {
                 </div>
               )}
 
+              {/* S7.M3 — status filter chips. Click "Rejected" to see just
+                  the rows the admin sent back for fixes, then use the row
+                  checkboxes + "Submit selected" bar below to batch-resubmit. */}
+              {uploads.length > 0 && (
+                <div className="mb-4 flex flex-wrap items-center gap-2">
+                  {[
+                    { key: "all", label: "All" },
+                    { key: "draft", label: "Draft" },
+                    { key: "rejected", label: "Rejected" },
+                    { key: "submitted_for_review", label: "Submitted" },
+                    { key: "under_review", label: "Under review" },
+                    { key: "enriching", label: "Processing" },
+                    { key: "processing_failed", label: "Not published" },
+                  ].map(chip => {
+                    const count = statusCounts[chip.key] || 0;
+                    const active = statusFilter === chip.key;
+                    const disabled = chip.key !== "all" && count === 0;
+                    return (
+                      <button
+                        key={chip.key}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => { setStatusFilter(chip.key); setUploadPage(0); clearSelection(); }}
+                        className={`text-xs font-medium px-3 py-1.5 rounded-full border transition ${
+                          active
+                            ? "bg-brand-500 text-white border-brand-500"
+                            : "bg-white dark:bg-white/[0.03] text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-white/10"
+                        } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
+                      >
+                        {chip.label} {chip.key === "all" ? `(${uploads.length})` : count > 0 ? `(${count})` : ""}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* S7.M3 — sticky selection bar (only when ≥1 selectable
+                  row is checked). Wraps the existing bulk-submit job so the
+                  same SSE progress + success handling applies. */}
+              {selectedSelectableIds.length > 0 && (
+                <div className="mb-4 flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/30">
+                  <div className="text-sm text-brand-800 dark:text-brand-100">
+                    <span className="font-medium">{selectedSelectableIds.length}</span> selected
+                    {statusFilter === "rejected" && " (all rejected — fix + resubmit)"}
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={clearSelection}
+                      className="text-xs h-9 px-3 rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-white dark:hover:bg-white/5"
+                    >
+                      Clear
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSubmitSelected}
+                      disabled={sendingAllProgress.isProcessing}
+                      className="text-xs h-9 px-3 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-medium disabled:opacity-50"
+                    >
+                      {sendingAllProgress.isProcessing
+                        ? "Submitting…"
+                        : `📤 Submit ${selectedSelectableIds.length} selected`}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {uploadsQ.error ? (
                 <div className="text-center py-8 text-red-600 dark:text-red-400">Error: {uploadsQ.error.message}</div>
               ) : uploadsQ.isLoading ? (
                 <div className="text-gray-500">Loading...</div>
               ) : uploads.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">No submissions yet</div>
+              ) : filteredUploads.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  No submissions match this filter.
+                </div>
               ) : (
                 <>
+                  {/* S7.M3 — select-all-in-filter header */}
+                  {selectableIds.length > 0 && (
+                    <label className="mb-2 flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={allFilteredSelectableSelected}
+                        onChange={toggleSelectAllFiltered}
+                        className="rounded border-gray-300 dark:border-gray-700"
+                      />
+                      Select all {selectableIds.length} submittable in this view
+                    </label>
+                  )}
                   <div className="space-y-2 mb-4">
                     {paginatedUploads.map((upload) => (
                       <div key={upload.id} className={`p-4 border rounded-lg transition ${
@@ -644,7 +787,20 @@ export default function ProductManagement() {
                           : "border-red-200 dark:border-red-800 bg-red-50/30 dark:bg-red-500/10"
                       }`}>
                         <div className="flex items-start justify-between mb-2">
-                          <div className="flex-1">
+                          <div className="flex-1 flex items-start gap-3">
+                            {/* S7.M3 — checkbox is only interactive on rows
+                                the backend allows (draft + rejected + valid). */}
+                            {isSelectable(upload) ? (
+                              <input
+                                type="checkbox"
+                                checked={selectedUploadIds.has(upload.id)}
+                                onChange={() => toggleSelectId(upload.id)}
+                                className="mt-1 rounded border-gray-300 dark:border-gray-700"
+                                aria-label={`Select ${upload.product_name}`}
+                              />
+                            ) : (
+                              <span className="w-4 h-4 mt-1 inline-block" />
+                            )}
                             <div className="flex-1">
                               <div className="flex items-center gap-2">
                                 <p className="font-medium text-gray-900 dark:text-white">{upload.product_name}</p>
