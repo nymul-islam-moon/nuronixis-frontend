@@ -575,6 +575,17 @@ export async function submitProductUpload(productData) {
   return data;
 }
 
+// PAGE OWNER: S7.M4 — Gate G4 cost preview before batch submit.
+export async function estimateUploadsCost(uploadIds) {
+  const { res, data } = await _apiFetch(
+    `estimateUploadsCost (${uploadIds.length} items)`,
+    `${BASE}/api/page/uploads/estimate-cost`,
+    { method: "POST", headers: authHeaders(), body: JSON.stringify({ upload_ids: uploadIds }) },
+  );
+  if (!res.ok || !data.success) throw new Error(data.message || "Cost estimate failed.");
+  return data.data;
+}
+
 // PAGE OWNER: S7.M2 — before creating a draft, check if a product with the
 // same name already exists on this page (as a live product or an active
 // upload). Returns { duplicate: null | {...} }.
