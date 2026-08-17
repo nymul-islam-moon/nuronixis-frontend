@@ -11,6 +11,8 @@ import {
   bulkSubmitProductsForReview,
   streamPageJobProgress,
   pollPageJobProgress,
+  checkDuplicateUpload,
+  mergeIntoLiveProduct,
 } from "../api";
 import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
 import { getProductValidationSummary } from "../utils/tokenCalculator";
@@ -69,6 +71,10 @@ export default function ProductManagement() {
   const [sendingAllProgress, setSendingAllProgress] = useState({ isProcessing: false, current: 0, total: 0 });
   const [bulkSubmitJob, setBulkSubmitJob] = useState(null);
   const [bulkSubmitProgress, setBulkSubmitProgress] = useState({});
+  // S7.M2 — duplicate detection prompt state. `pendingSubmit` freezes the
+  // form data being submitted so "create as new anyway" can bypass the check.
+  const [duplicateModal, setDuplicateModal] = useState(null);
+  const [pendingSubmit, setPendingSubmit] = useState(null);
 
   const uploadsPerPage = 10;
   const uploadsQ = useQuery({
@@ -130,6 +136,28 @@ export default function ProductManagement() {
     setValidation(validationResult);
   };
 
+  const _resetFormAfterSuccess = () => {
+    setFormData({ product_name: "", post_link: "", category: "", description: "", price: "", discount_price: "", stock: "" });
+    setValidation({ is_valid: true, errors: [], tokenData: null });
+    setPendingSubmit(null);
+    setDuplicateModal(null);
+  };
+
+  const _createOrUpdateDraft = async (cleanData) => {
+    if (editingId) {
+      await updateProductUpload(editingId, cleanData);
+      logInfo("[PRODUCT MGT] Product updated", { uploadId: editingId });
+      setFormMsg({ type: "success", text: "✅ Product updated" });
+      setEditingId(null);
+    } else {
+      await submitProductUpload(cleanData);
+      logInfo("[PRODUCT MGT] Product saved as draft", { product_name: cleanData.product_name });
+      setFormMsg({ type: "success", text: "✅ Product saved as draft" });
+    }
+    _resetFormAfterSuccess();
+    await uploadsQ.refetch();
+  };
+
   const handleSubmitForm = async (e) => {
     e.preventDefault();
     setSubmitting(true);
@@ -146,41 +174,95 @@ export default function ProductManagement() {
       return;
     }
 
+    const cleanData = {
+      product_name: formData.product_name.trim(),
+      post_link: formData.post_link.trim(),
+      category: formData.category.trim() || null,
+      description: formData.description.trim() || null,
+      price: formData.price ? parseFloat(formData.price) : null,
+      discount_price: formData.discount_price ? parseFloat(formData.discount_price) : null,
+      stock: formData.stock ? parseInt(formData.stock) : null
+    };
+
+    logInfo("[PRODUCT MGT] Submitting product form", { editingId, product_name: cleanData.product_name });
+
     try {
-      const cleanData = {
-        product_name: formData.product_name.trim(),
-        post_link: formData.post_link.trim(),
-        category: formData.category.trim() || null,
-        description: formData.description.trim() || null,
-        price: formData.price ? parseFloat(formData.price) : null,
-        discount_price: formData.discount_price ? parseFloat(formData.discount_price) : null,
-        stock: formData.stock ? parseInt(formData.stock) : null
-      };
-
-      logInfo("[PRODUCT MGT] Submitting product form", { editingId, product_name: cleanData.product_name });
-
-      if (editingId) {
-        await updateProductUpload(editingId, cleanData);
-        const msg = "✅ Product updated";
-        logInfo("[PRODUCT MGT] Product updated", { uploadId: editingId });
-        setFormMsg({ type: "success", text: msg });
-        setEditingId(null);
-      } else {
-        await submitProductUpload(cleanData);
-        const msg = "✅ Product saved as draft";
-        logInfo("[PRODUCT MGT] Product saved as draft", { product_name: cleanData.product_name });
-        setFormMsg({ type: "success", text: msg });
+      // S7.M2 — before creating a new draft, ask the backend whether a
+      // product with this name already exists (live product OR active
+      // upload). When editing, exclude the current upload id so we don't
+      // match ourselves.
+      const dupRes = await checkDuplicateUpload(cleanData.product_name, editingId);
+      if (dupRes?.duplicate) {
+        logInfo("[PRODUCT MGT] Duplicate detected", {
+          match_type: dupRes.duplicate.match_type,
+          id: dupRes.duplicate.id,
+        });
+        setPendingSubmit(cleanData);
+        setDuplicateModal(dupRes.duplicate);
+        setSubmitting(false);
+        return;
       }
 
-      setFormData({ product_name: "", post_link: "", category: "", description: "", price: "", discount_price: "", stock: "" });
-      setValidation({ is_valid: true, errors: [], tokenData: null });
-      await uploadsQ.refetch();
+      await _createOrUpdateDraft(cleanData);
     } catch (err) {
       logError("[PRODUCT MGT] Product form submit failed", { editingId, error: err.message });
       setFormMsg({ type: "error", text: err.message || "Error saving product" });
     } finally {
       setSubmitting(false);
     }
+  };
+
+  // ── Duplicate-merge dialog actions ──
+  const handleDuplicateCancel = () => {
+    setDuplicateModal(null);
+    setPendingSubmit(null);
+  };
+
+  const handleDuplicateCreateAnyway = async () => {
+    if (!pendingSubmit) return;
+    setSubmitting(true);
+    try {
+      await _createOrUpdateDraft(pendingSubmit);
+    } catch (err) {
+      logError("[PRODUCT MGT] Create-anyway after dup prompt failed", { error: err.message });
+      setFormMsg({ type: "error", text: err.message || "Error saving product" });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDuplicateMergeLive = async () => {
+    if (!pendingSubmit || !duplicateModal || duplicateModal.match_type !== "live_product") return;
+    setSubmitting(true);
+    try {
+      await mergeIntoLiveProduct(duplicateModal.id, pendingSubmit);
+      logInfo("[PRODUCT MGT] Merged into live product", { productId: duplicateModal.id });
+      setFormMsg({ type: "success", text: `✅ Merged into existing live product '${duplicateModal.product_name}'.` });
+      _resetFormAfterSuccess();
+      setEditingId(null);
+      await Promise.all([uploadsQ.refetch(), liveProductsQ.refetch()]);
+    } catch (err) {
+      logError("[PRODUCT MGT] Merge into live product failed", { error: err.message });
+      setFormMsg({ type: "error", text: err.message || "Merge failed" });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDuplicateEditDraft = () => {
+    // Match is an existing draft/rejected upload — load it into the form so
+    // the page owner edits that row instead of creating a second one.
+    if (!duplicateModal || duplicateModal.match_type !== "upload") return;
+    const target = uploads.find(u => u.id === duplicateModal.id);
+    if (!target) {
+      setFormMsg({ type: "error", text: "Existing draft not found in the list — refresh and try again." });
+      handleDuplicateCancel();
+      return;
+    }
+    handleEdit(target);
+    setDuplicateModal(null);
+    setPendingSubmit(null);
+    setFormMsg({ type: "info", text: `📝 Editing existing '${target.product_name}' draft instead of creating a new one.` });
   };
 
   const handleDelete = async (uploadId) => {
@@ -705,6 +787,94 @@ export default function ProductManagement() {
           )}
 
       </div>
+
+      {/* S7.M2 — duplicate product prompt (rendered outside the grid so the
+          backdrop covers the full page). */}
+      {duplicateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xl">
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800">
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+                ⚠️ Duplicate product on this page
+              </h3>
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                A product with this name already exists — pick how to handle it.
+              </p>
+            </div>
+
+            <div className="px-6 py-4 space-y-3">
+              <div className="rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.03] p-4">
+                <div className="flex items-center justify-between">
+                  <div className="text-sm font-semibold text-gray-900 dark:text-white">
+                    {duplicateModal.product_name}
+                  </div>
+                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                    duplicateModal.match_type === "live_product"
+                      ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                      : "bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300"
+                  }`}>
+                    {duplicateModal.match_type === "live_product"
+                      ? "🎉 Live product"
+                      : `📝 Upload — ${duplicateModal.submission_status}`}
+                  </span>
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-gray-600 dark:text-gray-400">
+                  <div><span className="font-medium">Category:</span> {duplicateModal.category || "—"}</div>
+                  <div><span className="font-medium">Price:</span> {duplicateModal.price ?? "—"}</div>
+                  <div><span className="font-medium">Stock:</span> {duplicateModal.stock ?? "—"}</div>
+                  <div className="truncate"><span className="font-medium">Post:</span> {duplicateModal.post_link || "—"}</div>
+                </div>
+              </div>
+
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                {duplicateModal.match_type === "live_product"
+                  ? "Merge updates the live product's fields with what you just entered. Its name is preserved."
+                  : duplicateModal.submission_status === "draft" || duplicateModal.submission_status === "rejected"
+                    ? "Edit the existing draft instead of creating a second one — same fields, single row."
+                    : "This upload is already with admin. You can only create a new draft alongside it, or cancel."}
+              </p>
+            </div>
+
+            <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-800 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={handleDuplicateCancel}
+                className="h-10 px-4 rounded-lg border border-gray-300 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDuplicateCreateAnyway}
+                disabled={submitting}
+                className="h-10 px-4 rounded-lg border border-amber-300 dark:border-amber-800 text-sm text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-500/10 disabled:opacity-50"
+              >
+                Create as new anyway
+              </button>
+              {duplicateModal.match_type === "live_product" && (
+                <button
+                  type="button"
+                  onClick={handleDuplicateMergeLive}
+                  disabled={submitting}
+                  className="h-10 px-4 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium disabled:opacity-50"
+                >
+                  {submitting ? "Merging…" : "Merge into live product"}
+                </button>
+              )}
+              {duplicateModal.match_type === "upload"
+                && (duplicateModal.submission_status === "draft" || duplicateModal.submission_status === "rejected") && (
+                <button
+                  type="button"
+                  onClick={handleDuplicateEditDraft}
+                  className="h-10 px-4 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium"
+                >
+                  Edit existing draft
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 }

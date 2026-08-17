@@ -575,6 +575,32 @@ export async function submitProductUpload(productData) {
   return data;
 }
 
+// PAGE OWNER: S7.M2 — before creating a draft, check if a product with the
+// same name already exists on this page (as a live product or an active
+// upload). Returns { duplicate: null | {...} }.
+export async function checkDuplicateUpload(productName, excludeUploadId = null) {
+  const url = new URL(`${BASE}/api/page/uploads/check-duplicate`);
+  url.searchParams.set("name", productName);
+  if (excludeUploadId) url.searchParams.set("exclude_upload_id", excludeUploadId);
+  const { res, data } = await _apiFetch(
+    `checkDuplicateUpload "${productName}"`, url, { headers: authHeaders() },
+  );
+  if (!res.ok || !data.success) throw new Error(data.message || "Duplicate check failed.");
+  return data.data;
+}
+
+// PAGE OWNER: S7.M2 — overlay new upload data onto an existing live product
+// (chosen from the duplicate-merge dialog). Skips the draft/approve flow.
+export async function mergeIntoLiveProduct(productId, productData) {
+  const { res, data } = await _apiFetch(
+    `mergeIntoLiveProduct ${productId}`,
+    `${BASE}/api/page/products/${productId}/merge`,
+    { method: "POST", headers: authHeaders(), body: JSON.stringify(productData) },
+  );
+  if (!res.ok || !data.success) throw new Error(data.message || "Merge failed.");
+  return data;
+}
+
 // PAGE OWNER: List their uploads
 export async function fetchPageUploadsList(offset = 0, limit = 20) {
   const url = new URL(`${BASE}/api/page/uploads`);
