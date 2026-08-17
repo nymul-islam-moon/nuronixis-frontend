@@ -16,7 +16,6 @@ import AdminProductUploadReview from "./pages/AdminProductUploadReview";
 import AdminProductsList from "./pages/AdminProductsList";
 import AdminProfile from "./pages/AdminProfile";
 import AdminActivityLog from "./pages/AdminActivityLog";
-import AdminCustomerSearch from "./pages/AdminCustomerSearch";
 import AdminLlmStats from "./pages/AdminLlmStats";
 import AdminTtfv from "./pages/AdminTtfv";
 import AdminTopUpRequests from "./pages/AdminTopUpRequests";
@@ -89,7 +88,6 @@ export default function App() {
         <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />
         <Route path="/admin/profile" element={<ProtectedRoute><AdminProfile /></ProtectedRoute>} />
         <Route path="/admin/activity-log" element={<ProtectedRoute><AdminActivityLog /></ProtectedRoute>} />
-        <Route path="/admin/customers" element={<ProtectedRoute><AdminCustomerSearch /></ProtectedRoute>} />
         <Route path="/admin/llm-stats" element={<ProtectedRoute><AdminLlmStats /></ProtectedRoute>} />
         <Route path="/admin/ttfv" element={<ProtectedRoute><AdminTtfv /></ProtectedRoute>} />
         <Route path="/admin/topup-requests" element={<ProtectedRoute><AdminTopUpRequests /></ProtectedRoute>} />
