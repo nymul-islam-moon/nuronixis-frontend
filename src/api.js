@@ -566,6 +566,33 @@ export async function submitProductUpload(productData) {
   return data;
 }
 
+// ADMIN: S8.M11 — pending order queue + approve/reject
+export async function fetchPendingOrders(pageId = null, offset = 0, limit = 50) {
+  const p = new URLSearchParams({ offset, limit });
+  if (pageId) p.set("page_id", pageId);
+  const res = await fetch(`${BASE}/api/admin/orders/pending?${p}`, { headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load orders.");
+  return data.data;
+}
+export async function approveOrder(orderId) {
+  const res = await fetch(`${BASE}/api/admin/orders/${orderId}/approve`, {
+    method: "POST", headers: authHeaders(),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Approve failed.");
+  return data.data;
+}
+export async function rejectOrder(orderId, adminNote) {
+  const res = await fetch(`${BASE}/api/admin/orders/${orderId}/reject`, {
+    method: "POST", headers: authHeaders(),
+    body: JSON.stringify({ admin_note: adminNote }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Reject failed.");
+  return data.data;
+}
+
 // PAGE OWNER: S7.M4 — Gate G4 cost preview before batch submit.
 export async function estimateUploadsCost(uploadIds) {
   const { res, data } = await _apiFetch(
