@@ -481,6 +481,54 @@ function ShowModal({ pageId, onClose }) {
 }
 
 /* ── Reset-password result modal (S2.M2 pivoted) ── */
+/* ── Reset Password Confirm Modal ── */
+function ResetPasswordConfirmModal({ page, onClose, onConfirm }) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleConfirm() {
+    setError("");
+    setLoading(true);
+    try {
+      await onConfirm(page);
+    } catch (err) {
+      setError(err.message || "Password reset failed.");
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-sm mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl p-6">
+        <div className="flex justify-center mb-4">
+          <div className="flex items-center justify-center w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-500/10">
+            <svg className="w-6 h-6 text-amber-500" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 5.25a3 3 0 0 1 3 3m3 0a6 6 0 0 1-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1.001.43-1.563A6 6 0 1 1 21.75 8.25Z" />
+            </svg>
+          </div>
+        </div>
+        <h3 className="text-center text-base font-semibold text-gray-800 dark:text-white/90 mb-1">Reset Password</h3>
+        <p className="text-center text-sm text-gray-500 dark:text-gray-400 mb-5">
+          Generate a new password for <span className="font-medium text-gray-700 dark:text-gray-300">{page.page_name || page.page_username}</span>. Every browser currently logged in as this page will be signed out immediately.
+        </p>
+        {error && (
+          <p className="mb-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
+        )}
+        <div className="flex gap-3">
+          <button onClick={onClose} disabled={loading} className="flex-1 h-11 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors disabled:opacity-60">
+            Cancel
+          </button>
+          <button onClick={handleConfirm} disabled={loading} className="flex-1 h-11 rounded-lg bg-amber-500 text-sm font-medium text-white hover:bg-amber-600 disabled:opacity-60 transition-colors">
+            {loading ? "Resetting…" : "Reset password"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
 function ResetPasswordModal({ page, result, onClose }) {
   const [copied, setCopied] = useState(false);
   function copy() {
@@ -549,6 +597,7 @@ export default function Pages() {
   const [bulkMsg, setBulkMsg] = useState(null);
   const [resetTarget, setResetTarget] = useState(null);
   const [resetResult, setResetResult] = useState(null);
+  const [resetConfirmTarget, setResetConfirmTarget] = useState(null);
 
   const { data: pagesData, isLoading, error } = useQuery({
     queryKey: ["pages"],
@@ -580,15 +629,17 @@ export default function Pages() {
   function onMetaConnected()     { setConnectMetaTarget(null); invalidate(); }
   function onDeleted()           { setDeleteTarget(null); invalidate(); }
 
-  async function triggerReset(page) {
-    if (!confirm(`Reset password for "${page.page_name || page.page_username}"? Every browser currently logged in as this page will be signed out immediately.`)) return;
-    try {
-      const result = await adminResetPagePassword(page.id);
-      setResetTarget(page);
-      setResetResult(result);
-    } catch (err) {
-      alert(err.message || "Password reset failed.");
-    }
+  function triggerReset(page) {
+    setResetConfirmTarget(page);
+  }
+
+  async function performReset(page) {
+    // Called from ResetPasswordConfirmModal; throws on failure so the
+    // modal can render the error inline (matches DeleteModal's behaviour).
+    const result = await adminResetPagePassword(page.id);
+    setResetConfirmTarget(null);
+    setResetTarget(page);
+    setResetResult(result);
   }
 
   async function checkWebhookHealth(page) {
@@ -839,6 +890,13 @@ export default function Pages() {
           page={deleteTarget}
           onClose={() => setDeleteTarget(null)}
           onDeleted={onDeleted}
+        />
+      )}
+      {resetConfirmTarget && (
+        <ResetPasswordConfirmModal
+          page={resetConfirmTarget}
+          onClose={() => setResetConfirmTarget(null)}
+          onConfirm={performReset}
         />
       )}
       {resetResult && resetTarget && (
