@@ -253,6 +253,23 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                       )}
                     </NavLink>
                   </li>
+                  <li>
+                    <NavLink
+                      to="/page/pending-orders"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {SHOPPING_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Pending Orders
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
                 </ul>
               </>
             )}
@@ -398,23 +415,6 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                           {SHOPPING_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Top-up Requests
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
-                  <li>
-                    <NavLink
-                      to="/admin/pending-orders"
-                      className={({ isActive }) =>
-                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {SHOPPING_ICON(isActive)}
-                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            Pending Orders
                           </span>
                         </>
                       )}
