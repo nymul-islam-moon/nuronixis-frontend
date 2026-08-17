@@ -84,6 +84,10 @@ export default function ProductManagement() {
   // submitted on confirm.
   const [costPreview, setCostPreview] = useState(null);
   const [costPreviewLoading, setCostPreviewLoading] = useState(false);
+  // S7.M5 — async CSV import progress (uses the shared JobTracker SSE
+  // stream, same pattern as the bulk-submit job above).
+  const [csvJobId, setCsvJobId] = useState(null);
+  const [csvJobProgress, setCsvJobProgress] = useState(null);
 
   const uploadsPerPage = 10;
   const uploadsQ = useQuery({
@@ -131,6 +135,39 @@ export default function ProductManagement() {
 
     return () => stopStreaming();
   }, [bulkSubmitJob, uploadsQ]);
+
+  // S7.M5 — CSV import job progress stream. Same shape as the bulk-submit
+  // SSE hook above; separate state so a page owner can start a CSV import
+  // and a bulk submit in parallel without progress bars trampling each other.
+  useEffect(() => {
+    if (!csvJobId) return;
+    const stop = streamPageJobProgress(
+      csvJobId,
+      (data) => setCsvJobProgress(data),
+      (data) => {
+        const finalStatus = data.final_status || data.status;
+        const created = data.processed_items ?? 0;
+        const failed = data.failed_items ?? 0;
+        const msg = finalStatus === "completed"
+          ? `✅ CSV import done — ${created} draft(s) created${failed ? `, ${failed} failed` : ""}. Review + submit them when ready.`
+          : `❌ CSV import ${finalStatus}: ${data.error_message || "unknown error"}`;
+        logInfo("[PRODUCT MGT] CSV import complete", { finalStatus, created, failed });
+        setCsvJobProgress(data);
+        setCsvMsg({ type: finalStatus === "completed" ? "success" : "error", text: msg });
+        setCsvUploading(false);
+        setCsvJobId(null);
+        setTimeout(() => uploadsQ.refetch(), 1200);
+      },
+      (error) => {
+        logError("[PRODUCT MGT] CSV import stream error", { error: String(error) });
+        setCsvMsg({ type: "error", text: `❌ CSV stream error: ${error}` });
+        setCsvUploading(false);
+        setCsvJobId(null);
+      },
+    );
+    return () => stop();
+  }, [csvJobId, uploadsQ]);
+
   // S7.M3 — status filter + selection derived from uploads.
   const statusCounts = uploads.reduce((acc, u) => {
     const key = u.submission_status || "draft";
@@ -443,18 +480,22 @@ export default function ProductManagement() {
 
     try {
       logInfo("[PRODUCT MGT] CSV upload started", { filename: file.name, size: file.size });
+      // S7.M5 — endpoint now returns {job_id, total_rows, parse_errors}
+      // instead of {created, errors}. Subscribe to the SSE stream to
+      // surface per-row progress.
       const result = await uploadProductsCSV(file);
-      const errCount = result.data.errors?.length || 0;
-      const msg = `✅ ${result.data.created} products created. ${errCount > 0 ? errCount + " errors." : "All uploaded successfully!"}`;
-      logInfo("[PRODUCT MGT] CSV upload complete", { created: result.data.created, errors: errCount });
-      if (errCount > 0) logWarn("[PRODUCT MGT] CSV upload had row errors", { errors: result.data.errors });
-      setCsvMsg({ type: "success", text: msg });
+      const { job_id, total_rows, parse_errors = [] } = result.data;
+      logInfo("[PRODUCT MGT] CSV upload queued", { job_id, total_rows, parse_errors: parse_errors.length });
       e.target.value = '';
-      await uploadsQ.refetch();
+      setCsvMsg({
+        type: "info",
+        text: `📥 Queued — ${total_rows} row(s) importing in the background${parse_errors.length ? ` (${parse_errors.length} parse error(s))` : ""}.`,
+      });
+      setCsvJobProgress({ processed_items: 0, total_items: total_rows, failed_items: 0, status: "pending" });
+      setCsvJobId(job_id);
     } catch (err) {
       logError("[PRODUCT MGT] CSV upload failed", { filename: file.name, error: err.message });
       setCsvMsg({ type: "error", text: err.message });
-    } finally {
       setCsvUploading(false);
     }
   };
@@ -625,6 +666,31 @@ export default function ProductManagement() {
                     }`}
                   >
                     {csvMsg.text}
+                  </div>
+                )}
+
+                {/* S7.M5 — per-row CSV import progress. Driven off the
+                    JobTracker items_progress stream shared with bulk-submit. */}
+                {csvJobProgress && csvJobId && (
+                  <div className="mb-3 space-y-2">
+                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
+                      <div
+                        className="bg-blue-500 h-2 rounded-full transition-all"
+                        style={{
+                          width: `${
+                            csvJobProgress.total_items
+                              ? Math.round(
+                                  ((csvJobProgress.processed_items + (csvJobProgress.failed_items || 0))
+                                    / csvJobProgress.total_items) * 100)
+                              : 0
+                          }%`,
+                        }}
+                      />
+                    </div>
+                    <p className="text-xs text-blue-700 dark:text-blue-300">
+                      Importing {(csvJobProgress.processed_items ?? 0) + (csvJobProgress.failed_items ?? 0)}/{csvJobProgress.total_items ?? 0} rows
+                      {csvJobProgress.failed_items ? ` (${csvJobProgress.failed_items} failed)` : ""}…
+                    </p>
                   </div>
                 )}
 
