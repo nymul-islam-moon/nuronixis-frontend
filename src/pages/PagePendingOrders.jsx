@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import Layout from "../components/Layout";
 import { fetchPendingOrders, approveOrder, rejectOrder } from "../api";
 
-// S8.M11 — admin pending-order queue with Meta 24-h window countdown.
+// S8.M11 — page-owner pending-order queue with Meta 24-h window countdown.
 // Row turns amber when window < 2h, red when < 30 min, disabled when closed.
 
 function _fmtWindow(seconds) {
@@ -61,13 +61,13 @@ function RejectModal({ order, onClose, onSubmit }) {
   );
 }
 
-export default function AdminPendingOrders() {
+export default function PagePendingOrders() {
   const qc = useQueryClient();
   const [rejectTarget, setRejectTarget] = useState(null);
   const [banner, setBanner] = useState(null);
 
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ["admin-pending-orders"],
+    queryKey: ["page-pending-orders"],
     queryFn: () => fetchPendingOrders(),
     refetchInterval: 30_000,
   });
@@ -90,7 +90,7 @@ export default function AdminPendingOrders() {
           ? `Order approved — customer notified.`
           : `Order approved, but Meta window is closed so no automated message was sent.`,
       });
-      qc.invalidateQueries({ queryKey: ["admin-pending-orders"] });
+      qc.invalidateQueries({ queryKey: ["page-pending-orders"] });
     } catch (e) { setBanner({ type: "error", text: e.message }); }
   }
   async function onReject(orderId, note) {
@@ -101,7 +101,7 @@ export default function AdminPendingOrders() {
         ? `Order rejected — customer notified with your note.`
         : `Order rejected, but Meta window is closed so no automated message was sent.`,
     });
-    qc.invalidateQueries({ queryKey: ["admin-pending-orders"] });
+    qc.invalidateQueries({ queryKey: ["page-pending-orders"] });
   }
 
   return (
@@ -111,7 +111,7 @@ export default function AdminPendingOrders() {
           <div>
             <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">Pending Orders</h1>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Awaiting admin review. Approve or reject before the Meta 24-h messaging window closes.
+              Awaiting your review. Approve or reject before the Meta 24-h messaging window closes.
             </p>
           </div>
           <button onClick={refetch}
