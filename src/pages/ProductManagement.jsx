@@ -101,7 +101,7 @@ export default function ProductManagement() {
   });
 
   const uploads = uploadsQ.data?.data ?? [];
-  const liveProducts = liveProductsQ.data?.data ?? [];
+  const liveProducts = liveProductsQ.data?.data?.items ?? [];
 
   // Setup real-time job progress (SSE with fallback to polling) for bulk submit
   useEffect(() => {

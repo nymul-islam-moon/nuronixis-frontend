@@ -176,7 +176,7 @@ export default function PagePendingOrders() {
                         <div className="text-xs">Payer: <span className="font-mono">{o.payer_phone || "—"}</span></div>
                       </td>
                       <td className="px-4 py-3 text-right text-gray-700 dark:text-gray-300">
-                        {o.delivery_charge !== null && o.delivery_charge !== undefined ? `৳${o.delivery_charge.toFixed(2)}` : "—"}
+                        {o.delivery_charge !== null && o.delivery_charge !== undefined ? `৳${Number(o.delivery_charge).toFixed(2)}` : "—"}
                       </td>
                       <td className={`px-4 py-3 text-center text-xs ${toneCls}`}>{w.label}</td>
                       <td className="px-4 py-3 text-right">

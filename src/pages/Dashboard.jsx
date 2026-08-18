@@ -225,7 +225,7 @@ export default function Dashboard() {
     });
 
     const uploads = uploadsQ.data?.data ?? [];
-    const products = productsQ.data?.data ?? [];
+    const products = productsQ.data?.data?.items ?? [];
 
     const stats = {
       totalDrafts: uploads.filter((u) => u.submission_status === "draft").length,
