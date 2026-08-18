@@ -247,6 +247,9 @@ export async function sweepSubscriptionLifecycle() {
 // S9.M4 — admin cost-cap snapshot.
 export const fetchCostCapSnapshot = () => _adminGet(`/api/admin/pages/cost-cap`);
 
+// S6.M17 — bulk admin view: every page + subscription snapshot in one call.
+export const fetchAllPageSubscriptions = () => _adminGet(`/api/admin/pages/subscriptions`);
+
 // Failed product uploads (admin)
 export const fetchFailedProducts = (pageId, offset = 0, limit = 50) =>
   _adminGet(`/api/admin/pages/${pageId}/failed-products?offset=${offset}&limit=${limit}`);
