@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../components/Layout";
 import KebabMenu from "../components/KebabMenu";
+import AssignSubscriptionModal from "../components/AssignSubscriptionModal";
 import {
   fetchPage,
   fetchPages,
@@ -598,6 +599,7 @@ export default function Pages() {
   const [resetTarget, setResetTarget] = useState(null);
   const [resetResult, setResetResult] = useState(null);
   const [resetConfirmTarget, setResetConfirmTarget] = useState(null);
+  const [assignTarget, setAssignTarget] = useState(null);
 
   const { data: pagesData, isLoading, error } = useQuery({
     queryKey: ["pages"],
@@ -855,6 +857,7 @@ export default function Pages() {
                       <td className="px-5 py-4 sm:px-6">
                         <KebabMenu items={[
                           { label: "View Details",    onClick: () => setShowTarget(p) },
+                          { label: "Assign Bundle Pack", onClick: () => setAssignTarget(p) },
                           "divider",
                           ...(!p.is_meta_connected
                               ? [{ label: "Connect Meta", onClick: () => setConnectMetaTarget(p) }]
@@ -904,6 +907,14 @@ export default function Pages() {
           page={resetTarget}
           result={resetResult}
           onClose={() => { setResetResult(null); setResetTarget(null); }}
+        />
+      )}
+      {assignTarget && (
+        <AssignSubscriptionModal
+          pageId={assignTarget.id}
+          pageName={assignTarget.page_name || assignTarget.page_username}
+          onClose={() => setAssignTarget(null)}
+          onSuccess={() => { setAssignTarget(null); invalidate(); }}
         />
       )}
     </Layout>
