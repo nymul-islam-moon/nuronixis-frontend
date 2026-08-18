@@ -238,23 +238,6 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/page/topup"
-                      className={({ isActive }) =>
-                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {BOX_ICON(isActive)}
-                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            Request Top-up
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
-                  <li>
-                    <NavLink
                       to="/page/pending-orders"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
@@ -311,23 +294,6 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   <DotsIcon collapsed={collapsed} />
                 </h3>
                 <ul className="flex flex-col gap-1 mb-6">
-                  <li>
-                    <NavLink
-                      to="/admin/product-packs"
-                      className={({ isActive }) =>
-                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {BOX_ICON(isActive)}
-                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            Product Packs
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
                   <li>
                     <NavLink
                       to="/admin/product-uploads"
@@ -415,23 +381,6 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                           {DATABASE_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Access Tiers
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
-                  <li>
-                    <NavLink
-                      to="/admin/topup-requests"
-                      className={({ isActive }) =>
-                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {SHOPPING_ICON(isActive)}
-                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            Top-up Requests
                           </span>
                         </>
                       )}

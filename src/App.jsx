@@ -6,9 +6,6 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Pages from "./pages/Pages";
-import ServerAccessTiers from "./pages/ServerAccessTiers";
-import ProductPacks from "./pages/ProductPacks";
-import MessagePacks from "./pages/MessagePacks";
 import BundlePacks from "./pages/BundlePacks";
 import PageAccounts from "./pages/PageAccounts";
 import AdaptivePipeline from "./pages/AdaptivePipeline";
@@ -19,9 +16,7 @@ import AdminProfile from "./pages/AdminProfile";
 import AdminActivityLog from "./pages/AdminActivityLog";
 import AdminLlmStats from "./pages/AdminLlmStats";
 import AdminTtfv from "./pages/AdminTtfv";
-import AdminTopUpRequests from "./pages/AdminTopUpRequests";
 import PagePendingOrders from "./pages/PagePendingOrders";
-import PageTopUpRequests from "./pages/PageTopUpRequests";
 import BusinessProfileForm from "./pages/BusinessProfileForm";
 import ProductManagement from "./pages/ProductManagement";
 import PageProducts from "./pages/PageProducts";
@@ -81,9 +76,6 @@ export default function App() {
         <Route path="/auth/admin-secure-panel" element={<Login />} />
         <Route path="/admin/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/admin/pages" element={<ProtectedRoute><Pages /></ProtectedRoute>} />
-        <Route path="/admin/server-access-tiers" element={<ProtectedRoute><ServerAccessTiers /></ProtectedRoute>} />
-        <Route path="/admin/product-packs" element={<ProtectedRoute><ProductPacks /></ProtectedRoute>} />
-        <Route path="/admin/message-packs" element={<ProtectedRoute><MessagePacks /></ProtectedRoute>} />
         <Route path="/admin/packages" element={<ProtectedRoute><BundlePacks /></ProtectedRoute>} />
         <Route path="/admin/page-accounts" element={<ProtectedRoute><PageAccounts /></ProtectedRoute>} />
         <Route path="/admin/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
@@ -93,8 +85,6 @@ export default function App() {
         <Route path="/admin/activity-log" element={<ProtectedRoute><AdminActivityLog /></ProtectedRoute>} />
         <Route path="/admin/llm-stats" element={<ProtectedRoute><AdminLlmStats /></ProtectedRoute>} />
         <Route path="/admin/ttfv" element={<ProtectedRoute><AdminTtfv /></ProtectedRoute>} />
-        <Route path="/admin/topup-requests" element={<ProtectedRoute><AdminTopUpRequests /></ProtectedRoute>} />
-        <Route path="/page/topup" element={<PageProtectedRoute><PageTopUpRequests /></PageProtectedRoute>} />
         <Route path="/page/pending-orders" element={<PageProtectedRoute><PagePendingOrders /></PageProtectedRoute>} />
         <Route path="/page/dashboard" element={<PageProtectedRoute><Dashboard /></PageProtectedRoute>} />
         <Route path="/page/business-info" element={<PageProtectedRoute><BusinessProfileForm isRequired={true} /></PageProtectedRoute>} />
