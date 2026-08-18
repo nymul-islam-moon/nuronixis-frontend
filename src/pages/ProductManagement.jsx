@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import {
   fetchPageUploadsList,
+  fetchMySubscription,
   submitProductUpload,
   updateProductUpload,
   deleteProductUpload,
@@ -102,6 +103,25 @@ export default function ProductManagement() {
 
   const uploads = uploadsQ.data?.data ?? [];
   const liveProducts = liveProductsQ.data?.data?.items ?? [];
+
+  // S6 slot-cap indicator — read the merchant's own subscription snapshot so
+  // the UI can warn before submits get rejected by the backend gate.
+  const subscriptionQ = useQuery({
+    queryKey: ["my-subscription"],
+    queryFn: fetchMySubscription,
+    refetchInterval: 60_000,
+  });
+  const sub = subscriptionQ.data;
+  const inflightCount = uploads.filter((u) =>
+    ["submitted_for_review", "under_review", "approved"].includes(u.submission_status)
+  ).length;
+  const slotsPurchased = sub?.product_slots_purchased ?? 0;
+  const slotsUsedLive  = sub?.product_slots_used ?? 0;
+  const projectedUsage = slotsUsedLive + inflightCount;
+  const slotsRemaining = Math.max(0, slotsPurchased - projectedUsage);
+  const overCap = projectedUsage > slotsPurchased;
+  const capReached = slotsRemaining <= 0 && slotsPurchased > 0;
+  const noPlan = slotsPurchased === 0;
 
   // Setup real-time job progress (SSE with fallback to polling) for bulk submit
   useEffect(() => {
@@ -509,6 +529,42 @@ export default function ProductManagement() {
             Upload and manage your products.
           </p>
         </div>
+
+        {/* S6 slot-cap indicator */}
+        {subscriptionQ.isSuccess && (
+          <div className={[
+            "rounded-xl border p-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between",
+            noPlan
+              ? "border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-white/[0.02]"
+              : overCap
+              ? "border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-500/10"
+              : capReached
+              ? "border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10"
+              : "border-gray-200 dark:border-gray-700 bg-white dark:bg-white/[0.03]",
+          ].join(" ")}>
+            <div className="text-sm">
+              {noPlan ? (
+                <span className="text-gray-700 dark:text-gray-300">
+                  <strong>No plan attached.</strong> Ask admin to assign a BundlePack before uploading products.
+                </span>
+              ) : overCap ? (
+                <span className="text-red-800 dark:text-red-300">
+                  <strong>Over the cap by {projectedUsage - slotsPurchased}.</strong> {slotsUsedLive} live + {inflightCount} in review, only {slotsPurchased} slot(s) available. Delete or wait for enrichment to complete.
+                </span>
+              ) : capReached ? (
+                <span className="text-amber-800 dark:text-amber-300">
+                  <strong>All {slotsPurchased} product slot(s) used.</strong> Delete a live product before submitting new ones.
+                </span>
+              ) : (
+                <span className="text-gray-700 dark:text-gray-300">
+                  Product slots: <strong>{projectedUsage} / {slotsPurchased}</strong>
+                  <span className="text-gray-500 dark:text-gray-400"> ({slotsUsedLive} live, {inflightCount} in review, {slotsRemaining} free)</span>
+                  {sub?.bundle_pack_name && <span className="text-gray-400 dark:text-gray-500"> · plan: {sub.bundle_pack_name}</span>}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">
