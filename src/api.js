@@ -205,10 +205,7 @@ function makeCatalogClient(basePath, singularNoun) {
   };
 }
 
-export const serverTierApi  = makeCatalogClient("/api/admin/server-access-tiers", "server access tier");
-export const productPackApi = makeCatalogClient("/api/admin/product-packs",       "product pack");
-export const messagePackApi = makeCatalogClient("/api/admin/message-packs",       "message pack");
-export const bundlePackApi  = makeCatalogClient("/api/admin/bundle-packs",        "bundle pack");
+export const bundlePackApi = makeCatalogClient("/api/admin/bundle-packs", "bundle pack");
 
 // ── Admin: page account, purchases, costs ────────────────────────────────
 async function _adminGet(path) {
@@ -290,18 +287,6 @@ export const downloadMyInvoicePdf = (purchaseId) =>
     `${BASE}/api/page/purchases/${purchaseId}/invoice.pdf`,
     "page",
   );
-
-export async function recordPurchase(pageId, payload) {
-  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/purchases`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify(payload),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to record purchase.");
-  return data.data;
-}
 
 // ── Page-owner: login, profile, my account, my costs ────────────────────
 export async function pageLogin(page_username, page_password) {
@@ -427,86 +412,6 @@ export async function listMyPurchases({ offset = 0, limit = 50 } = {}) {
   return data.data;
 }
 
-
-// ── S6.M3 — page-owner-visible SKU catalog (read-only) ───────────────────
-async function _pageCatalogGet(path) {
-  const res = await fetch(`${BASE}${path}`, { headers: _pageAuthHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load catalog.");
-  return data.data;
-}
-export const fetchPageServerTiers   = () => _pageCatalogGet("/api/page/catalog/server-access-tiers");
-export const fetchPageProductPacks  = () => _pageCatalogGet("/api/page/catalog/product-packs");
-export const fetchPageMessagePacks  = () => _pageCatalogGet("/api/page/catalog/message-packs");
-
-
-// ── S6.M3 — top-up requests (page-owner side) ────────────────────────────
-export async function createTopUpRequest(payload) {
-  const res = await fetch(`${BASE}/api/page/topup-requests`, {
-    method: "POST", headers: _pageAuthHeaders(), body: JSON.stringify(payload),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to submit request.");
-  return data.data;
-}
-
-export async function listMyTopUpRequests({ status = "", offset = 0, limit = 50 } = {}) {
-  const url = new URL(`${BASE}/api/page/topup-requests`);
-  if (status) url.searchParams.set("status", status);
-  url.searchParams.set("offset", offset);
-  url.searchParams.set("limit", limit);
-  const res = await fetch(url, { headers: _pageAuthHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load requests.");
-  return data.data;
-}
-
-export async function cancelMyTopUpRequest(requestId) {
-  const res = await fetch(`${BASE}/api/page/topup-requests/${requestId}/cancel`, {
-    method: "POST", headers: _pageAuthHeaders(),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to cancel request.");
-  return data.data;
-}
-
-// ── S6.M3 — top-up requests (admin side) ─────────────────────────────────
-export async function listAllTopUpRequests({ status = "", page_id = "", offset = 0, limit = 50 } = {}) {
-  const url = new URL(`${BASE}/api/admin/topup-requests`);
-  if (status) url.searchParams.set("status", status);
-  if (page_id) url.searchParams.set("page_id", page_id);
-  url.searchParams.set("offset", offset);
-  url.searchParams.set("limit", limit);
-  const res = await fetch(url, { headers: authHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load requests.");
-  return data.data;
-}
-
-export async function approveTopUpRequest(requestId, { admin_note = null } = {}) {
-  const res = await fetch(`${BASE}/api/admin/topup-requests/${requestId}/approve`, {
-    method: "POST", headers: authHeaders(), body: JSON.stringify({ admin_note }),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to approve request.");
-  return data.data;
-}
-
-export async function rejectTopUpRequest(requestId, { admin_note = null } = {}) {
-  const res = await fetch(`${BASE}/api/admin/topup-requests/${requestId}/reject`, {
-    method: "POST", headers: authHeaders(), body: JSON.stringify({ admin_note }),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to reject request.");
-  return data.data;
-}
 
 // ── Products ──────────────────────────────────────────────────────────────────
 

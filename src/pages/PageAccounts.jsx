@@ -4,9 +4,8 @@ import Layout from "../components/Layout";
 import {
   fetchPages,
   fetchPageAccount, fetchPagePurchases, fetchPageCosts, fetchPageCostSummary,
-  recordPurchase, downloadAdminInvoicePdf,
+  downloadAdminInvoicePdf,
   fetchFailedProducts, deleteFailedProduct, clearFailedProducts,
-  serverTierApi, productPackApi, messagePackApi,
 } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { logInfo, logWarn, logError } from "../logger";
@@ -50,129 +49,10 @@ function Metric({ label, value, sub }) {
   );
 }
 
-/* ── Purchase modal ── */
-function PurchaseModal({ pageId, onClose, onDone }) {
-  const [skuType, setSkuType] = useState("server_access");
-  const [skuRefId, setSkuRefId] = useState("");
-  const [amount, setAmount] = useState("");
-  const [method, setMethod] = useState("bkash");
-  const [ref, setRef] = useState("");
-  const [note, setNote] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  const tiers = useQuery({ queryKey: ["server-access-tiers"], queryFn: () => serverTierApi.list({ limit: 100, onlyActive: true }) });
-  const packs = useQuery({ queryKey: ["product-packs"],       queryFn: () => productPackApi.list({ limit: 100, onlyActive: true }) });
-  const msgs  = useQuery({ queryKey: ["message-packs"],       queryFn: () => messagePackApi.list({ limit: 100, onlyActive: true }) });
-
-  const options = skuType === "server_access"
-    ? (tiers.data?.items ?? []).map((t) => ({ id: t.id, label: `${t.display_name} — ${fmtPrice(t.price_cents)}/mo` }))
-    : skuType === "product_pack"
-      ? (packs.data?.items ?? []).map((p) => ({ id: p.id, label: `${p.display_name} — ${fmtPrice(p.price_cents)}` }))
-      : (msgs.data?.items ?? []).map((p) => ({ id: p.id, label: `${p.display_name} — ${fmtPrice(p.price_cents)}` }));
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setError("");
-    if (!skuRefId) { setError("Please select an SKU."); return; }
-    const cents = Math.round(parseFloat(amount) * 100);
-    if (!(cents > 0)) { setError("Enter the amount paid in BDT."); return; }
-    setLoading(true);
-    try {
-      await recordPurchase(pageId, {
-        sku_type: skuType,
-        sku_ref_id: skuRefId,
-        amount_paid_cents: cents,
-        payment_method: method,
-        payment_ref: ref || null,
-        payment_note: note || null,
-      });
-      onDone();
-    } catch (err) { setError(err.message); } finally { setLoading(false); }
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
-          <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Record Purchase</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto">
-          {error && (
-            <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
-          )}
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">SKU Type</label>
-            <select value={skuType} onChange={(e) => { setSkuType(e.target.value); setSkuRefId(""); }}
-              className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
-              <option value="server_access">Server Access (monthly)</option>
-              <option value="product_pack">Product Pack</option>
-              <option value="message_pack">Message Pack</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">SKU</label>
-            <select value={skuRefId} onChange={(e) => setSkuRefId(e.target.value)}
-              className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
-              <option value="">Select…</option>
-              {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-            </select>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Amount (BDT)</label>
-              <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)}
-                placeholder="650.00" required
-                className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Method</label>
-              <select value={method} onChange={(e) => setMethod(e.target.value)}
-                className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
-                <option value="bkash">bKash</option>
-                <option value="nagad">Nagad</option>
-                <option value="cash">Cash</option>
-                <option value="bank_transfer">Bank Transfer</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Reference</label>
-            <input type="text" value={ref} onChange={(e) => setRef(e.target.value)}
-              placeholder="e.g. bKash trx id"
-              className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Note</label>
-            <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2}
-              className="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" />
-          </div>
-          <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 h-11 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5">
-              Cancel
-            </button>
-            <button type="submit" disabled={loading} className="flex-1 h-11 rounded-lg bg-brand-500 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-60">
-              {loading ? "Saving…" : "Record Purchase"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
 /* ── Main page ── */
 export default function PageAccounts() {
   const qc = useQueryClient();
   const [pageId, setPageId] = useState("");
-  const [showPurchase, setShowPurchase] = useState(false);
 
   const pagesQ = useQuery({ queryKey: ["pages"], queryFn: fetchPages });
   const pages = pagesQ.data?.items ?? [];
@@ -283,18 +163,7 @@ export default function PageAccounts() {
           <>
             {/* Account summary */}
             <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5 sm:p-6 space-y-5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">Account State</h3>
-                <button
-                  onClick={() => setShowPurchase(true)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                  </svg>
-                  Record Purchase
-                </button>
-              </div>
+              <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">Account State</h3>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <Metric label="Product Slots" value={`${fmtN(acc.product_slots_remaining)} / ${fmtN(acc.product_slots_purchased)}`}
                   sub={`${fmtN(acc.product_slots_used)} used`} />
@@ -478,14 +347,6 @@ export default function PageAccounts() {
           </>
         )}
       </div>
-
-      {showPurchase && pageId && (
-        <PurchaseModal
-          pageId={pageId}
-          onClose={() => setShowPurchase(false)}
-          onDone={() => { setShowPurchase(false); invalidateAll(); }}
-        />
-      )}
     </Layout>
   );
 }
