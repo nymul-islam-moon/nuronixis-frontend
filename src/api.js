@@ -222,6 +222,31 @@ export const fetchPageCosts     = (pageId, offset = 0, limit = 50) =>
   _adminGet(`/api/admin/pages/${pageId}/costs?offset=${offset}&limit=${limit}`);
 export const fetchPageCostSummary = (pageId) => _adminGet(`/api/admin/pages/${pageId}/costs/summary`);
 
+// S6.M10 — admin assigns a BundlePack to a page (Appendix F.4 reset).
+export async function assignSubscription(pageId, payload) {
+  const url = `${BASE}/api/admin/pages/${pageId}/subscription`;
+  const { res, data } = await _apiFetch(`POST ${url}`, url, {
+    method: "POST", headers: authHeaders(), body: JSON.stringify(payload),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to assign subscription.");
+  return data.data;
+}
+
+// S6.M14/M15 — admin trigger for the daily subscription lifecycle sweep.
+export async function sweepSubscriptionLifecycle() {
+  const url = `${BASE}/api/admin/pages/subscription/lifecycle-sweep`;
+  const { res, data } = await _apiFetch(`POST ${url}`, url, {
+    method: "POST", headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (!res.ok || !data.success) throw new Error(data.message || "Sweep failed.");
+  return data.data;
+}
+
+// S9.M4 — admin cost-cap snapshot.
+export const fetchCostCapSnapshot = () => _adminGet(`/api/admin/pages/cost-cap`);
+
 // Failed product uploads (admin)
 export const fetchFailedProducts = (pageId, offset = 0, limit = 50) =>
   _adminGet(`/api/admin/pages/${pageId}/failed-products?offset=${offset}&limit=${limit}`);
@@ -397,6 +422,23 @@ export async function pageMeCosts(offset = 0, limit = 50) {
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load costs.");
+  return data.data;
+}
+
+// ── S6.M18 — merchant read-only subscription views ──────────────────────
+export async function fetchMySubscription() {
+  const res = await fetch(`${BASE}/api/page/subscription`, { headers: _pageAuthHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load subscription.");
+  return data.data;
+}
+
+export async function fetchAvailableBundlePacks() {
+  const res = await fetch(`${BASE}/api/page/bundle-packs`, { headers: _pageAuthHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load packs.");
   return data.data;
 }
 

@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../components/Layout";
+import AssignSubscriptionModal from "../components/AssignSubscriptionModal";
 import {
   fetchPages,
   fetchPageAccount, fetchPagePurchases, fetchPageCosts, fetchPageCostSummary,
@@ -22,11 +23,11 @@ function fmtN(v) { return (v ?? 0).toLocaleString("en-BD"); }
 
 const STATUS_COLORS = {
   active: "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400",
-  grace:  "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
-  lapsed: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400",
+  halted: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
+  grace:  "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400",
+  inactive: "bg-gray-100 text-gray-600 dark:bg-white/5 dark:text-gray-400",
   new:    "bg-gray-100 text-gray-600 dark:bg-white/5 dark:text-gray-400",
   messages_depleted: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
-  access_lapsed: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400",
   deleted: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400",
 };
 
@@ -53,6 +54,7 @@ function Metric({ label, value, sub }) {
 export default function PageAccounts() {
   const qc = useQueryClient();
   const [pageId, setPageId] = useState("");
+  const [assignOpen, setAssignOpen] = useState(false);
 
   const pagesQ = useQuery({ queryKey: ["pages"], queryFn: fetchPages });
   const pages = pagesQ.data?.items ?? [];
@@ -161,14 +163,37 @@ export default function PageAccounts() {
 
         {pageId && acc && (
           <>
-            {/* Account summary */}
+            {/* Subscription (S6.M10 / M17) */}
             <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5 sm:p-6 space-y-5">
-              <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">Account State</h3>
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">Subscription</h3>
+                  <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                    Current BundlePack + subscription state (S6.M10 · Appendix F).
+                  </p>
+                </div>
+                <button
+                  onClick={() => setAssignOpen(true)}
+                  className="h-9 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600"
+                >
+                  Assign Bundle Pack
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <Metric label="Plan" value={acc.bundle_pack_name || "—"}
+                  sub={acc.bundle_pack_code ? `code: ${acc.bundle_pack_code}` : "no plan assigned"} />
+                <Metric label="State" value={<StatusChip status={acc.subscription_state} />} />
+                <Metric label="Server paid until" value={fmtDate(acc.server_paid_until)}
+                  sub={acc.grace_days_remaining != null ? `${acc.grace_days_remaining} grace day(s) left` : null} />
+                <Metric label="Selected products" value={acc.selected_products ?? "—"}
+                  sub="slider value at last assignment" />
+              </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <Metric label="Product Slots" value={`${fmtN(acc.product_slots_remaining)} / ${fmtN(acc.product_slots_purchased)}`}
                   sub={`${fmtN(acc.product_slots_used)} used`} />
                 <Metric label="Messages Available" value={fmtN(acc.messages_remaining)}
                   sub="Message balance" />
+                <Metric label="Catalog status" value={<StatusChip status={acc.catalog_status} />} />
               </div>
             </div>
 
@@ -347,6 +372,16 @@ export default function PageAccounts() {
           </>
         )}
       </div>
+      {assignOpen && pageId && (
+        <AssignSubscriptionModal
+          pageId={pageId}
+          pageName={pages.find((p) => p.id === pageId)?.page_name || pages.find((p) => p.id === pageId)?.page_username}
+          onClose={() => setAssignOpen(false)}
+          onSuccess={() => {
+            invalidateAll();
+          }}
+        />
+      )}
     </Layout>
   );
 }
