@@ -8,6 +8,7 @@ import Dashboard from "./pages/Dashboard";
 import Pages from "./pages/Pages";
 import BundlePacks from "./pages/BundlePacks";
 import PageAccounts from "./pages/PageAccounts";
+import AdminSubscriptions from "./pages/AdminSubscriptions";
 import AdaptivePipeline from "./pages/AdaptivePipeline";
 import PageLogin from "./pages/PageLogin";
 import AdminProductUploadReview from "./pages/AdminProductUploadReview";
@@ -78,6 +79,7 @@ export default function App() {
         <Route path="/admin/pages" element={<ProtectedRoute><Pages /></ProtectedRoute>} />
         <Route path="/admin/packages" element={<ProtectedRoute><BundlePacks /></ProtectedRoute>} />
         <Route path="/admin/page-accounts" element={<ProtectedRoute><PageAccounts /></ProtectedRoute>} />
+        <Route path="/admin/subscriptions" element={<ProtectedRoute><AdminSubscriptions /></ProtectedRoute>} />
         <Route path="/admin/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
         <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
         <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />
