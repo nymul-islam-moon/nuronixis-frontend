@@ -48,14 +48,6 @@ const BUILDING_ICON = (active) => (
   </svg>
 );
 
-const DATABASE_ICON = (active) => (
-  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <ellipse cx="12" cy="5" rx="9" ry="3" stroke="currentColor" strokeWidth="2" fill="none"/>
-    <path d="M3 5V19C3 20.66 7.03 22 12 22C16.97 22 21 20.66 21 19V5" stroke="currentColor" strokeWidth="2" fill="none"/>
-    <path d="M3 12C3 13.66 7.03 15 12 15C16.97 15 21 13.66 21 12" stroke="currentColor" strokeWidth="2" fill="none"/>
-  </svg>
-);
-
 const ENVELOPE_ICON = (active) => (
   <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
     <path d="M4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
@@ -357,23 +349,6 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                       )}
                     </NavLink>
                   </li>
-                  <li>
-                    <NavLink
-                      to="/admin/message-packs"
-                      className={({ isActive }) =>
-                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {ENVELOPE_ICON(isActive)}
-                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            Message Packs (legacy)
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
                 </ul>
               </>
             )}
@@ -386,23 +361,6 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   <DotsIcon collapsed={collapsed} />
                 </h3>
                 <ul className="flex flex-col gap-1 mb-6">
-                  <li>
-                    <NavLink
-                      to="/admin/server-access-tiers"
-                      className={({ isActive }) =>
-                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {DATABASE_ICON(isActive)}
-                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            Access Tiers
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
                   <li>
                     <NavLink
                       to="/admin/page-accounts"
