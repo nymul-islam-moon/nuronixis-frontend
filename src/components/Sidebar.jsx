@@ -359,6 +359,23 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 <ul className="flex flex-col gap-1 mb-6">
                   <li>
                     <NavLink
+                      to="/admin/packages"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {ENVELOPE_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Subscription Packages
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
                       to="/admin/message-packs"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
@@ -368,7 +385,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                         <>
                           {ENVELOPE_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            Message Packs
+                            Message Packs (legacy)
                           </span>
                         </>
                       )}
