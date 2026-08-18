@@ -18,6 +18,7 @@ import AdminActivityLog from "./pages/AdminActivityLog";
 import AdminLlmStats from "./pages/AdminLlmStats";
 import AdminTtfv from "./pages/AdminTtfv";
 import PagePendingOrders from "./pages/PagePendingOrders";
+import PageSubscription from "./pages/PageSubscription";
 import BusinessProfileForm from "./pages/BusinessProfileForm";
 import ProductManagement from "./pages/ProductManagement";
 import PageProducts from "./pages/PageProducts";
@@ -88,6 +89,7 @@ export default function App() {
         <Route path="/admin/llm-stats" element={<ProtectedRoute><AdminLlmStats /></ProtectedRoute>} />
         <Route path="/admin/ttfv" element={<ProtectedRoute><AdminTtfv /></ProtectedRoute>} />
         <Route path="/page/pending-orders" element={<PageProtectedRoute><PagePendingOrders /></PageProtectedRoute>} />
+        <Route path="/page/subscription" element={<PageProtectedRoute><PageSubscription /></PageProtectedRoute>} />
         <Route path="/page/dashboard" element={<PageProtectedRoute><Dashboard /></PageProtectedRoute>} />
         <Route path="/page/business-info" element={<PageProtectedRoute><BusinessProfileForm isRequired={true} /></PageProtectedRoute>} />
         <Route path="/page/business-info/edit" element={<PageProtectedRoute><BusinessProfileForm isRequired={false} /></PageProtectedRoute>} />
