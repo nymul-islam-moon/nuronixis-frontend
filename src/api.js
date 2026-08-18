@@ -208,6 +208,7 @@ function makeCatalogClient(basePath, singularNoun) {
 export const serverTierApi  = makeCatalogClient("/api/admin/server-access-tiers", "server access tier");
 export const productPackApi = makeCatalogClient("/api/admin/product-packs",       "product pack");
 export const messagePackApi = makeCatalogClient("/api/admin/message-packs",       "message pack");
+export const bundlePackApi  = makeCatalogClient("/api/admin/bundle-packs",        "bundle pack");
 
 // ── Admin: page account, purchases, costs ────────────────────────────────
 async function _adminGet(path) {
