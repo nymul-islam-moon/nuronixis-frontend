@@ -284,16 +284,12 @@ export default function AdminProductUploadReview() {
     try {
       await rejectUpload(uploadId, { rejection_reason: rejectionReason });
       logInfo("[ADMIN REVIEW] Reject successful", { uploadId });
-      // Optimistically drop the row so a second click can't hit the stale list.
       dropFromPendingCache([uploadId]);
-      setActionMsg({ type: "success", text: "✗ Rejected. Page owner will be notified." });
       setRejectionReason("");
+      setActiveModal(null);
+      setSelectedUpload(null);
+      setActionMsg({ type: "success", text: "✗ Rejected. Page owner will be notified." });
       await refetchUploads();
-      setTimeout(() => {
-        setActiveModal(null);
-        setSelectedUpload(null);
-        setActionMsg({ type: "", text: "" });
-      }, 1500);
     } catch (err) {
       logError("[ADMIN REVIEW] Reject failed", { uploadId, error: err.message });
       setActionMsg({ type: "error", text: "❌ " + friendlyActionError(err.message) });
