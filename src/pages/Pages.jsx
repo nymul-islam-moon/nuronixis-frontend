@@ -451,8 +451,11 @@ function ShowModal({ pageId, onClose }) {
                     { label: "LLM Toggle",   value: data.llm_enabled ? "Enabled" : "Disabled" },
                     { label: "Subscription", value: data.subscription_state ? data.subscription_state.charAt(0).toUpperCase() + data.subscription_state.slice(1) : "Not assigned" },
                     { label: "Conversation Log", value: data.conversation_log_enabled ? "Enabled" : "Disabled" },
-                    { label: "Remaining",    value: data.llm_remaining_days != null ? `${data.llm_remaining_days} days` : "—" },
-                    { label: "Products",     value: data.products_count ?? "—" },
+                    { label: "Server Days Left", value: data.llm_remaining_days != null ? `${data.llm_remaining_days} days` : "—" },
+                    { label: "Messages Left", value: data.messages_remaining != null ? data.messages_remaining.toLocaleString() : "—" },
+                    { label: "Products Total", value: data.products_count ?? "—" },
+                    { label: "Products Live", value: data.live_products_count ?? "—" },
+                    { label: "Enrichment Cost", value: `৳${Number(data.enrichment_cost_bdt ?? 0).toFixed(4)} · $${Number(data.enrichment_cost_usd ?? 0).toFixed(6)}` },
                     { label: "Registered",   value: fmtDate(data.created_at) },
                   ].map(({ label, value }) => (
                     <div key={label} className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
