@@ -13,6 +13,7 @@ import {
   bulkPageAction,
   adminResetPagePassword,
   fetchWebhookHealth,
+  toggleConversationLog,
 } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
@@ -408,6 +409,7 @@ function ShowModal({ pageId, onClose }) {
                     { label: "Meta",         value: data.is_meta_connected ? "Connected" : "Pending" },
                     { label: "LLM Toggle",   value: data.llm_enabled ? "Enabled" : "Disabled" },
                     { label: "Subscription", value: data.subscription_state ? data.subscription_state.charAt(0).toUpperCase() + data.subscription_state.slice(1) : "Not assigned" },
+                    { label: "Conversation Log", value: data.conversation_log_enabled ? "Enabled" : "Disabled" },
                     { label: "Remaining",    value: data.llm_remaining_days != null ? `${data.llm_remaining_days} days` : "—" },
                     { label: "Products",     value: data.products_count ?? "—" },
                     { label: "Registered",   value: fmtDate(data.created_at) },
@@ -654,6 +656,20 @@ export default function Pages() {
     setResetResult(result);
   }
 
+  async function handleToggleConversationLog(page) {
+    try {
+      const result = await toggleConversationLog(page.id);
+      queryClient.invalidateQueries({ queryKey: ["pages"] });
+      alert(
+        result.conversation_log_enabled
+          ? `Conversation logging enabled for ${page.page_name || page.page_username}. Messages will land in backend/logs/${page.page_username}/{psid}/conversation.log`
+          : `Conversation logging disabled for ${page.page_name || page.page_username}.`
+      );
+    } catch (err) {
+      alert(err.message || "Failed to toggle conversation log.");
+    }
+  }
+
   async function checkWebhookHealth(page) {
     try {
       const result = await fetchWebhookHealth(page.id);
@@ -891,6 +907,10 @@ export default function Pages() {
                                   { label: "Reconnect Meta", onClick: () => setConnectMetaTarget(p) },
                                   { label: "Check Webhook Health", onClick: () => checkWebhookHealth(p) },
                                 ]),
+                          {
+                            label: p.conversation_log_enabled ? "Disable Conversation Log" : "Enable Conversation Log",
+                            onClick: () => handleToggleConversationLog(p),
+                          },
                           { label: "Reset Password", onClick: () => triggerReset(p) },
                           { label: "Delete", onClick: () => setDeleteTarget(p), danger: true },
                         ]} />
