@@ -97,6 +97,17 @@ export async function connectPageMeta(pageId, payload) {
   return data.data;
 }
 
+export async function toggleConversationLog(pageId) {
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/conversation-log/toggle`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to toggle conversation log.");
+  return data.data;
+}
+
 export async function deletePage(pageId) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}`, {
     method: "DELETE",
