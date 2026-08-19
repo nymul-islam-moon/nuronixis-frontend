@@ -22,9 +22,18 @@ function fmtDate(iso) {
   return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-/** Returns the first failing LLM gate condition, or null if all clear. */
+/** Returns the first failing LLM gate condition, or null if all clear.
+ *  Mirrors the backend's _llm_gate_check in messenger.py — the bot only
+ *  responds when admin has enabled LLM, Meta is connected, and the page has
+ *  an active subscription. */
 function getLlmBlocker(page) {
-  // LLM is active if admin enabled it (no product check needed)
+  if (!page?.llm_enabled) return "LLM disabled by admin";
+  if (!page?.is_meta_connected) return "Meta not connected";
+  const state = page?.subscription_state;
+  if (state == null) return "No subscription assigned";
+  if (state === "inactive") return "Subscription inactive";
+  if (state === "halted") return "Subscription halted";
+  if (state === "grace") return "Subscription in grace period";
   return null;
 }
 
@@ -397,7 +406,8 @@ function ShowModal({ pageId, onClose }) {
                     { label: "Username",     value: data.page_username },
                     { label: "Meta Page ID", value: data.meta_page_id || "—" },
                     { label: "Meta",         value: data.is_meta_connected ? "Connected" : "Pending" },
-                    { label: "LLM",          value: data.llm_enabled ? "Enabled" : "Disabled" },
+                    { label: "LLM Toggle",   value: data.llm_enabled ? "Enabled" : "Disabled" },
+                    { label: "Subscription", value: data.subscription_state ? data.subscription_state.charAt(0).toUpperCase() + data.subscription_state.slice(1) : "Not assigned" },
                     { label: "Remaining",    value: data.llm_remaining_days != null ? `${data.llm_remaining_days} days` : "—" },
                     { label: "Products",     value: data.products_count ?? "—" },
                     { label: "Registered",   value: fmtDate(data.created_at) },
