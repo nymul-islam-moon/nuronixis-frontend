@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../components/Layout";
-import { fetchPageProducts, deletePageProduct, pollPageJobProgress } from "../api";
+import { fetchPageProducts, deletePageProduct, pollPageJobProgress, updateLiveProductSafeFields } from "../api";
 import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
 
 function StatCard({ label, value, dot, loading }) {
@@ -111,6 +111,42 @@ export default function PageProducts() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [actionMsg, setActionMsg] = useState(null);
+  const [editTarget, setEditTarget] = useState(null);
+  const [editForm, setEditForm] = useState({ price: "", discount_price: "", stock: "", post_link: "" });
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState(null);
+
+  const openEdit = (product) => {
+    setEditTarget(product);
+    setEditForm({
+      price: product.price ?? "",
+      discount_price: product.discount_price ?? "",
+      stock: product.stock ?? "",
+      post_link: product.post_link ?? "",
+    });
+    setEditError(null);
+  };
+
+  const handleEditSave = async () => {
+    if (!editTarget) return;
+    setSaving(true);
+    setEditError(null);
+    const patch = {};
+    if (editForm.price !== "" && editForm.price !== null) patch.price = Number(editForm.price);
+    if (editForm.discount_price !== "" && editForm.discount_price !== null) patch.discount_price = Number(editForm.discount_price);
+    if (editForm.stock !== "" && editForm.stock !== null) patch.stock = Number(editForm.stock);
+    if (editForm.post_link && editForm.post_link.trim()) patch.post_link = editForm.post_link.trim();
+    try {
+      await updateLiveProductSafeFields(editTarget.id, patch);
+      await queryClient.invalidateQueries({ queryKey: ["page-products"] });
+      setEditTarget(null);
+      setActionMsg({ type: "success", text: `✅ Updated "${editTarget.product_name}"` });
+    } catch (err) {
+      setEditError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const productsQ = useQuery({
     queryKey: ["page-products"],
@@ -286,6 +322,12 @@ export default function PageProducts() {
                             View
                           </button>
                           <button
+                            onClick={() => openEdit(product)}
+                            className="px-3 py-1.5 bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-500/20 text-xs font-medium transition-colors"
+                          >
+                            Edit
+                          </button>
+                          <button
                             onClick={() => setDeleteTarget(product)}
                             disabled={deleting}
                             className="px-3 py-1.5 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-500/20 text-xs font-medium transition-colors disabled:opacity-40"
@@ -407,6 +449,100 @@ export default function PageProducts() {
           onConfirm={handleDeleteConfirm}
           onCancel={() => setDeleteTarget(null)}
         />
+      )}
+
+      {/* Safe-edit modal — only fields that don't feed the search vectors */}
+      {editTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white">Edit product</h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 truncate max-w-[280px]">{editTarget.product_name}</p>
+              </div>
+              <button
+                onClick={() => setEditTarget(null)}
+                disabled={saving}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors disabled:opacity-40"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <p className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-white/[0.03] border border-gray-200 dark:border-gray-800 rounded-lg p-3">
+              Only price, discount, stock, and post link are editable here — those fields don't affect search relevance.
+              To change name, category, or description, delete this product and re-upload it (a fresh enrichment run is required).
+            </p>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Price (BDT)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={editForm.price}
+                  onChange={(e) => setEditForm({ ...editForm, price: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Discount price (BDT)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={editForm.discount_price}
+                  onChange={(e) => setEditForm({ ...editForm, discount_price: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Stock (units)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={editForm.stock}
+                  onChange={(e) => setEditForm({ ...editForm, stock: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Post link (URL)</label>
+                <input
+                  type="url"
+                  value={editForm.post_link}
+                  onChange={(e) => setEditForm({ ...editForm, post_link: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-white"
+                />
+              </div>
+            </div>
+
+            {editError && (
+              <p className="text-xs text-red-600 dark:text-red-400">{editError}</p>
+            )}
+
+            <div className="flex gap-3 pt-1">
+              <button
+                onClick={() => setEditTarget(null)}
+                disabled={saving}
+                className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleEditSave}
+                disabled={saving}
+                className="flex-1 px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium disabled:opacity-50"
+              >
+                {saving ? "Saving…" : "Save changes"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </Layout>
   );

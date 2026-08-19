@@ -1088,6 +1088,21 @@ export async function deletePageProduct(productId) {
   return data;
 }
 
+// PAGE OWNER: edit safe fields on a live product (no LLM/embedding re-run).
+// Body accepts any of: price, discount_price, stock, post_link. Product name,
+// category, and description are intentionally not editable here because they
+// feed the search vectors and enriched_metadata.
+export async function updateLiveProductSafeFields(productId, patch) {
+  const res = await fetch(`${BASE}/api/page/products/${productId}/price-stock`, {
+    method: "PATCH",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to update product.");
+  return data;
+}
+
 // ADMIN: View products WITH costs
 export async function fetchAdminProducts(pageId, offset = 0, limit = 20) {
   const url = new URL(`${BASE}/api/admin/pages/${pageId}/products`);
