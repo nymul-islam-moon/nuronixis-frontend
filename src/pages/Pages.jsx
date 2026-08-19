@@ -290,6 +290,47 @@ function ConnectMetaModal({ page, onClose, onConnected }) {
 }
 
 /* ── Delete Confirm Modal ── */
+/* ── Generic notice modal — replaces browser alert() for admin feedback ── */
+function NoticeModal({ notice, onClose }) {
+  const toneStyles = {
+    success: { ring: "bg-emerald-50 dark:bg-emerald-500/10", icon: "text-emerald-500", button: "bg-brand-500 hover:bg-brand-600" },
+    error:   { ring: "bg-red-50 dark:bg-red-500/10",         icon: "text-red-500",     button: "bg-red-500 hover:bg-red-600" },
+    info:    { ring: "bg-blue-50 dark:bg-blue-500/10",       icon: "text-blue-500",    button: "bg-brand-500 hover:bg-brand-600" },
+  }[notice?.tone || "info"];
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-sm mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl p-6">
+        <div className="flex justify-center mb-4">
+          <div className={`flex items-center justify-center w-12 h-12 rounded-full ${toneStyles.ring}`}>
+            <svg className={`w-6 h-6 ${toneStyles.icon}`} fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              {notice?.tone === "error" ? (
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+              ) : notice?.tone === "success" ? (
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+              ) : (
+                <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" />
+              )}
+            </svg>
+          </div>
+        </div>
+        <h3 className="text-center text-base font-semibold text-gray-800 dark:text-white/90 mb-1">
+          {notice?.title || "Notice"}
+        </h3>
+        <p className="text-center text-sm text-gray-500 dark:text-gray-400 mb-5 whitespace-pre-wrap break-words">
+          {notice?.message}
+        </p>
+        <button
+          onClick={onClose}
+          className={`w-full h-11 rounded-lg text-sm font-medium text-white transition-colors ${toneStyles.button}`}
+        >
+          OK
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function DeleteModal({ page, onClose, onDeleted }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -612,6 +653,7 @@ export default function Pages() {
   const [resetResult, setResetResult] = useState(null);
   const [resetConfirmTarget, setResetConfirmTarget] = useState(null);
   const [assignTarget, setAssignTarget] = useState(null);
+  const [notice, setNotice] = useState(null); // { title, message, tone: "success" | "error" | "info" }
 
   const { data: pagesData, isLoading, error } = useQuery({
     queryKey: ["pages"],
@@ -659,14 +701,27 @@ export default function Pages() {
   async function handleToggleConversationLog(page) {
     try {
       const result = await toggleConversationLog(page.id);
-      queryClient.invalidateQueries({ queryKey: ["pages"] });
-      alert(
+      qc.invalidateQueries({ queryKey: ["pages"] });
+      const displayName = page.page_name || page.page_username;
+      setNotice(
         result.conversation_log_enabled
-          ? `Conversation logging enabled for ${page.page_name || page.page_username}. Messages will land in backend/logs/${page.page_username}/{psid}/conversation.log`
-          : `Conversation logging disabled for ${page.page_name || page.page_username}.`
+          ? {
+              tone: "success",
+              title: "Conversation log enabled",
+              message: `Every inbound and outbound message on ${displayName} will now be written to backend/logs/${page.page_username}/{psid}/conversation.log.`,
+            }
+          : {
+              tone: "info",
+              title: "Conversation log disabled",
+              message: `No new messages will be recorded for ${displayName}. Existing log files stay on disk.`,
+            }
       );
     } catch (err) {
-      alert(err.message || "Failed to toggle conversation log.");
+      setNotice({
+        tone: "error",
+        title: "Toggle failed",
+        message: err.message || "Failed to toggle conversation log.",
+      });
     }
   }
 
@@ -955,6 +1010,7 @@ export default function Pages() {
           onClose={() => { setResetResult(null); setResetTarget(null); }}
         />
       )}
+      {notice && <NoticeModal notice={notice} onClose={() => setNotice(null)} />}
       {assignTarget && (
         <AssignSubscriptionModal
           pageId={assignTarget.id}
