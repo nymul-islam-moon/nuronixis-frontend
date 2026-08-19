@@ -29,7 +29,6 @@ function fmtDate(iso) {
  *  active subscription, AND the subscription hasn't passed its expiry
  *  (server_paid_until check so we don't have to wait for the daily sweep). */
 function getLlmBlocker(page) {
-  if (!page?.llm_enabled) return "LLM disabled by admin";
   if (!page?.is_meta_connected) return "Meta not connected";
   const state = page?.subscription_state;
   if (state == null) return "No subscription assigned";
@@ -496,7 +495,7 @@ function ShowModal({ pageId, onClose }) {
                   <_Cell label="Registered" value={fmtDate(data.created_at)} />
                   <_Cell label="Meta Page ID" value={data.meta_page_id || "—"} />
                   <_Cell label="Meta" value={data.is_meta_connected ? "Connected" : "Pending"} />
-                  <_Cell label="LLM Toggle" value={data.llm_enabled ? "Enabled" : "Disabled"} />
+                  <_Cell label="LLM (auto)" value={data.llm_enabled ? "Enabled" : "Disabled"} />
                   <_Cell label="Conversation Log" value={data.conversation_log_enabled ? "Enabled" : "Disabled"} />
                   <_Cell
                     label="Page URL"
@@ -988,16 +987,6 @@ export default function Pages() {
                 {selectedIds.size} selected
               </span>
               <div className="ml-auto flex flex-wrap items-center gap-2">
-                <button disabled={bulkBusy}
-                        onClick={() => runBulk("enable_llm")}
-                        className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-700 dark:bg-gray-900 dark:text-blue-300">
-                  Enable LLM
-                </button>
-                <button disabled={bulkBusy}
-                        onClick={() => runBulk("disable_llm")}
-                        className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-700 dark:bg-gray-900 dark:text-blue-300">
-                  Disable LLM
-                </button>
                 <button disabled={bulkBusy}
                         onClick={() => runBulk("delete", "Delete {n} pages? This cascades to business profiles and cannot be undone.")}
                         className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-700 dark:bg-gray-900 dark:text-red-300">
