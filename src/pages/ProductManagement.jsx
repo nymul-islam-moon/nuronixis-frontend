@@ -13,7 +13,6 @@ import {
   pollPageJobProgress,
   checkDuplicateUpload,
   mergeIntoLiveProduct,
-  estimateUploadsCost,
 } from "../api";
 import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
 import { getProductValidationSummary } from "../utils/tokenCalculator";
@@ -79,11 +78,6 @@ export default function ProductManagement() {
   // S7.M3 — status filter chip + per-row selection for batch resubmit.
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedUploadIds, setSelectedUploadIds] = useState(new Set());
-  // S7.M4 — Gate G4 cost preview before any submit-for-review call.
-  // `costPreview` holds the API response + the list of ids that will be
-  // submitted on confirm.
-  const [costPreview, setCostPreview] = useState(null);
-  const [costPreviewLoading, setCostPreviewLoading] = useState(false);
   // S7.M5 — async CSV import progress (uses the shared JobTracker SSE
   // stream, same pattern as the bulk-submit job above).
   const [csvJobId, setCsvJobId] = useState(null);
@@ -383,30 +377,8 @@ export default function ProductManagement() {
     setFormMsg({ type: "", text: "" });
   };
 
-  // S7.M4 — every submit path routes through Gate G4: fetch cost estimate
-  // first, show modal, act on confirm. `mode` distinguishes single-row
-  // submit (via submitProductForReview per id) from the batch flow
-  // (bulkSubmitProductsForReview → SSE progress).
-  const _openCostPreview = async (uploadIds, mode) => {
-    if (!uploadIds || uploadIds.length === 0) return;
-    setCostPreviewLoading(true);
+  const handleSubmitForReview = async (uploadId) => {
     setFormMsg({ type: "", text: "" });
-    try {
-      const estimate = await estimateUploadsCost(uploadIds);
-      setCostPreview({ estimate, uploadIds, mode });
-    } catch (err) {
-      logError("[PRODUCT MGT] Cost estimate failed", { error: err.message });
-      setFormMsg({ type: "error", text: `❌ Cost preview failed: ${err.message}` });
-    } finally {
-      setCostPreviewLoading(false);
-    }
-  };
-
-  const handleSubmitForReview = (uploadId) => {
-    _openCostPreview([uploadId], "single");
-  };
-
-  const _performSingleSubmit = async (uploadId) => {
     try {
       await submitProductForReview(uploadId);
       logInfo("[PRODUCT MGT] Single submit for review succeeded", { uploadId });
@@ -418,26 +390,13 @@ export default function ProductManagement() {
     }
   };
 
-  const handleCostPreviewCancel = () => setCostPreview(null);
-
-  const handleCostPreviewConfirm = async () => {
-    if (!costPreview) return;
-    const { uploadIds, mode, estimate } = costPreview;
-    const eligibleIds = (estimate.items || []).map(i => i.upload_id);
-    setCostPreview(null);
-    if (eligibleIds.length === 0) {
-      setFormMsg({ type: "error", text: "❌ Nothing eligible to submit." });
-      return;
-    }
-    if (mode === "single") {
-      await _performSingleSubmit(eligibleIds[0]);
-      return;
-    }
-    // batch path
-    setSendingAllProgress({ isProcessing: true, current: 0, total: eligibleIds.length });
-    setFormMsg({ type: "info", text: `📤 Submitting ${eligibleIds.length} product(s)…` });
+  const _performBatchSubmit = async (uploadIds) => {
+    if (!uploadIds || uploadIds.length === 0) return;
+    setFormMsg({ type: "", text: "" });
+    setSendingAllProgress({ isProcessing: true, current: 0, total: uploadIds.length });
+    setFormMsg({ type: "info", text: `📤 Submitting ${uploadIds.length} product(s)…` });
     try {
-      const result = await bulkSubmitProductsForReview(eligibleIds);
+      const result = await bulkSubmitProductsForReview(uploadIds);
       setBulkSubmitJob(result.data.job_id);
       clearSelection();
     } catch (err) {
@@ -445,8 +404,6 @@ export default function ProductManagement() {
       setFormMsg({ type: "error", text: `❌ Failed to start submission: ${err.message}` });
       setSendingAllProgress({ isProcessing: false, current: 0, total: 0 });
     }
-    // suppress unused warning — uploadIds vs eligibleIds distinction is intentional
-    void uploadIds;
   };
 
   const handleSendAllValidProducts = () => {
@@ -460,14 +417,12 @@ export default function ProductManagement() {
       });
       return;
     }
-    // S7.M4: go through cost preview before starting the bulk job.
-    _openCostPreview(validProducts.map(p => p.id), "batch");
+    _performBatchSubmit(validProducts.map(p => p.id));
   };
 
   // S7.M3 — batch resubmit of picked rows (drafts + rejected mixed OK).
   // Falls back to "all matching the current filter" when no explicit
   // selection so the Rejected chip → one-tap resubmit flow keeps working.
-  // S7.M4: routed through cost preview (Gate G4) before actually enqueueing.
   const handleSubmitSelected = () => {
     let ids = Array.from(selectedUploadIds);
     if (ids.length === 0) {
@@ -477,7 +432,7 @@ export default function ProductManagement() {
         return;
       }
     }
-    _openCostPreview(ids, "batch");
+    _performBatchSubmit(ids);
   };
 
   const handleCSVUpload = async (e) => {
@@ -1050,123 +1005,6 @@ export default function ProductManagement() {
           </div>
 
       </div>
-
-      {/* S7.M2 — duplicate product prompt (rendered outside the grid so the
-          backdrop covers the full page). */}
-      {/* S7.M4 — Gate G4: cost preview modal (always shown before any
-          submit-for-review call). Empty eligible list is still rendered so
-          the user sees which rows were skipped and why. */}
-      {(costPreview || costPreviewLoading) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xl max-h-[90vh] flex flex-col">
-            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white">
-                💰 Cost preview
-              </h3>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                Estimated LLM + embedding cost before you submit for admin review.
-              </p>
-            </div>
-
-            <div className="px-6 py-4 space-y-3 overflow-y-auto">
-              {costPreviewLoading || !costPreview ? (
-                <p className="text-sm text-gray-500 dark:text-gray-400">Estimating…</p>
-              ) : (
-                <>
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="rounded-lg border border-gray-200 dark:border-gray-800 p-3">
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Eligible</p>
-                      <p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">
-                        {costPreview.estimate.counts.eligible}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-gray-200 dark:border-gray-800 p-3">
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Est. tokens</p>
-                      <p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">
-                        {costPreview.estimate.total_estimated_tokens.toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-gray-200 dark:border-gray-800 p-3">
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Est. cost</p>
-                      <p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">
-                        ৳{costPreview.estimate.total_estimated_cost_bdt.toFixed(4)}
-                      </p>
-                      <p className="text-xs text-gray-400">
-                        (${costPreview.estimate.total_estimated_cost_usd.toFixed(6)})
-                      </p>
-                    </div>
-                  </div>
-
-                  {costPreview.estimate.items.length > 0 && (
-                    <div className="border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden">
-                      <div className="max-h-48 overflow-y-auto">
-                        <table className="w-full text-xs">
-                          <thead className="bg-gray-50 dark:bg-white/[0.03] text-gray-500 dark:text-gray-400 sticky top-0">
-                            <tr>
-                              <th className="text-left px-3 py-2">Product</th>
-                              <th className="text-right px-3 py-2">Tokens</th>
-                              <th className="text-right px-3 py-2">BDT</th>
-                            </tr>
-                          </thead>
-                          <tbody className="text-gray-700 dark:text-gray-300">
-                            {costPreview.estimate.items.map(item => (
-                              <tr key={item.upload_id} className="border-t border-gray-100 dark:border-gray-800">
-                                <td className="px-3 py-1.5 truncate max-w-[220px]">{item.product_name}</td>
-                                <td className="px-3 py-1.5 text-right">{item.estimated_tokens.toLocaleString()}</td>
-                                <td className="px-3 py-1.5 text-right">৳{item.estimated_cost_bdt.toFixed(4)}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-
-                  {costPreview.estimate.skipped.length > 0 && (
-                    <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
-                      <p className="font-medium mb-1">
-                        ⚠️ {costPreview.estimate.skipped.length} item(s) will be skipped
-                      </p>
-                      <ul className="list-disc list-inside space-y-0.5">
-                        {costPreview.estimate.skipped.slice(0, 5).map(s => (
-                          <li key={s.upload_id}>
-                            <span className="font-mono">{s.upload_id.slice(0, 8)}…</span> — {s.reason.replace(/_/g, " ")}
-                          </li>
-                        ))}
-                        {costPreview.estimate.skipped.length > 5 && (
-                          <li>… and {costPreview.estimate.skipped.length - 5} more</li>
-                        )}
-                      </ul>
-                    </div>
-                  )}
-
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Prices via tiktoken (gpt-4o-mini rates + text-embedding-3-small). Actual cost may vary slightly based on final LLM output length.
-                  </p>
-                </>
-              )}
-            </div>
-
-            <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-800 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={handleCostPreviewCancel}
-                className="h-10 px-4 rounded-lg border border-gray-300 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleCostPreviewConfirm}
-                disabled={costPreviewLoading || !costPreview || costPreview.estimate.counts.eligible === 0}
-                className="h-10 px-4 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium disabled:opacity-50"
-              >
-                Confirm &amp; submit
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {duplicateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
