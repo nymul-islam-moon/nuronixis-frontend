@@ -378,7 +378,27 @@ function DeleteModal({ page, onClose, onDeleted }) {
   );
 }
 
-/* ── Page show modal ── */
+/* ── Page details modal (comprehensive admin view) ── */
+function _Section({ title, children }) {
+  return (
+    <section className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.02] overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.03]">
+        <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{title}</p>
+      </div>
+      <div className="p-4">{children}</div>
+    </section>
+  );
+}
+
+function _Cell({ label, value }) {
+  return (
+    <div>
+      <p className="text-[11px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-0.5">{label}</p>
+      <p className="text-sm text-gray-800 dark:text-white/90 break-all">{value ?? "—"}</p>
+    </div>
+  );
+}
+
 function ShowModal({ pageId, onClose }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -417,118 +437,234 @@ function ShowModal({ pageId, onClose }) {
     return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
   }
 
+  const sub = data?.subscription;
+  const cat = data?.catalog;
+  const orders = data?.orders;
+  const bp = data?.business_profile;
+  const purchases = data?.purchases || [];
+  const blocker = data ? getLlmBlocker({
+    llm_enabled: data.llm_enabled,
+    is_meta_connected: data.is_meta_connected,
+    subscription_state: sub?.state,
+  }) : null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl">
-        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
-          <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Page Details</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+      <div className="relative z-10 w-full max-w-3xl rounded-2xl bg-white dark:bg-gray-900 shadow-xl max-h-[92vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800">
+          <div>
+            <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">Page Details</h2>
+            {data && (
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                {data.page_name || data.page_username} · {data.page_username}
+              </p>
+            )}
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
-        <div className="p-6 space-y-3">
+
+        <div className="p-6 space-y-4 overflow-y-auto">
           {loading && (
             <div className="space-y-3">
-              {[...Array(6)].map((_, i) => (
-                <div key={i} className="h-5 rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
+              {[...Array(8)].map((_, i) => (
+                <div key={i} className="h-16 rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
               ))}
             </div>
           )}
           {error && <p className="text-sm text-red-500">{error}</p>}
-          {data && (() => {
-            const blocker = getLlmBlocker(data);
-            return (
-              <>
-                <div className="grid grid-cols-2 gap-3">
-                  {[
-                    { label: "Page Name",    value: data.page_name || "—" },
-                    { label: "Username",     value: data.page_username },
-                    { label: "Meta Page ID", value: data.meta_page_id || "—" },
-                    { label: "Meta",         value: data.is_meta_connected ? "Connected" : "Pending" },
-                    { label: "LLM Toggle",   value: data.llm_enabled ? "Enabled" : "Disabled" },
-                    { label: "Subscription", value: data.subscription_state ? data.subscription_state.charAt(0).toUpperCase() + data.subscription_state.slice(1) : "Not assigned" },
-                    { label: "Conversation Log", value: data.conversation_log_enabled ? "Enabled" : "Disabled" },
-                    { label: "Server Days Left", value: data.llm_remaining_days != null ? `${data.llm_remaining_days} days` : "—" },
-                    { label: "Messages Left", value: data.messages_remaining != null ? data.messages_remaining.toLocaleString() : "—" },
-                    { label: "Products Total", value: data.products_count ?? "—" },
-                    { label: "Products Live", value: data.live_products_count ?? "—" },
-                    { label: "Enrichment Cost", value: `৳${Number(data.enrichment_cost_bdt ?? 0).toFixed(4)} · $${Number(data.enrichment_cost_usd ?? 0).toFixed(6)}` },
-                    { label: "Registered",   value: fmtDate(data.created_at) },
-                  ].map(({ label, value }) => (
-                    <div key={label} className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
-                      <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">{label}</p>
-                      <p className="text-sm font-medium text-gray-800 dark:text-white/90 break-all">{value}</p>
+          {data && (
+            <>
+              {/* Overview */}
+              <_Section title="Overview">
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-3">
+                  <_Cell label="Page Name" value={data.page_name || "—"} />
+                  <_Cell label="Username" value={data.page_username} />
+                  <_Cell label="Registered" value={fmtDate(data.created_at)} />
+                  <_Cell label="Meta Page ID" value={data.meta_page_id || "—"} />
+                  <_Cell label="Meta" value={data.is_meta_connected ? "Connected" : "Pending"} />
+                  <_Cell label="LLM Toggle" value={data.llm_enabled ? "Enabled" : "Disabled"} />
+                  <_Cell label="Conversation Log" value={data.conversation_log_enabled ? "Enabled" : "Disabled"} />
+                  <_Cell
+                    label="Page URL"
+                    value={data.page_url ? (
+                      <a href={data.page_url} target="_blank" rel="noopener noreferrer" className="text-brand-500 hover:underline">
+                        {data.page_url.replace(/^https?:\/\//, "")}
+                      </a>
+                    ) : "—"}
+                  />
+                </div>
+                <div className="mt-4 rounded-lg border border-gray-100 dark:border-gray-800 px-4 py-3 flex items-center gap-3 bg-gray-50 dark:bg-white/[0.02]">
+                  <div className={`w-2.5 h-2.5 rounded-full ${blocker ? "bg-amber-400" : "bg-emerald-500"}`} />
+                  <p className={`text-sm font-medium ${blocker ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+                    LLM Status: {blocker ? `Blocked — ${blocker}` : "Running"}
+                  </p>
+                </div>
+              </_Section>
+
+              {/* Subscription + BundlePack */}
+              <_Section title="Subscription">
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-3">
+                  <_Cell label="State" value={sub?.state ? sub.state.charAt(0).toUpperCase() + sub.state.slice(1) : "Not assigned"} />
+                  <_Cell label="Catalog Status" value={sub?.catalog_status || "—"} />
+                  <_Cell label="Server Days Left" value={sub?.server_days_left != null ? `${sub.server_days_left} days` : "—"} />
+                  <_Cell label="Server Paid Until" value={fmtDate(sub?.server_paid_until)} />
+                  <_Cell label="Messages Left" value={sub?.messages_remaining != null ? Number(sub.messages_remaining).toLocaleString() : "—"} />
+                  <_Cell label="Messages Depleted" value={fmtDate(sub?.messages_depleted_at)} />
+                  <_Cell label="Product Slots" value={`${sub?.product_slots_used ?? 0} / ${sub?.product_slots_purchased ?? 0}`} />
+                  <_Cell label="Slider Selection" value={sub?.selected_products ?? "—"} />
+                  <_Cell label="Grace Started" value={fmtDate(sub?.grace_started_at)} />
+                </div>
+                <div className="mt-4">
+                  <p className="text-[11px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-2">Bundle Pack</p>
+                  {sub?.bundle_pack ? (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3 rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] p-4">
+                      <_Cell label="Name" value={sub.bundle_pack.name} />
+                      <_Cell label="Code" value={sub.bundle_pack.code} />
+                      <_Cell label="Price" value={`৳${sub.bundle_pack.price_bdt}`} />
+                      <_Cell label="Trial?" value={sub.bundle_pack.is_trial ? "Yes" : "No"} />
+                      <_Cell label="Duration" value={`${sub.bundle_pack.duration_days} days`} />
+                      <_Cell label="Max Products" value={sub.bundle_pack.max_products} />
+                      <_Cell label="Base Messages" value={Number(sub.bundle_pack.base_messages).toLocaleString()} />
                     </div>
+                  ) : (
+                    <p className="text-sm text-gray-500 dark:text-gray-400 italic">No bundle pack assigned.</p>
+                  )}
+                </div>
+              </_Section>
+
+              {/* Catalog stats */}
+              <_Section title="Catalog & Cost">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3">
+                  <_Cell label="Products Total" value={cat?.products_count ?? 0} />
+                  <_Cell label="Products Live" value={cat?.live_products_count ?? 0} />
+                  <_Cell label="Enrichment BDT" value={`৳${Number(cat?.enrichment_cost_bdt ?? 0).toFixed(4)}`} />
+                  <_Cell label="Enrichment USD" value={`$${Number(cat?.enrichment_cost_usd ?? 0).toFixed(6)}`} />
+                </div>
+              </_Section>
+
+              {/* Orders */}
+              <_Section title="Orders">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3">
+                  <_Cell label="Total" value={orders?.total ?? 0} />
+                  {orders?.by_status && Object.entries(orders.by_status).map(([status, count]) => (
+                    <_Cell key={status} label={status.replace(/_/g, " ")} value={count} />
                   ))}
                 </div>
+              </_Section>
 
-                {/* LLM Status */}
-                <div className="mt-4 rounded-xl border px-4 py-3 flex items-start gap-3
-                  border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02]">
-                  <div className={`mt-0.5 w-2.5 h-2.5 rounded-full flex-shrink-0 ${blocker ? "bg-amber-400" : "bg-green-500"}`} />
-                  <div>
-                    <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-0.5">LLM Status</p>
-                    {blocker ? (
-                      <p className="text-sm font-medium text-amber-600 dark:text-amber-400">Blocked: {blocker}</p>
-                    ) : (
-                      <p className="text-sm font-medium text-green-600 dark:text-green-400">Running</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Meta Token Info */}
-                {data.is_meta_connected && (
-                  <div className="mt-3 rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
-                    <div className="flex items-center justify-between mb-2">
-                      <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">Meta Token</p>
-                      <button
-                        onClick={handleCheckToken}
-                        disabled={tokenChecking}
-                        className="text-xs font-medium px-3 py-1 rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-60 transition-colors"
-                      >
-                        {tokenChecking ? "Checking…" : "Check Token"}
-                      </button>
+              {/* Business profile */}
+              <_Section title="Business Profile">
+                {bp ? (
+                  <>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-3">
+                      <_Cell label="Address" value={bp.address || "—"} />
+                      <_Cell label="Delivery Charge" value={bp.delivery_charge_default != null ? `৳${Number(bp.delivery_charge_default).toFixed(2)}` : "—"} />
+                      <_Cell label="COD" value={bp.cod_enabled ? "Enabled" : "Disabled"} />
+                      <_Cell label="Max Delivery Days" value={bp.max_delivery_days ?? "—"} />
+                      <_Cell label="Return Policy" value={bp.return_policy || "—"} />
                     </div>
-                    {tokenError && (
-                      <p className="text-xs text-red-500">{tokenError}</p>
-                    )}
-                    {tokenInfo && (
-                      <div className="flex flex-wrap gap-2 mt-1">
-                        <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">
-                          {tokenInfo.type}
-                        </span>
-                        {tokenInfo.is_valid ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400">
-                            Valid
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400">
-                            Expired / Invalid
-                          </span>
-                        )}
-                        <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${
-                          tokenInfo.is_permanent
-                            ? "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400"
-                            : "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400"
-                        }`}>
-                          {fmtExpiry(tokenInfo)}
-                        </span>
+                    {(bp.business_types || []).length > 0 && (
+                      <div className="mt-3">
+                        <p className="text-[11px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1.5">Business Types</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {bp.business_types.map((t) => (
+                            <span key={t} className="text-xs px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">{t}</span>
+                          ))}
+                        </div>
                       </div>
                     )}
-                    {!tokenInfo && !tokenChecking && !tokenError && (
-                      <p className="text-xs text-gray-400 dark:text-gray-500">Press Check Token to inspect the stored token.</p>
+                    {(bp.accepted_payment_methods || []).length > 0 && (
+                      <div className="mt-3">
+                        <p className="text-[11px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1.5">Payment Methods</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {bp.accepted_payment_methods.map((m, i) => (
+                            <span key={i} className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
+                              {(m.method || "").toUpperCase()}{m.number ? `: ${m.number}` : ""}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
                     )}
+                  </>
+                ) : (
+                  <p className="text-sm text-gray-500 dark:text-gray-400 italic">No business profile filled out yet.</p>
+                )}
+              </_Section>
+
+              {/* Purchase history */}
+              <_Section title={`Purchase History (${purchases.length})`}>
+                {purchases.length === 0 ? (
+                  <p className="text-sm text-gray-500 dark:text-gray-400 italic">No purchases recorded.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead className="text-gray-500 dark:text-gray-400">
+                        <tr>
+                          <th className="text-left py-2 pr-3">Date</th>
+                          <th className="text-left py-2 pr-3">SKU</th>
+                          <th className="text-right py-2 pr-3">Amount</th>
+                          <th className="text-left py-2 pr-3">Method</th>
+                          <th className="text-right py-2 pr-3">Slots</th>
+                          <th className="text-right py-2 pr-3">Messages</th>
+                          <th className="text-right py-2">Server days</th>
+                        </tr>
+                      </thead>
+                      <tbody className="text-gray-700 dark:text-gray-300">
+                        {purchases.map((pu) => (
+                          <tr key={pu.id} className="border-t border-gray-100 dark:border-gray-800">
+                            <td className="py-2 pr-3">{fmtDate(pu.created_at)}</td>
+                            <td className="py-2 pr-3">{pu.sku_type}</td>
+                            <td className="py-2 pr-3 text-right">৳{Number(pu.amount_paid_bdt).toFixed(2)}</td>
+                            <td className="py-2 pr-3">{pu.payment_method}</td>
+                            <td className="py-2 pr-3 text-right">{pu.granted_product_slots}</td>
+                            <td className="py-2 pr-3 text-right">{Number(pu.granted_messages).toLocaleString()}</td>
+                            <td className="py-2 text-right">{pu.granted_server_days}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 )}
-              </>
-            );
-          })()}
+              </_Section>
+
+              {/* Meta token */}
+              {data.is_meta_connected && (
+                <_Section title="Meta Token">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Inspect the stored Meta page access token.</p>
+                    <button
+                      onClick={handleCheckToken}
+                      disabled={tokenChecking}
+                      className="text-xs font-medium px-3 py-1 rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-60"
+                    >
+                      {tokenChecking ? "Checking…" : "Check Token"}
+                    </button>
+                  </div>
+                  {tokenError && <p className="text-xs text-red-500">{tokenError}</p>}
+                  {tokenInfo && (
+                    <div className="flex flex-wrap gap-2 mt-1">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">{tokenInfo.type}</span>
+                      <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${tokenInfo.is_valid ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400" : "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400"}`}>
+                        {tokenInfo.is_valid ? "Valid" : "Expired / Invalid"}
+                      </span>
+                      <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${tokenInfo.is_permanent ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400" : "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400"}`}>
+                        {fmtExpiry(tokenInfo)}
+                      </span>
+                    </div>
+                  )}
+                </_Section>
+              )}
+            </>
+          )}
         </div>
-        <div className="px-6 pb-5">
-          <button onClick={onClose} className="w-full h-10 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
+
+        <div className="px-6 py-4 border-t border-gray-100 dark:border-gray-800">
+          <button onClick={onClose} className="w-full h-10 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium">
             Close
           </button>
         </div>
