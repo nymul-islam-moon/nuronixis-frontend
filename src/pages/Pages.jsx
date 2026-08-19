@@ -800,7 +800,7 @@ export default function Pages() {
                            aria-label="Select all"
                            className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500" />
                   </th>
-                  {["Business", "Username", "Meta", "Registered", "Actions"].map((h) => (
+                  {["Business", "Username", "Meta", "Page Link", "Registered", "Actions"].map((h) => (
                     <th key={h} className="px-5 py-3 sm:px-6 text-left">
                       <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
                     </th>
@@ -809,10 +809,10 @@ export default function Pages() {
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {loading ? (
-                  <SkeletonRows cols={6} rows={5} />
+                  <SkeletonRows cols={7} rows={5} />
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
+                    <td colSpan={7} className="px-5 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
                       {search
                         ? `No pages match "${search}".`
                         : 'No pages yet. Click "Register Page" to add one.'}
@@ -848,6 +848,22 @@ export default function Pages() {
                       {/* Meta status */}
                       <td className="px-5 py-4 sm:px-6">
                         <MetaBadge connected={p.is_meta_connected} />
+                      </td>
+                      {/* Page link */}
+                      <td className="px-5 py-4 sm:px-6">
+                        {p.page_url ? (
+                          <a
+                            href={p.page_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm text-brand-500 hover:text-brand-600 underline max-w-[220px] inline-block truncate align-bottom"
+                            title={p.page_url}
+                          >
+                            {p.page_url.replace(/^https?:\/\//, "")}
+                          </a>
+                        ) : (
+                          <span className="text-sm text-gray-400 dark:text-gray-500">—</span>
+                        )}
                       </td>
                       {/* Date */}
                       <td className="px-5 py-4 sm:px-6">
