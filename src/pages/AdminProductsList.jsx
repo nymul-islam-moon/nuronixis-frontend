@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../components/Layout";
+import Pagination from "../components/Pagination";
 import { fetchPages, fetchAdminProducts, fetchProductCostSummary, bulkProductAction } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
@@ -261,28 +262,12 @@ export default function AdminProductsList() {
                 </table>
               </div>
 
-              {/* Pagination */}
-              {products?.data?.length > 0 && (
-                <div className="flex justify-center gap-2 p-4 border-t border-gray-200 dark:border-gray-800">
-                  <button
-                    onClick={() => setOffset(Math.max(0, offset - limit))}
-                    disabled={offset === 0}
-                    className="px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg disabled:opacity-50"
-                  >
-                    ← Previous
-                  </button>
-                  <span className="px-4 py-2 text-gray-600 dark:text-gray-400">
-                    Page {offset / limit + 1}
-                  </span>
-                  <button
-                    onClick={() => setOffset(offset + limit)}
-                    disabled={products.data.length < limit}
-                    className="px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg disabled:opacity-50"
-                  >
-                    Next →
-                  </button>
-                </div>
-              )}
+              <Pagination
+                currentPage={offset / limit + 1}
+                hasPrev={offset > 0}
+                hasNext={!!products?.data && products.data.length >= limit}
+                onPageChange={(p) => setOffset(Math.max(0, (p - 1) * limit))}
+              />
             </div>
           </div>
         </div>

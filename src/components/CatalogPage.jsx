@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import Layout from "./Layout";
 import KebabMenu from "./KebabMenu";
+import Pagination from "./Pagination";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
 /* ── Formatters ── */
@@ -277,7 +278,6 @@ export default function CatalogPage({
   }, [searchInput]);
 
   const currentPage = Math.floor(pagination.offset / PAGE_SIZE) + 1;
-  const totalPages = Math.ceil(pagination.count / PAGE_SIZE) || 1;
   function goToPage(page) { setOffset((page - 1) * PAGE_SIZE); }
   function invalidate() { qc.invalidateQueries({ queryKey: [queryKey] }); }
 
@@ -419,26 +419,13 @@ export default function CatalogPage({
             </table>
           </div>
 
-          {/* Pagination */}
-          {!loading && pagination.count > PAGE_SIZE && (
-            <div className="flex items-center justify-between px-5 py-4 sm:px-6 border-t border-gray-100 dark:border-gray-800">
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                Page <span className="font-medium text-gray-700 dark:text-gray-300">{currentPage}</span> of{" "}
-                <span className="font-medium text-gray-700 dark:text-gray-300">{totalPages}</span>
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => goToPage(currentPage - 1)}
-                  disabled={currentPage === 1}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-white/5 transition-colors"
-                >Prev</button>
-                <button
-                  onClick={() => goToPage(currentPage + 1)}
-                  disabled={!pagination.has_next}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-white/5 transition-colors"
-                >Next</button>
-              </div>
-            </div>
+          {!loading && (
+            <Pagination
+              currentPage={currentPage}
+              totalItems={pagination.count}
+              pageSize={PAGE_SIZE}
+              onPageChange={goToPage}
+            />
           )}
         </div>
       </div>
