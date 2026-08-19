@@ -182,9 +182,22 @@ export default function ProductManagement() {
     acc.all = (acc.all || 0) + 1;
     return acc;
   }, {});
-  const filteredUploads = statusFilter === "all"
-    ? uploads
-    : uploads.filter(u => (u.submission_status || "draft") === statusFilter);
+  const statusSortOrder = {
+    rejected: 0,
+    draft: 1,
+    submitted_for_review: 2,
+    under_review: 3,
+    approved: 4,
+    processing_failed: 5,
+  };
+  const filteredUploads = (statusFilter === "all"
+    ? [...uploads]
+    : uploads.filter(u => (u.submission_status || "draft") === statusFilter)
+  ).sort((a, b) => {
+    const rankA = statusSortOrder[a.submission_status || "draft"] ?? 99;
+    const rankB = statusSortOrder[b.submission_status || "draft"] ?? 99;
+    return rankA - rankB;
+  });
   const totalPages = Math.ceil(filteredUploads.length / uploadsPerPage);
   const paginatedUploads = filteredUploads.slice(uploadPage * uploadsPerPage, (uploadPage + 1) * uploadsPerPage);
 
@@ -793,9 +806,6 @@ export default function ProductManagement() {
                     { key: "draft", label: "Draft" },
                     { key: "rejected", label: "Rejected" },
                     { key: "submitted_for_review", label: "Submitted" },
-                    { key: "under_review", label: "Under review" },
-                    { key: "enriching", label: "Processing" },
-                    { key: "processing_failed", label: "Not published" },
                   ].map(chip => {
                     const count = statusCounts[chip.key] || 0;
                     const active = statusFilter === chip.key;
