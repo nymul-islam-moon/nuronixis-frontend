@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../components/Layout";
+import Pagination from "../components/Pagination";
 import ApprovalProgressBar from "../components/ApprovalProgressBar";
 import { useApprovalJobs } from "../context/ApprovalJobContext";
 import {
@@ -229,9 +230,7 @@ export default function AdminProductUploadReview() {
     );
   }
 
-  const totalPages  = Math.ceil(filteredUploads.length / ITEMS_PER_PAGE);
-  const startIndex  = (currentPage - 1) * ITEMS_PER_PAGE;
-  const pageUploads = filteredUploads.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  const pageUploads = filteredUploads.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   const summaryStats = {
     totalPending:  pageUploadsRaw.length,
@@ -577,56 +576,12 @@ export default function AdminProductUploadReview() {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="px-5 py-4 sm:px-6 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-4 flex-wrap">
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                Showing {startIndex + 1}–{Math.min(startIndex + ITEMS_PER_PAGE, filteredUploads.length)} of {filteredUploads.length}
-              </p>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => setCurrentPage((p) => p - 1)}
-                  disabled={currentPage === 1}
-                  className="px-3 py-1.5 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800/50 disabled:opacity-50 transition-colors"
-                >
-                  ← Prev
-                </button>
-                {(() => {
-                  const delta = 2;
-                  const range = [];
-                  for (let i = Math.max(2, currentPage - delta); i <= Math.min(totalPages - 1, currentPage + delta); i++) range.push(i);
-                  const items = [1];
-                  if (range[0] > 2) items.push("…");
-                  items.push(...range);
-                  if (range[range.length - 1] < totalPages - 1) items.push("…");
-                  if (totalPages > 1) items.push(totalPages);
-                  return items.map((p, idx) =>
-                    p === "…" ? (
-                      <span key={`e${idx}`} className="px-2 py-1.5 text-sm text-gray-400 dark:text-gray-500 select-none">…</span>
-                    ) : (
-                      <button
-                        key={p}
-                        onClick={() => setCurrentPage(p)}
-                        className={`min-w-[2rem] px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                          currentPage === p
-                            ? "bg-blue-600 text-white"
-                            : "border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                        }`}
-                      >
-                        {p}
-                      </button>
-                    )
-                  );
-                })()}
-                <button
-                  onClick={() => setCurrentPage((p) => p + 1)}
-                  disabled={currentPage === totalPages}
-                  className="px-3 py-1.5 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800/50 disabled:opacity-50 transition-colors"
-                >
-                  Next →
-                </button>
-              </div>
-            </div>
-          )}
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredUploads.length}
+            pageSize={ITEMS_PER_PAGE}
+            onPageChange={setCurrentPage}
+          />
         </div>
 
         {/* ── Detail modal ── */}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../components/Layout";
+import Pagination from "../components/Pagination";
 import { fetchAdminActivityLog } from "../api";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
@@ -47,9 +48,6 @@ export default function AdminActivityLog() {
     setOffset(0);
     setApplied({ kind: "", actor: "", result: "", start_date: "", end_date: "", offset: 0, limit: PAGE_SIZE });
   }
-
-  const hasNext = offset + PAGE_SIZE < total;
-  const hasPrev = offset > 0;
 
   return (
     <Layout>
@@ -153,24 +151,12 @@ export default function AdminActivityLog() {
             </table>
           </div>
 
-          {/* Pagination */}
-          {(hasPrev || hasNext) && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 dark:border-gray-800">
-              <button disabled={!hasPrev}
-                      onClick={() => applyFilters(Math.max(0, offset - PAGE_SIZE))}
-                      className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-40 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800">
-                ← Newer
-              </button>
-              <span className="text-xs text-gray-500 dark:text-gray-400">
-                Rows {offset + 1}–{Math.min(offset + PAGE_SIZE, total)} of {total}
-              </span>
-              <button disabled={!hasNext}
-                      onClick={() => applyFilters(offset + PAGE_SIZE)}
-                      className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-40 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800">
-                Older →
-              </button>
-            </div>
-          )}
+          <Pagination
+            currentPage={Math.floor(offset / PAGE_SIZE) + 1}
+            totalItems={total}
+            pageSize={PAGE_SIZE}
+            onPageChange={(p) => applyFilters(Math.max(0, (p - 1) * PAGE_SIZE))}
+          />
         </div>
       </div>
     </Layout>

@@ -17,6 +17,7 @@ import {
 import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
 import { getProductValidationSummary } from "../utils/tokenCalculator";
 import Layout from "../components/Layout";
+import Pagination from "../components/Pagination";
 import { logInfo, logWarn, logError } from "../logger";
 
 function StatusBadge({ status }) {
@@ -66,7 +67,7 @@ export default function ProductManagement() {
   const [editingId, setEditingId] = useState(null);
   const [csvUploading, setCsvUploading] = useState(false);
   const [csvMsg, setCsvMsg] = useState({ type: "", text: "" });
-  const [uploadPage, setUploadPage] = useState(0);
+  const [uploadPage, setUploadPage] = useState(1);
   const [validation, setValidation] = useState({ is_valid: true, errors: [], tokenData: null });
   const [sendingAllProgress, setSendingAllProgress] = useState({ isProcessing: false, current: 0, total: 0 });
   const [bulkSubmitJob, setBulkSubmitJob] = useState(null);
@@ -198,8 +199,7 @@ export default function ProductManagement() {
     const rankB = statusSortOrder[b.submission_status || "draft"] ?? 99;
     return rankA - rankB;
   });
-  const totalPages = Math.ceil(filteredUploads.length / uploadsPerPage);
-  const paginatedUploads = filteredUploads.slice(uploadPage * uploadsPerPage, (uploadPage + 1) * uploadsPerPage);
+  const paginatedUploads = filteredUploads.slice((uploadPage - 1) * uploadsPerPage, uploadPage * uploadsPerPage);
 
   // Only rows in draft OR rejected + valid can be submitted — the checkbox
   // is only actionable on those, matching the backend allow-list.
@@ -815,7 +815,7 @@ export default function ProductManagement() {
                         key={chip.key}
                         type="button"
                         disabled={disabled}
-                        onClick={() => { setStatusFilter(chip.key); setUploadPage(0); clearSelection(); }}
+                        onClick={() => { setStatusFilter(chip.key); setUploadPage(1); clearSelection(); }}
                         className={`text-xs font-medium px-3 py-1.5 rounded-full border transition ${
                           active
                             ? "bg-brand-500 text-white border-brand-500"
@@ -988,27 +988,13 @@ export default function ProductManagement() {
                     ))}
                   </div>
 
-                  {totalPages > 1 && (
-                    <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-gray-700">
-                      <button
-                        onClick={() => setUploadPage(Math.max(0, uploadPage - 1))}
-                        disabled={uploadPage === 0}
-                        className="px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-300 disabled:opacity-50"
-                      >
-                        ← Previous
-                      </button>
-                      <span className="text-xs text-gray-500 dark:text-gray-400">
-                        Page {uploadPage + 1} of {totalPages}
-                      </span>
-                      <button
-                        onClick={() => setUploadPage(Math.min(totalPages - 1, uploadPage + 1))}
-                        disabled={uploadPage === totalPages - 1}
-                        className="px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-300 disabled:opacity-50"
-                      >
-                        Next →
-                      </button>
-                    </div>
-                  )}
+                  <Pagination
+                    currentPage={uploadPage}
+                    totalItems={filteredUploads.length}
+                    pageSize={uploadsPerPage}
+                    onPageChange={setUploadPage}
+                  />
+
                 </>
               )}
             </div>
