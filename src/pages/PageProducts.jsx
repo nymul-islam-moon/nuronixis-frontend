@@ -127,7 +127,7 @@ export default function PageProducts() {
 
   const counts = {
     total: products.length,
-    live: products.filter((p) => p.status === "live").length,
+    live: products.filter((p) => p.normalization_status === "ok").length,
   };
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -275,7 +275,7 @@ export default function PageProducts() {
                         <StockBadge stock={product.stock} />
                       </td>
                       <td className="px-5 py-4 sm:px-6">
-                        <StatusBadge status={product.status} />
+                        <StatusBadge status={product.normalization_status === "ok" ? "live" : product.normalization_status === "partial" ? "enriching" : product.normalization_status === "failed" ? "rejected" : "draft"} />
                       </td>
                       <td className="px-5 py-4 sm:px-6">
                         <div className="flex items-center gap-2">
@@ -319,7 +319,7 @@ export default function PageProducts() {
               </button>
             </div>
 
-            <StatusBadge status={selectedProduct.status} />
+            <StatusBadge status={selectedProduct.normalization_status === "ok" ? "live" : selectedProduct.normalization_status === "partial" ? "enriching" : selectedProduct.normalization_status === "failed" ? "rejected" : "draft"} />
 
             <div className="grid grid-cols-2 gap-3">
               {selectedProduct.category && (
