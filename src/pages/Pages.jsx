@@ -25,8 +25,9 @@ function fmtDate(iso) {
 
 /** Returns the first failing LLM gate condition, or null if all clear.
  *  Mirrors the backend's _llm_gate_check in messenger.py — the bot only
- *  responds when admin has enabled LLM, Meta is connected, and the page has
- *  an active subscription. */
+ *  responds when admin has enabled LLM, Meta is connected, the page has an
+ *  active subscription, AND the subscription hasn't passed its expiry
+ *  (server_paid_until check so we don't have to wait for the daily sweep). */
 function getLlmBlocker(page) {
   if (!page?.llm_enabled) return "LLM disabled by admin";
   if (!page?.is_meta_connected) return "Meta not connected";
@@ -35,6 +36,12 @@ function getLlmBlocker(page) {
   if (state === "inactive") return "Subscription inactive";
   if (state === "halted") return "Subscription halted";
   if (state === "grace") return "Subscription in grace period";
+  if (page?.server_paid_until) {
+    const expiry = new Date(page.server_paid_until).getTime();
+    if (!Number.isNaN(expiry) && expiry < Date.now()) return "Subscription expired";
+  } else if (page?.server_days_left != null && page.server_days_left <= 0) {
+    return "Subscription expired";
+  }
   return null;
 }
 
@@ -446,6 +453,8 @@ function ShowModal({ pageId, onClose }) {
     llm_enabled: data.llm_enabled,
     is_meta_connected: data.is_meta_connected,
     subscription_state: sub?.state,
+    server_paid_until: sub?.server_paid_until,
+    server_days_left: sub?.server_days_left,
   }) : null;
 
   return (
