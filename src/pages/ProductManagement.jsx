@@ -7,7 +7,6 @@ import {
   updateProductUpload,
   deleteProductUpload,
   submitProductForReview,
-  fetchPageProducts,
   uploadProductsCSV,
   bulkSubmitProductsForReview,
   streamPageJobProgress,
@@ -96,13 +95,7 @@ export default function ProductManagement() {
     queryFn: () => fetchPageUploadsList(0, 1000)
   });
 
-  const liveProductsQ = useQuery({
-    queryKey: ["page-live-products"],
-    queryFn: () => fetchPageProducts(0, 1000)
-  });
-
   const uploads = uploadsQ.data?.data ?? [];
-  const liveProducts = liveProductsQ.data?.data?.items ?? [];
 
   // S6 slot-cap indicator — read the merchant's own subscription snapshot so
   // the UI can warn before submits get rejected by the backend gate.
@@ -337,7 +330,7 @@ export default function ProductManagement() {
       setFormMsg({ type: "success", text: `✅ Merged into existing live product '${duplicateModal.product_name}'.` });
       _resetFormAfterSuccess();
       setEditingId(null);
-      await Promise.all([uploadsQ.refetch(), liveProductsQ.refetch()]);
+      await uploadsQ.refetch();
     } catch (err) {
       logError("[PRODUCT MGT] Merge into live product failed", { error: err.message });
       setFormMsg({ type: "error", text: err.message || "Merge failed" });
@@ -1055,39 +1048,6 @@ export default function ProductManagement() {
               )}
             </div>
           </div>
-
-          {/* Live Products Section */}
-          {liveProducts.length > 0 && (
-            <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-500/5 p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold text-emerald-900 dark:text-emerald-100">🎉 Published Products</h2>
-                <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                  {liveProducts.length} {liveProducts.length === 1 ? "product" : "products"} live
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                {liveProducts.map((product) => (
-                  <div key={product.id} className="p-4 bg-white dark:bg-white/10 border border-emerald-200 dark:border-emerald-800 rounded-lg hover:shadow-md transition">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h3 className="font-medium text-gray-900 dark:text-white">{product.product_name}</h3>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{product.category || "Uncategorized"}</p>
-                        {product.description && (
-                          <p className="text-xs text-gray-500 dark:text-gray-500 mt-2 line-clamp-2">{product.description}</p>
-                        )}
-                      </div>
-                      <div className="ml-4 text-right">
-                        <span className="inline-block px-3 py-1 bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-medium rounded-full">
-                          🎉 Live
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
       </div>
 
