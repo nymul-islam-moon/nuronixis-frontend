@@ -15,7 +15,7 @@ import {
   mergeIntoLiveProduct,
 } from "../../api";
 import { usePageOwnerAuth } from "../../hooks/usePageOwnerAuth";
-import { getProductValidationSummary } from "../utils/tokenCalculator";
+import { getProductValidationSummary } from "../../utils/tokenCalculator";
 import Layout from "../../components/Layout";
 import Pagination from "../../components/Pagination";
 import { logInfo, logWarn, logError } from "../../logger";
