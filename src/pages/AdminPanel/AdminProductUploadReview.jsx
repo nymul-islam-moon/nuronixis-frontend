@@ -194,7 +194,7 @@ export default function AdminProductUploadReview() {
     queryFn: () => fetchPendingUploads(0, 10000),
   });
 
-  const pages   = pagesData?.data ?? [];
+  const pages   = pagesData?.items ?? [];
   const uploads = uploadsData?.data ?? [];
 
   const uploadsByPage = uploads.reduce((acc, u) => {

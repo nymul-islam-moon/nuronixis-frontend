@@ -17,11 +17,12 @@ export default function Pages() {
     password: "",
   });
 
-  // Fetch Pages Data
-  const { data: pages = [], isLoading, isError } = useQuery({
+  // Fetch Pages Data — fetchPages returns { items, pagination }
+  const { data: pagesData, isLoading, isError } = useQuery({
     queryKey: ["admin_pages"],
     queryFn: fetchPages,
   });
+  const pages = pagesData?.items ?? [];
 
   // Create Mutation
   const createMutation = useMutation({

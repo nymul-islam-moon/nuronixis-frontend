@@ -22,7 +22,7 @@ export default function AdminProductsList() {
 
   // Set first page as default
   useEffect(() => {
-    if (pages?.data?.length && !selectedPageId) {
+    if (pages?.items?.length && !selectedPageId) {
       setSelectedPageId(pages.data[0].id);
     }
   }, [pages, selectedPageId]);
@@ -39,7 +39,7 @@ export default function AdminProductsList() {
     enabled: !!selectedPageId
   });
 
-  const selectedPage = pages?.data?.find(p => p.id === selectedPageId);
+  const selectedPage = pages?.items?.find(p => p.id === selectedPageId);
 
   const toggleProductSelection = (productId) => {
     const newSet = new Set(selectedProducts);
@@ -97,7 +97,7 @@ export default function AdminProductsList() {
                 <div className="text-gray-500">Loading...</div>
               ) : (
                 <div className="space-y-2">
-                  {pages?.data?.map((page) => (
+                  {pages?.items?.map((page) => (
                     <button
                       key={page.id}
                       onClick={() => {
