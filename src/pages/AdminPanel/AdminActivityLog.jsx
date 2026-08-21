@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import Layout from "../components/Layout";
-import Pagination from "../components/Pagination";
-import { fetchAdminActivityLog } from "../api";
-import { useAuthGuard } from "../hooks/useAuthGuard";
+import Layout from "../../components/Layout";
+import Pagination from "../../components/Pagination";
+import { fetchAdminActivityLog } from "../../api";
+import { useAuthGuard } from "../../hooks/useAuthGuard";
 
 const PAGE_SIZE = 50;
 

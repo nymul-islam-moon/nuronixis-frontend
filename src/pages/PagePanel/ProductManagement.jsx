@@ -13,36 +13,58 @@ import {
   pollPageJobProgress,
   checkDuplicateUpload,
   mergeIntoLiveProduct,
-} from "../api";
-import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
-import { getProductValidationSummary } from "../utils/tokenCalculator";
-import Layout from "../components/Layout";
-import Pagination from "../components/Pagination";
-import { logInfo, logWarn, logError } from "../logger";
+} from "../../api";
+import { usePageOwnerAuth } from "../../hooks/usePageOwnerAuth";
+import { getProductValidationSummary } from "../../utils/tokenCalculator";
+import Layout from "../../components/Layout";
+import Pagination from "../../components/Pagination";
+import { logInfo, logWarn, logError } from "../../logger";
 
 function StatusBadge({ status }) {
-  const statusColors = {
-    draft: "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300",
-    submitted_for_review: "bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400",
-    under_review: "bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400",
-    approved: "bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-400",
-    rejected: "bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400",
-    enriching: "bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-400",
-    processing_failed: "bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400",
+  const statusConfig = {
+    draft: {
+      label: "Draft",
+      className: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700",
+      dot: "bg-slate-400",
+    },
+    submitted_for_review: {
+      label: "Submitted",
+      className: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-800/50",
+      dot: "bg-indigo-500",
+    },
+    under_review: {
+      label: "Under Review",
+      className: "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/50",
+      dot: "bg-amber-500 animate-pulse",
+    },
+    approved: {
+      label: "Approved",
+      className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/50",
+      dot: "bg-emerald-500",
+    },
+    rejected: {
+      label: "Rejected",
+      className: "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200/80 dark:border-rose-800/50",
+      dot: "bg-rose-500",
+    },
+    enriching: {
+      label: "Processing",
+      className: "bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300 border-purple-200/80 dark:border-purple-800/50",
+      dot: "bg-purple-500 animate-ping",
+    },
+    processing_failed: {
+      label: "Not Published",
+      className: "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200/80 dark:border-rose-800/50",
+      dot: "bg-rose-600",
+    },
   };
-  const colors = statusColors[status] || statusColors.draft;
-  const statusLabels = {
-    draft: "Draft",
-    submitted_for_review: "Submitted",
-    under_review: "Under Review",
-    approved: "Approved",
-    rejected: "Rejected",
-    enriching: "Processing",
-    processing_failed: "Not Published",
-  };
+
+  const config = statusConfig[status] || statusConfig.draft;
+
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${colors}`}>
-      {statusLabels[status] || status}
+    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${config.className}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${config.dot}`} />
+      {config.label}
     </span>
   );
 }
@@ -50,7 +72,6 @@ function StatusBadge({ status }) {
 export default function ProductManagement() {
   const queryClient = useQueryClient();
 
-  // Validate page owner is authenticated and page still exists
   usePageOwnerAuth();
 
   const [formData, setFormData] = useState({
@@ -72,15 +93,10 @@ export default function ProductManagement() {
   const [sendingAllProgress, setSendingAllProgress] = useState({ isProcessing: false, current: 0, total: 0 });
   const [bulkSubmitJob, setBulkSubmitJob] = useState(null);
   const [bulkSubmitProgress, setBulkSubmitProgress] = useState({});
-  // S7.M2 — duplicate detection prompt state. `pendingSubmit` freezes the
-  // form data being submitted so "create as new anyway" can bypass the check.
   const [duplicateModal, setDuplicateModal] = useState(null);
   const [pendingSubmit, setPendingSubmit] = useState(null);
-  // S7.M3 — status filter chip + per-row selection for batch resubmit.
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedUploadIds, setSelectedUploadIds] = useState(new Set());
-  // S7.M5 — async CSV import progress (uses the shared JobTracker SSE
-  // stream, same pattern as the bulk-submit job above).
   const [csvJobId, setCsvJobId] = useState(null);
   const [csvJobProgress, setCsvJobProgress] = useState(null);
 
@@ -92,8 +108,6 @@ export default function ProductManagement() {
 
   const uploads = uploadsQ.data?.data ?? [];
 
-  // S6 slot-cap indicator — read the merchant's own subscription snapshot so
-  // the UI can warn before submits get rejected by the backend gate.
   const subscriptionQ = useQuery({
     queryKey: ["my-subscription"],
     queryFn: fetchMySubscription,
@@ -111,7 +125,6 @@ export default function ProductManagement() {
   const capReached = slotsRemaining <= 0 && slotsPurchased > 0;
   const noPlan = slotsPurchased === 0;
 
-  // Setup real-time job progress (SSE with fallback to polling) for bulk submit
   useEffect(() => {
     if (!bulkSubmitJob) return;
 
@@ -144,9 +157,6 @@ export default function ProductManagement() {
     return () => stopStreaming();
   }, [bulkSubmitJob, uploadsQ]);
 
-  // S7.M5 — CSV import job progress stream. Same shape as the bulk-submit
-  // SSE hook above; separate state so a page owner can start a CSV import
-  // and a bulk submit in parallel without progress bars trampling each other.
   useEffect(() => {
     if (!csvJobId) return;
     const stop = streamPageJobProgress(
@@ -176,7 +186,6 @@ export default function ProductManagement() {
     return () => stop();
   }, [csvJobId, uploadsQ]);
 
-  // S7.M3 — status filter + selection derived from uploads.
   const statusCounts = uploads.reduce((acc, u) => {
     const key = u.submission_status || "draft";
     acc[key] = (acc[key] || 0) + 1;
@@ -201,8 +210,6 @@ export default function ProductManagement() {
   });
   const paginatedUploads = filteredUploads.slice((uploadPage - 1) * uploadsPerPage, uploadPage * uploadsPerPage);
 
-  // Only rows in draft OR rejected + valid can be submitted — the checkbox
-  // is only actionable on those, matching the backend allow-list.
   const isSelectable = (u) => u.is_valid
     && (u.submission_status === "draft" || u.submission_status === "rejected");
   const selectableIds = filteredUploads.filter(isSelectable).map(u => u.id);
@@ -222,13 +229,9 @@ export default function ProductManagement() {
   };
   const clearSelection = () => setSelectedUploadIds(new Set());
 
-
-  // Validate form on any change
   const handleFormChange = (field, value) => {
     const newFormData = { ...formData, [field]: value };
     setFormData(newFormData);
-
-    // Real-time validation
     const validationResult = getProductValidationSummary(newFormData);
     setValidation(validationResult);
   };
@@ -260,7 +263,6 @@ export default function ProductManagement() {
     setSubmitting(true);
     setFormMsg({ type: "", text: "" });
 
-    // Final validation check
     const validationResult = getProductValidationSummary(formData);
     if (!validationResult.is_valid) {
       setFormMsg({
@@ -284,10 +286,6 @@ export default function ProductManagement() {
     logInfo("[PRODUCT MGT] Submitting product form", { editingId, product_name: cleanData.product_name });
 
     try {
-      // S7.M2 — before creating a new draft, ask the backend whether a
-      // product with this name already exists (live product OR active
-      // upload). When editing, exclude the current upload id so we don't
-      // match ourselves.
       const dupRes = await checkDuplicateUpload(cleanData.product_name, editingId);
       if (dupRes?.duplicate) {
         logInfo("[PRODUCT MGT] Duplicate detected", {
@@ -309,7 +307,6 @@ export default function ProductManagement() {
     }
   };
 
-  // ── Duplicate-merge dialog actions ──
   const handleDuplicateCancel = () => {
     setDuplicateModal(null);
     setPendingSubmit(null);
@@ -347,8 +344,6 @@ export default function ProductManagement() {
   };
 
   const handleDuplicateEditDraft = () => {
-    // Match is an existing draft/rejected upload — load it into the form so
-    // the page owner edits that row instead of creating a second one.
     if (!duplicateModal || duplicateModal.match_type !== "upload") return;
     const target = uploads.find(u => u.id === duplicateModal.id);
     if (!target) {
@@ -433,9 +428,6 @@ export default function ProductManagement() {
     _performBatchSubmit(validProducts.map(p => p.id));
   };
 
-  // S7.M3 — batch resubmit of picked rows (drafts + rejected mixed OK).
-  // Falls back to "all matching the current filter" when no explicit
-  // selection so the Rejected chip → one-tap resubmit flow keeps working.
   const handleSubmitSelected = () => {
     let ids = Array.from(selectedUploadIds);
     if (ids.length === 0) {
@@ -461,9 +453,6 @@ export default function ProductManagement() {
 
     try {
       logInfo("[PRODUCT MGT] CSV upload started", { filename: file.name, size: file.size });
-      // S7.M5 — endpoint now returns {job_id, total_rows, parse_errors}
-      // instead of {created, errors}. Subscribe to the SSE stream to
-      // surface per-row progress.
       const result = await uploadProductsCSV(file);
       const { job_id, total_rows, parse_errors = [] } = result.data;
       logInfo("[PRODUCT MGT] CSV upload queued", { job_id, total_rows, parse_errors: parse_errors.length });
@@ -483,216 +472,258 @@ export default function ProductManagement() {
 
   return (
     <Layout>
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">Product Management</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Upload and manage your products.
-          </p>
+      <div className="max-w-7xl mx-auto space-y-8 pb-12">
+        {/* Page Hero Header */}
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-8 text-white shadow-2xl">
+          <div className="absolute -right-10 -top-10 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl pointer-events-none" />
+          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/20 px-3.5 py-1 text-xs font-semibold text-brand-300 border border-brand-500/30 mb-3">
+                Catalog Operations
+              </span>
+              <h1 className="text-3xl font-black tracking-tight text-white flex items-center gap-2">
+                Product Management
+              </h1>
+              <p className="mt-2 text-sm text-slate-300 max-w-xl leading-relaxed">
+                Create new product submissions, perform bulk CSV imports, and manage your inventory for review.
+              </p>
+            </div>
+          </div>
         </div>
 
-        {/* S6 slot-cap indicator */}
+        {/* Subscription Slot Indicator */}
         {subscriptionQ.isSuccess && (
-          <div className={[
-            "rounded-xl border p-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between",
-            noPlan
-              ? "border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-white/[0.02]"
-              : overCap
-              ? "border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-500/10"
-              : capReached
-              ? "border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10"
-              : "border-gray-200 dark:border-gray-700 bg-white dark:bg-white/[0.03]",
-          ].join(" ")}>
-            <div className="text-sm">
-              {noPlan ? (
-                <span className="text-gray-700 dark:text-gray-300">
-                  <strong>No plan attached.</strong> Ask admin to assign a BundlePack before uploading products.
-                </span>
-              ) : overCap ? (
-                <span className="text-red-800 dark:text-red-300">
-                  <strong>Over the cap by {projectedUsage - slotsPurchased}.</strong> {slotsUsedLive} live + {inflightCount} in review, only {slotsPurchased} slot(s) available. Delete or wait for enrichment to complete.
-                </span>
-              ) : capReached ? (
-                <span className="text-amber-800 dark:text-amber-300">
-                  <strong>All {slotsPurchased} product slot(s) used.</strong> Delete a live product before submitting new ones.
-                </span>
-              ) : (
-                <span className="text-gray-700 dark:text-gray-300">
-                  Product slots: <strong>{projectedUsage} / {slotsPurchased}</strong>
-                  <span className="text-gray-500 dark:text-gray-400"> ({slotsUsedLive} live, {inflightCount} in review, {slotsRemaining} free)</span>
-                  {sub?.bundle_pack_name && <span className="text-gray-400 dark:text-gray-500"> · plan: {sub.bundle_pack_name}</span>}
-                </span>
-              )}
+          <div
+            className={`rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm transition-all ${
+              noPlan
+                ? "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60"
+                : overCap
+                ? "border-rose-300 dark:border-rose-900/50 bg-rose-50/80 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200"
+                : capReached
+                ? "border-amber-300 dark:border-amber-900/50 bg-amber-50/80 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200"
+                : "border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-lg ${
+                  noPlan
+                    ? "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                    : overCap
+                    ? "bg-rose-500/20 text-rose-600 dark:text-rose-400"
+                    : capReached
+                    ? "bg-amber-500/20 text-amber-600 dark:text-amber-400"
+                    : "bg-brand-500/10 text-brand-600 dark:text-brand-400"
+                }`}
+              >
+                📊
+              </div>
+              <div className="text-sm">
+                {noPlan ? (
+                  <span className="text-slate-700 dark:text-slate-300">
+                    <strong className="font-bold text-slate-900 dark:text-white">No plan attached.</strong> Ask admin to assign a BundlePack before uploading products.
+                  </span>
+                ) : overCap ? (
+                  <span>
+                    <strong className="font-bold">Over capacity by {projectedUsage - slotsPurchased}.</strong> {slotsUsedLive} live + {inflightCount} in review, only {slotsPurchased} slot(s) allowed.
+                  </span>
+                ) : capReached ? (
+                  <span>
+                    <strong className="font-bold">All {slotsPurchased} slots used.</strong> Delete a live product before submitting new items.
+                  </span>
+                ) : (
+                  <span className="text-slate-700 dark:text-slate-300">
+                    Product slots used: <strong className="text-slate-900 dark:text-white font-bold">{projectedUsage} / {slotsPurchased}</strong>
+                    <span className="text-slate-500 dark:text-slate-400"> ({slotsUsedLive} live, {inflightCount} in review, {slotsRemaining} available)</span>
+                    {sub?.bundle_pack_name && <span className="text-slate-400 dark:text-slate-500"> • Plan: {sub.bundle_pack_name}</span>}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">📝 New Product</h2>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+          {/* Left Column: Editor & CSV Upload */}
+          <div className="space-y-6">
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>📝</span> {editingId ? "Edit Product" : "New Product"}
+                </h2>
+                {editingId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(null);
+                      _resetFormAfterSuccess();
+                    }}
+                    className="text-xs font-bold text-rose-600 hover:underline"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
 
               {formMsg.text && (
                 <div
-                  className={`p-3 rounded-lg text-sm mb-4 ${
+                  className={`p-3.5 rounded-2xl text-xs font-bold flex items-center gap-2 border ${
                     formMsg.type === "success"
-                      ? "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400"
+                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50"
                       : formMsg.type === "warning"
-                      ? "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                      ? "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/50"
                       : formMsg.type === "info"
-                      ? "bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400"
-                      : "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400"
+                      ? "bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800/50"
+                      : "bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/50"
                   }`}
                 >
                   {formMsg.text}
                 </div>
               )}
 
-
               {/* Validation Errors */}
               {validation.errors.length > 0 && (
-                <div className="p-3 rounded-lg text-sm mb-4 bg-red-50 dark:bg-red-500/10 space-y-1">
+                <div className="p-3.5 rounded-2xl text-xs bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 space-y-1">
                   {validation.errors.map((err, i) => (
-                    <div key={i} className="text-red-700 dark:text-red-400">
-                      {err.error}
+                    <div key={i} className="text-rose-700 dark:text-rose-400 font-semibold flex items-center gap-1.5">
+                      <span>•</span> {err.error}
                     </div>
                   ))}
                 </div>
               )}
 
-              <form onSubmit={handleSubmitForm} className="space-y-3">
+              <form onSubmit={handleSubmitForm} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Product Name <span className="text-red-500">*</span>
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                    Product Name <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
                     required
                     value={formData.product_name}
                     onChange={(e) => handleFormChange("product_name", e.target.value)}
-                    className="h-11 w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:focus:border-brand-800"
-                    placeholder="Enter product name (max 200 chars)"
+                    className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+                    placeholder="Enter product name"
                   />
-                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    {formData.product_name.length}/200 characters
+                  <div className="text-[10px] text-slate-400 text-right mt-1">
+                    {formData.product_name.length}/200
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Post Link <span className="text-red-500">*</span>
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                    Post Link <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="url"
                     required
                     value={formData.post_link}
                     onChange={(e) => handleFormChange("post_link", e.target.value)}
-                    className="h-11 w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:focus:border-brand-800"
+                    className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
                     placeholder="https://..."
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Category</label>
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Category</label>
                   <input
                     type="text"
                     value={formData.category}
                     onChange={(e) => handleFormChange("category", e.target.value)}
-                    className="h-11 w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:focus:border-brand-800"
-                    placeholder="e.g. Electronics, Clothing (max 100 chars)"
+                    className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+                    placeholder="e.g. Electronics, Fashion"
                   />
-                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    {formData.category.length}/100 characters
+                  <div className="text-[10px] text-slate-400 text-right mt-1">
+                    {formData.category.length}/100
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Description</label>
                   <textarea
                     value={formData.description}
                     onChange={(e) => handleFormChange("description", e.target.value)}
-                    rows="3"
-                    className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:focus:border-brand-800 resize-none"
-                    placeholder="Describe your product (max 2500 chars for LLM efficiency)"
+                    rows={3}
+                    className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 resize-none transition-all"
+                    placeholder="Describe product details..."
                   />
-                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    {formData.description.length}/2500 characters
+                  <div className="text-[10px] text-slate-400 text-right mt-1">
+                    {formData.description.length}/2500
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Price (BDT)</label>
+                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Price (BDT)</label>
                     <input
                       type="number"
                       value={formData.price}
                       onChange={(e) => handleFormChange("price", e.target.value)}
-                      className="h-11 w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:focus:border-brand-800"
-                      placeholder="0-100,000,000"
+                      className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+                      placeholder="0"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Discount (BDT)</label>
+                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Discount (BDT)</label>
                     <input
                       type="number"
                       value={formData.discount_price}
                       onChange={(e) => handleFormChange("discount_price", e.target.value)}
-                      className="h-11 w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:focus:border-brand-800"
-                      placeholder="Less than price"
+                      className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+                      placeholder="Optional"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Stock</label>
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Stock</label>
                   <input
                     type="number"
                     value={formData.stock}
                     onChange={(e) => handleFormChange("stock", e.target.value)}
-                    className="h-11 w-full px-4 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:focus:border-brand-800"
-                    placeholder="0-1,000,000"
+                    className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+                    placeholder="Quantity"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting || !validation.is_valid}
-                  className={`w-full h-11 px-4 py-2.5 text-white rounded-lg font-medium transition ${
+                  className={`w-full py-3 px-4 rounded-2xl font-bold text-sm text-white shadow-md transition-all ${
                     !validation.is_valid
-                      ? "bg-gray-400 cursor-not-allowed opacity-50"
-                      : "bg-brand-500 hover:bg-brand-600 shadow-sm"
+                      ? "bg-slate-400 dark:bg-slate-800 opacity-60 cursor-not-allowed shadow-none"
+                      : "bg-brand-600 hover:bg-brand-500 active:scale-[0.98] shadow-brand-600/20"
                   }`}
                 >
-                  {submitting ? "Saving..." : editingId ? "📝 Update" : "➕ Create Draft"}
+                  {submitting ? "Saving..." : editingId ? "Update Product" : "Save as Draft"}
                 </button>
               </form>
 
-              {/* CSV Bulk Upload */}
-              <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-3">📦 Bulk Upload (CSV)</h3>
+              {/* CSV Upload Area */}
+              <div className="pt-6 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                  <span>📦</span> Bulk CSV Import
+                </h3>
 
                 {csvMsg.text && (
                   <div
-                    className={`p-2.5 rounded-lg text-sm mb-3 ${
+                    className={`p-3 rounded-2xl text-xs font-bold ${
                       csvMsg.type === "success"
-                        ? "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400"
-                        : csvMsg.type === "warning"
-                        ? "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300"
                         : csvMsg.type === "info"
-                        ? "bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400"
-                        : "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400"
+                        ? "bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300"
+                        : "bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300"
                     }`}
                   >
                     {csvMsg.text}
                   </div>
                 )}
 
-                {/* S7.M5 — per-row CSV import progress. Driven off the
-                    JobTracker items_progress stream shared with bulk-submit. */}
                 {csvJobProgress && csvJobId && (
-                  <div className="mb-3 space-y-2">
-                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
+                  <div className="space-y-1.5 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800">
+                    <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
                       <div
-                        className="bg-blue-500 h-2 rounded-full transition-all"
+                        className="bg-brand-500 h-2 rounded-full transition-all duration-300"
                         style={{
                           width: `${
                             csvJobProgress.total_items
@@ -704,67 +735,73 @@ export default function ProductManagement() {
                         }}
                       />
                     </div>
-                    <p className="text-xs text-blue-700 dark:text-blue-300">
-                      Importing {(csvJobProgress.processed_items ?? 0) + (csvJobProgress.failed_items ?? 0)}/{csvJobProgress.total_items ?? 0} rows
-                      {csvJobProgress.failed_items ? ` (${csvJobProgress.failed_items} failed)` : ""}…
+                    <p className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                      Importing {(csvJobProgress.processed_items ?? 0) + (csvJobProgress.failed_items ?? 0)}/{csvJobProgress.total_items ?? 0} rows...
                     </p>
                   </div>
                 )}
 
-                <label className="block">
-                  <div className="relative border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-4 text-center cursor-pointer hover:border-brand-400 dark:hover:border-brand-500 transition">
+                <label className="block group cursor-pointer">
+                  <div className="border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-center bg-slate-50/50 dark:bg-slate-900/40 group-hover:border-brand-500 dark:group-hover:border-brand-500 transition-all">
                     <input
                       type="file"
                       accept=".csv"
                       onChange={handleCSVUpload}
                       disabled={csvUploading}
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
+                      className="hidden"
                     />
-                    <div className="pointer-events-none">
-                      <p className="text-xs font-medium text-gray-600 dark:text-gray-400">
-                        {csvUploading ? "Uploading..." : "Click to select CSV file"}
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                        {csvUploading ? "Uploading CSV..." : "Click or drag CSV here"}
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
-                        Columns: product_name, post_link, category, description, price, discount_price, stock
+                      <p className="text-[10px] text-slate-400 leading-tight">
+                        Required columns: product_name, post_link, category, description, price, discount_price, stock
                       </p>
                     </div>
                   </div>
                 </label>
               </div>
             </div>
+          </div>
 
-            <div className="lg:col-span-2 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold text-gray-900 dark:text-white">📋 Submissions</h2>
-                <div className="flex items-center gap-2">
-                  {uploads.filter(u => u.is_valid).length > 0 && (
-                    <span className="text-xs font-medium text-green-600 dark:text-green-400">
-                      {uploads.filter(u => u.is_valid).length}/{uploads.length} valid
-                    </span>
-                  )}
+          {/* Right Column: Submissions & Management */}
+          <div className="lg:col-span-2 space-y-6">
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                  <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <span>📋</span> Submitted Products
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Manage drafts, submitted items, and review feedback.
+                  </p>
                 </div>
+                {uploads.filter(u => u.is_valid).length > 0 && (
+                  <span className="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/50">
+                    {uploads.filter(u => u.is_valid).length}/{uploads.length} Valid Items
+                  </span>
+                )}
               </div>
 
-              {/* Send All Valid Products Section */}
+              {/* Bulk Send Banner */}
               {uploads.length > 0 && (
-                <div className="mb-4 p-3 bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 rounded-lg space-y-3">
+                <div className="p-5 rounded-2xl bg-gradient-to-r from-purple-900/10 via-indigo-900/10 to-purple-900/10 border border-purple-200/80 dark:border-purple-800/40 space-y-3">
                   {(() => {
                     const readyToSend = uploads.filter(u => u.is_valid && (u.submission_status === "draft" || u.submission_status === "rejected"));
                     return (
                       <>
-                        <p className="text-sm font-medium text-purple-900 dark:text-purple-100">
-                          📤 Send Valid Products for Review ({readyToSend.length}/{uploads.length} ready)
-                        </p>
-                        {readyToSend.length < uploads.filter(u => u.is_valid).length && (
-                          <p className="text-xs text-purple-600 dark:text-purple-300">
-                            💡 {uploads.filter(u => u.is_valid && (u.submission_status !== "draft" && u.submission_status !== "rejected")).length} product(s) already submitted/approved
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs font-black uppercase tracking-wider text-purple-900 dark:text-purple-200">
+                            Bulk Action: Send for Review
                           </p>
-                        )}
+                          <span className="text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-500/10 px-2.5 py-0.5 rounded-full">
+                            {readyToSend.length} Ready
+                          </span>
+                        </div>
 
-                        {/* Progress Bar */}
                         {sendingAllProgress.isProcessing && (
-                          <div className="space-y-2">
-                            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                          <div className="space-y-1.5">
+                            <div className="w-full bg-purple-200 dark:bg-purple-900/40 rounded-full h-2 overflow-hidden">
                               <div
                                 className="bg-purple-600 h-2 rounded-full transition-all"
                                 style={{
@@ -772,8 +809,8 @@ export default function ProductManagement() {
                                 }}
                               />
                             </div>
-                            <p className="text-xs text-purple-700 dark:text-purple-300">
-                              Processing: {sendingAllProgress.current}/{sendingAllProgress.total} products...
+                            <p className="text-xs font-bold text-purple-700 dark:text-purple-300">
+                              Processing: {sendingAllProgress.current}/{sendingAllProgress.total}...
                             </p>
                           </div>
                         )}
@@ -781,29 +818,24 @@ export default function ProductManagement() {
                         <button
                           onClick={handleSendAllValidProducts}
                           disabled={sendingAllProgress.isProcessing || readyToSend.length === 0}
-                          className="w-full h-11 px-4 py-2.5 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 disabled:opacity-50 shadow-sm transition"
+                          className="w-full py-3 px-4 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-2xl shadow-md shadow-purple-600/20 disabled:opacity-50 transition-all active:scale-[0.98]"
                         >
                           {sendingAllProgress.isProcessing
-                            ? `Sending... ${sendingAllProgress.current}/${sendingAllProgress.total}`
-                            : `📤 Send ${readyToSend.length} Valid Products for Review`}
+                            ? `Submitting ${sendingAllProgress.current}/${sendingAllProgress.total}...`
+                            : `Submit All ${readyToSend.length} Valid Products`}
                         </button>
-                        <p className="text-xs text-purple-700 dark:text-purple-300">
-                          ℹ️ Sends only valid products in draft/rejected status. Invalid ones need to be fixed first.
-                        </p>
                       </>
                     );
                   })()}
                 </div>
               )}
 
-              {/* S7.M3 — status filter chips. Click "Rejected" to see just
-                  the rows the admin sent back for fixes, then use the row
-                  checkboxes + "Submit selected" bar below to batch-resubmit. */}
+              {/* Status Filters */}
               {uploads.length > 0 && (
-                <div className="mb-4 flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {[
-                    { key: "all", label: "All" },
-                    { key: "draft", label: "Draft" },
+                    { key: "all", label: "All Items" },
+                    { key: "draft", label: "Drafts" },
                     { key: "rejected", label: "Rejected" },
                     { key: "submitted_for_review", label: "Submitted" },
                   ].map(chip => {
@@ -816,10 +848,10 @@ export default function ProductManagement() {
                         type="button"
                         disabled={disabled}
                         onClick={() => { setStatusFilter(chip.key); setUploadPage(1); clearSelection(); }}
-                        className={`text-xs font-medium px-3 py-1.5 rounded-full border transition ${
+                        className={`text-xs font-extrabold px-3.5 py-1.5 rounded-full border transition-all ${
                           active
-                            ? "bg-brand-500 text-white border-brand-500"
-                            : "bg-white dark:bg-white/[0.03] text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-white/10"
+                            ? "bg-brand-600 text-white border-brand-600 shadow-md shadow-brand-600/20"
+                            : "bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300"
                         } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
                       >
                         {chip.label} {chip.key === "all" ? `(${uploads.length})` : count > 0 ? `(${count})` : ""}
@@ -829,20 +861,17 @@ export default function ProductManagement() {
                 </div>
               )}
 
-              {/* S7.M3 — sticky selection bar (only when ≥1 selectable
-                  row is checked). Wraps the existing bulk-submit job so the
-                  same SSE progress + success handling applies. */}
+              {/* Selection Action Toolbar */}
               {selectedSelectableIds.length > 0 && (
-                <div className="mb-4 flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/30">
-                  <div className="text-sm text-brand-800 dark:text-brand-100">
-                    <span className="font-medium">{selectedSelectableIds.length}</span> selected
-                    {statusFilter === "rejected" && " (all rejected — fix + resubmit)"}
-                  </div>
-                  <div className="flex gap-2">
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-brand-500/10 border border-brand-500/30">
+                  <span className="text-xs font-bold text-brand-900 dark:text-brand-200">
+                    {selectedSelectableIds.length} item(s) selected
+                  </span>
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={clearSelection}
-                      className="text-xs h-9 px-3 rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-white dark:hover:bg-white/5"
+                      className="px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:underline"
                     >
                       Clear
                     </button>
@@ -850,89 +879,97 @@ export default function ProductManagement() {
                       type="button"
                       onClick={handleSubmitSelected}
                       disabled={sendingAllProgress.isProcessing}
-                      className="text-xs h-9 px-3 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-medium disabled:opacity-50"
+                      className="px-4 py-1.5 bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs rounded-xl shadow-md transition-all"
                     >
-                      {sendingAllProgress.isProcessing
-                        ? "Submitting…"
-                        : `📤 Submit ${selectedSelectableIds.length} selected`}
+                      {sendingAllProgress.isProcessing ? "Submitting..." : `Submit Selected (${selectedSelectableIds.length})`}
                     </button>
                   </div>
                 </div>
               )}
 
+              {/* Upload List */}
               {uploadsQ.error ? (
-                <div className="text-center py-8 text-red-600 dark:text-red-400">Error: {uploadsQ.error.message}</div>
+                <div className="text-center py-8 text-rose-500 font-bold text-sm">Error: {uploadsQ.error.message}</div>
               ) : uploadsQ.isLoading ? (
-                <div className="text-gray-500">Loading...</div>
-              ) : uploads.length === 0 ? (
-                <div className="text-center py-8 text-gray-500">No submissions yet</div>
-              ) : filteredUploads.length === 0 ? (
-                <div className="text-center py-8 text-gray-500">
-                  No submissions match this filter.
+                <div className="space-y-3">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <div key={i} className="h-20 bg-slate-100 dark:bg-slate-800 rounded-2xl animate-pulse" />
+                  ))}
                 </div>
+              ) : uploads.length === 0 ? (
+                <div className="text-center py-12 text-slate-400 text-sm">No submission records found.</div>
+              ) : filteredUploads.length === 0 ? (
+                <div className="text-center py-12 text-slate-400 text-sm">No items match the selected status filter.</div>
               ) : (
-                <>
-                  {/* S7.M3 — select-all-in-filter header */}
+                <div className="space-y-4">
                   {selectableIds.length > 0 && (
-                    <label className="mb-2 flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400 cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={allFilteredSelectableSelected}
                         onChange={toggleSelectAllFiltered}
-                        className="rounded border-gray-300 dark:border-gray-700"
+                        className="rounded border-slate-300 dark:border-slate-700 text-brand-600 focus:ring-brand-500"
                       />
-                      Select all {selectableIds.length} submittable in this view
+                      Select all submittable in this view ({selectableIds.length})
                     </label>
                   )}
-                  <div className="space-y-2 mb-4">
+
+                  <div className="space-y-3">
                     {paginatedUploads.map((upload) => (
-                      <div key={upload.id} className={`p-4 border rounded-lg transition ${
-                        upload.is_valid
-                          ? "border-green-200 dark:border-green-800 bg-green-50/30 dark:bg-green-500/10"
-                          : "border-red-200 dark:border-red-800 bg-red-50/30 dark:bg-red-500/10"
-                      }`}>
-                        <div className="flex items-start justify-between mb-2">
-                          <div className="flex-1 flex items-start gap-3">
-                            {/* S7.M3 — checkbox is only interactive on rows
-                                the backend allows (draft + rejected + valid). */}
+                      <div
+                        key={upload.id}
+                        className={`p-4 rounded-2xl border transition-all space-y-3 ${
+                          selectedUploadIds.has(upload.id)
+                            ? "border-brand-500 bg-brand-500/[0.03] dark:bg-brand-500/[0.08]"
+                            : upload.is_valid
+                            ? "border-slate-200/80 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-900/30 hover:border-slate-300"
+                            : "border-rose-200 dark:border-rose-900/50 bg-rose-50/20 dark:bg-rose-950/20"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start gap-3 flex-1 min-w-0">
                             {isSelectable(upload) ? (
                               <input
                                 type="checkbox"
                                 checked={selectedUploadIds.has(upload.id)}
                                 onChange={() => toggleSelectId(upload.id)}
-                                className="mt-1 rounded border-gray-300 dark:border-gray-700"
-                                aria-label={`Select ${upload.product_name}`}
+                                className="mt-1 rounded border-slate-300 dark:border-slate-700 text-brand-600 focus:ring-brand-500"
                               />
                             ) : (
-                              <span className="w-4 h-4 mt-1 inline-block" />
+                              <div className="w-4 h-4 mt-1" />
                             )}
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2">
-                                <p className="font-medium text-gray-900 dark:text-white">{upload.product_name}</p>
-                                {upload.is_valid ? (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-400">
-                                    ✅ Valid
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400">
-                                    ❌ Invalid
-                                  </span>
-                                )}
+                            <div className="space-y-1 flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h4 className="font-extrabold text-slate-900 dark:text-white text-sm truncate">
+                                  {upload.product_name}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                                    upload.is_valid
+                                      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
+                                      : "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400"
+                                  }`}
+                                >
+                                  {upload.is_valid ? "Valid" : "Invalid"}
+                                </span>
                               </div>
-                              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                                 {upload.category && `${upload.category} • `}
-                                {upload.post_link}
+                                <a href={upload.post_link} target="_blank" rel="noreferrer" className="hover:underline text-brand-600 dark:text-brand-400">
+                                  {upload.post_link}
+                                </a>
                               </p>
                             </div>
                           </div>
                           <StatusBadge status={upload.submission_status || "draft"} />
                         </div>
 
-                        <div className="flex gap-2 mt-3">
+                        {/* Card Actions */}
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80">
                           {upload.submission_status === "processing_failed" && (
                             <button
                               onClick={() => handleDelete(upload.id)}
-                              className="text-xs px-2 py-1 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded hover:bg-red-100 dark:hover:bg-red-500/20"
+                              className="px-3 py-1 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors"
                             >
                               Delete
                             </button>
@@ -941,20 +978,20 @@ export default function ProductManagement() {
                             <>
                               <button
                                 onClick={() => handleEdit(upload)}
-                                className="text-xs px-2 py-1 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-100 dark:hover:bg-blue-500/20"
+                                className="px-3 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
                               >
                                 Edit
                               </button>
                               <button
                                 onClick={() => handleDelete(upload.id)}
-                                className="text-xs px-2 py-1 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded hover:bg-red-100 dark:hover:bg-red-500/20"
+                                className="px-3 py-1 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors"
                               >
                                 Delete
                               </button>
                               {upload.is_valid && (
                                 <button
                                   onClick={() => handleSubmitForReview(upload.id)}
-                                  className="text-xs px-2 py-1 bg-green-50 dark:bg-green-500/10 text-green-600 dark:text-green-400 rounded hover:bg-green-100 dark:hover:bg-green-500/20"
+                                  className="px-3 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg transition-colors"
                                 >
                                   Submit
                                 </button>
@@ -963,24 +1000,17 @@ export default function ProductManagement() {
                           )}
                         </div>
 
-                        {upload.submission_status === "processing_failed" && (
-                          <div className="mt-3 p-2 bg-red-50 dark:bg-red-500/10 rounded text-xs text-red-700 dark:text-red-400">
-                            This product could not be published. Please contact support or delete and re-upload.
-                          </div>
-                        )}
-
+                        {/* Error Context Messaging */}
                         {upload.rejection_reason && (
-                          <div className="mt-3 p-2 bg-red-50 dark:bg-red-500/10 rounded text-xs text-red-700 dark:text-red-400">
+                          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-xs text-rose-700 dark:text-rose-300 font-medium border border-rose-200/60 dark:border-rose-900/40">
                             <strong>Feedback:</strong> {upload.rejection_reason}
                           </div>
                         )}
 
                         {!upload.is_valid && upload.validation_errors && (
-                          <div className="mt-3 space-y-1">
+                          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-xs text-rose-700 dark:text-rose-300 space-y-1 border border-rose-200/60 dark:border-rose-900/40">
                             {upload.validation_errors.map((err, i) => (
-                              <div key={i} className="text-xs text-red-600 dark:text-red-400">
-                                • <strong>{err.field}:</strong> {err.error}
-                              </div>
+                              <div key={i}>• <strong>{err.field}:</strong> {err.error}</div>
                             ))}
                           </div>
                         )}
@@ -994,64 +1024,46 @@ export default function ProductManagement() {
                     pageSize={uploadsPerPage}
                     onPageChange={setUploadPage}
                   />
-
-                </>
+                </div>
               )}
             </div>
           </div>
-
+        </div>
       </div>
 
+      {/* Duplicate Dialog Modal */}
       {duplicateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xl">
-            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white">
-                ⚠️ Duplicate product on this page
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
+          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden space-y-5 p-6">
+            <div className="space-y-1">
+              <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <span>⚠️</span> Duplicate Product Detected
               </h3>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                A product with this name already exists — pick how to handle it.
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                A matching product name already exists in your records.
               </p>
             </div>
 
-            <div className="px-6 py-4 space-y-3">
-              <div className="rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.03] p-4">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm font-semibold text-gray-900 dark:text-white">
-                    {duplicateModal.product_name}
-                  </div>
-                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                    duplicateModal.match_type === "live_product"
-                      ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
-                      : "bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300"
-                  }`}>
-                    {duplicateModal.match_type === "live_product"
-                      ? "🎉 Live product"
-                      : `📝 Upload — ${duplicateModal.submission_status}`}
-                  </span>
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-gray-600 dark:text-gray-400">
-                  <div><span className="font-medium">Category:</span> {duplicateModal.category || "—"}</div>
-                  <div><span className="font-medium">Price:</span> {duplicateModal.price ?? "—"}</div>
-                  <div><span className="font-medium">Stock:</span> {duplicateModal.stock ?? "—"}</div>
-                  <div className="truncate"><span className="font-medium">Post:</span> {duplicateModal.post_link || "—"}</div>
-                </div>
+            <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="font-extrabold text-slate-900 dark:text-white text-sm">
+                  {duplicateModal.product_name}
+                </span>
+                <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                  {duplicateModal.match_type === "live_product" ? "Live Catalog" : `Upload (${duplicateModal.submission_status})`}
+                </span>
               </div>
-
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                {duplicateModal.match_type === "live_product"
-                  ? "Merge updates the live product's fields with what you just entered. Its name is preserved."
-                  : duplicateModal.submission_status === "draft" || duplicateModal.submission_status === "rejected"
-                    ? "Edit the existing draft instead of creating a second one — same fields, single row."
-                    : "This upload is already with admin. You can only create a new draft alongside it, or cancel."}
-              </p>
+              <div className="grid grid-cols-2 gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <div><span className="font-bold">Category:</span> {duplicateModal.category || "—"}</div>
+                <div><span className="font-bold">Price:</span> {duplicateModal.price ?? "—"} BDT</div>
+              </div>
             </div>
 
-            <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-800 flex flex-wrap justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={handleDuplicateCancel}
-                className="h-10 px-4 rounded-lg border border-gray-300 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 Cancel
               </button>
@@ -1059,28 +1071,28 @@ export default function ProductManagement() {
                 type="button"
                 onClick={handleDuplicateCreateAnyway}
                 disabled={submitting}
-                className="h-10 px-4 rounded-lg border border-amber-300 dark:border-amber-800 text-sm text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-500/10 disabled:opacity-50"
+                className="px-4 py-2 rounded-xl border border-amber-300 dark:border-amber-800 text-xs font-bold text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40"
               >
-                Create as new anyway
+                Create as New
               </button>
               {duplicateModal.match_type === "live_product" && (
                 <button
                   type="button"
                   onClick={handleDuplicateMergeLive}
                   disabled={submitting}
-                  className="h-10 px-4 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-md"
                 >
-                  {submitting ? "Merging…" : "Merge into live product"}
+                  {submitting ? "Merging..." : "Merge Live Item"}
                 </button>
               )}
-              {duplicateModal.match_type === "upload"
-                && (duplicateModal.submission_status === "draft" || duplicateModal.submission_status === "rejected") && (
+              {duplicateModal.match_type === "upload" &&
+                (duplicateModal.submission_status === "draft" || duplicateModal.submission_status === "rejected") && (
                 <button
                   type="button"
                   onClick={handleDuplicateEditDraft}
-                  className="h-10 px-4 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium"
+                  className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-md"
                 >
-                  Edit existing draft
+                  Edit Existing Draft
                 </button>
               )}
             </div>

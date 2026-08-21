@@ -1,18 +1,18 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Layout from "../components/Layout";
-import Pagination from "../components/Pagination";
-import ApprovalProgressBar from "../components/ApprovalProgressBar";
-import { useApprovalJobs } from "../context/ApprovalJobContext";
+import Layout from "../../components/Layout";
+import Pagination from "../../components/Pagination";
+import ApprovalProgressBar from "../../components/ApprovalProgressBar";
+import { useApprovalJobs } from "../../context/ApprovalJobContext";
 import {
   approveUpload,
   bulkApproveUploads,
   fetchPages,
   fetchPendingUploads,
   rejectUpload,
-} from "../api";
-import { useAuthGuard } from "../hooks/useAuthGuard";
-import { logError, logInfo } from "../logger";
+} from "../../api";
+import { useAuthGuard } from "../../hooks/useAuthGuard";
+import { logError, logInfo } from "../../logger";
 
 const ITEMS_PER_PAGE = 10;
 

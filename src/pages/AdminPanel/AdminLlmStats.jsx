@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import Layout from "../components/Layout";
-import { fetchAdminLlmStats } from "../api";
-import { useAuthGuard } from "../hooks/useAuthGuard";
+import Layout from "../../components/Layout";
+import { fetchAdminLlmStats } from "../../api";
+import { useAuthGuard } from "../../hooks/useAuthGuard";
 
 const REFETCH_MS = 30_000;
 

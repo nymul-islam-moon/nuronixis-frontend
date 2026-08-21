@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Layout from "../components/Layout";
-import Pagination from "../components/Pagination";
-import { fetchPages, fetchAdminProducts, fetchProductCostSummary, bulkProductAction } from "../api";
-import { useAuthGuard } from "../hooks/useAuthGuard";
+import Layout from "../../components/Layout";
+import Pagination from "../../components/Pagination";
+import { fetchPages, fetchAdminProducts, fetchProductCostSummary, bulkProductAction } from "../../api";
+import { useAuthGuard } from "../../hooks/useAuthGuard";
 
 export default function AdminProductsList() {
   useAuthGuard("admin");
