@@ -722,7 +722,8 @@ export async function fetchActiveAdminJobs(pageId = null) {
   if (pageId) url.searchParams.set("page_id", pageId);
   const { res, data } = await _apiFetch("fetchActiveAdminJobs", url, { headers: authHeaders() });
   if (!res.ok) return [];
-  return Array.isArray(data) ? data : [];
+  const jobs = data?.data || data;
+  return Array.isArray(jobs) ? jobs : [];
 }
 
 // ADMIN: Delete a completed/failed job record
