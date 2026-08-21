@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { pageLogin, pageMe, getBusinessProfileStatus } from "../../api";
 import { useDarkMode } from "../../context/DarkModeContext";
 import { useLogin } from "../../hooks/useLogin";
+import { PasswordToggle } from "../../components/PasswordToggle";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "CueBee";
 
@@ -149,13 +150,11 @@ export default function PageLogin() {
                   placeholder="••••••••••••"
                   className="w-full h-11 pl-4 pr-12 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all shadow-sm"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((s) => !s)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors uppercase tracking-wider"
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
+                <PasswordToggle
+                  showPassword={showPassword}
+                  onToggle={() => setShowPassword((s) => !s)}
+                  useIcons={false}
+                />
               </div>
             </div>
 

@@ -1,6 +1,7 @@
 // Form Inputs
 export { TextInput } from "./TextInput";
 export { PasswordInput } from "./PasswordInput";
+export { PasswordToggle } from "./PasswordToggle";
 
 // Alerts & Messages
 export { ErrorAlert, SuccessAlert, InfoAlert } from "./Alert";
