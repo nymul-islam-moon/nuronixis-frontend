@@ -15,27 +15,31 @@ import { usePageMe } from "../hooks/usePageMe";
 const isAdmin = () => !!localStorage.getItem("admin_token");
 const isPageOwner = () => !!localStorage.getItem("page_token");
 
-function SectionCard({ title, iconBg, icon, metrics, loading }) {
+function SectionCard({ title, icon, metrics, loading }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
-      <div className="flex items-center gap-3 mb-5">
-        <div className={`flex items-center justify-center w-11 h-11 rounded-xl flex-shrink-0 ${iconBg}`}>
+    <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-xl shadow-slate-200/40 dark:shadow-none transition-all duration-300 hover:border-slate-300 dark:hover:border-slate-700">
+      <div className="flex items-center gap-3.5 mb-6">
+        <div className="p-2.5 rounded-2xl bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
           {icon}
         </div>
-        <h3 className="text-sm font-semibold text-gray-700 dark:text-white/80">{title}</h3>
+        <h3 className="text-sm font-extrabold tracking-wide text-slate-800 dark:text-white uppercase">{title}</h3>
       </div>
-      <div className="border-t border-gray-100 dark:border-gray-800 mb-4" />
-      <div className="flex items-stretch divide-x divide-gray-100 dark:divide-gray-800">
-        {metrics.map((m) => (
-          <div key={m.label} className="flex-1 px-3 first:pl-0 last:pr-0 text-center">
-            <p className="text-2xl font-bold text-gray-800 dark:text-white/90">
-              {loading
-                ? <span className="inline-block w-8 h-6 rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
-                : m.value ?? 0}
+      
+      <div className="grid grid-cols-3 gap-2 p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800/80">
+        {metrics.map((m, idx) => (
+          <div key={m.label || idx} className="text-center px-1">
+            <p className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+              {loading ? (
+                <span className="inline-block w-8 h-6 rounded-lg bg-slate-200 dark:bg-slate-800 animate-pulse" />
+              ) : (
+                m.value ?? 0
+              )}
             </p>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 leading-tight">{m.label}</p>
+            <p className="mt-1 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+              {m.label}
+            </p>
             {m.dot && (
-              <span className={`mt-1.5 inline-block w-1.5 h-1.5 rounded-full ${m.dot}`} />
+              <span className={`mt-2 inline-block w-2 h-2 rounded-full ${m.dot}`} />
             )}
           </div>
         ))}
@@ -46,67 +50,34 @@ function SectionCard({ title, iconBg, icon, metrics, loading }) {
 
 function Badge({ active }) {
   return active ? (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-500">
-      <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/50">
+      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
       Active
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400">
-      <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
+    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-400 border border-slate-200 dark:border-slate-700/50">
+      <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
       Inactive
     </span>
   );
 }
 
-function fmtDate(iso) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-}
-
 function SkeletonRows({ cols, rows = 4 }) {
   return Array.from({ length: rows }).map((_, i) => (
-    <tr key={i}>
+    <tr key={i} className="border-b border-slate-100 dark:border-slate-800/50">
       {Array.from({ length: cols }).map((__, j) => (
-        <td key={j} className="px-5 py-3">
-          <div className="h-4 rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
+        <td key={j} className="px-6 py-4">
+          <div className="h-4 rounded-lg bg-slate-100 dark:bg-slate-800 animate-pulse" />
         </td>
       ))}
     </tr>
   ));
 }
 
-function StatusBadge({ status }) {
-  const statusColors = {
-    draft: "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300",
-    submitted_for_review: "bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400",
-    under_review: "bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400",
-    approved: "bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-400",
-    rejected: "bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400",
-    enriching: "bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-400",
-    live: "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400"
-  };
-  const colors = statusColors[status] || statusColors.draft;
-  const statusLabels = {
-    draft: "📝 Draft",
-    submitted_for_review: "📤 Submitted",
-    under_review: "👀 Reviewing",
-    approved: "✅ Approved",
-    rejected: "❌ Rejected",
-    enriching: "⚡ Enriching",
-    live: "🎉 Live"
-  };
-  return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${colors}`}>
-      {statusLabels[status] || status}
-    </span>
-  );
-}
-
 export default function Dashboard() {
   const userRole = isAdmin() ? "admin" : isPageOwner() ? "page" : null;
-  const queryClient = useQueryClient();
 
-  // Admin view
+  // Admin View
   if (userRole === "admin") {
     const navigate = useNavigate();
 
@@ -120,7 +91,7 @@ export default function Dashboard() {
     const pagesQ = useQuery({
       queryKey: ["pages"],
       queryFn: fetchPages,
-      enabled: !!localStorage.getItem("admin_token")
+      enabled: !!localStorage.getItem("admin_token"),
     });
     const allPages = pagesQ.data?.items ?? [];
     const pages = allPages.slice(0, 6);
@@ -133,74 +104,94 @@ export default function Dashboard() {
 
     return (
       <Layout>
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
-              <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                Welcome! Here's an overview of your pages and submissions.
+        <div className="max-w-7xl mx-auto space-y-8 pb-12">
+          {/* Header Banner */}
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-8 text-white shadow-2xl">
+            <div className="absolute -right-10 -top-10 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl pointer-events-none" />
+            <div className="relative z-10">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/20 px-3.5 py-1 text-xs font-semibold text-brand-300 border border-brand-500/30 mb-3">
+                System Overview
+              </span>
+              <h1 className="text-3xl font-black tracking-tight text-white">Admin Dashboard</h1>
+              <p className="mt-2 text-sm text-slate-300 max-w-xl leading-relaxed">
+                Monitor registered page connections, AI availability, and overall merchant system status.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <SectionCard
               loading={pagesQ.isLoading}
-              title="Pages"
-              iconBg="bg-blue-50 dark:bg-blue-500/15"
-              icon={<svg className="text-blue-500 dark:text-blue-400 w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" clipRule="evenodd" d="M8.50391 4.25C8.50391 3.83579 8.83969 3.5 9.25391 3.5H15.2777C15.4766 3.5 15.6674 3.57902 15.8081 3.71967L18.2807 6.19234C18.4214 6.333 18.5004 6.52376 18.5004 6.72268V16.75C18.5004 17.1642 18.1646 17.5 17.7504 17.5H16.248V17.4993H14.748V17.5H9.25391C8.83969 17.5 8.50391 17.1642 8.50391 16.75V4.25ZM14.748 19H9.25391C8.01126 19 7.00391 17.9926 7.00391 16.75V6.49854H6.24805C5.83383 6.49854 5.49805 6.83432 5.49805 7.24854V19.75C5.49805 20.1642 5.83383 20.5 6.24805 20.5H13.998C14.4123 20.5 14.748 20.1642 14.748 19.75L14.748 19ZM7.00391 4.99854V4.25C7.00391 3.00736 8.01127 2 9.25391 2H15.2777C15.8745 2 16.4468 2.23705 16.8687 2.659L19.3414 5.13168C19.7634 5.55364 20.0004 6.12594 20.0004 6.72268V16.75C20.0004 17.9926 18.9931 19 17.7504 19H16.248L16.248 19.75C16.248 20.9926 15.2407 22 13.998 22H6.24805C5.00541 22 3.99805 20.9926 3.99805 19.75V7.24854C3.99805 6.00589 5.00541 4.99854 6.24805 4.99854H7.00391Z"/></svg>}
+              title="Connected Pages"
+              icon={
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                </svg>
+              }
               metrics={[
-                { label: "Total", value: stats?.pagesTotal, dot: "bg-blue-400" },
-                { label: "Active", value: stats?.pagesActive, dot: "bg-emerald-400" },
-                { label: "Inactive", value: stats?.pagesInactive, dot: "bg-red-400" },
+                { label: "Total", value: stats.pagesTotal, dot: "bg-brand-500" },
+                { label: "Active", value: stats.pagesActive, dot: "bg-emerald-500" },
+                { label: "Inactive", value: stats.pagesInactive, dot: "bg-rose-500" },
               ]}
             />
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden shadow-sm">
-              <div className="px-6 py-5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
-                <h3 className="text-base font-semibold text-gray-900 dark:text-white">Recent Pages</h3>
-                <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Last 6</span>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50 dark:bg-gray-900/50 text-xs text-gray-600 dark:text-gray-400 font-medium uppercase tracking-wider">
+          <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xl shadow-slate-200/40 dark:shadow-none overflow-hidden">
+            <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/20">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Recent Pages</h3>
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                Latest 6
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-slate-50 dark:bg-slate-900/80 text-[11px] text-slate-500 dark:text-slate-400 font-extrabold uppercase tracking-wider">
+                  <tr>
+                    <th className="px-6 py-4">Page Name</th>
+                    <th className="px-6 py-4">Username</th>
+                    <th className="px-6 py-4">Status</th>
+                    <th className="px-6 py-4">LLM Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                  {pagesQ.isLoading ? (
+                    <SkeletonRows cols={4} />
+                  ) : pages.length === 0 ? (
                     <tr>
-                      <th className="px-6 py-4 text-left">Page</th>
-                      <th className="px-6 py-4 text-left">Username</th>
-                      <th className="px-6 py-4 text-left">Status</th>
-                      <th className="px-6 py-4 text-left">LLM</th>
+                      <td colSpan={4} className="px-6 py-12 text-center text-sm font-semibold text-slate-400 dark:text-slate-500">
+                        No pages registered yet
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                    {pagesQ.isLoading
-                      ? <SkeletonRows cols={4} />
-                      : pages.length === 0
-                        ? (
-                          <tr>
-                            <td colSpan={4} className="px-6 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
-                              No pages yet
-                            </td>
-                          </tr>
-                        )
-                        : pages.map((p) => (
-                          <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
-                            <td className="px-6 py-4 font-medium text-gray-900 dark:text-white truncate max-w-[150px]">{p.page_name}</td>
-                            <td className="px-6 py-4 text-gray-600 dark:text-gray-400">{p.page_username}</td>
-                            <td className="px-6 py-4"><Badge active={p.is_active} /></td>
-                            <td className="px-6 py-4">
-                              {p.llm_enabled
-                                ? <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400"><span className="w-1.5 h-1.5 rounded-full bg-green-500" />On</span>
-                                : <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400"><span className="w-1.5 h-1.5 rounded-full bg-gray-400" />Off</span>
-                              }
-                            </td>
-                          </tr>
-                        ))
-                    }
-                  </tbody>
-                </table>
-              </div>
+                  ) : (
+                    pages.map((p) => (
+                      <tr key={p.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors">
+                        <td className="px-6 py-4 font-bold text-slate-900 dark:text-white truncate max-w-[180px]">
+                          {p.page_name}
+                        </td>
+                        <td className="px-6 py-4 font-mono text-xs text-slate-600 dark:text-slate-400">
+                          @{p.page_username}
+                        </td>
+                        <td className="px-6 py-4">
+                          <Badge active={p.is_active} />
+                        </td>
+                        <td className="px-6 py-4">
+                          {p.llm_enabled ? (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/50 dark:text-brand-300 border border-brand-200 dark:border-brand-800/50">
+                              <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse" />
+                              Enabled
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                              Disabled
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -208,7 +199,7 @@ export default function Dashboard() {
     );
   }
 
-  // Page owner view
+  // Page Owner View
   if (userRole === "page") {
     usePageAuthGuard();
     const meQ = usePageMe();
@@ -216,13 +207,13 @@ export default function Dashboard() {
     const uploadsQ = useQuery({
       queryKey: ["page-uploads"],
       queryFn: () => fetchPageUploadsList(0, 1000),
-      enabled: !!localStorage.getItem("page_token")
+      enabled: !!localStorage.getItem("page_token"),
     });
 
     const productsQ = useQuery({
       queryKey: ["page-products"],
       queryFn: () => fetchPageProducts(0, 100),
-      enabled: !!localStorage.getItem("page_token")
+      enabled: !!localStorage.getItem("page_token"),
     });
 
     const subscriptionQ = useQuery({
@@ -235,7 +226,6 @@ export default function Dashboard() {
     const uploads = uploadsQ.data?.data ?? [];
     const products = productsQ.data?.data?.items ?? [];
 
-    // Compute hours until subscription expiry. Warning banner fires under 12h.
     const subscription = subscriptionQ.data;
     let hoursUntilExpiry = null;
     let subscriptionExpired = false;
@@ -248,12 +238,11 @@ export default function Dashboard() {
       }
     }
     const messagesRemaining = subscription?.messages_remaining;
-    const lowMessages = (
-      !subscriptionExpired
-      && typeof messagesRemaining === "number"
-      && messagesRemaining > 0
-      && messagesRemaining <= 10
-    );
+    const lowMessages =
+      !subscriptionExpired &&
+      typeof messagesRemaining === "number" &&
+      messagesRemaining > 0 &&
+      messagesRemaining <= 10;
 
     const stats = {
       totalDrafts: uploads.filter((u) => u.submission_status === "draft").length,
@@ -265,111 +254,165 @@ export default function Dashboard() {
 
     return (
       <Layout>
-        <div className="space-y-6">
+        <div className="max-w-7xl mx-auto space-y-8 pb-12">
           <OnboardingTour />
-          {subscriptionExpired && (
-            <div className="rounded-2xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 p-5 flex items-start gap-4 shadow-sm">
-              <svg className="w-5 h-5 text-red-600 dark:text-red-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-              </svg>
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-red-900 dark:text-red-100">Subscription expired</p>
-                <p className="text-sm text-red-800 dark:text-red-200 mt-1">
-                  Your bot is silenced until admin renews your plan. Customer messages won't be answered.
-                </p>
-              </div>
-            </div>
-          )}
-          {lowMessages && (
-            <div className="rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 p-5 flex items-start gap-4 shadow-sm">
-              <svg className="w-5 h-5 text-amber-600 dark:text-amber-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-              </svg>
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">Message quota running low</p>
-                <p className="text-sm text-amber-800 dark:text-amber-200 mt-1">
-                  Only {messagesRemaining} message{messagesRemaining === 1 ? "" : "s"} left on your plan. Ask admin to top up — the bot goes silent when it hits zero.
-                </p>
-              </div>
-            </div>
-          )}
-          {!subscriptionExpired && hoursUntilExpiry !== null && hoursUntilExpiry <= 12 && (
-            <div className="rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 p-5 flex items-start gap-4 shadow-sm">
-              <svg className="w-5 h-5 text-amber-600 dark:text-amber-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-              </svg>
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">Subscription ending soon</p>
-                <p className="text-sm text-amber-800 dark:text-amber-200 mt-1">
-                  Your plan expires in about {Math.max(1, Math.round(hoursUntilExpiry))} hour{Math.round(hoursUntilExpiry) === 1 ? "" : "s"}. Ask admin to renew before it runs out — the bot silences immediately at expiry.
-                </p>
-              </div>
-            </div>
-          )}
-          {meQ.isSuccess && meQ.data && !meQ.data.is_meta_connected && (
-            <div className="rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 p-5 flex items-start gap-4 shadow-sm">
-              <svg className="w-5 h-5 text-amber-600 dark:text-amber-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-              </svg>
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">Meta Connection Pending</p>
-                <p className="text-sm text-amber-800 dark:text-amber-200 mt-1">
-                  Your Messenger integration is still pending. Contact the admin to connect Meta before you can start selling.
-                </p>
-              </div>
-            </div>
-          )}
 
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
-              <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                Overview of your products and submissions.
+          {/* Header Banner */}
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-8 text-white shadow-2xl">
+            <div className="absolute -right-10 -top-10 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl pointer-events-none" />
+            <div className="relative z-10 max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/20 px-3 py-1 text-xs font-semibold text-brand-300 border border-brand-500/30 mb-3">
+                Merchant Overview
+              </span>
+              <h1 className="text-3xl font-extrabold tracking-tight text-white">Store Dashboard</h1>
+              <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+                Monitor live products, track catalog updates, and manage your store automation parameters.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Status Banners */}
+          {subscriptionExpired && (
+            <div className="rounded-2xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/90 dark:bg-rose-950/40 p-4 text-sm text-rose-800 dark:text-rose-300 flex items-start gap-3.5 shadow-sm">
+              <svg className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              <div>
+                <p className="font-bold text-rose-900 dark:text-rose-200">Subscription Expired</p>
+                <p className="mt-0.5 text-xs text-rose-700 dark:text-rose-300/80">
+                  Your automated assistant is currently paused. Please contact your administrator to renew your plan.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {lowMessages && (
+            <div className="rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/90 dark:bg-amber-950/40 p-4 text-sm text-amber-800 dark:text-amber-300 flex items-start gap-3.5 shadow-sm">
+              <svg className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              <div>
+                <p className="font-bold text-amber-900 dark:text-amber-200">Message Quota Low</p>
+                <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-300/80">
+                  Only {messagesRemaining} message{messagesRemaining === 1 ? "" : "s"} left on your current balance. Please top up soon to keep auto-responses active.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {!subscriptionExpired && hoursUntilExpiry !== null && hoursUntilExpiry <= 12 && (
+            <div className="rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/90 dark:bg-amber-950/40 p-4 text-sm text-amber-800 dark:text-amber-300 flex items-start gap-3.5 shadow-sm">
+              <svg className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              <div>
+                <p className="font-bold text-amber-900 dark:text-amber-200">Subscription Ending Soon</p>
+                <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-300/80">
+                  Your plan expires in approximately {Math.max(1, Math.round(hoursUntilExpiry))} hour{Math.round(hoursUntilExpiry) === 1 ? "" : "s"}. Renew promptly to prevent service interruptions.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {meQ.isSuccess && meQ.data && !meQ.data.is_meta_connected && (
+            <div className="rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/90 dark:bg-amber-950/40 p-4 text-sm text-amber-800 dark:text-amber-300 flex items-start gap-3.5 shadow-sm">
+              <svg className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <div>
+                <p className="font-bold text-amber-900 dark:text-amber-200">Meta Page Connection Required</p>
+                <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-300/80">
+                  Your Facebook Page isn't connected yet. Reach out to system admin to connect your page and start accepting automated orders.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Section Analytics */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <SectionCard
               loading={uploadsQ.isLoading}
               title="Product Submissions"
-              iconBg="bg-blue-50 dark:bg-blue-500/15"
-              icon={<svg className="text-blue-500 dark:text-blue-400 w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>}
+              icon={
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              }
               metrics={[
-                { label: "Drafts", value: stats.totalDrafts },
-                { label: "Submitted", value: stats.totalSubmitted },
-                { label: "Approved", value: stats.totalApproved },
+                { label: "Drafts", value: stats.totalDrafts, dot: "bg-amber-400" },
+                { label: "Submitted", value: stats.totalSubmitted, dot: "bg-blue-400" },
+                { label: "Approved", value: stats.totalApproved, dot: "bg-emerald-400" },
               ]}
             />
+
             <SectionCard
               loading={productsQ.isLoading}
-              title="Live Products"
-              iconBg="bg-emerald-50 dark:bg-emerald-500/15"
-              icon={<svg className="text-emerald-500 dark:text-emerald-400 w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/></svg>}
+              title="Catalog & Status"
+              icon={
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                </svg>
+              }
               metrics={[
-                { label: "Total", value: stats.totalLive },
-                { label: "Rejected", value: stats.totalRejected },
+                { label: "Live Items", value: stats.totalLive, dot: "bg-emerald-500" },
+                { label: "Rejected", value: stats.totalRejected, dot: "bg-rose-500" },
+                { label: "Total Uploads", value: uploads.length, dot: "bg-brand-500" },
               ]}
             />
           </div>
 
-          <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03] shadow-sm">
+          {/* Quick Actions Panel */}
+          <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-xl shadow-slate-200/40 dark:shadow-none">
             <div className="mb-5">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-white">Quick Actions</h3>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Get started with these common tasks</p>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Quick Actions</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Manage your shop catalog and business configuration directly.
+              </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <a
                 href="/page/products"
-                className="flex items-center justify-center px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-blue-50 dark:hover:bg-blue-500/10 hover:border-blue-300 dark:hover:border-blue-500/30 transition-colors text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-blue-700 dark:hover:text-blue-400"
+                className="group flex items-center justify-between p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 hover:border-brand-500 dark:hover:border-brand-500 hover:bg-brand-500/5 transition-all duration-200"
               >
-                📦 Manage Products
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform">
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                      Manage Products
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">View catalog, add inventory, update pricing</p>
+                  </div>
+                </div>
+                <svg className="w-5 h-5 text-slate-400 group-hover:text-brand-500 group-hover:translate-x-1 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
               </a>
+
               <a
                 href="/page/business-info"
-                className="flex items-center justify-center px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-purple-50 dark:hover:bg-purple-500/10 hover:border-purple-300 dark:hover:border-purple-500/30 transition-colors text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-purple-700 dark:hover:text-purple-400"
+                className="group flex items-center justify-between p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 hover:border-brand-500 dark:hover:border-brand-500 hover:bg-brand-500/5 transition-all duration-200"
               >
-                🏢 Business Info
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform">
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                      Business Setup
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Delivery fees, payment channels, policies</p>
+                  </div>
+                </div>
+                <svg className="w-5 h-5 text-slate-400 group-hover:text-brand-500 group-hover:translate-x-1 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
               </a>
             </div>
           </div>
@@ -378,5 +421,21 @@ export default function Dashboard() {
     );
   }
 
-  return <Layout><div className="text-center py-12">Not authorized</div></Layout>;
+  return (
+    <Layout>
+      <div className="min-h-[60vh] flex items-center justify-center text-center p-6">
+        <div className="max-w-md space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 mx-auto flex items-center justify-center">
+            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m0 0h.01M12 9v4m-7 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Unauthorized Access</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            You do not have permission to access this dashboard. Please log in with a valid account.
+          </p>
+        </div>
+      </div>
+    </Layout>
+  );
 }
