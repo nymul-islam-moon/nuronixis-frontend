@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { pageLogin, pageMe, getBusinessProfileStatus } from "../../api";
 import { useDarkMode } from "../../context/DarkModeContext";
+import { useLogin } from "../../hooks/useLogin";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "CueBee";
 
@@ -11,77 +12,45 @@ export default function PageLogin() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const [pageName, setPageName] = useState("");
 
-  useEffect(() => {
-    const token = localStorage.getItem("page_token");
-    if (token) {
-      // Verify token is actually valid by calling pageMe
-      pageMe()
-        .then(() => {
-          // Token is valid, redirect to dashboard
-          navigate("/page/dashboard", { replace: true });
-        })
-        .catch(() => {
-          // Token is invalid, clear it and stay on login
-          localStorage.removeItem("page_token");
-          localStorage.removeItem("page_username");
-          localStorage.removeItem("page_name");
-        });
+  const handleProfileCheck = async () => {
+    try {
+      const profileStatus = await getBusinessProfileStatus();
+      if (!profileStatus?.is_complete) {
+        setTimeout(
+          () => navigate("/page/business-info", { replace: true }),
+          300
+        );
+      } else {
+        setTimeout(() => navigate("/page/dashboard", { replace: true }), 300);
+      }
+    } catch {
+      setTimeout(() => navigate("/page/dashboard", { replace: true }), 300);
     }
-  }, [navigate]);
+  };
+
+  const { loading, error, handleSubmit: performLogin } = useLogin({
+    loginFn: (creds) => pageLogin(creds.username, creds.password),
+    fetchUserFn: pageMe,
+    tokenKey: "page_token",
+    refreshTokenKey: "page_refresh_token",
+    storageKeys: { username: "page_username", pageName: "page_name" },
+    successRedirect: "/page/dashboard",
+    onUserFetched: (user) => {
+      if (user?.page_name) {
+        setPageName(user.page_name);
+      }
+    },
+    onPostLogin: handleProfileCheck,
+  });
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!username || !password) {
-      setError("Please enter your page username and password.");
-      return;
-    }
-    setError("");
-    setLoading(true);
-    try {
-      const tokens = await pageLogin(username, password);
-      localStorage.setItem("page_token", tokens.access_token);
-      if (tokens.refresh_token)
-        localStorage.setItem("page_refresh_token", tokens.refresh_token);
-      try {
-        const me = await pageMe();
-        if (me?.page_username)
-          localStorage.setItem("page_username", me.page_username);
-        if (me?.page_name) {
-          localStorage.setItem("page_name", me.page_name);
-          setPageName(me.page_name);
-        }
-      } catch {
-        /* ignore — token is valid, name is nice-to-have */
-      }
-
-      // Check if business profile is complete
-      try {
-        const profileStatus = await getBusinessProfileStatus();
-        if (!profileStatus?.is_complete) {
-          // Redirect to profile form if incomplete
-          setTimeout(
-            () => navigate("/page/business-info", { replace: true }),
-            300
-          );
-        } else {
-          // Redirect to dashboard if profile is complete
-          setTimeout(
-            () => navigate("/page/dashboard", { replace: true }),
-            300
-          );
-        }
-      } catch {
-        // If profile check fails, still allow dashboard access
-        setTimeout(() => navigate("/page/dashboard", { replace: true }), 300);
-      }
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+    const success = await performLogin({ username, password });
+    if (success) {
+      setUsername("");
+      setPassword("");
     }
   }
 

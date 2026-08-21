@@ -1,60 +1,31 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { adminLogin, fetchAdminMe } from "../../api";
 import { useDarkMode } from "../../context/DarkModeContext";
+import { useLogin } from "../../hooks/useLogin";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "CueBee";
 
 export default function Login() {
-  const navigate = useNavigate();
   const { dark, toggle: toggleDark } = useDarkMode();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
-  useEffect(() => {
-    const token = localStorage.getItem("admin_token");
-    if (token) {
-      // Verify token is actually valid by calling fetchAdminMe
-      fetchAdminMe()
-        .then(() => {
-          // Token is valid, redirect to dashboard
-          navigate("/admin/dashboard", { replace: true });
-        })
-        .catch(() => {
-          // Token is invalid, clear it and stay on login
-          localStorage.removeItem("admin_token");
-          localStorage.removeItem("admin_name");
-          localStorage.removeItem("admin_email");
-        });
-    }
-  }, [navigate]);
+  const { loading, error, handleSubmit: performLogin } = useLogin({
+    loginFn: (creds) => adminLogin(creds.email, creds.password),
+    fetchUserFn: fetchAdminMe,
+    tokenKey: "admin_token",
+    refreshTokenKey: "admin_refresh_token",
+    storageKeys: { name: "admin_name", email: "admin_email" },
+    successRedirect: "/admin/dashboard",
+  });
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!email || !password) {
-      setError("Please enter your email and password.");
-      return;
-    }
-    setLoading(true);
-    setError("");
-    try {
-      const tokens = await adminLogin(email, password);
-      localStorage.setItem("admin_token", tokens.access_token);
-      if (tokens.refresh_token)
-        localStorage.setItem("admin_refresh_token", tokens.refresh_token);
-      const me = await fetchAdminMe();
-      if (me) {
-        localStorage.setItem("admin_name", me.full_name || "");
-        localStorage.setItem("admin_email", me.email || "");
-      }
-      navigate("/admin/dashboard", { replace: true });
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+    const success = await performLogin({ email, password });
+    if (success) {
+      setEmail("");
+      setPassword("");
     }
   }
 
