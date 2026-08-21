@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { pageLogin, pageMe, getBusinessProfileStatus } from "../api";
 import { useDarkMode } from "../context/DarkModeContext";
 
+const APP_NAME = import.meta.env.VITE_APP_NAME || "CueBee";
+
 export default function PageLogin() {
   const navigate = useNavigate();
   const { dark, toggle: toggleDark } = useDarkMode();
@@ -90,10 +92,10 @@ export default function PageLogin() {
               src="/cuebee-logo.png"
               className="w-20 h-20 rounded-full object-cover ring-4 ring-brand-500/20"
               style={{ boxShadow: "0 8px 32px rgba(70,95,255,0.45)" }}
-              alt="CueBee"
+              alt={APP_NAME}
             />
             <h2 className="mt-4 text-xl font-bold text-gray-800 dark:text-white/90 tracking-tight">
-              {pageName || "CueBee — Page Owner"}
+              {pageName || `${APP_NAME} — Page Owner`}
             </h2>
             <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
               {pageName ? "✅ Logged in successfully" : "Sign in to manage your bot balance"}

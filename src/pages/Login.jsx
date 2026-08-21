@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { adminLogin, fetchAdminMe } from "../api";
 import { useDarkMode } from "../context/DarkModeContext";
 
+const APP_NAME = import.meta.env.VITE_APP_NAME || "CueBee";
+
 export default function Login() {
   const navigate = useNavigate();
   const { dark, toggle: toggleDark } = useDarkMode();
@@ -65,9 +67,9 @@ export default function Login() {
                 src="/cuebee-logo.png"
                 className="w-20 h-20 rounded-full object-cover ring-4 ring-brand-500/20"
                 style={{ boxShadow: "0 8px 32px rgba(70,95,255,0.45)" }}
-                alt="CueBee"
+                alt={APP_NAME}
               />
-              <h2 className="mt-4 text-xl font-bold text-gray-800 dark:text-white/90 tracking-tight">CueBeeTest</h2>
+              <h2 className="mt-4 text-xl font-bold text-gray-800 dark:text-white/90 tracking-tight">{APP_NAME}</h2>
               <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">Messenger Commerce Automation</p>
             </div>
 
@@ -186,10 +188,10 @@ export default function Login() {
                 src="/cuebee-logo.png"
                 className="mb-6 w-20 h-20 rounded-full object-cover ring-4 ring-brand-400/20"
                 style={{ boxShadow: "0 0 40px rgba(70,95,255,0.55)", filter: "drop-shadow(0 0 20px rgba(70,95,255,0.4))" }}
-                alt="CueBee"
+                alt={APP_NAME}
               />
 
-              <h2 className="text-3xl font-bold text-white mb-3">CueBeeTest</h2>
+              <h2 className="text-3xl font-bold text-white mb-3">{APP_NAME}</h2>
               <p className="text-gray-400 text-sm leading-relaxed mb-8">
                 Messenger Commerce Automation Platform
               </p>

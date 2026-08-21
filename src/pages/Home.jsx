@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 
+const APP_NAME = import.meta.env.VITE_APP_NAME || "CueBee";
+
 export default function Home() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
-      <img src="/cuebee-logo.png" className="w-16 h-16 rounded-full object-cover mb-6 shadow-lg" alt="CueBee" />
-      <h1 className="text-4xl font-bold tracking-tight text-gray-900 dark:text-white">CueBeeTest</h1>
+      <img src="/cuebee-logo.png" className="w-16 h-16 rounded-full object-cover mb-6 shadow-lg" alt={APP_NAME} />
+      <h1 className="text-4xl font-bold tracking-tight text-gray-900 dark:text-white">{APP_NAME}</h1>
       <p className="mt-3 text-base text-gray-500 dark:text-gray-400">Messenger Commerce Automation Platform</p>
       <Link
         to="/login"
