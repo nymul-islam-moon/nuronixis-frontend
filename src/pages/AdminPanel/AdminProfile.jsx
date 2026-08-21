@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import Layout from "../components/Layout";
-import { fetchAdminMe } from "../api";
-import { useAuthGuard } from "../hooks/useAuthGuard";
+import Layout from "../../components/Layout";
+import { fetchAdminMe } from "../../api";
+import { useAuthGuard } from "../../hooks/useAuthGuard";
 
 export default function AdminProfile() {
   useAuthGuard("admin");

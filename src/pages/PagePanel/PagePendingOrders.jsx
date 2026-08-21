@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
-import Layout from "../components/Layout";
-import { fetchPendingOrders, approveOrder, rejectOrder } from "../api";
+import Layout from "../../components/Layout";
+import { fetchPendingOrders, approveOrder, rejectOrder } from "../../api";
 
 function _fmtWindow(seconds) {
   if (seconds === null || seconds === undefined) return { label: "—", tone: "gray" };

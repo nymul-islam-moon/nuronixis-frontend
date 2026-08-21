@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getBusinessProfile, updateBusinessProfile, fetchBusinessTypes } from "../api";
-import { useDarkMode } from "../context/DarkModeContext";
-import Layout from "../components/Layout";
+import { getBusinessProfile, updateBusinessProfile, fetchBusinessTypes } from "../../api";
+import { useDarkMode } from "../../context/DarkModeContext";
+import Layout from "../../components/Layout";
 
 export default function BusinessProfileForm({ isRequired = false }) {
   const navigate = useNavigate();

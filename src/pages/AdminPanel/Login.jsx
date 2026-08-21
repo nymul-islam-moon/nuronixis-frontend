@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { adminLogin, fetchAdminMe } from "../api";
-import { useDarkMode } from "../context/DarkModeContext";
+import { adminLogin, fetchAdminMe } from "../../api";
+import { useDarkMode } from "../../context/DarkModeContext";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "CueBee";
 

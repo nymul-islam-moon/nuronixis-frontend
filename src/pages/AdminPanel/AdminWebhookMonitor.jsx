@@ -1,6 +1,6 @@
 import React from "react";
-import Layout from "../components/Layout";
-import WebhookMonitor from "../components/WebhookMonitor";
+import Layout from "../../components/Layout";
+import WebhookMonitor from "../../components/WebhookMonitor";
 
 export default function AdminWebhookMonitor() {
   return (

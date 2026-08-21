@@ -13,12 +13,12 @@ import {
   pollPageJobProgress,
   checkDuplicateUpload,
   mergeIntoLiveProduct,
-} from "../api";
-import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
+} from "../../api";
+import { usePageOwnerAuth } from "../../hooks/usePageOwnerAuth";
 import { getProductValidationSummary } from "../utils/tokenCalculator";
-import Layout from "../components/Layout";
-import Pagination from "../components/Pagination";
-import { logInfo, logWarn, logError } from "../logger";
+import Layout from "../../components/Layout";
+import Pagination from "../../components/Pagination";
+import { logInfo, logWarn, logError } from "../../logger";
 
 function StatusBadge({ status }) {
   const statusConfig = {

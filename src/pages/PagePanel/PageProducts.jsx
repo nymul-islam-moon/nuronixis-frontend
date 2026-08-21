@@ -1,9 +1,9 @@
 import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Layout from "../components/Layout";
-import { fetchPageProducts, deletePageProduct, pollPageJobProgress, updateLiveProductSafeFields } from "../api";
-import { usePageOwnerAuth } from "../hooks/usePageOwnerAuth";
+import Layout from "../../components/Layout";
+import { fetchPageProducts, deletePageProduct, pollPageJobProgress, updateLiveProductSafeFields } from "../../api";
+import { usePageOwnerAuth } from "../../hooks/usePageOwnerAuth";
 
 function StatCard({ label, value, dot, loading, icon }) {
   return (

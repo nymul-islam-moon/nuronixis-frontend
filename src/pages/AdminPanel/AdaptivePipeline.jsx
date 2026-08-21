@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import Layout from "../components/Layout";
+import Layout from "../../components/Layout";
 import {
   fetchAdaptiveOverview,
   fetchAdaptiveProducts,
   reprocessAdaptiveProducts,
   clearAdaptiveQueryCache,
-} from "../api";
-import { useAuthGuard } from "../hooks/useAuthGuard";
+} from "../../api";
+import { useAuthGuard } from "../../hooks/useAuthGuard";
 
 const TIER_COLORS = {
   thin:   "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",

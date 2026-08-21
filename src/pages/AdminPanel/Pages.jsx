@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Layout from "../components/Layout";
-import KebabMenu from "../components/KebabMenu";
-import AssignSubscriptionModal from "../components/AssignSubscriptionModal";
+import Layout from "../../components/Layout";
+import KebabMenu from "../../components/KebabMenu";
+import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
 import {
   fetchPage,
   fetchPages,
@@ -14,8 +14,8 @@ import {
   adminResetPagePassword,
   fetchWebhookHealth,
   toggleConversationLog,
-} from "../api";
-import { useAuthGuard } from "../hooks/useAuthGuard";
+} from "../../api";
+import { useAuthGuard } from "../../hooks/useAuthGuard";
 
 /* ── Helpers ── */
 function fmtDate(iso) {

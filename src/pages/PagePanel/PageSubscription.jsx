@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import Layout from "../components/Layout";
-import { fetchMySubscription, fetchAvailableBundlePacks } from "../api";
-import { useAuthGuard } from "../hooks/useAuthGuard";
+import Layout from "../../components/Layout";
+import { fetchMySubscription, fetchAvailableBundlePacks } from "../../api";
+import { useAuthGuard } from "../../hooks/useAuthGuard";
 
 function fmtDate(iso) {
   if (!iso) return "—";

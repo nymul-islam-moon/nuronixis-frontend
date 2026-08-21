@@ -1,5 +1,5 @@
-import CatalogPage, { fmtNumber } from "../components/CatalogPage";
-import { bundlePackApi } from "../api";
+import CatalogPage, { fmtNumber } from "../../components/CatalogPage";
+import { bundlePackApi } from "../../api";
 
 // S6.M6 — BundlePack admin CRUD. Unified subscription SKU (Appendix F).
 // Prices are stored in whole BDT (no cents) so we use `number`, not `currency`.
