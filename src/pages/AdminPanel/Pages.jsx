@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import { fetchPages, registerPage } from "../../api";
+import { Table, TableHead, TableHeadCell, TableBody, TableRow, TableCell, Badge, ErrorAlert } from "../../components";
 
 export default function Pages() {
   const queryClient = useQueryClient();
@@ -129,57 +130,49 @@ export default function Pages() {
           </div>
 
           {/* Data Table */}
-          <div className="overflow-x-auto">
-            {isLoading ? (
-              <div className="py-12 text-center text-xs font-bold text-slate-400 animate-pulse">
-                Loading managed pages...
-              </div>
-            ) : isError ? (
-              <div className="py-12 text-center text-xs font-bold text-rose-500">
-                Failed to load pages data. Please try again.
-              </div>
-            ) : filteredPages.length === 0 ? (
-              <div className="py-12 text-center text-xs font-bold text-slate-400">
-                No matching pages found.
-              </div>
-            ) : (
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] uppercase font-black tracking-wider text-slate-400 dark:text-slate-500">
-                    <th className="pb-3 px-3">Page Name</th>
-                    <th className="pb-3 px-3">Username</th>
-                    <th className="pb-3 px-3">Status</th>
-                    <th className="pb-3 px-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
-                  {filteredPages.map((page) => (
-                    <tr key={page.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                      <td className="py-3.5 px-3 font-bold text-slate-900 dark:text-white">
-                        {page.page_name || "Unnamed Page"}
-                      </td>
-                      <td className="py-3.5 px-3 font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                        @{page.page_username || "—"}
-                      </td>
-                      <td className="py-3.5 px-3">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                          Active
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-3 text-right">
-                        <button
-                          onClick={() => handleOpenModal(page)}
-                          className="px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-[11px] transition-all"
-                        >
-                          Edit
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+          {isLoading ? (
+            <div className="py-12 text-center text-sm font-medium text-slate-400">
+              Loading managed pages...
+            </div>
+          ) : isError ? (
+            <ErrorAlert message="Failed to load pages data. Please try again." />
+          ) : filteredPages.length === 0 ? (
+            <div className="py-12 text-center text-sm font-medium text-slate-400">
+              No matching pages found.
+            </div>
+          ) : (
+            <Table>
+              <TableHead>
+                <TableHeadCell>Page Name</TableHeadCell>
+                <TableHeadCell>Username</TableHeadCell>
+                <TableHeadCell>Status</TableHeadCell>
+                <TableHeadCell className="text-right">Actions</TableHeadCell>
+              </TableHead>
+              <TableBody>
+                {filteredPages.map((page) => (
+                  <TableRow key={page.id}>
+                    <TableCell className="font-semibold">
+                      {page.page_name || "Unnamed Page"}
+                    </TableCell>
+                    <TableCell className="font-mono text-sm">
+                      @{page.page_username || "—"}
+                    </TableCell>
+                    <TableCell>
+                      <Badge label="Active" status="success" variant="pill" animated />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <button
+                        onClick={() => handleOpenModal(page)}
+                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-lg transition-all"
+                      >
+                        Edit
+                      </button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </div>
 
         {/* Create/Edit Modal Dialog */}
