@@ -70,7 +70,7 @@ export default function PageDetails() {
             <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
               {isLoading ? "Loading..." : page.page_name || "Unnamed Page"}
             </h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">@{page.page_username}</p>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{page.page_username}</p>
           </div>
         </div>
 

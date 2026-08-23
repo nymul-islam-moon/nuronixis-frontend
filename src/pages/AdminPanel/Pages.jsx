@@ -189,7 +189,7 @@ export default function Pages() {
                         {page.page_name || "Unnamed"}
                       </td>
                       <td className="px-6 py-4 text-sm font-mono text-slate-600 dark:text-slate-400">
-                        @{page.page_username || "—"}
+                        {page.page_username || "—"}
                       </td>
                       <td className="px-6 py-4">
                         <MetaBadge connected={page.is_meta_connected} />
