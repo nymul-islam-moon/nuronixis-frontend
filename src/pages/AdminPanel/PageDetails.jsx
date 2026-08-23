@@ -295,11 +295,6 @@ export default function PageDetails() {
                           <span className={`px-2 py-0.5 rounded-full font-bold ${pillCls}`}>{ws}</span>
                         </p>
                         <p className="text-slate-600 dark:text-slate-400">{metaStatus.webhook.message}</p>
-                        {isError && (
-                          <p className="text-red-700 dark:text-red-400 font-semibold">
-                            The page access token may be missing the <code className="bg-red-100 dark:bg-red-500/20 px-1 rounded">pages_manage_metadata</code> permission. Re-generate the token with that permission and use "Update Credentials".
-                          </p>
-                        )}
                         {metaStatus.webhook.subscribed_fields?.length > 0 && (
                           <p className="text-slate-500 dark:text-slate-500">
                             Fields: {metaStatus.webhook.subscribed_fields.join(", ")}
