@@ -12,7 +12,6 @@ export default function Pages() {
 
   // Form State
   const [formData, setFormData] = useState({
-    page_name: "",
     page_username: "",
     password: "",
   });
@@ -49,14 +48,12 @@ export default function Pages() {
     if (page) {
       setSelectedPage(page);
       setFormData({
-        page_name: page.page_name || "",
         page_username: page.page_username || "",
         password: "",
       });
     } else {
       setSelectedPage(null);
       setFormData({
-        page_name: "",
         page_username: "",
         password: "",
       });
@@ -67,7 +64,7 @@ export default function Pages() {
   const closeModal = () => {
     setIsModalOpen(false);
     setSelectedPage(null);
-    setFormData({ page_name: "", page_username: "", password: "" });
+    setFormData({ page_username: "", password: "" });
   };
 
   const handleSubmit = (e) => {
@@ -81,7 +78,6 @@ export default function Pages() {
 
   const filteredPages = pages.filter(
     (p) =>
-      p.page_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.page_username?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
@@ -144,7 +140,6 @@ export default function Pages() {
           ) : (
             <Table>
               <TableHead>
-                <TableHeadCell>Page Name</TableHeadCell>
                 <TableHeadCell>Username</TableHeadCell>
                 <TableHeadCell>Status</TableHeadCell>
                 <TableHeadCell className="text-right">Actions</TableHeadCell>
@@ -152,9 +147,6 @@ export default function Pages() {
               <TableBody>
                 {filteredPages.map((page) => (
                   <TableRow key={page.id}>
-                    <TableCell className="font-semibold">
-                      {page.page_name || "Unnamed Page"}
-                    </TableCell>
                     <TableCell className="font-mono text-sm">
                       @{page.page_username || "—"}
                     </TableCell>
@@ -193,22 +185,6 @@ export default function Pages() {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    Page Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.page_name}
-                    onChange={(e) =>
-                      setFormData({ ...formData, page_name: e.target.value })
-                    }
-                    placeholder="e.g. Acme Messenger Shop"
-                    className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                  />
-                </div>
-
                 <div className="space-y-1.5">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                     Username
