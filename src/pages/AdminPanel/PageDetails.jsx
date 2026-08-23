@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
-import { fetchPage } from "../../api";
+import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
+import { fetchPage, connectPageMeta, adminResetPagePassword } from "../../api";
 
 function fmtDate(iso) {
   if (!iso) return "—";
@@ -28,7 +29,9 @@ function StatBox({ label, value, loading }) {
     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-4">
       <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide mb-2">{label}</p>
       <p className="text-2xl font-bold text-slate-900 dark:text-white">
-        {loading ? <span className="inline-block w-12 h-6 rounded bg-slate-200 dark:bg-slate-700 animate-pulse" /> : value ?? 0}
+        {loading
+          ? <span className="inline-block w-12 h-6 rounded bg-slate-200 dark:bg-slate-700 animate-pulse" />
+          : (value ?? 0)}
       </p>
     </div>
   );
@@ -37,8 +40,21 @@ function StatBox({ label, value, loading }) {
 export default function PageDetails() {
   const { pageId } = useParams();
   const navigate = useNavigate();
+
   const [isMetaModalOpen, setIsMetaModalOpen] = useState(false);
-  const [metaFormData, setMetaFormData] = useState({ meta_page_access_token: "", meta_app_id: "", meta_app_secret: "" });
+  const [metaSubmitting, setMetaSubmitting] = useState(false);
+  const [metaError, setMetaError] = useState("");
+  const [metaFormData, setMetaFormData] = useState({
+    meta_page_access_token: "",
+    meta_app_id: "",
+    meta_app_secret: "",
+  });
+
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [resetResult, setResetResult] = useState(null);
+  const [resetSubmitting, setResetSubmitting] = useState(false);
+
+  const [isAssignSubOpen, setIsAssignSubOpen] = useState(false);
 
   const { data: pageData, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin_page", pageId],
@@ -46,81 +62,141 @@ export default function PageDetails() {
   });
 
   const page = pageData || {};
-  const subscriptionState = page.subscription?.state || subscriptionState;
-  const serverPaidUntil = page.subscription?.server_paid_until || page.server_paid_until;
+
+  // Backend returns nested: page.subscription.state, page.catalog.products_count, page.orders.total
+  const subscriptionState = page.subscription?.state ?? null;
+  const serverPaidUntil = page.subscription?.server_paid_until ?? null;
+  const productsCount = page.catalog?.products_count ?? 0;
+  const liveProductsCount = page.catalog?.live_products_count ?? 0;
+  const ordersTotal = page.orders?.total ?? 0;
+  const ordersByStatus = page.orders?.by_status ?? null;
 
   const canEnableLLM = page.is_meta_connected && subscriptionState === "active";
 
-  const handleConnectMetaClick = () => {
+  const openMetaModal = () => {
+    setMetaFormData({ meta_page_access_token: "", meta_app_id: "", meta_app_secret: "" });
+    setMetaError("");
     setIsMetaModalOpen(true);
+  };
+
+  const handleConnectMeta = async () => {
+    if (!metaFormData.meta_page_access_token || !metaFormData.meta_app_id || !metaFormData.meta_app_secret) {
+      setMetaError("All three fields are required.");
+      return;
+    }
+    setMetaSubmitting(true);
+    setMetaError("");
+    try {
+      await connectPageMeta(pageId, metaFormData);
+      setIsMetaModalOpen(false);
+      refetch();
+    } catch (err) {
+      setMetaError(err.message || "Failed to connect Meta. Check credentials and try again.");
+    } finally {
+      setMetaSubmitting(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    setResetSubmitting(true);
+    try {
+      const result = await adminResetPagePassword(pageId);
+      setResetResult(result);
+    } catch (err) {
+      alert("Error: " + (err.message || "Failed to reset password."));
+      setIsResetModalOpen(false);
+    } finally {
+      setResetSubmitting(false);
+    }
   };
 
   return (
     <Layout>
       <div className="mx-auto max-w-4xl pb-12">
+
         {/* Header */}
-        <div className="flex items-center justify-between gap-4 mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-8">
           <div>
             <button
               onClick={() => navigate("/admin/pages")}
-              className="text-sm text-brand-600 hover:text-brand-500 font-semibold mb-2"
+              className="inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-500 font-semibold mb-3"
             >
               ← Back to Pages
             </button>
             <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
               {isLoading ? "Loading..." : page.page_name || "Unnamed Page"}
             </h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{page.page_username}</p>
+            {page.page_username && (
+              <p className="mt-1 text-sm font-mono text-slate-500 dark:text-slate-400">{page.page_username}</p>
+            )}
           </div>
+
+          {!isLoading && !isError && (
+            <div className="flex gap-2 shrink-0">
+              <button
+                onClick={() => setIsAssignSubOpen(true)}
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-2xl transition-all"
+              >
+                Assign Subscription
+              </button>
+              <button
+                onClick={() => { setResetResult(null); setIsResetModalOpen(true); }}
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-2xl transition-all"
+              >
+                Reset Password
+              </button>
+            </div>
+          )}
         </div>
 
         {isError ? (
-          <div className="rounded-3xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-500/10 p-6 text-red-700 dark:text-red-400">
+          <div className="rounded-3xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-500/10 p-6 text-sm text-red-700 dark:text-red-400">
             Failed to load page details. Please try again.
           </div>
         ) : isLoading ? (
-          <div className="text-center py-12 text-slate-600 dark:text-slate-400">Loading page details...</div>
+          <div className="text-center py-12 text-sm text-slate-500 dark:text-slate-400">Loading page details...</div>
         ) : (
           <div className="space-y-8">
-            {/* Quick Stats Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <StatBox label="Products" value={page.products_count} loading={isLoading} />
-              <StatBox label="Live Products" value={page.live_products_count} loading={isLoading} />
-              <StatBox label="Total Orders" value={page.orders_total} loading={isLoading} />
-              <StatBox label="Created" value={fmtDate(page.created_at)} loading={isLoading} />
+
+            {/* Stats */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <StatBox label="Products" value={productsCount} />
+              <StatBox label="Live Products" value={liveProductsCount} />
+              <StatBox label="Total Orders" value={ordersTotal} />
+              <StatBox label="Created" value={fmtDate(page.created_at)} />
             </div>
 
-            {/* Meta Connection Section */}
+            {/* Meta Connection */}
             <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-black text-slate-900 dark:text-white">Meta Connection</h2>
+              <div className="flex items-center justify-between mb-5">
+                <h2 className="text-base font-black text-slate-900 dark:text-white">Meta Connection</h2>
                 <button
-                  onClick={handleConnectMetaClick}
-                  className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-2xl transition-all"
+                  onClick={openMetaModal}
+                  className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-2xl shadow-sm shadow-brand-600/20 transition-all"
                 >
-                  {page.is_meta_connected ? "Edit" : "Connect"}
+                  {page.is_meta_connected ? "Edit Credentials" : "Connect"}
                 </button>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600 dark:text-slate-400">Connection Status:</span>
+                  <span className="text-slate-600 dark:text-slate-400">Status</span>
                   <MetaBadge connected={page.is_meta_connected} />
                 </div>
                 {page.is_meta_connected && (
                   <>
                     <div className="flex items-center justify-between">
-                      <span className="text-sm text-slate-600 dark:text-slate-400">Meta Page ID:</span>
-                      <span className="text-sm font-mono text-slate-900 dark:text-white">{page.meta_page_id || "—"}</span>
+                      <span className="text-slate-600 dark:text-slate-400">Meta Page ID</span>
+                      <span className="font-mono text-xs text-slate-900 dark:text-white">{page.meta_page_id || "—"}</span>
                     </div>
                     {page.page_url && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-slate-600 dark:text-slate-400">Page URL:</span>
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-slate-600 dark:text-slate-400 shrink-0">Page URL</span>
                         <a
                           href={page.page_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-sm text-brand-600 hover:text-brand-500 underline break-all"
+                          className="text-xs text-brand-600 hover:text-brand-500 underline truncate"
                         >
                           {page.page_url.replace(/^https?:\/\//, "")}
                         </a>
@@ -131,74 +207,76 @@ export default function PageDetails() {
               </div>
             </div>
 
-            {/* Subscription & LLM Section */}
+            {/* Subscription & LLM */}
             <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
-              <h2 className="text-lg font-black text-slate-900 dark:text-white mb-6">Subscription & LLM</h2>
+              <h2 className="text-base font-black text-slate-900 dark:text-white mb-5">Subscription & LLM</h2>
 
-              <div className="space-y-4">
-                <div className="rounded-lg bg-slate-50 dark:bg-slate-800 p-4 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Subscription State:</span>
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                      subscriptionState === "active"
-                        ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
-                        : subscriptionState === "grace"
-                        ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-300"
-                        : "bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300"
-                    }`}>
-                      {subscriptionState || "Inactive"}
-                    </span>
-                  </div>
-                  {page.server_paid_until && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-slate-600 dark:text-slate-400">Expires:</span>
-                      <span className="text-xs font-mono text-slate-900 dark:text-white">{fmtDate(page.server_paid_until)}</span>
-                    </div>
-                  )}
+              <div className="space-y-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-600 dark:text-slate-400">Subscription State</span>
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                    subscriptionState === "active"
+                      ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
+                      : subscriptionState === "grace"
+                      ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-300"
+                      : subscriptionState === "halted"
+                      ? "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300"
+                      : "bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300"
+                  }`}>
+                    {subscriptionState ?? "None"}
+                  </span>
                 </div>
 
-                <div className="rounded-lg bg-slate-50 dark:bg-slate-800 p-4 space-y-2">
+                {serverPaidUntil && (
                   <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">LLM Status:</span>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                        {!page.is_meta_connected && "Meta not connected"}
-                        {page.is_meta_connected && subscriptionState !== "active" && "Subscription not active"}
-                        {canEnableLLM && page.llm_enabled && "LLM is enabled"}
-                        {canEnableLLM && !page.llm_enabled && "LLM is disabled"}
-                      </p>
-                    </div>
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                      canEnableLLM && page.llm_enabled
-                        ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
-                        : "bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300"
-                    }`}>
-                      {canEnableLLM && page.llm_enabled ? "Enabled" : "Disabled"}
-                    </span>
+                    <span className="text-slate-600 dark:text-slate-400">Paid Until</span>
+                    <span className="text-xs font-mono text-slate-900 dark:text-white">{fmtDate(serverPaidUntil)}</span>
                   </div>
+                )}
+
+                <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
+                  <div>
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">LLM Bot</span>
+                    {!canEnableLLM && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        {!page.is_meta_connected ? "Requires Meta connection" : "Requires active subscription"}
+                      </p>
+                    )}
+                  </div>
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                    canEnableLLM && page.llm_enabled
+                      ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
+                      : "bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300"
+                  }`}>
+                    {canEnableLLM && page.llm_enabled ? "Active" : "Inactive"}
+                  </span>
                 </div>
 
                 {!canEnableLLM && (
-                  <div className="rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-800 p-4">
-                    <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 mb-2">LLM Requirements Not Met</p>
+                  <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-800 p-3 mt-1">
+                    <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 mb-2">LLM requirements not met</p>
                     <ul className="text-xs text-amber-800 dark:text-amber-300 space-y-1">
-                      <li className={page.is_meta_connected ? "line-through opacity-50" : ""}>✓ Meta must be connected</li>
-                      <li className={subscriptionState === "active" ? "line-through opacity-50" : ""}>✓ Subscription must be active</li>
+                      <li className={`flex items-center gap-1.5 ${page.is_meta_connected ? "opacity-40 line-through" : ""}`}>
+                        {page.is_meta_connected ? "✓" : "✗"} Meta must be connected
+                      </li>
+                      <li className={`flex items-center gap-1.5 ${subscriptionState === "active" ? "opacity-40 line-through" : ""}`}>
+                        {subscriptionState === "active" ? "✓" : "✗"} Subscription must be active
+                      </li>
                     </ul>
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Order Stats */}
-            {page.orders_by_status && (
+            {/* Order Breakdown */}
+            {ordersByStatus && Object.keys(ordersByStatus).length > 0 && (
               <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
-                <h2 className="text-lg font-black text-slate-900 dark:text-white mb-6">Order Breakdown</h2>
+                <h2 className="text-base font-black text-slate-900 dark:text-white mb-5">Order Breakdown</h2>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  {Object.entries(page.orders_by_status).map(([status, count]) => (
-                    <div key={status} className="rounded-lg bg-slate-50 dark:bg-slate-800 p-4 text-center">
+                  {Object.entries(ordersByStatus).map(([s, count]) => (
+                    <div key={s} className="rounded-xl bg-slate-50 dark:bg-slate-800 p-4 text-center">
                       <p className="text-2xl font-bold text-slate-900 dark:text-white">{count}</p>
-                      <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mt-1 capitalize">{status}</p>
+                      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1 capitalize">{s}</p>
                     </div>
                   ))}
                 </div>
@@ -208,7 +286,7 @@ export default function PageDetails() {
         )}
       </div>
 
-      {/* Connect Meta Modal */}
+      {/* Connect / Edit Meta Modal */}
       {isMetaModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-6">
@@ -217,7 +295,7 @@ export default function PageDetails() {
                 <h3 className="text-base font-black text-slate-900 dark:text-white">
                   {page.is_meta_connected ? "Edit Meta Credentials" : "Connect Meta"}
                 </h3>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{page.page_name}</p>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{page.page_name || page.page_username}</p>
               </div>
               <button
                 onClick={() => setIsMetaModalOpen(false)}
@@ -227,58 +305,108 @@ export default function PageDetails() {
               </button>
             </div>
 
+            {metaError && (
+              <div className="rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-800 p-3 text-xs text-red-700 dark:text-red-400">
+                {metaError}
+              </div>
+            )}
+
             <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Meta Page Access Token</label>
-                <input
-                  type="password"
-                  value={metaFormData.meta_page_access_token}
-                  onChange={(e) => setMetaFormData({ ...metaFormData, meta_page_access_token: e.target.value })}
-                  placeholder="Paste your Meta access token"
-                  className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Meta App ID</label>
-                <input
-                  type="text"
-                  value={metaFormData.meta_app_id}
-                  onChange={(e) => setMetaFormData({ ...metaFormData, meta_app_id: e.target.value })}
-                  placeholder="Your Meta App ID"
-                  className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Meta App Secret</label>
-                <input
-                  type="password"
-                  value={metaFormData.meta_app_secret}
-                  onChange={(e) => setMetaFormData({ ...metaFormData, meta_app_secret: e.target.value })}
-                  placeholder="••••••••"
-                  className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                />
-              </div>
+              {[
+                { key: "meta_page_access_token", label: "Page Access Token", type: "password", placeholder: "Paste your Meta page access token" },
+                { key: "meta_app_id", label: "App ID", type: "text", placeholder: "Your Meta App ID" },
+                { key: "meta_app_secret", label: "App Secret", type: "password", placeholder: "••••••••" },
+              ].map(({ key, label, type, placeholder }) => (
+                <div key={key} className="space-y-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">{label}</label>
+                  <input
+                    type={type}
+                    value={metaFormData[key]}
+                    onChange={(e) => setMetaFormData((f) => ({ ...f, [key]: e.target.value }))}
+                    placeholder={placeholder}
+                    className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+                  />
+                </div>
+              ))}
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
               <button
                 onClick={() => setIsMetaModalOpen(false)}
-                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-2xl hover:bg-slate-200 transition-all"
+                disabled={metaSubmitting}
+                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-2xl hover:bg-slate-200 transition-all disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
-                onClick={() => {
-                  // TODO: implement the connection logic
-                  setIsMetaModalOpen(false);
-                }}
-                className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-brand-600/20 transition-all"
+                onClick={handleConnectMeta}
+                disabled={metaSubmitting}
+                className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-brand-600/20 transition-all disabled:opacity-50"
               >
-                {page.is_meta_connected ? "Update" : "Connect"}
+                {metaSubmitting ? "Saving..." : page.is_meta_connected ? "Update" : "Connect"}
               </button>
             </div>
           </div>
         </div>
+      )}
+
+      {/* Reset Password Modal */}
+      {isResetModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-6">
+            {!resetResult ? (
+              <>
+                <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">Reset Password</h3>
+                  <button onClick={() => setIsResetModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold">✕</button>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  A new password will be generated for <strong>{page.page_name || page.page_username}</strong>. All existing sessions will be invalidated. The password is shown once.
+                </p>
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                  <button onClick={() => setIsResetModalOpen(false)} className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-2xl hover:bg-slate-200 transition-all">Cancel</button>
+                  <button
+                    onClick={handleResetPassword}
+                    disabled={resetSubmitting}
+                    className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-red-600/20 transition-all disabled:opacity-50"
+                  >
+                    {resetSubmitting ? "Generating..." : "Generate"}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="pb-4 border-b border-slate-100 dark:border-slate-800">
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">New Password</h3>
+                </div>
+                <div className="rounded-2xl bg-yellow-50 dark:bg-yellow-500/10 border border-yellow-200 dark:border-yellow-800 p-4">
+                  <p className="text-sm font-mono font-bold text-yellow-900 dark:text-yellow-200 break-all select-all">
+                    {resetResult.new_password}
+                  </p>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Share this with the page operator. It will not be shown again.</p>
+                <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
+                  <button
+                    onClick={() => { setIsResetModalOpen(false); setResetResult(null); }}
+                    className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-brand-600/20 transition-all"
+                  >
+                    Done
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Assign Subscription Modal */}
+      {isAssignSubOpen && (
+        <AssignSubscriptionModal
+          pageId={pageId}
+          pageName={page.page_name || page.page_username}
+          onClose={() => setIsAssignSubOpen(false)}
+          onSuccess={() => { setIsAssignSubOpen(false); refetch(); }}
+        />
       )}
     </Layout>
   );
