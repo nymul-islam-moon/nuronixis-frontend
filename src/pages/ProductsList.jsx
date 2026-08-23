@@ -145,7 +145,7 @@ export default function ProductsList() {
             {/* Control & Selection Bar */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 shadow-sm">
               <label className="flex items-center gap-3 cursor-pointer select-none">
-                <input
+                <input autoComplete="off"
                   type="checkbox"
                   checked={isAllOnPageSelected}
                   onChange={selectAllOnPage}
@@ -189,7 +189,7 @@ export default function ProductsList() {
                     {/* Top Selection Strip */}
                     <div className="p-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/40">
                       <label className="flex items-center gap-2 cursor-pointer">
-                        <input
+                        <input autoComplete="off"
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleProductSelection(product.id)}

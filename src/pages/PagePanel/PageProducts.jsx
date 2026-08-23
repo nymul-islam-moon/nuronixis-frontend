@@ -309,7 +309,7 @@ export default function PageProducts() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                 </svg>
               </span>
-              <input
+              <input autoComplete="off"
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -575,7 +575,7 @@ export default function PageProducts() {
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Price (BDT)</label>
-                <input
+                <input autoComplete="off"
                   type="number"
                   min="0"
                   step="0.01"
@@ -586,7 +586,7 @@ export default function PageProducts() {
               </div>
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Discount Price (BDT)</label>
-                <input
+                <input autoComplete="off"
                   type="number"
                   min="0"
                   step="0.01"
@@ -597,7 +597,7 @@ export default function PageProducts() {
               </div>
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Stock (units)</label>
-                <input
+                <input autoComplete="off"
                   type="number"
                   min="0"
                   step="1"
@@ -608,7 +608,7 @@ export default function PageProducts() {
               </div>
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Post Link (URL)</label>
-                <input
+                <input autoComplete="off"
                   type="url"
                   value={editForm.post_link}
                   onChange={(e) => setEditForm({ ...editForm, post_link: e.target.value })}

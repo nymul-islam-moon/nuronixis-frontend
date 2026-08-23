@@ -95,7 +95,7 @@ function FormField({ field, value, onChange, isCreate }) {
       <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
         {field.label}{field.required && <span className="text-red-500 ml-0.5">*</span>}
       </label>
-      <input
+      <input autoComplete="off"
         type="text"
         inputMode={decimal ? "decimal" : numeric ? "numeric" : "text"}
         value={value ?? ""}
@@ -342,7 +342,7 @@ export default function CatalogPage({
             </h3>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
               <label className="inline-flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                <input type="checkbox" checked={onlyActive} onChange={(e) => setOnlyActive(e.target.checked)}
+                <input autoComplete="off" type="checkbox" checked={onlyActive} onChange={(e) => setOnlyActive(e.target.checked)}
                        className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500" />
                 Only active
               </label>
@@ -361,7 +361,7 @@ export default function CatalogPage({
                     <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                   </svg>
                 </span>
-                <input
+                <input autoComplete="off"
                   type="text"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}

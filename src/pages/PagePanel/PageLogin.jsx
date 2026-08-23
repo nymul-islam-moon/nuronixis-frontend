@@ -127,11 +127,11 @@ export default function PageLogin() {
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 Page Username <span className="text-rose-500">*</span>
               </label>
-              <input
+              <input autoComplete="off"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                autoComplete="username"
+                autoComplete="off"
                 placeholder="e.g. mypage.acme"
                 className="w-full h-11 px-4 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all shadow-sm"
               />
@@ -142,11 +142,11 @@ export default function PageLogin() {
                 Password <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <input
+                <input autoComplete="off"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="current-password"
+                  autoComplete="off"
                   placeholder="••••••••••••"
                   className="w-full h-11 pl-4 pr-12 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all shadow-sm"
                 />

@@ -137,7 +137,7 @@ export default function Pages() {
           {/* Controls Bar */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="relative w-full sm:w-72">
-              <input
+              <input autoComplete="off"
                 type="text"
                 placeholder="Search pages or usernames..."
                 value={searchTerm}
@@ -248,7 +248,7 @@ export default function Pages() {
             <div className="space-y-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Username</label>
-                <input
+                <input autoComplete="off"
                   type="text"
                   value={registerFormData.page_username}
                   onChange={(e) => setRegisterFormData({ ...registerFormData, page_username: e.target.value })}
@@ -259,7 +259,7 @@ export default function Pages() {
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Password</label>
-                <input
+                <input autoComplete="off"
                   type="password"
                   value={registerFormData.page_password}
                   onChange={(e) => setRegisterFormData({ ...registerFormData, page_password: e.target.value })}
@@ -308,7 +308,7 @@ export default function Pages() {
             <div className="space-y-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Meta Page Access Token</label>
-                <input
+                <input autoComplete="off"
                   type="password"
                   value={metaFormData.meta_page_access_token}
                   onChange={(e) => setMetaFormData({ ...metaFormData, meta_page_access_token: e.target.value })}
@@ -318,7 +318,7 @@ export default function Pages() {
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Meta App ID</label>
-                <input
+                <input autoComplete="off"
                   type="text"
                   value={metaFormData.meta_app_id}
                   onChange={(e) => setMetaFormData({ ...metaFormData, meta_app_id: e.target.value })}
@@ -328,7 +328,7 @@ export default function Pages() {
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Meta App Secret</label>
-                <input
+                <input autoComplete="off"
                   type="password"
                   value={metaFormData.meta_app_secret}
                   onChange={(e) => setMetaFormData({ ...metaFormData, meta_app_secret: e.target.value })}

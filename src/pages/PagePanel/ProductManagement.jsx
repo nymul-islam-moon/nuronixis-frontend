@@ -597,7 +597,7 @@ export default function ProductManagement() {
                   <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
                     Product Name <span className="text-rose-500">*</span>
                   </label>
-                  <input
+                  <input autoComplete="off"
                     type="text"
                     required
                     value={formData.product_name}
@@ -614,7 +614,7 @@ export default function ProductManagement() {
                   <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
                     Post Link <span className="text-rose-500">*</span>
                   </label>
-                  <input
+                  <input autoComplete="off"
                     type="url"
                     required
                     value={formData.post_link}
@@ -626,7 +626,7 @@ export default function ProductManagement() {
 
                 <div>
                   <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Category</label>
-                  <input
+                  <input autoComplete="off"
                     type="text"
                     value={formData.category}
                     onChange={(e) => handleFormChange("category", e.target.value)}
@@ -655,7 +655,7 @@ export default function ProductManagement() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Price (BDT)</label>
-                    <input
+                    <input autoComplete="off"
                       type="number"
                       value={formData.price}
                       onChange={(e) => handleFormChange("price", e.target.value)}
@@ -665,7 +665,7 @@ export default function ProductManagement() {
                   </div>
                   <div>
                     <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Discount (BDT)</label>
-                    <input
+                    <input autoComplete="off"
                       type="number"
                       value={formData.discount_price}
                       onChange={(e) => handleFormChange("discount_price", e.target.value)}
@@ -677,7 +677,7 @@ export default function ProductManagement() {
 
                 <div>
                   <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Stock</label>
-                  <input
+                  <input autoComplete="off"
                     type="number"
                     value={formData.stock}
                     onChange={(e) => handleFormChange("stock", e.target.value)}
@@ -743,7 +743,7 @@ export default function ProductManagement() {
 
                 <label className="block group cursor-pointer">
                   <div className="border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-center bg-slate-50/50 dark:bg-slate-900/40 group-hover:border-brand-500 dark:group-hover:border-brand-500 transition-all">
-                    <input
+                    <input autoComplete="off"
                       type="file"
                       accept=".csv"
                       onChange={handleCSVUpload}
@@ -904,7 +904,7 @@ export default function ProductManagement() {
                 <div className="space-y-4">
                   {selectableIds.length > 0 && (
                     <label className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400 cursor-pointer select-none">
-                      <input
+                      <input autoComplete="off"
                         type="checkbox"
                         checked={allFilteredSelectableSelected}
                         onChange={toggleSelectAllFiltered}
@@ -929,7 +929,7 @@ export default function ProductManagement() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-start gap-3 flex-1 min-w-0">
                             {isSelectable(upload) ? (
-                              <input
+                              <input autoComplete="off"
                                 type="checkbox"
                                 checked={selectedUploadIds.has(upload.id)}
                                 onChange={() => toggleSelectId(upload.id)}

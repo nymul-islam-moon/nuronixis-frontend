@@ -75,7 +75,7 @@ export default function Login() {
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   Email Address <span className="text-rose-500">*</span>
                 </label>
-                <input
+                <input autoComplete="off"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -96,7 +96,7 @@ export default function Login() {
                   </span>
                 </div>
                 <div className="relative">
-                  <input
+                  <input autoComplete="off"
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}

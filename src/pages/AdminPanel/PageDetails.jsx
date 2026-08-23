@@ -319,7 +319,7 @@ export default function PageDetails() {
               ].map(({ key, label, type, placeholder }) => (
                 <div key={key} className="space-y-1.5">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">{label}</label>
-                  <input
+                  <input autoComplete="off"
                     type={type}
                     value={metaFormData[key]}
                     onChange={(e) => setMetaFormData((f) => ({ ...f, [key]: e.target.value }))}
