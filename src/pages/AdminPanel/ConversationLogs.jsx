@@ -1,0 +1,344 @@
+import { useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import Layout from "../../components/Layout";
+import {
+  fetchConversationLogs,
+  fetchConversationEntries,
+  deleteConversationLog,
+  deleteAllConversationLogs,
+} from "../../api";
+
+function fmtTs(iso) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString("en-GB", {
+    day: "2-digit", month: "short", year: "numeric",
+    hour: "2-digit", minute: "2-digit",
+  });
+}
+
+function fmtCost(usd, bdt) {
+  if (!usd && usd !== 0) return "—";
+  if (usd === 0) return <span className="text-slate-400 dark:text-slate-500 text-xs">$0</span>;
+  return (
+    <span className="text-xs font-mono">
+      <span className="text-green-700 dark:text-green-400">${usd.toFixed(5)}</span>
+      <span className="text-slate-400 dark:text-slate-500 ml-1">/ ৳{(bdt || 0).toFixed(3)}</span>
+    </span>
+  );
+}
+
+function LlmBadge({ used }) {
+  return used ? (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+      LLM
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+      Rule
+    </span>
+  );
+}
+
+function ConversationView({ pageId, psid, onBack }) {
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["conv_entries", pageId, psid],
+    queryFn: () => fetchConversationEntries(pageId, psid),
+  });
+
+  const entries = data?.items ?? [];
+
+  // Pair "in" and "out" entries into turns
+  const turns = [];
+  let i = 0;
+  while (i < entries.length) {
+    const e = entries[i];
+    if (e.dir === "in") {
+      const next = entries[i + 1];
+      if (next && next.dir === "out") {
+        turns.push({ inbound: e, outbound: next });
+        i += 2;
+      } else {
+        turns.push({ inbound: e, outbound: null });
+        i += 1;
+      }
+    } else {
+      turns.push({ inbound: null, outbound: e });
+      i += 1;
+    }
+  }
+
+  return (
+    <div>
+      <button
+        onClick={onBack}
+        className="inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-500 font-semibold mb-4"
+      >
+        ← All Conversations
+      </button>
+
+      <div className="mb-4">
+        <p className="text-xs font-mono text-slate-500 dark:text-slate-400">PSID: {psid}</p>
+        <p className="text-xs text-slate-400 dark:text-slate-500">{turns.length} turn(s)</p>
+      </div>
+
+      {isLoading ? (
+        <div className="py-8 text-center text-sm text-slate-400">Loading...</div>
+      ) : isError ? (
+        <div className="py-8 text-center text-sm text-red-500">Failed to load entries.</div>
+      ) : turns.length === 0 ? (
+        <div className="py-8 text-center text-sm text-slate-400">No entries yet.</div>
+      ) : (
+        <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 overflow-hidden shadow-sm">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
+                <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 w-1/4">Time</th>
+                <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 w-1/3">Customer Message</th>
+                <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 w-1/3">Bot Response</th>
+                <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 whitespace-nowrap">LLM / Cost</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {turns.map((turn, idx) => (
+                <tr key={idx} className="align-top hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                  <td className="px-4 py-3 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    {fmtTs(turn.inbound?.ts || turn.outbound?.ts)}
+                  </td>
+                  <td className="px-4 py-3 text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {turn.inbound ? (
+                      <span className="whitespace-pre-wrap">{turn.inbound.text}</span>
+                    ) : (
+                      <span className="text-slate-300 dark:text-slate-600">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {turn.outbound ? (
+                      <div className="space-y-1">
+                        <p className="whitespace-pre-wrap">{turn.outbound.text}</p>
+                        {turn.outbound.path && (
+                          <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-mono">
+                            {turn.outbound.path}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-slate-300 dark:text-slate-600">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    {turn.outbound ? (
+                      <div className="space-y-1">
+                        <LlmBadge used={turn.outbound.used_llm} />
+                        {fmtCost(turn.outbound.cost_usd, turn.outbound.cost_bdt)}
+                      </div>
+                    ) : (
+                      <span className="text-slate-300 dark:text-slate-600">—</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function ConversationLogs() {
+  const { pageId } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [selectedPsid, setSelectedPsid] = useState(null);
+  const [bulkConfirm, setBulkConfirm] = useState(false);
+  const [selected, setSelected] = useState(new Set());
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["conv_logs", pageId],
+    queryFn: () => fetchConversationLogs(pageId),
+  });
+
+  const items = data?.items ?? [];
+
+  const deleteMut = useMutation({
+    mutationFn: (psid) => deleteConversationLog(pageId, psid),
+    onSuccess: () => {
+      queryClient.invalidateQueries(["conv_logs", pageId]);
+      setSelected(new Set());
+    },
+  });
+
+  const bulkDeleteMut = useMutation({
+    mutationFn: () => deleteAllConversationLogs(pageId),
+    onSuccess: () => {
+      queryClient.invalidateQueries(["conv_logs", pageId]);
+      setSelected(new Set());
+      setBulkConfirm(false);
+    },
+  });
+
+  const deleteSelected = async () => {
+    for (const psid of selected) {
+      await deleteConversationLog(pageId, psid);
+    }
+    refetch();
+    setSelected(new Set());
+  };
+
+  const toggleSelect = (psid) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      next.has(psid) ? next.delete(psid) : next.add(psid);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (selected.size === items.length) {
+      setSelected(new Set());
+    } else {
+      setSelected(new Set(items.map((i) => i.psid)));
+    }
+  };
+
+  return (
+    <Layout>
+      <div className="mx-auto max-w-6xl pb-12">
+
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-8">
+          <div>
+            <button
+              onClick={() => navigate(`/admin/pages/${pageId}`)}
+              className="inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-500 font-semibold mb-3"
+            >
+              ← Back to Page Details
+            </button>
+            <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+              Conversation Logs
+            </h1>
+            <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Per-customer message history with LLM usage and cost tracking.
+            </p>
+          </div>
+          {!selectedPsid && items.length > 0 && (
+            <div className="flex gap-2 shrink-0">
+              {selected.size > 0 && (
+                <button
+                  onClick={deleteSelected}
+                  className="px-4 py-2 bg-red-100 hover:bg-red-200 dark:bg-red-500/20 dark:hover:bg-red-500/30 text-red-700 dark:text-red-400 text-xs font-bold rounded-2xl transition-all"
+                >
+                  Delete Selected ({selected.size})
+                </button>
+              )}
+              {!bulkConfirm ? (
+                <button
+                  onClick={() => setBulkConfirm(true)}
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-2xl transition-all"
+                >
+                  Clear All Logs
+                </button>
+              ) : (
+                <div className="flex gap-2 items-center">
+                  <span className="text-xs text-red-600 dark:text-red-400 font-semibold">Sure?</span>
+                  <button
+                    onClick={() => bulkDeleteMut.mutate()}
+                    disabled={bulkDeleteMut.isPending}
+                    className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white text-xs font-bold rounded-2xl transition-all disabled:opacity-50"
+                  >
+                    {bulkDeleteMut.isPending ? "Clearing..." : "Yes, clear all"}
+                  </button>
+                  <button
+                    onClick={() => setBulkConfirm(false)}
+                    className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-xs font-bold rounded-2xl transition-all"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {selectedPsid ? (
+          <ConversationView
+            pageId={pageId}
+            psid={selectedPsid}
+            onBack={() => setSelectedPsid(null)}
+          />
+        ) : isLoading ? (
+          <div className="py-12 text-center text-sm text-slate-400">Loading logs...</div>
+        ) : isError ? (
+          <div className="py-12 text-center text-sm text-red-500">Failed to load logs.</div>
+        ) : items.length === 0 ? (
+          <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-12 text-center shadow-sm">
+            <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">No conversation logs yet.</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Enable conversation logging on the page details screen to start capturing messages.</p>
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 overflow-hidden shadow-sm">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
+                  <th className="px-4 py-3 w-10">
+                    <input
+                      type="checkbox"
+                      autoComplete="off"
+                      checked={selected.size === items.length && items.length > 0}
+                      onChange={toggleAll}
+                      className="rounded"
+                    />
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Customer (PSID)</th>
+                  <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Messages</th>
+                  <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Replies</th>
+                  <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Last Activity</th>
+                  <th className="px-4 py-3 text-right text-xs font-bold text-slate-600 dark:text-slate-400">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {items.map((item) => (
+                  <tr key={item.psid} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                    <td className="px-4 py-3">
+                      <input
+                        type="checkbox"
+                        autoComplete="off"
+                        checked={selected.has(item.psid)}
+                        onChange={() => toggleSelect(item.psid)}
+                        className="rounded"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        onClick={() => setSelectedPsid(item.psid)}
+                        className="font-mono text-xs text-brand-600 hover:text-brand-500 hover:underline"
+                      >
+                        {item.psid}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">{item.message_count}</td>
+                    <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">{item.reply_count}</td>
+                    <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{fmtTs(item.last_activity)}</td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Delete log for PSID ${item.psid}?`)) {
+                            deleteMut.mutate(item.psid);
+                          }
+                        }}
+                        className="text-xs font-bold text-red-500 hover:text-red-700 dark:hover:text-red-400 transition-colors"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </Layout>
+  );
+}
