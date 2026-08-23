@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import KebabMenu from "../../components/KebabMenu";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
-import { Table, TableHead, TableHeadCell, TableBody, TableRow, TableCell, Badge, ErrorAlert } from "../../components";
 import {
   fetchPage,
   fetchPages,
@@ -24,9 +23,15 @@ function fmtDate(iso) {
 
 function MetaBadge({ connected }) {
   return connected ? (
-    <Badge label="Connected" status="success" variant="pill" animated />
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">
+      <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+      Connected
+    </span>
   ) : (
-    <Badge label="Pending" status="warning" variant="pill" />
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
+      <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+      Pending
+    </span>
   );
 }
 
@@ -247,80 +252,88 @@ export default function Pages() {
             </div>
           )}
 
-          {/* Data Table */}
+          {/* Data Table - Using raw HTML for better control */}
           {isLoading ? (
             <div className="py-12 text-center text-sm font-medium text-slate-400">
               Loading managed pages...
             </div>
           ) : isError ? (
-            <ErrorAlert message="Failed to load pages data. Please try again." />
+            <div className="py-12 text-center text-sm font-medium text-red-600 dark:text-red-400">
+              Failed to load pages data. Please try again.
+            </div>
           ) : filteredPages.length === 0 ? (
             <div className="py-12 text-center text-sm font-medium text-slate-400">
               No matching pages found.
             </div>
           ) : (
-            <Table>
-              <TableHead>
-                <TableHeadCell>
-                  <input
-                    type="checkbox"
-                    checked={bulkSelectedIds.size === filteredPages.length && filteredPages.length > 0}
-                    onChange={handleSelectAllBulk}
-                    className="rounded"
-                  />
-                </TableHeadCell>
-                <TableHeadCell>Page Name</TableHeadCell>
-                <TableHeadCell>Username</TableHeadCell>
-                <TableHeadCell>Meta</TableHeadCell>
-                <TableHeadCell>LLM</TableHeadCell>
-                <TableHeadCell>Created</TableHeadCell>
-                <TableHeadCell className="text-right">Actions</TableHeadCell>
-              </TableHead>
-              <TableBody>
-                {filteredPages.map((page) => (
-                  <TableRow key={page.id}>
-                    <TableCell>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+                  <tr>
+                    <th className="px-6 py-3 text-left">
                       <input
                         type="checkbox"
-                        checked={bulkSelectedIds.has(page.id)}
-                        onChange={() => handleToggleBulkSelect(page.id)}
+                        checked={bulkSelectedIds.size === filteredPages.length && filteredPages.length > 0}
+                        onChange={handleSelectAllBulk}
                         className="rounded"
                       />
-                    </TableCell>
-                    <TableCell className="font-semibold text-slate-900 dark:text-white">
-                      {page.page_name || "Unnamed"}
-                    </TableCell>
-                    <TableCell className="font-mono text-sm">
-                      @{page.page_username || "—"}
-                    </TableCell>
-                    <TableCell>
-                      <MetaBadge connected={page.is_meta_connected} />
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        label={page.llm_enabled ? "Enabled" : "Disabled"}
-                        status={page.llm_enabled ? "success" : "default"}
-                        variant="pill"
-                      />
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-600 dark:text-slate-400">
-                      {fmtDate(page.created_at)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <KebabMenu
-                        items={[
-                          { label: "View Details", onClick: () => handleViewDetails(page) },
-                          { label: "Connect Meta", onClick: () => { setSelectedPage(page); setIsMetaModalOpen(true); } },
-                          { label: "Reset Password", onClick: () => { setSelectedPage(page); setIsResetPasswordModalOpen(true); } },
-                          { label: "Assign Subscription", onClick: () => { setSelectedPage(page); setIsAssignSubModalOpen(true); } },
-                          { label: "Delete", onClick: () => handleDelete(page), danger: true },
-                        ]}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Page Name</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Username</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Meta</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">LLM</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Created</th>
+                    <th className="px-6 py-3 text-right text-xs font-semibold text-slate-700 dark:text-slate-300">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {filteredPages.map((page) => (
+                    <tr key={page.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
+                      <td className="px-6 py-4">
+                        <input
+                          type="checkbox"
+                          checked={bulkSelectedIds.has(page.id)}
+                          onChange={() => handleToggleBulkSelect(page.id)}
+                          className="rounded"
+                        />
+                      </td>
+                      <td className="px-6 py-4 text-sm font-semibold text-slate-900 dark:text-white">
+                        {page.page_name || "Unnamed"}
+                      </td>
+                      <td className="px-6 py-4 text-sm font-mono text-slate-600 dark:text-slate-400">
+                        @{page.page_username || "—"}
+                      </td>
+                      <td className="px-6 py-4">
+                        <MetaBadge connected={page.is_meta_connected} />
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          page.llm_enabled
+                            ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
+                            : "bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300"
+                        }`}>
+                          {page.llm_enabled ? "Enabled" : "Disabled"}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-xs text-slate-600 dark:text-slate-400">
+                        {fmtDate(page.created_at)}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <KebabMenu
+                          items={[
+                            { label: "View Details", onClick: () => handleViewDetails(page) },
+                            { label: "Connect Meta", onClick: () => { setSelectedPage(page); setIsMetaModalOpen(true); } },
+                            { label: "Reset Password", onClick: () => { setSelectedPage(page); setIsResetPasswordModalOpen(true); } },
+                            { label: "Assign Subscription", onClick: () => { setSelectedPage(page); setIsAssignSubModalOpen(true); } },
+                            { label: "Delete", onClick: () => handleDelete(page), danger: true },
+                          ]}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>
@@ -495,10 +508,7 @@ export default function Pages() {
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-slate-600 dark:text-slate-400">LLM:</span>
-                      <Badge
-                        label={selectedPageDetails.llm_enabled ? "Enabled" : "Disabled"}
-                        status={selectedPageDetails.llm_enabled ? "success" : "default"}
-                      />
+                      <span className="font-medium text-slate-900 dark:text-white">{selectedPageDetails.llm_enabled ? "Enabled" : "Disabled"}</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-slate-600 dark:text-slate-400">Subscription:</span>
