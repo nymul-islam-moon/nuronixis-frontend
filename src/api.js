@@ -1,6 +1,22 @@
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
 import { logInfo, logWarn, logError } from "./logger";
 
+// Wrap fetch errors with helpful messages
+async function safeFetch(url, options = {}) {
+  try {
+    const res = await fetch(url, options);
+    return res;
+  } catch (err) {
+    if (err instanceof TypeError) {
+      const errMsg = err.message?.includes("Failed to fetch")
+        ? "Failed to connect to server. Make sure the backend is running."
+        : err.message;
+      throw new Error(errMsg);
+    }
+    throw err;
+  }
+}
+
 function authHeaders() {
   const adminToken = localStorage.getItem("admin_token");
   const pageToken = localStorage.getItem("page_token");
@@ -28,7 +44,7 @@ async function _apiFetch(label, url, options = {}) {
 
 
 export async function adminLogin(email, password) {
-  const res = await fetch(`${BASE}/api/auth/admin/login`, {
+  const res = await safeFetch(`${BASE}/api/auth/admin/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
@@ -325,7 +341,7 @@ export const downloadMyInvoicePdf = (purchaseId) =>
 
 // ── Page-owner: login, profile, my account, my costs ────────────────────
 export async function pageLogin(page_username, page_password) {
-  const res = await fetch(`${BASE}/api/auth/page/login`, {
+  const res = await safeFetch(`${BASE}/api/auth/page/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ page_username, page_password }),

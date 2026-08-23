@@ -84,20 +84,23 @@ export function useLogin({
         if (onUserFetched) {
           onUserFetched(user);
         }
-      } catch {
-        // User info fetch failed but token is valid - continue
+      } catch (userErr) {
+        // User info fetch failed but token is valid - log and continue
+        console.warn("Failed to fetch user info after login:", userErr);
       }
 
       // 3. Run optional post-login check (e.g., profile completeness)
       if (onPostLogin) {
         await onPostLogin();
       } else {
+        setLoading(false);
         navigate(successRedirect, { replace: true });
       }
 
       return true;
     } catch (err) {
-      setError(err.message || "Login failed. Please try again.");
+      const errorMsg = err?.message || "Login failed. Please try again.";
+      setError(errorMsg);
       setLoading(false);
       return false;
     }
