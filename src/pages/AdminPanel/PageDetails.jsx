@@ -385,7 +385,7 @@ export default function PageDetails() {
                 {/* LLM status */}
                 <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
                   <div>
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">LLM Bot</span>
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">CueBee</span>
                     {!canEnableLLM && (
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         {!page.is_meta_connected ? "Requires Meta connection" : "Requires active subscription"}
@@ -403,7 +403,7 @@ export default function PageDetails() {
 
                 {!canEnableLLM && (
                   <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-800 p-3">
-                    <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 mb-2">LLM requirements not met</p>
+                    <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 mb-2">CueBee requirements not met</p>
                     <ul className="text-xs text-amber-800 dark:text-amber-300 space-y-1">
                       <li className={`flex items-center gap-1.5 ${page.is_meta_connected ? "opacity-40 line-through" : ""}`}>
                         {page.is_meta_connected ? "✓" : "✗"} Meta must be connected
