@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
-import { fetchPage, connectPageMeta, adminResetPagePassword, fetchWebhookHealth } from "../../api";
+import { fetchPage, connectPageMeta, adminResetPagePassword, fetchWebhookHealth, toggleConversationLog } from "../../api";
 
 function fmtDate(iso) {
   if (!iso) return "—";
@@ -79,6 +79,9 @@ export default function PageDetails() {
   // Assign subscription modal
   const [isAssignSubOpen, setIsAssignSubOpen] = useState(false);
 
+  // Conversation log toggle
+  const [convLogToggling, setConvLogToggling] = useState(false);
+
   const { data: pageData, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin_page", pageId],
     queryFn: () => fetchPage(pageId),
@@ -137,6 +140,18 @@ export default function PageDetails() {
       setMetaStatusError(err.message || "Failed to check status.");
     } finally {
       setMetaStatusLoading(false);
+    }
+  };
+
+  const handleToggleConvLog = async () => {
+    setConvLogToggling(true);
+    try {
+      await toggleConversationLog(pageId);
+      refetch();
+    } catch (err) {
+      alert("Failed to toggle conversation logging: " + (err.message || "Unknown error"));
+    } finally {
+      setConvLogToggling(false);
     }
   };
 
@@ -422,6 +437,40 @@ export default function PageDetails() {
                     </ul>
                   </div>
                 )}
+              </div>
+            </div>
+
+            {/* Conversation Logging */}
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-black text-slate-900 dark:text-white">Conversation Logging</h2>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {page.conversation_log_enabled
+                      ? "Logging is active — every inbound and outbound message is recorded."
+                      : "Logging is off — no messages are being recorded."}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                    page.conversation_log_enabled
+                      ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
+                      : "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300"
+                  }`}>
+                    {page.conversation_log_enabled ? "Enabled" : "Disabled"}
+                  </span>
+                  <button
+                    onClick={handleToggleConvLog}
+                    disabled={convLogToggling}
+                    className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all disabled:opacity-50 ${
+                      page.conversation_log_enabled
+                        ? "bg-red-100 hover:bg-red-200 dark:bg-red-500/20 dark:hover:bg-red-500/30 text-red-700 dark:text-red-400"
+                        : "bg-brand-600 hover:bg-brand-500 text-white shadow-sm shadow-brand-600/20"
+                    }`}
+                  >
+                    {convLogToggling ? "Saving..." : page.conversation_log_enabled ? "Disable" : "Enable"}
+                  </button>
+                </div>
               </div>
             </div>
 
