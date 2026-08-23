@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
-import { fetchPage, connectPageMeta, adminResetPagePassword, fetchWebhookHealth, fetchPageTokenInfo } from "../../api";
+import { fetchPage, connectPageMeta, adminResetPagePassword, fetchWebhookHealth } from "../../api";
 
 function fmtDate(iso) {
   if (!iso) return "—";
@@ -132,11 +132,8 @@ export default function PageDetails() {
     setMetaStatusError("");
     setMetaStatus(null);
     try {
-      const [webhook, token] = await Promise.all([
-        fetchWebhookHealth(pageId),
-        fetchPageTokenInfo(pageId),
-      ]);
-      setMetaStatus({ webhook, token });
+      const result = await fetchWebhookHealth(pageId);
+      setMetaStatus(result);
     } catch (err) {
       setMetaStatusError(err.message || "Failed to check status.");
     } finally {
@@ -271,73 +268,50 @@ export default function PageDetails() {
                 </div>
               )}
 
-              {metaStatus && (
-                <div className="mt-4 space-y-3">
-                  {/* Webhook health */}
-                  {(() => {
-                    const ws = metaStatus.webhook.status;
-                    const isHealthy = ws === "healthy";
-                    const isError = ws === "error";
-                    const cardCls = isHealthy
-                      ? "bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-800"
-                      : isError
-                      ? "bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-800"
-                      : "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-800";
-                    const pillCls = isHealthy
-                      ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
-                      : isError
-                      ? "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300"
-                      : "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300";
-                    return (
-                      <div className={`rounded-xl p-4 border text-xs space-y-2 ${cardCls}`}>
-                        <p className="font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                          Webhook
-                          <span className={`px-2 py-0.5 rounded-full font-bold ${pillCls}`}>{ws}</span>
-                        </p>
-                        <p className="text-slate-600 dark:text-slate-400">{metaStatus.webhook.message}</p>
-                        {metaStatus.webhook.subscribed_fields?.length > 0 && (
-                          <p className="text-slate-500 dark:text-slate-500">
-                            Fields: {metaStatus.webhook.subscribed_fields.join(", ")}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })()}
-
-                  {/* Token info */}
-                  <div className={`rounded-xl p-4 border text-xs space-y-2 ${
-                    metaStatus.token.is_valid
-                      ? "bg-blue-50 dark:bg-blue-500/10 border-blue-200 dark:border-blue-800"
-                      : "bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-800"
-                  }`}>
+              {metaStatus && (() => {
+                const st = metaStatus.status;
+                const isHealthy = st === "healthy";
+                const isError = st === "error" || st === "token_invalid";
+                const cardCls = isHealthy
+                  ? "bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-800"
+                  : isError
+                  ? "bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-800"
+                  : "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-800";
+                const pillCls = isHealthy
+                  ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
+                  : isError
+                  ? "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300"
+                  : "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300";
+                const tokenInfo = metaStatus.token_info;
+                return (
+                  <div className={`mt-4 rounded-xl p-4 border text-xs space-y-2 ${cardCls}`}>
                     <p className="font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                      Access Token
-                      <span className={`px-2 py-0.5 rounded-full font-bold ${
-                        metaStatus.token.is_valid
-                          ? "bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300"
-                          : "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300"
-                      }`}>
-                        {metaStatus.token.is_valid ? "Valid" : "Invalid"}
-                      </span>
+                      Connection Status
+                      <span className={`px-2 py-0.5 rounded-full font-bold ${pillCls}`}>{st}</span>
                     </p>
-                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                      <span>Type</span>
-                      <span className="font-mono">{metaStatus.token.type}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                      <span>Lifetime</span>
-                      <span className={`font-bold ${metaStatus.token.is_permanent ? "text-green-600 dark:text-green-400" : "text-amber-600 dark:text-amber-400"}`}>
-                        {metaStatus.token.is_permanent ? "Permanent (never expires)" : `Expires ${fmtTs(metaStatus.token.expires_at)}`}
-                      </span>
-                    </div>
-                    {metaStatus.token.scopes?.length > 0 && (
-                      <div className="text-slate-500 dark:text-slate-500">
-                        Scopes: {metaStatus.token.scopes.join(", ")}
-                      </div>
+                    <p className="text-slate-600 dark:text-slate-400">{metaStatus.message}</p>
+                    {tokenInfo && (
+                      <>
+                        <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 pt-1 border-t border-black/5 dark:border-white/5">
+                          <span>Token Type</span>
+                          <span className="font-mono">{tokenInfo.type}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                          <span>Lifetime</span>
+                          <span className={`font-bold ${tokenInfo.is_permanent ? "text-green-600 dark:text-green-400" : "text-amber-600 dark:text-amber-400"}`}>
+                            {tokenInfo.is_permanent ? "Permanent (never expires)" : `Expires ${fmtTs(tokenInfo.expires_at)}`}
+                          </span>
+                        </div>
+                        {tokenInfo.scopes?.length > 0 && (
+                          <div className="text-slate-500 dark:text-slate-500">
+                            Scopes: {tokenInfo.scopes.join(", ")}
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
-                </div>
-              )}
+                );
+              })()}
             </div>
 
             {/* Subscription */}
@@ -488,9 +462,9 @@ export default function PageDetails() {
 
             <div className="space-y-4">
               {[
-                { key: "meta_page_access_token", label: "Page Access Token", type: "password", placeholder: "Paste your Meta page access token" },
                 { key: "meta_app_id", label: "App ID", type: "text", placeholder: "Your Meta App ID" },
                 { key: "meta_app_secret", label: "App Secret", type: "password", placeholder: "••••••••" },
+                { key: "meta_page_access_token", label: "Page Access Token", type: "password", placeholder: "Paste your Meta page access token" },
                 { key: "meta_webhook_verify_token", label: "Webhook Verify Token", type: "text", placeholder: "Your webhook verify token" },
               ].map(({ key, label, type, placeholder }) => (
                 <div key={key} className="space-y-1.5">
