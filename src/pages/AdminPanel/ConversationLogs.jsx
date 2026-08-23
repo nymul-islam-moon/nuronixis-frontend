@@ -18,8 +18,7 @@ function fmtTs(iso) {
 }
 
 function fmtCost(usd, bdt) {
-  if (!usd && usd !== 0) return "—";
-  if (usd === 0) return <span className="text-slate-400 dark:text-slate-500 text-xs">$0</span>;
+  if (usd == null || usd === 0) return null;
   return (
     <span className="text-xs font-mono">
       <span className="text-green-700 dark:text-green-400">${usd.toFixed(5)}</span>
@@ -28,16 +27,22 @@ function fmtCost(usd, bdt) {
   );
 }
 
-function LlmBadge({ used }) {
-  return used ? (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
-      LLM
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-      Rule
-    </span>
-  );
+function LlmCell({ used, costUsd, costBdt }) {
+  if (used === true) {
+    const cost = fmtCost(costUsd, costBdt);
+    return (
+      <div className="space-y-1">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+          AI Used
+        </span>
+        {cost && <div>{cost}</div>}
+      </div>
+    );
+  }
+  if (used === false) {
+    return <span className="text-xs text-slate-400 dark:text-slate-500">No AI</span>;
+  }
+  return <span className="text-slate-300 dark:text-slate-600">—</span>;
 }
 
 function ConversationView({ pageId, psid, onBack }) {
@@ -99,7 +104,7 @@ function ConversationView({ pageId, psid, onBack }) {
                 <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 w-1/4">Time</th>
                 <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 w-1/3">Customer Message</th>
                 <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 w-1/3">Bot Response</th>
-                <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 whitespace-nowrap">LLM / Cost</th>
+                <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 whitespace-nowrap">AI / Cost</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -131,10 +136,11 @@ function ConversationView({ pageId, psid, onBack }) {
                   </td>
                   <td className="px-4 py-3">
                     {turn.outbound ? (
-                      <div className="space-y-1">
-                        <LlmBadge used={turn.outbound.used_llm} />
-                        {fmtCost(turn.outbound.cost_usd, turn.outbound.cost_bdt)}
-                      </div>
+                      <LlmCell
+                        used={turn.outbound.used_llm}
+                        costUsd={turn.outbound.cost_usd}
+                        costBdt={turn.outbound.cost_bdt}
+                      />
                     ) : (
                       <span className="text-slate-300 dark:text-slate-600">—</span>
                     )}
