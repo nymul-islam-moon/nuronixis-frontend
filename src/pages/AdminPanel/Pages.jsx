@@ -40,7 +40,7 @@ export default function Pages() {
   const [isAssignSubModalOpen, setIsAssignSubModalOpen] = useState(false);
   const [selectedPage, setSelectedPage] = useState(null);
   const [registerFormData, setRegisterFormData] = useState({ page_username: "", page_password: "" });
-  const [metaFormData, setMetaFormData] = useState({ meta_page_access_token: "", meta_app_id: "", meta_app_secret: "" });
+  const [metaFormData, setMetaFormData] = useState({ meta_page_access_token: "", meta_app_id: "", meta_app_secret: "", meta_webhook_verify_token: "" });
   const [resetPasswordResult, setResetPasswordResult] = useState(null);
 
   const { data: pagesData, isLoading, isError, refetch } = useQuery({
@@ -72,7 +72,7 @@ export default function Pages() {
 
   const handleConnectMeta = async () => {
     if (!selectedPage) return;
-    if (!metaFormData.meta_page_access_token || !metaFormData.meta_app_id || !metaFormData.meta_app_secret) {
+    if (!metaFormData.meta_page_access_token || !metaFormData.meta_app_id || !metaFormData.meta_app_secret || !metaFormData.meta_webhook_verify_token) {
       alert("Please fill in all Meta credentials");
       return;
     }
@@ -81,7 +81,7 @@ export default function Pages() {
       refetch();
       setIsMetaModalOpen(false);
       setSelectedPage(null);
-      setMetaFormData({ meta_page_access_token: "", meta_app_id: "", meta_app_secret: "" });
+      setMetaFormData({ meta_page_access_token: "", meta_app_id: "", meta_app_secret: "", meta_webhook_verify_token: "" });
     } catch (err) {
       alert("Error: " + (err.response?.data?.detail || err.message));
     }
@@ -333,6 +333,16 @@ export default function Pages() {
                   value={metaFormData.meta_app_secret}
                   onChange={(e) => setMetaFormData({ ...metaFormData, meta_app_secret: e.target.value })}
                   placeholder="••••••••"
+                  className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Webhook Verify Token</label>
+                <input autoComplete="off"
+                  type="text"
+                  value={metaFormData.meta_webhook_verify_token}
+                  onChange={(e) => setMetaFormData({ ...metaFormData, meta_webhook_verify_token: e.target.value })}
+                  placeholder="Your webhook verify token"
                   className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
                 />
               </div>

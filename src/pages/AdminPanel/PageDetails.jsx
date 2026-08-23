@@ -48,6 +48,7 @@ export default function PageDetails() {
     meta_page_access_token: "",
     meta_app_id: "",
     meta_app_secret: "",
+    meta_webhook_verify_token: "",
   });
 
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
@@ -74,14 +75,14 @@ export default function PageDetails() {
   const canEnableLLM = page.is_meta_connected && subscriptionState === "active";
 
   const openMetaModal = () => {
-    setMetaFormData({ meta_page_access_token: "", meta_app_id: "", meta_app_secret: "" });
+    setMetaFormData({ meta_page_access_token: "", meta_app_id: "", meta_app_secret: "", meta_webhook_verify_token: "" });
     setMetaError("");
     setIsMetaModalOpen(true);
   };
 
   const handleConnectMeta = async () => {
-    if (!metaFormData.meta_page_access_token || !metaFormData.meta_app_id || !metaFormData.meta_app_secret) {
-      setMetaError("All three fields are required.");
+    if (!metaFormData.meta_page_access_token || !metaFormData.meta_app_id || !metaFormData.meta_app_secret || !metaFormData.meta_webhook_verify_token) {
+      setMetaError("All four fields are required.");
       return;
     }
     setMetaSubmitting(true);
@@ -316,6 +317,7 @@ export default function PageDetails() {
                 { key: "meta_page_access_token", label: "Page Access Token", type: "password", placeholder: "Paste your Meta page access token" },
                 { key: "meta_app_id", label: "App ID", type: "text", placeholder: "Your Meta App ID" },
                 { key: "meta_app_secret", label: "App Secret", type: "password", placeholder: "••••••••" },
+                { key: "meta_webhook_verify_token", label: "Webhook Verify Token", type: "text", placeholder: "Your webhook verify token" },
               ].map(({ key, label, type, placeholder }) => (
                 <div key={key} className="space-y-1.5">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">{label}</label>
