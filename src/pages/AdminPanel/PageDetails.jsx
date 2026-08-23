@@ -3,11 +3,16 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
-import { fetchPage, connectPageMeta, adminResetPagePassword } from "../../api";
+import { fetchPage, connectPageMeta, adminResetPagePassword, fetchWebhookHealth, fetchPageTokenInfo } from "../../api";
 
 function fmtDate(iso) {
   if (!iso) return "—";
   return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function fmtTs(unix) {
+  if (!unix) return "—";
+  return new Date(unix * 1000).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 function MetaBadge({ connected }) {
@@ -24,15 +29,24 @@ function MetaBadge({ connected }) {
   );
 }
 
-function StatBox({ label, value, loading }) {
+function SubStatePill({ state }) {
+  const styles = {
+    active: "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300",
+    grace: "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-300",
+    halted: "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300",
+  };
+  return (
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${styles[state] || "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300"}`}>
+      {state ?? "None"}
+    </span>
+  );
+}
+
+function StatBox({ label, value }) {
   return (
     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-4">
-      <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide mb-2">{label}</p>
-      <p className="text-2xl font-bold text-slate-900 dark:text-white">
-        {loading
-          ? <span className="inline-block w-12 h-6 rounded bg-slate-200 dark:bg-slate-700 animate-pulse" />
-          : (value ?? 0)}
-      </p>
+      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">{label}</p>
+      <p className="text-2xl font-bold text-slate-900 dark:text-white">{value ?? "—"}</p>
     </div>
   );
 }
@@ -41,6 +55,7 @@ export default function PageDetails() {
   const { pageId } = useParams();
   const navigate = useNavigate();
 
+  // Meta modal
   const [isMetaModalOpen, setIsMetaModalOpen] = useState(false);
   const [metaSubmitting, setMetaSubmitting] = useState(false);
   const [metaError, setMetaError] = useState("");
@@ -51,10 +66,17 @@ export default function PageDetails() {
     meta_webhook_verify_token: "",
   });
 
+  // Meta status check
+  const [metaStatus, setMetaStatus] = useState(null);
+  const [metaStatusLoading, setMetaStatusLoading] = useState(false);
+  const [metaStatusError, setMetaStatusError] = useState("");
+
+  // Reset password modal
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [resetResult, setResetResult] = useState(null);
   const [resetSubmitting, setResetSubmitting] = useState(false);
 
+  // Assign subscription modal
   const [isAssignSubOpen, setIsAssignSubOpen] = useState(false);
 
   const { data: pageData, isLoading, isError, refetch } = useQuery({
@@ -64,9 +86,15 @@ export default function PageDetails() {
 
   const page = pageData || {};
 
-  // Backend returns nested: page.subscription.state, page.catalog.products_count, page.orders.total
-  const subscriptionState = page.subscription?.state ?? null;
-  const serverPaidUntil = page.subscription?.server_paid_until ?? null;
+  const sub = page.subscription ?? {};
+  const subscriptionState = sub.state ?? null;
+  const serverPaidUntil = sub.server_paid_until ?? null;
+  const serverDaysLeft = sub.server_days_left ?? null;
+  const productSlotsUsed = sub.product_slots_used ?? 0;
+  const productSlotsPurchased = sub.product_slots_purchased ?? 0;
+  const messagesRemaining = sub.messages_remaining ?? null;
+  const bundle = sub.bundle_pack ?? null;
+
   const productsCount = page.catalog?.products_count ?? 0;
   const liveProductsCount = page.catalog?.live_products_count ?? 0;
   const ordersTotal = page.orders?.total ?? 0;
@@ -90,11 +118,29 @@ export default function PageDetails() {
     try {
       await connectPageMeta(pageId, metaFormData);
       setIsMetaModalOpen(false);
+      setMetaStatus(null);
       refetch();
     } catch (err) {
       setMetaError(err.message || "Failed to connect Meta. Check credentials and try again.");
     } finally {
       setMetaSubmitting(false);
+    }
+  };
+
+  const handleCheckStatus = async () => {
+    setMetaStatusLoading(true);
+    setMetaStatusError("");
+    setMetaStatus(null);
+    try {
+      const [webhook, token] = await Promise.all([
+        fetchWebhookHealth(pageId),
+        fetchPageTokenInfo(pageId),
+      ]);
+      setMetaStatus({ webhook, token });
+    } catch (err) {
+      setMetaStatusError(err.message || "Failed to check status.");
+    } finally {
+      setMetaStatusLoading(false);
     }
   };
 
@@ -159,7 +205,7 @@ export default function PageDetails() {
         ) : (
           <div className="space-y-8">
 
-            {/* Stats */}
+            {/* Quick stats */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <StatBox label="Products" value={productsCount} />
               <StatBox label="Live Products" value={liveProductsCount} />
@@ -171,12 +217,23 @@ export default function PageDetails() {
             <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
               <div className="flex items-center justify-between mb-5">
                 <h2 className="text-base font-black text-slate-900 dark:text-white">Meta Connection</h2>
-                <button
-                  onClick={openMetaModal}
-                  className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-2xl shadow-sm shadow-brand-600/20 transition-all"
-                >
-                  {page.is_meta_connected ? "Edit Credentials" : "Connect"}
-                </button>
+                <div className="flex gap-2">
+                  {page.is_meta_connected && (
+                    <button
+                      onClick={handleCheckStatus}
+                      disabled={metaStatusLoading}
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl transition-all disabled:opacity-50"
+                    >
+                      {metaStatusLoading ? "Checking..." : "Check Status"}
+                    </button>
+                  )}
+                  <button
+                    onClick={openMetaModal}
+                    className="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-xl shadow-sm shadow-brand-600/20 transition-all"
+                  >
+                    {page.is_meta_connected ? "Update Credentials" : "Connect"}
+                  </button>
+                </div>
               </div>
 
               <div className="space-y-3 text-sm">
@@ -206,27 +263,92 @@ export default function PageDetails() {
                   </>
                 )}
               </div>
+
+              {/* Status check result */}
+              {metaStatusError && (
+                <div className="mt-4 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-800 p-3 text-xs text-red-700 dark:text-red-400">
+                  {metaStatusError}
+                </div>
+              )}
+
+              {metaStatus && (
+                <div className="mt-4 space-y-3">
+                  {/* Webhook health */}
+                  <div className={`rounded-xl p-4 border text-xs space-y-2 ${
+                    metaStatus.webhook.status === "healthy"
+                      ? "bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-800"
+                      : "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-800"
+                  }`}>
+                    <p className="font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                      Webhook
+                      <span className={`px-2 py-0.5 rounded-full font-bold ${
+                        metaStatus.webhook.status === "healthy"
+                          ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
+                          : "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
+                      }`}>
+                        {metaStatus.webhook.status}
+                      </span>
+                    </p>
+                    <p className="text-slate-600 dark:text-slate-400">{metaStatus.webhook.message}</p>
+                    {metaStatus.webhook.subscribed_fields?.length > 0 && (
+                      <p className="text-slate-500 dark:text-slate-500">
+                        Fields: {metaStatus.webhook.subscribed_fields.join(", ")}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Token info */}
+                  <div className={`rounded-xl p-4 border text-xs space-y-2 ${
+                    metaStatus.token.is_valid
+                      ? "bg-blue-50 dark:bg-blue-500/10 border-blue-200 dark:border-blue-800"
+                      : "bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-800"
+                  }`}>
+                    <p className="font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                      Access Token
+                      <span className={`px-2 py-0.5 rounded-full font-bold ${
+                        metaStatus.token.is_valid
+                          ? "bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300"
+                          : "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300"
+                      }`}>
+                        {metaStatus.token.is_valid ? "Valid" : "Invalid"}
+                      </span>
+                    </p>
+                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                      <span>Type</span>
+                      <span className="font-mono">{metaStatus.token.type}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                      <span>Lifetime</span>
+                      <span className={`font-bold ${metaStatus.token.is_permanent ? "text-green-600 dark:text-green-400" : "text-amber-600 dark:text-amber-400"}`}>
+                        {metaStatus.token.is_permanent ? "Permanent (never expires)" : `Expires ${fmtTs(metaStatus.token.expires_at)}`}
+                      </span>
+                    </div>
+                    {metaStatus.token.scopes?.length > 0 && (
+                      <div className="text-slate-500 dark:text-slate-500">
+                        Scopes: {metaStatus.token.scopes.join(", ")}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* Subscription & LLM */}
+            {/* Subscription */}
             <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
-              <h2 className="text-base font-black text-slate-900 dark:text-white mb-5">Subscription & LLM</h2>
+              <h2 className="text-base font-black text-slate-900 dark:text-white mb-5">Subscription</h2>
 
               <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-600 dark:text-slate-400">Subscription State</span>
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                    subscriptionState === "active"
-                      ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
-                      : subscriptionState === "grace"
-                      ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-300"
-                      : subscriptionState === "halted"
-                      ? "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300"
-                      : "bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300"
-                  }`}>
-                    {subscriptionState ?? "None"}
-                  </span>
+                  <span className="text-slate-600 dark:text-slate-400">State</span>
+                  <SubStatePill state={subscriptionState} />
                 </div>
+
+                {bundle && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-600 dark:text-slate-400">Bundle Pack</span>
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">{bundle.name}</span>
+                  </div>
+                )}
 
                 {serverPaidUntil && (
                   <div className="flex items-center justify-between">
@@ -235,7 +357,52 @@ export default function PageDetails() {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
+                {serverDaysLeft !== null && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-600 dark:text-slate-400">Days Remaining</span>
+                    <span className={`text-sm font-extrabold ${serverDaysLeft <= 5 ? "text-red-600 dark:text-red-400" : serverDaysLeft <= 14 ? "text-amber-600 dark:text-amber-400" : "text-green-600 dark:text-green-400"}`}>
+                      {serverDaysLeft} days
+                    </span>
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-4">
+                  <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/50 p-4">
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Products Used</p>
+                    <p className="text-xl font-black text-slate-900 dark:text-white">
+                      {productSlotsUsed}
+                      {productSlotsPurchased > 0 && (
+                        <span className="text-sm font-semibold text-slate-400 dark:text-slate-500"> / {productSlotsPurchased}</span>
+                      )}
+                    </p>
+                    {productSlotsPurchased > 0 && (
+                      <div className="mt-2 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-brand-500 transition-all"
+                          style={{ width: `${Math.min(100, (productSlotsUsed / productSlotsPurchased) * 100)}%` }}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/50 p-4">
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Messages Left</p>
+                    <p className="text-xl font-black text-slate-900 dark:text-white">
+                      {messagesRemaining !== null ? messagesRemaining.toLocaleString() : "—"}
+                    </p>
+                    {bundle?.base_messages > 0 && messagesRemaining !== null && (
+                      <div className="mt-2 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-blue-500 transition-all"
+                          style={{ width: `${Math.min(100, (messagesRemaining / bundle.base_messages) * 100)}%` }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* LLM status */}
+                <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
                   <div>
                     <span className="font-semibold text-slate-700 dark:text-slate-300">LLM Bot</span>
                     {!canEnableLLM && (
@@ -244,17 +411,17 @@ export default function PageDetails() {
                       </p>
                     )}
                   </div>
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
                     canEnableLLM && page.llm_enabled
                       ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
-                      : "bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300"
+                      : "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300"
                   }`}>
                     {canEnableLLM && page.llm_enabled ? "Active" : "Inactive"}
                   </span>
                 </div>
 
                 {!canEnableLLM && (
-                  <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-800 p-3 mt-1">
+                  <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-800 p-3">
                     <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 mb-2">LLM requirements not met</p>
                     <ul className="text-xs text-amber-800 dark:text-amber-300 space-y-1">
                       <li className={`flex items-center gap-1.5 ${page.is_meta_connected ? "opacity-40 line-through" : ""}`}>
@@ -287,14 +454,14 @@ export default function PageDetails() {
         )}
       </div>
 
-      {/* Connect / Edit Meta Modal */}
+      {/* Connect / Update Meta Modal */}
       {isMetaModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
               <div>
                 <h3 className="text-base font-black text-slate-900 dark:text-white">
-                  {page.is_meta_connected ? "Edit Meta Credentials" : "Connect Meta"}
+                  {page.is_meta_connected ? "Update Meta Credentials" : "Connect Meta"}
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{page.page_name || page.page_username}</p>
               </div>
@@ -321,7 +488,8 @@ export default function PageDetails() {
               ].map(({ key, label, type, placeholder }) => (
                 <div key={key} className="space-y-1.5">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">{label}</label>
-                  <input autoComplete="off"
+                  <input
+                    autoComplete="off"
                     type={type}
                     value={metaFormData[key]}
                     onChange={(e) => setMetaFormData((f) => ({ ...f, [key]: e.target.value }))}
