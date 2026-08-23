@@ -274,28 +274,40 @@ export default function PageDetails() {
               {metaStatus && (
                 <div className="mt-4 space-y-3">
                   {/* Webhook health */}
-                  <div className={`rounded-xl p-4 border text-xs space-y-2 ${
-                    metaStatus.webhook.status === "healthy"
+                  {(() => {
+                    const ws = metaStatus.webhook.status;
+                    const isHealthy = ws === "healthy";
+                    const isError = ws === "error";
+                    const cardCls = isHealthy
                       ? "bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-800"
-                      : "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-800"
-                  }`}>
-                    <p className="font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                      Webhook
-                      <span className={`px-2 py-0.5 rounded-full font-bold ${
-                        metaStatus.webhook.status === "healthy"
-                          ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
-                          : "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
-                      }`}>
-                        {metaStatus.webhook.status}
-                      </span>
-                    </p>
-                    <p className="text-slate-600 dark:text-slate-400">{metaStatus.webhook.message}</p>
-                    {metaStatus.webhook.subscribed_fields?.length > 0 && (
-                      <p className="text-slate-500 dark:text-slate-500">
-                        Fields: {metaStatus.webhook.subscribed_fields.join(", ")}
-                      </p>
-                    )}
-                  </div>
+                      : isError
+                      ? "bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-800"
+                      : "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-800";
+                    const pillCls = isHealthy
+                      ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
+                      : isError
+                      ? "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300"
+                      : "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300";
+                    return (
+                      <div className={`rounded-xl p-4 border text-xs space-y-2 ${cardCls}`}>
+                        <p className="font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                          Webhook
+                          <span className={`px-2 py-0.5 rounded-full font-bold ${pillCls}`}>{ws}</span>
+                        </p>
+                        <p className="text-slate-600 dark:text-slate-400">{metaStatus.webhook.message}</p>
+                        {isError && (
+                          <p className="text-red-700 dark:text-red-400 font-semibold">
+                            The page access token may be missing the <code className="bg-red-100 dark:bg-red-500/20 px-1 rounded">pages_manage_metadata</code> permission. Re-generate the token with that permission and use "Update Credentials".
+                          </p>
+                        )}
+                        {metaStatus.webhook.subscribed_fields?.length > 0 && (
+                          <p className="text-slate-500 dark:text-slate-500">
+                            Fields: {metaStatus.webhook.subscribed_fields.join(", ")}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {/* Token info */}
                   <div className={`rounded-xl p-4 border text-xs space-y-2 ${
