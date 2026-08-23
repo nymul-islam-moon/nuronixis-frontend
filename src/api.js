@@ -40,7 +40,7 @@ export async function adminLogin(email, password) {
 }
 
 export async function fetchAdminMe() {
-  const res = await fetch(`${BASE}/api/admin/me`, { headers: authHeaders() });
+  const res = await adminFetch(`${BASE}/api/admin/me`);
   if (!res.ok) return null;
   const data = await res.json();
   return data.data;
@@ -53,45 +53,41 @@ export async function fetchAdminActivityLog(params = {}) {
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined && v !== null && v !== "") q.set(k, v);
   }
-  const res = await fetch(`${BASE}/api/admin/activity-log?${q.toString()}`, { headers: authHeaders() });
+  const res = await adminFetch(`${BASE}/api/admin/activity-log?${q.toString()}`);
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load activity log.");
   return data.data;
 }
 
 export async function fetchPage(pageId) {
-  const res = await fetch(`${BASE}/api/admin/pages/${pageId}`, { headers: authHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const res = await adminFetch(`${BASE}/api/admin/pages/${pageId}`);
   const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load page.");
   return data.data;
 }
 
 export async function fetchPages() {
-  const res = await fetch(`${BASE}/api/admin/pages`, { headers: authHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const res = await authedFetch(`${BASE}/api/admin/pages`, {}, "admin");
   const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load pages.");
   return data.data; // { items, pagination }
 }
 
 export async function registerPage(payload) {
-  const res = await fetch(`${BASE}/api/admin/pages`, {
+  const res = await adminFetch(`${BASE}/api/admin/pages`, {
     method: "POST",
-    headers: authHeaders(),
     body: JSON.stringify(payload),
   });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to register page.");
   return data.data;
 }
 
 export async function connectPageMeta(pageId, payload) {
-  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/meta`, {
+  const res = await adminFetch(`${BASE}/api/admin/pages/${pageId}/meta`, {
     method: "POST",
-    headers: authHeaders(),
     body: JSON.stringify(payload),
   });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to connect Meta.");
   return data.data;
@@ -353,6 +349,11 @@ export async function refreshTokens(refresh_token) {
   return data.data;
 }
 
+
+// Helper for admin API calls with automatic token refresh
+async function adminFetch(url, opts = {}) {
+  return authedFetch(url, opts, "admin");
+}
 
 // S2.M3 — thin authed fetch wrapper: on 401 with a refresh token on hand,
 // tries one rotation, updates localStorage, and retries the original request.
@@ -720,8 +721,9 @@ export async function bulkApproveUploads(uploadIds) {
 export async function fetchActiveAdminJobs(pageId = null) {
   const url = new URL(`${BASE}/api/admin/jobs/active`);
   if (pageId) url.searchParams.set("page_id", pageId);
-  const { res, data } = await _apiFetch("fetchActiveAdminJobs", url, { headers: authHeaders() });
+  const res = await authedFetch(url.toString(), {}, "admin");
   if (!res.ok) return [];
+  const data = await res.json();
   const jobs = data?.data || data;
   return Array.isArray(jobs) ? jobs : [];
 }
