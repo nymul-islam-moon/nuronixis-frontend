@@ -3,13 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout";
 import KebabMenu from "../../components/KebabMenu";
-import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
 import {
   fetchPages,
   registerPage,
-  connectPageMeta,
   deletePage,
-  adminResetPagePassword,
 } from "../../api";
 
 function fmtDate(iso) {
@@ -35,13 +32,7 @@ export default function Pages() {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
-  const [isMetaModalOpen, setIsMetaModalOpen] = useState(false);
-  const [isResetPasswordModalOpen, setIsResetPasswordModalOpen] = useState(false);
-  const [isAssignSubModalOpen, setIsAssignSubModalOpen] = useState(false);
-  const [selectedPage, setSelectedPage] = useState(null);
   const [registerFormData, setRegisterFormData] = useState({ page_username: "", page_password: "" });
-  const [metaFormData, setMetaFormData] = useState({ meta_page_access_token: "", meta_app_id: "", meta_app_secret: "", meta_webhook_verify_token: "" });
-  const [resetPasswordResult, setResetPasswordResult] = useState(null);
 
   const { data: pagesData, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin_pages"],
@@ -65,34 +56,6 @@ export default function Pages() {
       refetch();
       setIsRegisterModalOpen(false);
       setRegisterFormData({ page_username: "", page_password: "" });
-    } catch (err) {
-      alert("Error: " + (err.response?.data?.detail || err.message));
-    }
-  };
-
-  const handleConnectMeta = async () => {
-    if (!selectedPage) return;
-    if (!metaFormData.meta_page_access_token || !metaFormData.meta_app_id || !metaFormData.meta_app_secret || !metaFormData.meta_webhook_verify_token) {
-      alert("Please fill in all Meta credentials");
-      return;
-    }
-    try {
-      await connectPageMeta(selectedPage.id, metaFormData);
-      refetch();
-      setIsMetaModalOpen(false);
-      setSelectedPage(null);
-      setMetaFormData({ meta_page_access_token: "", meta_app_id: "", meta_app_secret: "", meta_webhook_verify_token: "" });
-    } catch (err) {
-      alert("Error: " + (err.response?.data?.detail || err.message));
-    }
-  };
-
-
-  const handleResetPassword = async () => {
-    if (!selectedPage) return;
-    try {
-      const result = await adminResetPagePassword(selectedPage.id);
-      setResetPasswordResult(result);
     } catch (err) {
       alert("Error: " + (err.response?.data?.detail || err.message));
     }
@@ -215,9 +178,6 @@ export default function Pages() {
                         <KebabMenu
                           items={[
                             { label: "View Details", onClick: () => navigate(`/admin/pages/${page.id}`) },
-                            { label: "Connect Meta", onClick: () => { setSelectedPage(page); setIsMetaModalOpen(true); } },
-                            { label: "Reset Password", onClick: () => { setSelectedPage(page); setIsResetPasswordModalOpen(true); } },
-                            { label: "Assign Subscription", onClick: () => { setSelectedPage(page); setIsAssignSubModalOpen(true); } },
                             { label: "Delete", onClick: () => handleDelete(page), danger: true },
                           ]}
                         />
@@ -288,168 +248,6 @@ export default function Pages() {
         </div>
       )}
 
-      {/* Meta Connection Modal */}
-      {isMetaModalOpen && selectedPage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-              <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white">Connect Meta</h3>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{selectedPage.page_name}</p>
-              </div>
-              <button
-                onClick={() => setIsMetaModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Meta Page Access Token</label>
-                <input autoComplete="off"
-                  type="password"
-                  value={metaFormData.meta_page_access_token}
-                  onChange={(e) => setMetaFormData({ ...metaFormData, meta_page_access_token: e.target.value })}
-                  placeholder="Paste your Meta access token"
-                  className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Meta App ID</label>
-                <input autoComplete="off"
-                  type="text"
-                  value={metaFormData.meta_app_id}
-                  onChange={(e) => setMetaFormData({ ...metaFormData, meta_app_id: e.target.value })}
-                  placeholder="Your Meta App ID"
-                  className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Meta App Secret</label>
-                <input autoComplete="off"
-                  type="password"
-                  value={metaFormData.meta_app_secret}
-                  onChange={(e) => setMetaFormData({ ...metaFormData, meta_app_secret: e.target.value })}
-                  placeholder="••••••••"
-                  className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Webhook Verify Token</label>
-                <input autoComplete="off"
-                  type="text"
-                  value={metaFormData.meta_webhook_verify_token}
-                  onChange={(e) => setMetaFormData({ ...metaFormData, meta_webhook_verify_token: e.target.value })}
-                  placeholder="Your webhook verify token"
-                  className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-              <button
-                onClick={() => setIsMetaModalOpen(false)}
-                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-2xl hover:bg-slate-200 transition-all"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConnectMeta}
-                className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-brand-600/20 transition-all"
-              >
-                Connect
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-{/* Reset Password Modal */}
-      {isResetPasswordModalOpen && selectedPage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-6">
-            {!resetPasswordResult ? (
-              <>
-                <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-                  <div>
-                    <h3 className="text-base font-black text-slate-900 dark:text-white">Reset Password</h3>
-                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{selectedPage.page_name}</p>
-                  </div>
-                  <button
-                    onClick={() => setIsResetPasswordModalOpen(false)}
-                    className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold"
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                <p className="text-xs text-slate-600 dark:text-slate-400">
-                  This will generate a new password for the page operator. The password will be shown once.
-                </p>
-
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                  <button
-                    onClick={() => setIsResetPasswordModalOpen(false)}
-                    className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-2xl hover:bg-slate-200 transition-all"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleResetPassword}
-                    className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-red-600/20 transition-all"
-                  >
-                    Generate
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="pb-4 border-b border-slate-100 dark:border-slate-800">
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">New Password</h3>
-                </div>
-
-                <div className="rounded-2xl bg-yellow-50/50 dark:bg-yellow-500/10 p-4 border border-yellow-200 dark:border-yellow-800">
-                  <p className="text-xs font-mono font-bold text-yellow-900 dark:text-yellow-200 break-all">
-                    {resetPasswordResult.new_password}
-                  </p>
-                </div>
-
-                <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Share this with the page operator. It will not be shown again.
-                </p>
-
-                <div className="flex items-center justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
-                  <button
-                    onClick={() => {
-                      setIsResetPasswordModalOpen(false);
-                      setResetPasswordResult(null);
-                      setSelectedPage(null);
-                    }}
-                    className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-brand-600/20 transition-all"
-                  >
-                    Done
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Assign Subscription Modal */}
-      {isAssignSubModalOpen && selectedPage && (
-        <AssignSubscriptionModal
-          pageId={selectedPage.id}
-          pageName={selectedPage.page_name}
-          onClose={() => {
-            setIsAssignSubModalOpen(false);
-            setSelectedPage(null);
-            refetch();
-          }}
-        />
-      )}
     </Layout>
   );
 }
