@@ -138,17 +138,6 @@ export async function deletePage(pageId) {
 
 // S3.M1 — bulk actions on pages. action: delete | enable_llm | disable_llm.
 // Returns {action, succeeded_count, failed_count, succeeded, failed}.
-export async function bulkPageAction(action, pageIds) {
-  const res = await fetch(`${BASE}/api/admin/pages/bulk`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify({ action, page_ids: pageIds }),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Bulk action failed.");
-  return data.data;
-}
 
 // S3.M2 — bulk actions on products. action: delete | activate | deactivate.
 // activate/deactivate map to stock=1 / stock=0 on the backend.

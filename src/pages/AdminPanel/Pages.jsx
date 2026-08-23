@@ -9,11 +9,7 @@ import {
   registerPage,
   connectPageMeta,
   deletePage,
-  fetchPageTokenInfo,
-  bulkPageAction,
   adminResetPagePassword,
-  fetchWebhookHealth,
-  toggleConversationLog,
 } from "../../api";
 
 function fmtDate(iso) {
@@ -46,10 +42,6 @@ export default function Pages() {
   const [selectedPage, setSelectedPage] = useState(null);
   const [selectedPageDetails, setSelectedPageDetails] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
-  const [bulkSelectedIds, setBulkSelectedIds] = useState(new Set());
-  const [bulkAction, setBulkAction] = useState("");
-  const [bulkActionInProgress, setBulkActionInProgress] = useState(false);
-  const [bulkActionResult, setBulkActionResult] = useState(null);
   const [registerFormData, setRegisterFormData] = useState({ page_username: "", page_password: "" });
   const [metaFormData, setMetaFormData] = useState({ meta_page_access_token: "", meta_app_id: "", meta_app_secret: "" });
   const [resetPasswordResult, setResetPasswordResult] = useState(null);
@@ -132,42 +124,6 @@ export default function Pages() {
     }
   };
 
-  const handleToggleBulkSelect = (pageId) => {
-    const newIds = new Set(bulkSelectedIds);
-    if (newIds.has(pageId)) {
-      newIds.delete(pageId);
-    } else {
-      newIds.add(pageId);
-    }
-    setBulkSelectedIds(newIds);
-  };
-
-  const handleSelectAllBulk = () => {
-    if (bulkSelectedIds.size === filteredPages.length) {
-      setBulkSelectedIds(new Set());
-    } else {
-      setBulkSelectedIds(new Set(filteredPages.map((p) => p.id)));
-    }
-  };
-
-  const handleExecuteBulkAction = async () => {
-    if (bulkSelectedIds.size === 0 || !bulkAction) {
-      alert("Select pages and action");
-      return;
-    }
-    setBulkActionInProgress(true);
-    try {
-      const result = await bulkPageAction(bulkAction, Array.from(bulkSelectedIds));
-      setBulkActionResult(result);
-      refetch();
-      setBulkSelectedIds(new Set());
-      setBulkAction("");
-    } catch (err) {
-      alert("Error: " + (err.response?.data?.detail || err.message));
-    } finally {
-      setBulkActionInProgress(false);
-    }
-  };
 
   return (
     <Layout>
@@ -214,43 +170,6 @@ export default function Pages() {
             </div>
           </div>
 
-          {/* Bulk actions bar */}
-          {bulkSelectedIds.size > 0 && (
-            <div className="p-3 bg-brand-50 dark:bg-brand-500/10 rounded-2xl border border-brand-200 dark:border-brand-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <span className="text-xs font-bold text-brand-900 dark:text-brand-200">
-                {bulkSelectedIds.size} selected
-              </span>
-              <div className="flex gap-2">
-                <select
-                  value={bulkAction}
-                  onChange={(e) => setBulkAction(e.target.value)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                >
-                  <option value="">Select action...</option>
-                  <option value="enable_llm">Enable LLM</option>
-                  <option value="disable_llm">Disable LLM</option>
-                </select>
-                <button
-                  onClick={handleExecuteBulkAction}
-                  disabled={bulkActionInProgress}
-                  className="px-4 py-1.5 bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold rounded-lg transition-all disabled:opacity-50"
-                >
-                  {bulkActionInProgress ? "Executing..." : "Execute"}
-                </button>
-                <button
-                  onClick={() => setBulkSelectedIds(new Set())}
-                  className="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold rounded-lg dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-200"
-                >
-                  Clear
-                </button>
-              </div>
-            </div>
-          )}
-          {bulkActionResult && (
-            <div className="p-2 text-xs text-green-700 bg-green-50 rounded-lg dark:bg-green-500/10 dark:text-green-300">
-              ✓ {bulkActionResult.succeeded_count} succeeded, {bulkActionResult.failed_count} failed
-            </div>
-          )}
 
           {/* Data Table - Using raw HTML for better control */}
           {isLoading ? (
@@ -270,14 +189,6 @@ export default function Pages() {
               <table className="w-full">
                 <thead className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
                   <tr>
-                    <th className="px-6 py-3 text-left">
-                      <input
-                        type="checkbox"
-                        checked={bulkSelectedIds.size === filteredPages.length && filteredPages.length > 0}
-                        onChange={handleSelectAllBulk}
-                        className="rounded"
-                      />
-                    </th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Page Name</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Username</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Meta</th>
@@ -289,14 +200,6 @@ export default function Pages() {
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   {filteredPages.map((page) => (
                     <tr key={page.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
-                      <td className="px-6 py-4">
-                        <input
-                          type="checkbox"
-                          checked={bulkSelectedIds.has(page.id)}
-                          onChange={() => handleToggleBulkSelect(page.id)}
-                          className="rounded"
-                        />
-                      </td>
                       <td className="px-6 py-4 text-sm font-semibold text-slate-900 dark:text-white">
                         {page.page_name || "Unnamed"}
                       </td>
