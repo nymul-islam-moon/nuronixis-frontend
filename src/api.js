@@ -8,10 +8,10 @@ async function safeFetch(url, options = {}) {
     return res;
   } catch (err) {
     if (err instanceof TypeError) {
-      const errMsg = err.message?.includes("Failed to fetch")
-        ? "Failed to connect to server. Make sure the backend is running."
-        : err.message;
-      throw new Error(errMsg);
+      // Network error - backend is likely down
+      if (err.message?.toLowerCase().includes("failed to fetch")) {
+        throw new Error("Failed to connect to server. Make sure the backend is running.");
+      }
     }
     throw err;
   }
@@ -49,7 +49,12 @@ export async function adminLogin(email, password) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
   });
-  const data = await res.json();
+  let data;
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error(`Server error: ${res.status} ${res.statusText}`);
+  }
   if (!res.ok || !data.success) throw new Error(data.message || "Login failed.");
   // Returns {access_token, refresh_token, token_type} since S2.M3.
   return data.data;
@@ -346,7 +351,12 @@ export async function pageLogin(page_username, page_password) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ page_username, page_password }),
   });
-  const data = await res.json();
+  let data;
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error(`Server error: ${res.status} ${res.statusText}`);
+  }
   if (!res.ok || !data.success) throw new Error(data.message || "Login failed.");
   // Returns {access_token, refresh_token, token_type} since S2.M3.
   return data.data;
@@ -355,12 +365,17 @@ export async function pageLogin(page_username, page_password) {
 
 // S2.M3 — rotate token pair. Returns new {access_token, refresh_token, token_type}.
 export async function refreshTokens(refresh_token) {
-  const res = await fetch(`${BASE}/api/auth/refresh`, {
+  const res = await safeFetch(`${BASE}/api/auth/refresh`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ refresh_token }),
   });
-  const data = await res.json();
+  let data;
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error(`Server error: ${res.status} ${res.statusText}`);
+  }
   if (!res.ok || !data.success) throw new Error(data.message || "Refresh failed.");
   return data.data;
 }
