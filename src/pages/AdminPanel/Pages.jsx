@@ -13,7 +13,7 @@ export default function Pages() {
   // Form State
   const [formData, setFormData] = useState({
     page_username: "",
-    password: "",
+    page_password: "",
   });
 
   // Fetch Pages Data — fetchPages returns { items, pagination }
@@ -208,9 +208,9 @@ export default function Pages() {
                   <input
                     type="password"
                     required={!selectedPage}
-                    value={formData.password}
+                    value={formData.page_password}
                     onChange={(e) =>
-                      setFormData({ ...formData, password: e.target.value })
+                      setFormData({ ...formData, page_password: e.target.value })
                     }
                     placeholder="••••••••••••"
                     className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
