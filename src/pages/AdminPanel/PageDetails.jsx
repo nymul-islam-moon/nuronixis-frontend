@@ -96,7 +96,6 @@ export default function PageDetails() {
   const bundle = sub.bundle_pack ?? null;
 
   const productsCount = page.catalog?.products_count ?? 0;
-  const liveProductsCount = page.catalog?.live_products_count ?? 0;
   const ordersTotal = page.orders?.total ?? 0;
   const ordersByStatus = page.orders?.by_status ?? null;
 
@@ -205,9 +204,12 @@ export default function PageDetails() {
             {/* Quick stats */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <StatBox label="Products" value={productsCount} />
-              <StatBox label="Live Products" value={liveProductsCount} />
               <StatBox label="Total Orders" value={ordersTotal} />
-              <StatBox label="Created" value={fmtDate(page.created_at)} />
+              <StatBox
+                label="Days Left"
+                value={serverDaysLeft !== null ? `${serverDaysLeft}d` : "—"}
+              />
+              <StatBox label="Member Since" value={fmtDate(page.created_at)} />
             </div>
 
             {/* Meta Connection */}
