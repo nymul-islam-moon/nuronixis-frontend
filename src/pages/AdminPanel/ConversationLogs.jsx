@@ -72,9 +72,12 @@ function ConversationView({ pageId, psid, onBack }) {
     <div>
       <button
         onClick={onBack}
-        className="inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-500 font-semibold mb-4"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all mb-4"
       >
-        ← All Conversations
+        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+        All Conversations
       </button>
 
       <div className="mb-4">
@@ -211,9 +214,12 @@ export default function ConversationLogs() {
           <div>
             <button
               onClick={() => navigate(`/admin/pages/${pageId}`)}
-              className="inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-500 font-semibold mb-3"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all mb-3"
             >
-              ← Back to Page Details
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+              Back to Page Details
             </button>
             <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
               Conversation Logs
