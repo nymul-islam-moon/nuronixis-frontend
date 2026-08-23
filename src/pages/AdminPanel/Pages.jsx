@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout";
 import KebabMenu from "../../components/KebabMenu";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
 import {
-  fetchPage,
   fetchPages,
   registerPage,
   connectPageMeta,
@@ -32,16 +32,14 @@ function MetaBadge({ connected }) {
 }
 
 export default function Pages() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [isMetaModalOpen, setIsMetaModalOpen] = useState(false);
-  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [isResetPasswordModalOpen, setIsResetPasswordModalOpen] = useState(false);
   const [isAssignSubModalOpen, setIsAssignSubModalOpen] = useState(false);
   const [selectedPage, setSelectedPage] = useState(null);
-  const [selectedPageDetails, setSelectedPageDetails] = useState(null);
-  const [detailsLoading, setDetailsLoading] = useState(false);
   const [registerFormData, setRegisterFormData] = useState({ page_username: "", page_password: "" });
   const [metaFormData, setMetaFormData] = useState({ meta_page_access_token: "", meta_app_id: "", meta_app_secret: "" });
   const [resetPasswordResult, setResetPasswordResult] = useState(null);
@@ -90,19 +88,6 @@ export default function Pages() {
     }
   };
 
-  const handleViewDetails = async (page) => {
-    setSelectedPageDetails(page);
-    setDetailsLoading(true);
-    try {
-      const details = await fetchPage(page.id);
-      setSelectedPageDetails(details);
-    } catch (err) {
-      alert("Error: " + (err.response?.data?.detail || err.message));
-    } finally {
-      setDetailsLoading(false);
-    }
-    setIsDetailsModalOpen(true);
-  };
 
   const handleResetPassword = async () => {
     if (!selectedPage) return;
@@ -210,13 +195,19 @@ export default function Pages() {
                         <MetaBadge connected={page.is_meta_connected} />
                       </td>
                       <td className="px-6 py-4">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          page.llm_enabled
-                            ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
-                            : "bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300"
-                        }`}>
-                          {page.llm_enabled ? "Enabled" : "Disabled"}
-                        </span>
+                        {(() => {
+                          const canEnableLLM = page.is_meta_connected && page.subscription_state === "active";
+                          const isEnabled = canEnableLLM && page.llm_enabled;
+                          return (
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                              isEnabled
+                                ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
+                                : "bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300"
+                            }`}>
+                              {isEnabled ? "Enabled" : "Disabled"}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="px-6 py-4 text-xs text-slate-600 dark:text-slate-400">
                         {fmtDate(page.created_at)}
@@ -224,7 +215,7 @@ export default function Pages() {
                       <td className="px-6 py-4 text-right">
                         <KebabMenu
                           items={[
-                            { label: "View Details", onClick: () => handleViewDetails(page) },
+                            { label: "View Details", onClick: () => navigate(`/admin/pages/${page.id}`) },
                             { label: "Connect Meta", onClick: () => { setSelectedPage(page); setIsMetaModalOpen(true); } },
                             { label: "Reset Password", onClick: () => { setSelectedPage(page); setIsResetPasswordModalOpen(true); } },
                             { label: "Assign Subscription", onClick: () => { setSelectedPage(page); setIsAssignSubModalOpen(true); } },
@@ -366,75 +357,7 @@ export default function Pages() {
         </div>
       )}
 
-      {/* Details Modal */}
-      {isDetailsModalOpen && selectedPageDetails && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="text-base font-black text-slate-900 dark:text-white">Page Details</h3>
-              <button
-                onClick={() => setIsDetailsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            {detailsLoading ? (
-              <p className="text-xs text-slate-600 dark:text-slate-400">Loading...</p>
-            ) : (
-              <div className="space-y-4 text-xs">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-lg bg-slate-50 dark:bg-slate-800 p-3">
-                    <p className="text-slate-600 dark:text-slate-400 mb-1">Page Name</p>
-                    <p className="font-bold text-slate-900 dark:text-white">{selectedPageDetails.page_name || "—"}</p>
-                  </div>
-                  <div className="rounded-lg bg-slate-50 dark:bg-slate-800 p-3">
-                    <p className="text-slate-600 dark:text-slate-400 mb-1">Products</p>
-                    <p className="font-bold text-slate-900 dark:text-white">{selectedPageDetails.products_count || 0}</p>
-                  </div>
-                  <div className="rounded-lg bg-slate-50 dark:bg-slate-800 p-3">
-                    <p className="text-slate-600 dark:text-slate-400 mb-1">Live Products</p>
-                    <p className="font-bold text-slate-900 dark:text-white">{selectedPageDetails.live_products_count || 0}</p>
-                  </div>
-                  <div className="rounded-lg bg-slate-50 dark:bg-slate-800 p-3">
-                    <p className="text-slate-600 dark:text-slate-400 mb-1">Orders</p>
-                    <p className="font-bold text-slate-900 dark:text-white">{selectedPageDetails.orders_total || 0}</p>
-                  </div>
-                </div>
-
-                {selectedPageDetails.subscription_state && (
-                  <div className="rounded-lg bg-slate-50 dark:bg-slate-800 p-3 space-y-2">
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-600 dark:text-slate-400">Meta Status:</span>
-                      <MetaBadge connected={selectedPageDetails.is_meta_connected} />
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-600 dark:text-slate-400">LLM:</span>
-                      <span className="font-medium text-slate-900 dark:text-white">{selectedPageDetails.llm_enabled ? "Enabled" : "Disabled"}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-600 dark:text-slate-400">Subscription:</span>
-                      <span className="font-medium text-slate-900 dark:text-white">{selectedPageDetails.subscription_state}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-              <button
-                onClick={() => setIsDetailsModalOpen(false)}
-                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-2xl hover:bg-slate-200 transition-all"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Reset Password Modal */}
+{/* Reset Password Modal */}
       {isResetPasswordModalOpen && selectedPage && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-6">
