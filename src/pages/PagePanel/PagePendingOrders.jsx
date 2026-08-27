@@ -56,6 +56,7 @@ function RejectModal({ order, onClose, onSubmit }) {
 
         <div className="space-y-2">
           <textarea
+            autoComplete="off"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             rows={4}
