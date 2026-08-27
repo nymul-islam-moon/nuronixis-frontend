@@ -8,6 +8,7 @@ export function useAuthGuard(...errors) {
     if (errors.some((e) => e?.message === "UNAUTHORIZED")) {
       localStorage.removeItem("admin_token");
       localStorage.removeItem("page_token");
+      localStorage.removeItem("page_business_complete");
       navigate("/login", { replace: true });
     }
   }, [errors, navigate]); // eslint-disable-line
@@ -25,6 +26,7 @@ export function usePageAuthGuard() {
     if (error?.message === "UNAUTHORIZED") {
       localStorage.removeItem("page_token");
       localStorage.removeItem("page_username");
+      localStorage.removeItem("page_business_complete");
       navigate("/login", { replace: true });
     }
   }, [error, navigate]);

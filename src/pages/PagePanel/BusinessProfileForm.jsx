@@ -46,16 +46,17 @@ export default function BusinessProfileForm({ isRequired = false }) {
       setBusinessTypeOptions(Array.isArray(types) ? types : []);
 
       const profile = await getBusinessProfile();
-      if (profile?.profile) {
+      if (profile) {
+        const d = profile.profile ?? profile;
         setFormData({
-          business_address: profile.profile.business_address || "",
-          delivery_charge_default: profile.profile.delivery_charge_default || "",
-          max_delivery_days: profile.profile.max_delivery_days || "",
-          return_policy: profile.profile.return_policy || "",
-          cod_enabled: profile.profile.cod_enabled || false,
-          accepted_payment_methods: profile.profile.accepted_payment_methods || [],
-          delivery_area_overrides: profile.profile.delivery_area_overrides || [],
-          business_types: profile.profile.business_types || [],
+          business_address: d.business_address || "",
+          delivery_charge_default: d.delivery_charge_default ?? "",
+          max_delivery_days: d.max_delivery_days ?? "",
+          return_policy: d.return_policy || "",
+          cod_enabled: d.cod_enabled || false,
+          accepted_payment_methods: d.accepted_payment_methods || [],
+          delivery_area_overrides: d.delivery_area_overrides || [],
+          business_types: d.business_types || [],
         });
       }
     } catch (err) {
@@ -64,6 +65,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
         localStorage.removeItem("page_token");
         localStorage.removeItem("page_username");
         localStorage.removeItem("page_name");
+        localStorage.removeItem("page_business_complete");
         navigate("/page/login", { replace: true });
       } else {
         setError("Failed to load profile data. Please refresh the page.");
@@ -176,6 +178,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
             : undefined,
         business_types: formData.business_types,
       });
+      localStorage.setItem("page_business_complete", "1");
       setSuccess("Profile saved successfully!");
       setTimeout(() => {
         navigate("/page/dashboard", { replace: true });

@@ -1,5 +1,6 @@
-import { useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate } from "react-router-dom";
+import { pageMe, getBusinessProfileStatus } from "./api";
 import { ApprovalJobProvider } from "./context/ApprovalJobContext";
 import { logError } from "./logger";
 import Home from "./pages/Home";
@@ -31,9 +32,65 @@ function ProtectedRoute({ children }) {
   return token ? children : <Navigate to="/auth/admin-secure-panel" replace />;
 }
 
-function PageProtectedRoute({ children }) {
+// Validates the page token against the backend on every entry into /page/* routes.
+// Any route added inside this layout gets auth for free — no per-page logic needed.
+function PageAuthLayout() {
   const token = localStorage.getItem("page_token");
-  return token ? children : <Navigate to="/login" replace />;
+  const [status, setStatus] = useState(token ? "checking" : "unauthorized");
+
+  useEffect(() => {
+    if (!token) return;
+    pageMe()
+      .then(() => setStatus("ok"))
+      .catch(() => {
+        localStorage.removeItem("page_token");
+        localStorage.removeItem("page_refresh_token");
+        localStorage.removeItem("page_username");
+        localStorage.removeItem("page_name");
+        localStorage.removeItem("page_business_complete");
+        setStatus("unauthorized");
+      });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (status === "checking") return <PageSpinner />;
+  if (status === "unauthorized") return <Navigate to="/login" replace />;
+  return <Outlet />;
+}
+
+// Ensures business info is filled before accessing any operational page.
+// Routes that need this gate go inside this layout, under PageAuthLayout.
+function PageBusinessLayout() {
+  const navigate = useNavigate();
+  const cached = localStorage.getItem("page_business_complete") === "1";
+  const [allowed, setAllowed] = useState(cached);
+  const [checking, setChecking] = useState(!cached);
+
+  useEffect(() => {
+    if (cached) return;
+    getBusinessProfileStatus()
+      .then((s) => {
+        if (s?.is_complete) {
+          localStorage.setItem("page_business_complete", "1");
+          setAllowed(true);
+        } else {
+          navigate("/page/business-info", { replace: true });
+        }
+      })
+      .catch(() => navigate("/page/business-info", { replace: true }))
+      .finally(() => setChecking(false));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (checking) return <PageSpinner />;
+  if (!allowed) return null;
+  return <Outlet />;
+}
+
+function PageSpinner() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+      <div className="w-8 h-8 rounded-full border-4 border-brand-500 border-t-transparent animate-spin" />
+    </div>
+  );
 }
 
 function Protected({ title }) {
@@ -68,6 +125,7 @@ export default function App() {
       localStorage.removeItem("page_token");
       localStorage.removeItem("page_username");
       localStorage.removeItem("page_name");
+      localStorage.removeItem("page_business_complete");
     }
   }, []);
 
@@ -92,13 +150,21 @@ export default function App() {
         <Route path="/admin/activity-log" element={<ProtectedRoute><AdminActivityLog /></ProtectedRoute>} />
         <Route path="/admin/llm-stats" element={<ProtectedRoute><AdminLlmStats /></ProtectedRoute>} />
         <Route path="/admin/ttfv" element={<ProtectedRoute><AdminTtfv /></ProtectedRoute>} />
-        <Route path="/page/pending-orders" element={<PageProtectedRoute><PagePendingOrders /></PageProtectedRoute>} />
-        <Route path="/page/subscription" element={<PageProtectedRoute><PageSubscription /></PageProtectedRoute>} />
-        <Route path="/page/dashboard" element={<PageProtectedRoute><Dashboard /></PageProtectedRoute>} />
-        <Route path="/page/business-info" element={<PageProtectedRoute><BusinessProfileForm isRequired={true} /></PageProtectedRoute>} />
-        <Route path="/page/business-info/edit" element={<PageProtectedRoute><BusinessProfileForm isRequired={false} /></PageProtectedRoute>} />
-        <Route path="/page/products" element={<PageProtectedRoute><PageProducts /></PageProtectedRoute>} />
-        <Route path="/page/upload" element={<PageProtectedRoute><ProductManagement /></PageProtectedRoute>} />
+        {/* All /page/* routes — token validated once by PageAuthLayout */}
+        <Route element={<PageAuthLayout />}>
+          {/* Business info setup — open once authenticated (no business-gate here) */}
+          <Route path="/page/business-info" element={<BusinessProfileForm isRequired={true} />} />
+
+          {/* Every other page panel route — also requires business info to be filled */}
+          <Route element={<PageBusinessLayout />}>
+            <Route path="/page/dashboard" element={<Dashboard />} />
+            <Route path="/page/pending-orders" element={<PagePendingOrders />} />
+            <Route path="/page/subscription" element={<PageSubscription />} />
+            <Route path="/page/business-info/edit" element={<BusinessProfileForm isRequired={false} />} />
+            <Route path="/page/products" element={<PageProducts />} />
+            <Route path="/page/upload" element={<ProductManagement />} />
+          </Route>
+        </Route>
         <Route path="*" element={
           localStorage.getItem("admin_token")
             ? <Navigate to="/admin/dashboard" replace />

@@ -38,6 +38,7 @@ export function usePageOwnerAuth() {
           // Auto-logout
           localStorage.removeItem("page_token");
           localStorage.removeItem("page_username");
+          localStorage.removeItem("page_business_complete");
           navigate("/login", { replace: true });
         }
       }
@@ -54,4 +55,5 @@ export function usePageOwnerAuth() {
 export function clearPageSession() {
   localStorage.removeItem("page_token");
   localStorage.removeItem("page_username");
+  localStorage.removeItem("page_business_complete");
 }
