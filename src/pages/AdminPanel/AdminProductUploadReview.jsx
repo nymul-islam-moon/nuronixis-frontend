@@ -638,6 +638,7 @@ export default function AdminProductUploadReview() {
                   Rejection reason <span className="text-gray-400">(required to reject)</span>
                 </label>
                 <textarea
+                  autoComplete="off"
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
                   rows={3}

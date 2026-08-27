@@ -421,6 +421,7 @@ export default function ProductManagement() {
               <div>
                 <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Price (৳)</label>
                 <input
+                  autoComplete="off"
                   type="number" min="0" max="100000000" step="0.01"
                   className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   placeholder="0.00"
@@ -433,6 +434,7 @@ export default function ProductManagement() {
               <div>
                 <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Discount Price (৳)</label>
                 <input
+                  autoComplete="off"
                   type="number" min="0" step="0.01"
                   className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   placeholder="Optional — must be less than price"
@@ -444,6 +446,7 @@ export default function ProductManagement() {
               <div>
                 <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Stock</label>
                 <input
+                  autoComplete="off"
                   type="number" min="0" max="1000000"
                   className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   placeholder="0"
@@ -457,6 +460,7 @@ export default function ProductManagement() {
             <div>
               <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Description</label>
               <textarea
+                autoComplete="off"
                 rows={3}
                 maxLength={2500}
                 className={`w-full px-3 py-2 rounded-xl border bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 resize-none ${

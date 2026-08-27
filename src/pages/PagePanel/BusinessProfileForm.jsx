@@ -325,6 +325,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                   Business Address <span className="text-rose-500">*</span>
                 </label>
                 <textarea
+                  autoComplete="off"
                   name="business_address"
                   value={formData.business_address}
                   onChange={handleInputChange}
@@ -460,6 +461,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
             </div>
             <div className="p-6">
               <textarea
+                autoComplete="off"
                 name="return_policy"
                 value={formData.return_policy}
                 onChange={handleInputChange}
