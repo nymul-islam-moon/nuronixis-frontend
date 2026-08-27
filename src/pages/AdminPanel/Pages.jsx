@@ -33,6 +33,7 @@ export default function Pages() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [registerFormData, setRegisterFormData] = useState({ page_username: "", page_password: "" });
+  const [registering, setRegistering] = useState(false);
 
   const { data: pagesData, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin_pages"],
@@ -51,6 +52,7 @@ export default function Pages() {
       alert("Please fill in all fields");
       return;
     }
+    setRegistering(true);
     try {
       await registerPage(registerFormData);
       refetch();
@@ -58,6 +60,8 @@ export default function Pages() {
       setRegisterFormData({ page_username: "", page_password: "" });
     } catch (err) {
       alert("Error: " + (err.response?.data?.detail || err.message));
+    } finally {
+      setRegistering(false);
     }
   };
 
@@ -239,9 +243,16 @@ export default function Pages() {
               </button>
               <button
                 onClick={handleRegister}
-                className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-brand-600/20 transition-all"
+                disabled={registering}
+                className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-brand-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
-                Register
+                {registering && (
+                  <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                )}
+                {registering ? "Registering…" : "Register"}
               </button>
             </div>
           </div>
