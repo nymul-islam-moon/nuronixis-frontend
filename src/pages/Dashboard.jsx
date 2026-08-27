@@ -96,10 +96,15 @@ export default function Dashboard() {
     const allPages = pagesQ.data?.items ?? [];
     const pages = allPages.slice(0, 6);
 
+    // Admin dashboard stat card — "Active" means the page currently holds an
+    // active subscription (subscription_state === "active"). "Inactive" is
+    // every other state combined (inactive / grace / halted / no account) —
+    // i.e. any page that is NOT presently under a live paying subscription.
+    // This keeps Active + Inactive = Total by construction.
     const stats = {
       pagesTotal: allPages.length,
-      pagesActive: allPages.filter((p) => p.is_active).length,
-      pagesInactive: allPages.filter((p) => !p.is_active).length,
+      pagesActive: allPages.filter((p) => p.subscription_state === "active").length,
+      pagesInactive: allPages.filter((p) => p.subscription_state !== "active").length,
     };
 
     return (
