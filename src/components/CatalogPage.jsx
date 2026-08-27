@@ -342,7 +342,7 @@ export default function CatalogPage({
             </h3>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
               <label className="inline-flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                <input type="checkbox" checked={onlyActive} onChange={(e) => setOnlyActive(e.target.checked)}
+                <input autoComplete="off" type="checkbox" checked={onlyActive} onChange={(e) => setOnlyActive(e.target.checked)}
                        className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500" />
                 Only active
               </label>

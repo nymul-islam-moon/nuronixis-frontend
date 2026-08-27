@@ -77,7 +77,7 @@ function PageCombobox({ pages, uploadsByPage, jobs, value, onChange }) {
               <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
               </svg>
-              <input
+              <input autoComplete="off"
                 autoFocus
                 type="text"
                 value={search}
@@ -148,14 +148,14 @@ function friendlyActionError(rawMessage) {
   const stale = /Cannot (approve|reject) product in '(\w+)' status/.exec(rawMessage || "");
   if (stale) {
     const [, action, status] = stale;
-    if (status === "approved") {
-      return "This product is already being processed. Refresh the list to see current pending items.";
+    if (status === "live") {
+      return "This product is already live. Refresh the list to see current pending items.";
     }
     if (status === "rejected") {
       return "This product has already been rejected. Refresh the list to see current pending items.";
     }
-    if (status === "live" || status === "enriching") {
-      return "This product is already live or enriching. Refresh the list to see current pending items.";
+    if (status === "pending") {
+      return "This product hasn't been submitted for review yet. Refresh the list.";
     }
     return `This product is in '${status}' status and can no longer be ${action}d. Refresh the list.`;
   }
@@ -233,10 +233,7 @@ export default function AdminProductUploadReview() {
   const pageUploads = filteredUploads.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   const summaryStats = {
-    totalPending:  pageUploadsRaw.length,
-    totalTokens:   pageUploadsRaw.reduce((s, u) => s + (u.estimated_tokens || 0), 0),
-    totalCostUsd:  pageUploadsRaw.reduce((s, u) => s + (u.estimated_cost_usd || 0), 0),
-    totalCostBdt:  pageUploadsRaw.reduce((s, u) => s + (u.estimated_cost_bdt || 0), 0),
+    totalPending: pageUploadsRaw.length,
   };
 
   // ── Handlers ────────────────────────────────────────────────────────────────
@@ -257,13 +254,13 @@ export default function AdminProductUploadReview() {
       const jobId  = result.data.job_id;
       logInfo("[ADMIN REVIEW] Approve job started", { uploadId: upload.id, jobId });
       startJob(upload.page_id, jobId, 1, getPageName(upload.page_id));
-      // Optimistically drop the row so a second click can't hit the stale
-      // list before refetch. Backend has already set submission_status=approved.
+      // Optimistically drop the row — enrichment takes time so an early
+      // refetch would bring it back (still 'requested' in DB). Trust the
+      // drop; the row will stay gone and the job bar tracks progress.
       dropFromPendingCache([upload.id]);
       setActionMsg({ type: "success", text: "✅ Approval started — track progress below." });
       setActiveModal(null);
       setSelectedUpload(null);
-      setTimeout(() => refetchUploads(), 3000);
     } catch (err) {
       logError("[ADMIN REVIEW] Approve failed", { uploadId: upload.id, error: err.message });
       setActionMsg({ type: "error", text: "❌ " + friendlyActionError(err.message) });
@@ -312,11 +309,10 @@ export default function AdminProductUploadReview() {
       const pName     = selectedPageId ? getPageName(selectedPageId) : "All pages";
       logInfo("[ADMIN REVIEW] Bulk approve job started", { jobId, count: uploadIds.length });
       startJob(selectedPageId, jobId, uploadIds.length, pName);
-      // Optimistically drop the whole batch so nothing in this set can be
-      // clicked again before the delayed refetch lands.
+      // Optimistically drop the whole batch — same reason as single approve:
+      // enrichment outlasts any early refetch window, so we trust the drop.
       dropFromPendingCache(uploadIds);
       setActionMsg({ type: "success", text: `✅ Approval started for ${uploadIds.length} products — track progress below.` });
-      setTimeout(() => refetchUploads(), 3000);
     } catch (err) {
       logError("[ADMIN REVIEW] Bulk approve failed to start", { error: err.message });
       setActionMsg({ type: "error", text: `❌ Failed to start: ${friendlyActionError(err.message)}` });
@@ -340,32 +336,27 @@ export default function AdminProductUploadReview() {
           </p>
         </div>
 
-        {/* ── Stat cards (4 columns) ── */}
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {/* ── Stat cards ── */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard
-            label="Pending Submissions"
+            label="Awaiting Review"
             value={isLoading ? null : summaryStats.totalPending}
             dot="bg-amber-400"
             loading={isLoading}
-            sub={selectedPageName ? `for ${selectedPageName}` : undefined}
+            sub={selectedPageName ? `for ${selectedPageName}` : "across all pages"}
           />
           <StatCard
-            label="Total Tokens"
-            value={isLoading ? null : summaryStats.totalTokens.toLocaleString()}
+            label="Pages with Pending"
+            value={isLoading ? null : Object.keys(uploadsByPage).length}
             dot="bg-blue-500"
             loading={isLoading}
           />
           <StatCard
-            label="Est. Cost (USD)"
-            value={isLoading ? null : `$${summaryStats.totalCostUsd.toFixed(4)}`}
-            dot="bg-green-500"
+            label="Showing"
+            value={isLoading ? null : filteredUploads.length}
+            dot="bg-gray-400"
             loading={isLoading}
-          />
-          <StatCard
-            label="Est. Cost (BDT)"
-            value={isLoading ? null : `৳${summaryStats.totalCostBdt.toFixed(2)}`}
-            dot="bg-purple-500"
-            loading={isLoading}
+            sub={selectedPageId ? "filtered results" : "select a page to filter"}
           />
         </div>
 
@@ -437,7 +428,7 @@ export default function AdminProductUploadReview() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                 </svg>
               </span>
-              <input
+              <input autoComplete="off"
                 type="text"
                 placeholder="Search product, category…"
                 value={searchQuery}
@@ -495,7 +486,7 @@ export default function AdminProductUploadReview() {
               <table className="min-w-full">
                 <thead>
                   <tr className="border-b border-gray-100 dark:border-gray-800">
-                    {["Product", "Category", "Price", "Tokens", "Cost USD", "Cost BDT", "Actions"].map((h) => (
+                    {["Product", "Category", "Price", "Stock", "Actions"].map((h) => (
                       <th key={h} className="px-5 py-3 sm:px-6 text-left">
                         <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
                       </th>
@@ -503,73 +494,51 @@ export default function AdminProductUploadReview() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {pageUploads.map((upload) => {
-                    const totalTokens = (upload.tokens_input || 0) + (upload.tokens_output || 0);
-                    return (
-                      <tr key={upload.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
-                        {/* Product */}
-                        <td className="px-5 py-4 sm:px-6">
-                          <div>
-                            <p className="text-sm font-medium text-gray-800 dark:text-white/90 leading-snug">
-                              {upload.product_name}
-                            </p>
-                            {!upload.is_valid && (
-                              <span className="mt-0.5 inline-flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
-                                <span className="w-1 h-1 rounded-full bg-red-500 inline-block" />
-                                Invalid
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        {/* Category */}
-                        <td className="px-5 py-4 sm:px-6">
-                          <span className="text-sm text-gray-600 dark:text-gray-300">{upload.category || "—"}</span>
-                        </td>
-                        {/* Price */}
-                        <td className="px-5 py-4 sm:px-6">
-                          <span className="text-sm font-medium text-gray-800 dark:text-white/90">
-                            {upload.price ? `৳${Math.round(upload.price)}` : "—"}
-                          </span>
-                        </td>
-                        {/* Tokens */}
-                        <td className="px-5 py-4 sm:px-6">
-                          <span className="text-sm font-medium text-blue-600 dark:text-blue-400">
-                            {(totalTokens || upload.estimated_tokens || 0).toLocaleString()}
-                            {!totalTokens && upload.estimated_tokens && (
-                              <span className="ml-1 text-xs font-normal opacity-60">est.</span>
-                            )}
-                          </span>
-                        </td>
-                        {/* Cost USD */}
-                        <td className="px-5 py-4 sm:px-6">
-                          <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                            ${((upload.cost_usd || upload.estimated_cost_usd) || 0).toFixed(5)}
-                            {!upload.cost_usd && upload.estimated_cost_usd && (
-                              <span className="ml-1 text-xs font-normal opacity-60">est.</span>
-                            )}
-                          </span>
-                        </td>
-                        {/* Cost BDT */}
-                        <td className="px-5 py-4 sm:px-6">
-                          <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                            ৳{((upload.cost_bdt || upload.estimated_cost_bdt) || 0).toFixed(4)}
-                            {!upload.cost_bdt && upload.estimated_cost_bdt && (
-                              <span className="ml-1 text-xs font-normal opacity-60">est.</span>
-                            )}
-                          </span>
-                        </td>
-                        {/* Actions */}
-                        <td className="px-5 py-4 sm:px-6">
-                          <button
-                            onClick={() => { setSelectedUpload(upload); setActiveModal("detail"); }}
-                            className="px-3 py-1.5 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-500/20 text-xs font-medium transition-colors whitespace-nowrap"
+                  {pageUploads.map((upload) => (
+                    <tr key={upload.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
+                      {/* Product */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <p className="text-sm font-medium text-gray-800 dark:text-white/90 leading-snug">
+                          {upload.product_name}
+                        </p>
+                        {upload.post_link && (
+                          <a
+                            href={upload.post_link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-0.5 inline-block text-xs text-blue-500 dark:text-blue-400 hover:underline truncate max-w-[18rem]"
                           >
-                            View Details
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                            {upload.post_link}
+                          </a>
+                        )}
+                      </td>
+                      {/* Category */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <span className="text-sm text-gray-600 dark:text-gray-300">{upload.category || "—"}</span>
+                      </td>
+                      {/* Price */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <span className="text-sm font-medium text-gray-800 dark:text-white/90">
+                          {upload.price ? `৳${Math.round(upload.price)}` : "—"}
+                        </span>
+                      </td>
+                      {/* Stock */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <span className="text-sm text-gray-600 dark:text-gray-300">
+                          {upload.stock != null ? upload.stock : "—"}
+                        </span>
+                      </td>
+                      {/* Actions */}
+                      <td className="px-5 py-4 sm:px-6">
+                        <button
+                          onClick={() => { setSelectedUpload(upload); setActiveModal("detail"); }}
+                          className="px-3 py-1.5 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-500/20 text-xs font-medium transition-colors whitespace-nowrap"
+                        >
+                          View & Act
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             )}
@@ -610,48 +579,47 @@ export default function AdminProductUploadReview() {
                     <p className="font-semibold text-gray-900 dark:text-white truncate">{selectedUpload.category}</p>
                   </div>
                 )}
-                {selectedUpload.price && (
+                {selectedUpload.price != null && (
                   <div className="bg-gray-50 dark:bg-gray-800 p-3 rounded-xl">
                     <p className="text-gray-400 dark:text-gray-500 mb-1">Price</p>
-                    <p className="font-semibold text-gray-900 dark:text-white">৳{selectedUpload.price}</p>
+                    <p className="font-semibold text-gray-900 dark:text-white">
+                      ৳{selectedUpload.price}
+                      {selectedUpload.discount_price != null && (
+                        <span className="ml-1 line-through text-gray-400 font-normal">৳{selectedUpload.discount_price}</span>
+                      )}
+                    </p>
+                  </div>
+                )}
+                {selectedUpload.stock != null && (
+                  <div className="bg-gray-50 dark:bg-gray-800 p-3 rounded-xl">
+                    <p className="text-gray-400 dark:text-gray-500 mb-1">Stock</p>
+                    <p className="font-semibold text-gray-900 dark:text-white">{selectedUpload.stock}</p>
                   </div>
                 )}
               </div>
 
-              {/* Validation badge */}
-              <div className={`px-3 py-2 rounded-xl text-xs font-medium ${
-                selectedUpload.is_valid
-                  ? "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400"
-                  : "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400"
-              }`}>
-                {selectedUpload.is_valid ? "✅ Valid submission" : (
-                  <>
-                    <span>❌ Validation errors:</span>
-                    <ul className="mt-1 space-y-0.5 font-normal">
-                      {selectedUpload.validation_errors?.map((err, i) => (
-                        <li key={i}>• {err.field}</li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
+              {/* Description preview */}
+              {selectedUpload.description && (
+                <div className="bg-gray-50 dark:bg-gray-800 px-3 py-2 rounded-xl text-xs">
+                  <p className="text-gray-400 dark:text-gray-500 mb-1 font-medium uppercase tracking-wide">Description</p>
+                  <p className="text-gray-700 dark:text-gray-300 leading-relaxed line-clamp-4">{selectedUpload.description}</p>
+                </div>
+              )}
 
-              {/* Cost info */}
-              <div className="bg-blue-50 dark:bg-blue-500/10 px-3 py-2 rounded-xl text-xs">
-                {(() => {
-                  const actualTokens  = (selectedUpload.tokens_input || 0) + (selectedUpload.tokens_output || 0);
-                  const tokens        = actualTokens || selectedUpload.estimated_tokens || 0;
-                  const costUsd       = selectedUpload.cost_usd || selectedUpload.estimated_cost_usd || 0;
-                  const costBdt       = selectedUpload.cost_bdt || selectedUpload.estimated_cost_bdt || 0;
-                  const est           = !actualTokens && selectedUpload.estimated_tokens;
-                  return (
-                    <p className="text-blue-800 dark:text-blue-200">
-                      🔢 {tokens.toLocaleString()} tokens{est ? " (est.)" : ""}&ensp;·&ensp;
-                      💵 ${costUsd.toFixed(4)}&ensp;·&ensp;💱 ৳{costBdt.toFixed(2)}
-                    </p>
-                  );
-                })()}
-              </div>
+              {/* Post link */}
+              {selectedUpload.post_link && (
+                <div className="bg-gray-50 dark:bg-gray-800 px-3 py-2 rounded-xl text-xs">
+                  <p className="text-gray-400 dark:text-gray-500 mb-1 font-medium uppercase tracking-wide">Post Link</p>
+                  <a
+                    href={selectedUpload.post_link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-500 dark:text-blue-400 hover:underline break-all"
+                  >
+                    {selectedUpload.post_link}
+                  </a>
+                </div>
+              )}
 
               {/* Inline message */}
               {actionMsg.text && (

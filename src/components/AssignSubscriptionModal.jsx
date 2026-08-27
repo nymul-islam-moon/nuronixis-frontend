@@ -117,7 +117,7 @@ export default function AssignSubscriptionModal({ pageId, pageName, onClose, onS
                     +{pack.msg_per_skipped_product} msg per unused slot
                   </span>
                 </label>
-                <input type="range" min={0} max={pack.max_products} value={selectedProducts}
+                <input autoComplete="off" type="range" min={0} max={pack.max_products} value={selectedProducts}
                   onChange={(e) => setSelectedProducts(Number(e.target.value))}
                   className="w-full" />
                 <div className="mt-3 grid grid-cols-3 gap-3">
@@ -144,7 +144,7 @@ export default function AssignSubscriptionModal({ pageId, pageName, onClose, onS
                 <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                   Amount paid (BDT) — optional
                 </label>
-                <input value={amountBdt} onChange={(e) => setAmountBdt(e.target.value)}
+                <input autoComplete="off" value={amountBdt} onChange={(e) => setAmountBdt(e.target.value)}
                   placeholder={pack ? String(pack.price_bdt) : ""}
                   type="number" min="0"
                   className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" />
@@ -156,14 +156,14 @@ export default function AssignSubscriptionModal({ pageId, pageName, onClose, onS
                 <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                   Payment reference
                 </label>
-                <input value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)}
+                <input autoComplete="off" value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)}
                   className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" />
               </div>
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                   Note
                 </label>
-                <input value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)}
+                <input autoComplete="off" value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)}
                   className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" />
               </div>
             </div>

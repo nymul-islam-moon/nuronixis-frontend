@@ -149,7 +149,10 @@ export function ApprovalJobProvider({ children }) {
 
   // On mount: restore any active jobs from the backend so a browser refresh
   // doesn't lose progress bars that are still running.
+  // Only runs in admin sessions — page-owner sessions have no admin token and
+  // would just get a 401 that pollutes the browser console.
   useEffect(() => {
+    if (!localStorage.getItem("admin_token")) return;
     fetchActiveAdminJobs()
       .then((activeJobs) => {
         if (!activeJobs.length) return;

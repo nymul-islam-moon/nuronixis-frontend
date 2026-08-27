@@ -102,7 +102,7 @@ export default function WebhookMonitor() {
           <label className="block text-sm font-medium text-gray-700 mb-2">
             Page ID
           </label>
-          <input
+          <input autoComplete="off"
             type="text"
             value={pageFilter}
             onChange={(e) => setPageFilter(e.target.value)}

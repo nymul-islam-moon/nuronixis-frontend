@@ -125,6 +125,34 @@ export async function toggleConversationLog(pageId) {
   return data.data;
 }
 
+export async function fetchConversationLogs(pageId) {
+  const res = await adminFetch(`${BASE}/api/admin/pages/${pageId}/conversations`);
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to fetch logs.");
+  return data.data;
+}
+
+export async function fetchConversationEntries(pageId, psid, offset = 0, limit = 200) {
+  const res = await adminFetch(`${BASE}/api/admin/pages/${pageId}/conversations/${psid}?offset=${offset}&limit=${limit}`);
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to fetch entries.");
+  return data.data;
+}
+
+export async function deleteConversationLog(pageId, psid) {
+  const res = await adminFetch(`${BASE}/api/admin/pages/${pageId}/conversations/${psid}`, { method: "DELETE" });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete log.");
+  return data.data;
+}
+
+export async function deleteAllConversationLogs(pageId) {
+  const res = await adminFetch(`${BASE}/api/admin/pages/${pageId}/conversations`, { method: "DELETE" });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to clear logs.");
+  return data.data;
+}
+
 export async function deletePage(pageId) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}`, {
     method: "DELETE",
@@ -437,7 +465,7 @@ function _pageAuthHeaders() {
 }
 
 export async function pageMe() {
-  const res = await fetch(`${BASE}/api/page/me`, { headers: _pageAuthHeaders() });
+  const res = await authedFetch(`${BASE}/api/page/me`, {}, "page");
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load profile.");
@@ -1083,7 +1111,7 @@ export async function getBusinessProfile() {
 
 export async function updateBusinessProfile(profileData) {
   const res = await fetch(`${BASE}/api/page/business-info`, {
-    method: "POST",
+    method: "PUT",
     headers: authHeaders(),
     body: JSON.stringify(profileData),
   });

@@ -46,16 +46,17 @@ export default function BusinessProfileForm({ isRequired = false }) {
       setBusinessTypeOptions(Array.isArray(types) ? types : []);
 
       const profile = await getBusinessProfile();
-      if (profile?.profile) {
+      if (profile) {
+        const d = profile.profile ?? profile;
         setFormData({
-          business_address: profile.profile.business_address || "",
-          delivery_charge_default: profile.profile.delivery_charge_default || "",
-          max_delivery_days: profile.profile.max_delivery_days || "",
-          return_policy: profile.profile.return_policy || "",
-          cod_enabled: profile.profile.cod_enabled || false,
-          accepted_payment_methods: profile.profile.accepted_payment_methods || [],
-          delivery_area_overrides: profile.profile.delivery_area_overrides || [],
-          business_types: profile.profile.business_types || [],
+          business_address: d.business_address || "",
+          delivery_charge_default: d.delivery_charge_default ?? "",
+          max_delivery_days: d.max_delivery_days ?? "",
+          return_policy: d.return_policy || "",
+          cod_enabled: d.cod_enabled || false,
+          accepted_payment_methods: d.accepted_payment_methods || [],
+          delivery_area_overrides: d.delivery_area_overrides || [],
+          business_types: d.business_types || [],
         });
       }
     } catch (err) {
@@ -64,6 +65,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
         localStorage.removeItem("page_token");
         localStorage.removeItem("page_username");
         localStorage.removeItem("page_name");
+        localStorage.removeItem("page_business_complete");
         navigate("/page/login", { replace: true });
       } else {
         setError("Failed to load profile data. Please refresh the page.");
@@ -176,6 +178,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
             : undefined,
         business_types: formData.business_types,
       });
+      localStorage.setItem("page_business_complete", "1");
       setSuccess("Profile saved successfully!");
       setTimeout(() => {
         navigate("/page/dashboard", { replace: true });
@@ -337,7 +340,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                     Default Delivery Charge (BDT) <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
-                    <input
+                    <input autoComplete="off"
                       type="number"
                       name="delivery_charge_default"
                       value={formData.delivery_charge_default}
@@ -355,7 +358,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                     Max Delivery Time <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
-                    <input
+                    <input autoComplete="off"
                       type="number"
                       name="max_delivery_days"
                       value={formData.max_delivery_days}
@@ -409,7 +412,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                   Custom Area Rate Overrides
                 </p>
                 <div className="flex flex-col sm:flex-row gap-2.5">
-                  <input
+                  <input autoComplete="off"
                     type="text"
                     value={areaOverride.area}
                     onChange={(e) =>
@@ -419,7 +422,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                     className="flex-1 h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all"
                   />
                   <div className="flex gap-2.5">
-                    <input
+                    <input autoComplete="off"
                       type="number"
                       value={areaOverride.charge}
                       onChange={(e) =>
@@ -514,7 +517,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                   {formData.accepted_payment_methods.length > 0 ? "Add Another Payment Channel" : "Add Payment Method *"}
                 </p>
                 <div className="grid sm:grid-cols-2 gap-3">
-                  <input
+                  <input autoComplete="off"
                     type="text"
                     value={paymentMethod.method}
                     onChange={(e) =>
@@ -523,7 +526,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                     placeholder="Channel (e.g., bKash, Nagad, Bank)"
                     className="h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all"
                   />
-                  <input
+                  <input autoComplete="off"
                     type="text"
                     value={paymentMethod.number}
                     onChange={(e) =>
@@ -550,7 +553,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
           {/* Section: Additional Options */}
           <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-xl shadow-slate-200/40 dark:shadow-none">
             <label className="flex items-center gap-4 cursor-pointer group">
-              <input
+              <input autoComplete="off"
                 type="checkbox"
                 name="cod_enabled"
                 checked={formData.cod_enabled}

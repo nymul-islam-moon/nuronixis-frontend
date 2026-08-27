@@ -75,22 +75,22 @@ export default function AdminActivityLog() {
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Actor (email / username / id)</label>
-              <input type="text" value={actor} onChange={(e) => setActor(e.target.value)} placeholder="e.g. admin@… or page_username"
+              <input autoComplete="off" type="text" value={actor} onChange={(e) => setActor(e.target.value)} placeholder="e.g. admin@… or page_username"
                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-brand-400 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"/>
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Result</label>
-              <input type="text" value={resultFilter} onChange={(e) => setResultFilter(e.target.value)} placeholder="e.g. success"
+              <input autoComplete="off" type="text" value={resultFilter} onChange={(e) => setResultFilter(e.target.value)} placeholder="e.g. success"
                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-brand-400 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"/>
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Start date</label>
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)}
+              <input autoComplete="off" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)}
                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-brand-400 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"/>
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">End date</label>
-              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)}
+              <input autoComplete="off" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)}
                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-brand-400 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"/>
             </div>
             <div className="flex items-end gap-2">

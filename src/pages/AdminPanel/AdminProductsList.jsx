@@ -190,7 +190,7 @@ export default function AdminProductsList() {
                   <thead className="bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-800">
                     <tr>
                       <th className="px-4 py-3 text-left">
-                        <input
+                        <input autoComplete="off"
                           type="checkbox"
                           checked={
                             selectedProducts.size > 0 &&
@@ -229,7 +229,7 @@ export default function AdminProductsList() {
                           }`}
                         >
                           <td className="px-4 py-4">
-                            <input
+                            <input autoComplete="off"
                               type="checkbox"
                               checked={selectedProducts.has(product.id)}
                               onChange={() => toggleProductSelection(product.id)}
