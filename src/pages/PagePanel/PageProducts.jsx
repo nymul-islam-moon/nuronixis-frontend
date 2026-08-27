@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
-import { fetchPageProducts, deletePageProduct, pollPageJobProgress, updateLiveProductSafeFields } from "../../api";
+import { fetchPageProducts, deletePageProduct, updateLiveProductSafeFields } from "../../api";
 import { usePageOwnerAuth } from "../../hooks/usePageOwnerAuth";
 
 function StatCard({ label, value, dot, loading, icon }) {
@@ -205,34 +205,15 @@ export default function PageProducts() {
     if (!deleteTarget) return;
     setDeleting(true);
     setActionMsg(null);
+    const name = deleteTarget.product_name;
     try {
-      const res = await deletePageProduct(deleteTarget.id);
-      const jobId = res?.data?.job_id;
-      if (!jobId) throw new Error("No job ID returned");
-
+      await deletePageProduct(deleteTarget.id);
       setDeleteTarget(null);
-
-      pollPageJobProgress(
-        jobId,
-        () => {},
-        (data) => {
-          const ok = data.final_status === "completed" || data.status === "completed";
-          setActionMsg({
-            type: ok ? "success" : "error",
-            text: ok
-              ? `✅ "${deleteTarget.product_name}" deleted successfully.`
-              : `❌ Delete failed: ${data.error_message || "Unknown error"}`,
-          });
-          setDeleting(false);
-          queryClient.invalidateQueries({ queryKey: ["page-products"] });
-        },
-        (err) => {
-          setActionMsg({ type: "error", text: `❌ Delete failed: ${err.message}` });
-          setDeleting(false);
-        },
-      );
+      setActionMsg({ type: "success", text: `✅ "${name}" deleted successfully.` });
+      queryClient.invalidateQueries({ queryKey: ["page-products"] });
     } catch (err) {
       setActionMsg({ type: "error", text: `❌ ${err.message}` });
+    } finally {
       setDeleting(false);
     }
   }, [deleteTarget, queryClient]);
@@ -324,7 +305,7 @@ export default function PageProducts() {
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800">
-                  {["Product", "Category", "Price", "Stock", "Status", "Actions"].map((h) => (
+                  {["Product", "Category", "Price", "Stock", "Actions"].map((h) => (
                     <th key={h} className="px-6 py-3">
                       <p className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{h}</p>
                     </th>
@@ -333,10 +314,10 @@ export default function PageProducts() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {loading ? (
-                  <SkeletonRows cols={6} rows={5} />
+                  <SkeletonRows cols={5} rows={5} />
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
+                    <td colSpan={5} className="px-6 py-12 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
                       {search ? `No products match "${search}".` : 'No products found. Click "Upload Product" to get started.'}
                     </td>
                   </tr>
@@ -363,19 +344,6 @@ export default function PageProducts() {
                       </td>
                       <td className="px-6 py-4">
                         <StockBadge stock={product.stock} />
-                      </td>
-                      <td className="px-6 py-4">
-                        <StatusBadge
-                          status={
-                            product.normalization_status === "ok"
-                              ? "live"
-                              : product.normalization_status === "partial"
-                              ? "enriching"
-                              : product.normalization_status === "failed"
-                              ? "rejected"
-                              : "draft"
-                          }
-                        />
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-1.5">
