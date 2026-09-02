@@ -59,17 +59,20 @@ function SkeletonRows({ cols, rows = 5 }) {
 function FormField({ field, value, onChange, isCreate }) {
   if (field.type === "toggle") {
     return (
-      <div className="flex items-center gap-3 pt-1">
-        <button
-          type="button"
-          onClick={() => onChange(!value)}
-          className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${value ? "bg-brand-500" : "bg-gray-200 dark:bg-gray-700"}`}
-        >
-          <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 ${value ? "translate-x-5" : "translate-x-0"}`} />
-        </button>
-        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-          {value ? "Active" : "Inactive"}
-        </span>
+      <div>
+        <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{field.label}</label>
+        <div className="flex items-center gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => onChange(!value)}
+            className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${value ? "bg-brand-500" : "bg-gray-200 dark:bg-gray-700"}`}
+          >
+            <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 ${value ? "translate-x-5" : "translate-x-0"}`} />
+          </button>
+          <span className="text-sm text-gray-500 dark:text-gray-400">
+            {value ? "Yes" : "No"}
+          </span>
+        </div>
       </div>
     );
   }
@@ -113,7 +116,7 @@ function FormField({ field, value, onChange, isCreate }) {
 }
 
 /* ── Row modal (create / edit) ── */
-function RowFormModal({ title, initial, fields, onClose, onSubmit, isCreate }) {
+function RowFormModal({ title, initial, fields, onClose, onSubmit, isCreate, formFooter }) {
   const [form, setForm] = useState(initial);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -171,6 +174,7 @@ function RowFormModal({ title, initial, fields, onClose, onSubmit, isCreate }) {
               value={form[f.name]}
               onChange={(v) => setForm((prev) => ({ ...prev, [f.name]: v }))} />
           ))}
+          {formFooter && formFooter(form, (patch) => setForm((prev) => ({ ...prev, ...patch })))}
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose} className="flex-1 h-11 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
               Cancel
@@ -230,11 +234,12 @@ const PAGE_SIZE = 20;
 /* ── Main catalog page ── */
 export default function CatalogPage({
   title, subtitle, api, queryKey,
-  fields,              // field definitions for form
-  columns,             // [{label, render(row)}]
-  rowLabel,            // (row) => string for delete confirm
-  emptyMessage,        // "No rows yet. Click 'Add' to create one."
+  fields,
+  columns,
+  rowLabel,
+  emptyMessage,
   addLabel = "Add",
+  formFooter,          // optional (form, setValues) => JSX — injected below form fields
 }) {
   const qc = useQueryClient();
   const [offset, setOffset] = useState(0);
@@ -245,7 +250,7 @@ export default function CatalogPage({
   const [deleteRow, setDeleteRow] = useState(null);
   // S5.M3 — client-side sort + active filter over the current page.
   const [sortBy, setSortBy] = useState("created_desc");
-  const [onlyActive, setOnlyActive] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const { data: pageData, isLoading, error } = useQuery({
     queryKey: [queryKey, offset, search],
@@ -260,7 +265,9 @@ export default function CatalogPage({
 
   // S5.M3 — apply client-side filter + sort on top of the paginated slice.
   const rows = (() => {
-    let out = onlyActive ? rawRows.filter((r) => r.is_active) : rawRows.slice();
+    let out = statusFilter === "active" ? rawRows.filter((r) => r.is_active)
+            : statusFilter === "inactive" ? rawRows.filter((r) => !r.is_active)
+            : rawRows.slice();
     const cmp = {
       created_desc: (a, b) => (b.created_at || "").localeCompare(a.created_at || ""),
       created_asc:  (a, b) => (a.created_at || "").localeCompare(b.created_at || ""),
@@ -342,11 +349,15 @@ export default function CatalogPage({
               )}
             </h3>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-              <label className="inline-flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                <input autoComplete="off" type="checkbox" checked={onlyActive} onChange={(e) => setOnlyActive(e.target.checked)}
-                       className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500" />
-                Only active
-              </label>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="h-9 rounded-lg border border-gray-200 bg-transparent px-2 text-xs text-gray-800 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+              >
+                <option value="all">All status</option>
+                <option value="active">Active only</option>
+                <option value="inactive">Inactive only</option>
+              </select>
               <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}
                       className="h-9 rounded-lg border border-gray-200 bg-transparent px-2 text-xs text-gray-800 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
                 <option value="created_desc">Newest first</option>
@@ -437,6 +448,7 @@ export default function CatalogPage({
           initial={initialFormFromRow(null)}
           fields={fields}
           isCreate
+          formFooter={formFooter}
           onClose={() => setShowCreate(false)}
           onSubmit={async (payload) => {
             await api.create(payload);
@@ -453,6 +465,7 @@ export default function CatalogPage({
           initial={initialFormFromRow(editRow)}
           fields={fields}
           isCreate={false}
+          formFooter={formFooter}
           onClose={() => setEditRow(null)}
           onSubmit={async (payload) => {
             await api.update(editRow.id, payload);

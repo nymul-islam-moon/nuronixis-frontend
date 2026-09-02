@@ -27,7 +27,7 @@ export default function AssignSubscriptionModal({ pageId, pageName, onClose, onS
 
   useEffect(() => {
     let cancelled = false;
-    bundlePackApi.list({ offset: 0, limit: 100, only_active: true })
+    bundlePackApi.list({ offset: 0, limit: 100, onlyActive: true })
       .then((res) => {
         if (cancelled) return;
         const items = res.items ?? res;

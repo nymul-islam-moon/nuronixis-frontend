@@ -222,11 +222,6 @@ export default function PageSubscription() {
                               Current Plan
                             </span>
                           )}
-                          {p.is_trial && (
-                            <span className="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/30">
-                              Trial
-                            </span>
-                          )}
                         </div>
                       </div>
 

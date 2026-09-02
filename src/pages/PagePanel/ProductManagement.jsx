@@ -1,8 +1,5 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import {
-  fetchPageUploadsList,
-  fetchMySubscription,
   submitProductUpload,
   updateProductUpload,
   deleteProductUpload,
@@ -12,42 +9,17 @@ import {
   streamPageJobProgress,
 } from "../../api";
 import { usePageOwnerAuth } from "../../hooks/usePageOwnerAuth";
+import { usePageUploads } from "../../hooks/usePageUploads";
+import { useSubscription } from "../../hooks/useSubscription";
+import { StatusBadge } from "../../components/Badge";
+import { PRODUCT_REVIEW_STATUS_MAP } from "../../constants/statusMaps";
 import { getProductValidationSummary } from "../../utils/tokenCalculator";
 import Layout from "../../components/Layout";
 import Pagination from "../../components/Pagination";
 import { logInfo, logError } from "../../logger";
 
-// review_status: pending | requested | live | rejected
-function StatusBadge({ status }) {
-  const cfg = {
-    pending: {
-      label: "Pending",
-      cls: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700",
-      dot: "bg-slate-400",
-    },
-    requested: {
-      label: "Under Review",
-      cls: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-800/50",
-      dot: "bg-indigo-500 animate-pulse",
-    },
-    live: {
-      label: "Live",
-      cls: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/50",
-      dot: "bg-emerald-500",
-    },
-    rejected: {
-      label: "Rejected",
-      cls: "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200/80 dark:border-rose-800/50",
-      dot: "bg-rose-500",
-    },
-  };
-  const c = cfg[status] || cfg.pending;
-  return (
-    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${c.cls}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${c.dot}`} />
-      {c.label}
-    </span>
-  );
+function ProductStatusBadge({ status }) {
+  return <StatusBadge value={status} statusMap={PRODUCT_REVIEW_STATUS_MAP} />;
 }
 
 const EMPTY_FORM = {
@@ -56,7 +28,6 @@ const EMPTY_FORM = {
 };
 
 export default function ProductManagement() {
-  const queryClient = useQueryClient();
   usePageOwnerAuth();
 
   const [form, setForm] = useState(EMPTY_FORM);
@@ -76,21 +47,11 @@ export default function ProductManagement() {
   const [bulkJobId, setBulkJobId] = useState(null);
   const [sendingAll, setSendingAll] = useState(false);
 
-  const uploadsQ = useQuery({
-    queryKey: ["page-uploads"],
-    queryFn: () => fetchPageUploadsList(0, 1000),
-  });
-  const subQ = useQuery({
-    queryKey: ["my-subscription"],
-    queryFn: fetchMySubscription,
-    refetchInterval: 60_000,
-  });
-
-  const products = uploadsQ.data?.data ?? [];
-  const sub = subQ.data;
+  const { uploads: products, refetch: refetchUploads } = usePageUploads();
+  const { subscription: sub } = useSubscription();
   const slotsPurchased = sub?.product_slots_purchased ?? 0;
   const occupiedSlots = products.filter(p =>
-    ["pending", "requested", "live"].includes(p.review_status)
+    ["pending", "submitted", "processing", "live", "failed"].includes(p.review_status)
   ).length;
   const slotsRemaining = Math.max(0, slotsPurchased - occupiedSlots);
   const noPlan = slotsPurchased === 0;
@@ -114,7 +75,7 @@ export default function ProductManagement() {
         });
         setCsvUploading(false);
         setCsvJobId(null);
-        setTimeout(() => uploadsQ.refetch(), 1000);
+        setTimeout(() => refetchUploads(), 1000);
       },
       (err) => {
         setCsvMsg({ type: "error", text: `❌ ${err}` });
@@ -141,7 +102,7 @@ export default function ProductManagement() {
         });
         setSendingAll(false);
         setBulkJobId(null);
-        setTimeout(() => uploadsQ.refetch(), 1000);
+        setTimeout(() => refetchUploads(), 1000);
       },
       (err) => {
         setFormMsg({ type: "error", text: `❌ ${err}` });
@@ -163,7 +124,7 @@ export default function ProductManagement() {
     return acc;
   }, {});
 
-  const statusOrder = { rejected: 0, pending: 1, requested: 2 };
+  const statusOrder = { rejected: 0, failed: 1, pending: 2, submitted: 3, processing: 4 };
   const filtered = (statusFilter === "all" ? [...tableProducts] : tableProducts.filter(p => p.review_status === statusFilter))
     .sort((a, b) => (statusOrder[a.review_status] ?? 9) - (statusOrder[b.review_status] ?? 9));
   const paginated = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
@@ -205,7 +166,7 @@ export default function ProductManagement() {
         setFormMsg({ type: "success", text: "✅ Product added. Send for review when ready." });
       }
       setForm(EMPTY_FORM);
-      await uploadsQ.refetch();
+      await refetchUploads();
     } catch (err) {
       logError("[PRODUCT MGT] form submit failed", { err: err.message });
       setFormMsg({ type: "error", text: err.message || "Error saving product." });
@@ -243,7 +204,7 @@ export default function ProductManagement() {
     try {
       await deleteProductUpload(product.id);
       logInfo("[PRODUCT MGT] Product deleted", { id: product.id });
-      await uploadsQ.refetch();
+      await refetchUploads();
     } catch (err) {
       logError("[PRODUCT MGT] delete failed", { err: err.message });
       setFormMsg({ type: "error", text: err.message || "Delete failed." });
@@ -255,7 +216,7 @@ export default function ProductManagement() {
       await submitProductForReview(product.id);
       logInfo("[PRODUCT MGT] Sent for review", { id: product.id });
       setFormMsg({ type: "success", text: `✅ "${product.product_name}" sent for review.` });
-      await uploadsQ.refetch();
+      await refetchUploads();
     } catch (err) {
       logError("[PRODUCT MGT] send for review failed", { err: err.message });
       setFormMsg({ type: "error", text: err.message || "Failed to send for review." });
@@ -274,7 +235,7 @@ export default function ProductManagement() {
       } else {
         setSendingAll(false);
         setFormMsg({ type: "success", text: `✅ ${res?.data?.submitted_count ?? 0} product(s) submitted for review.` });
-        await uploadsQ.refetch();
+        await refetchUploads();
       }
     } catch (err) {
       logError("[PRODUCT MGT] bulk submit failed", { err: err.message });
@@ -302,7 +263,7 @@ export default function ProductManagement() {
       } else {
         setCsvUploading(false);
         setCsvMsg({ type: "success", text: "✅ CSV uploaded." });
-        await uploadsQ.refetch();
+        await refetchUploads();
       }
     } catch (err) {
       logError("[PRODUCT MGT] CSV upload failed", { err: err.message });
@@ -590,8 +551,9 @@ export default function ProductManagement() {
               {[
                 { key: "all", label: `All (${statusCounts.all || 0})` },
                 { key: "pending", label: `Pending (${statusCounts.pending || 0})` },
-                { key: "requested", label: `In Review (${statusCounts.requested || 0})` },
+                { key: "submitted", label: `In Review (${statusCounts.submitted || 0})` },
                 { key: "rejected", label: `Rejected (${statusCounts.rejected || 0})` },
+                { key: "failed", label: `Failed (${statusCounts.failed || 0})` },
               ].map(({ key, label }) => (
                 <button
                   key={key}
@@ -618,7 +580,7 @@ export default function ProductManagement() {
             </div>
           </div>
 
-          {uploadsQ.isLoading ? (
+          {false ? (
             <div className="p-10 text-center text-sm text-gray-400">Loading…</div>
           ) : tableProducts.length === 0 ? (
             <div className="p-10 text-center text-sm text-gray-400">
@@ -638,7 +600,7 @@ export default function ProductManagement() {
                         <span className="font-semibold text-gray-900 dark:text-white text-sm truncate">
                           {product.product_name}
                         </span>
-                        <StatusBadge status={product.review_status} />
+                        <ProductStatusBadge status={product.review_status} />
                       </div>
                       <div className="flex flex-wrap gap-3 text-xs text-gray-400 dark:text-gray-500">
                         {product.category && <span>📂 {product.category}</span>}
@@ -708,15 +670,12 @@ export default function ProductManagement() {
                   </div>
                 ))}
               </div>
-              {filtered.length > PER_PAGE && (
-                <div className="px-5 py-4 border-t border-gray-100 dark:border-gray-800">
-                  <Pagination
-                    currentPage={page}
-                    totalPages={Math.ceil(filtered.length / PER_PAGE)}
-                    onPageChange={setPage}
-                  />
-                </div>
-              )}
+              <Pagination
+                currentPage={page}
+                totalItems={filtered.length}
+                pageSize={PER_PAGE}
+                onPageChange={setPage}
+              />
             </>
           )}
         </div>

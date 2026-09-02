@@ -1,9 +1,20 @@
-// Product Status Badges
+// Product normalization status (internal data-quality field, admin-only)
 export const PRODUCT_STATUS_MAP = {
-  live: { label: "Live", status: "success", animated: false },
-  enriching: { label: "Enriching", status: "warning", animated: true },
-  rejected: { label: "Rejected", status: "error", animated: false },
-  draft: { label: "Draft", status: "default", animated: false },
+  live:     { label: "Live",       status: "success", animated: false },
+  enriching: { label: "Processing", status: "warning", animated: true  },
+  rejected: { label: "Rejected",   status: "error",   animated: false },
+  draft:    { label: "Draft",      status: "default", animated: false },
+};
+
+// Product review_status — the real lifecycle visible to page owners and admin
+export const PRODUCT_REVIEW_STATUS_MAP = {
+  pending:    { label: "Pending",    status: "default", animated: false },
+  submitted:  { label: "Submitted",  status: "info",    animated: true  },
+  processing: { label: "Processing", status: "warning", animated: true  },
+  enriching:  { label: "Processing", status: "warning", animated: true  },
+  live:       { label: "Live",       status: "success", animated: false },
+  rejected:   { label: "Rejected",   status: "error",   animated: false },
+  failed:     { label: "Failed",     status: "error",   animated: false },
 };
 
 // Stock Status Badges

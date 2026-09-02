@@ -1,9 +1,13 @@
 import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
-import { fetchPageProducts, deletePageProduct, updateLiveProductSafeFields } from "../../api";
+import Pagination from "../../components/Pagination";
+import { StatusBadge } from "../../components/Badge";
 import { usePageOwnerAuth } from "../../hooks/usePageOwnerAuth";
+import { usePageProducts, useDeletePageProduct, useUpdatePageProduct } from "../../hooks/usePageProducts";
+import { PRODUCT_REVIEW_STATUS_MAP } from "../../constants/statusMaps";
+
+const PAGE_SIZE = 20;
 
 function StatCard({ label, value, dot, loading, icon }) {
   return (
@@ -38,36 +42,8 @@ function SkeletonRows({ cols = 6, rows = 5 }) {
   ));
 }
 
-function StatusBadge({ status }) {
-  const cfg = {
-    live: {
-      cls: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/50",
-      dot: "bg-emerald-500",
-      label: "Live",
-    },
-    enriching: {
-      cls: "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/50",
-      dot: "bg-amber-500 animate-pulse",
-      label: "Processing",
-    },
-    rejected: {
-      cls: "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200/80 dark:border-rose-800/50",
-      dot: "bg-rose-500",
-      label: "Rejected",
-    },
-    draft: {
-      cls: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700",
-      dot: "bg-slate-400",
-      label: "Draft",
-    },
-  };
-  const { cls, dot, label } = cfg[status] || cfg.draft;
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full border ${cls}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      {label}
-    </span>
-  );
+function ProductStatusBadge({ status }) {
+  return <StatusBadge value={status} statusMap={PRODUCT_REVIEW_STATUS_MAP} />;
 }
 
 function StockBadge({ stock }) {
@@ -138,10 +114,14 @@ function DeleteConfirmModal({ product, onConfirm, onCancel, deleting }) {
 
 export default function PageProducts() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   usePageOwnerAuth();
 
+  const { products, isLoading: loading, invalidate } = usePageProducts();
+  const deleteProduct = useDeletePageProduct();
+  const updateProduct = useUpdatePageProduct();
+
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -172,8 +152,7 @@ export default function PageProducts() {
     if (editForm.stock !== "" && editForm.stock !== null) patch.stock = Number(editForm.stock);
     if (editForm.post_link && editForm.post_link.trim()) patch.post_link = editForm.post_link.trim();
     try {
-      await updateLiveProductSafeFields(editTarget.id, patch);
-      await queryClient.invalidateQueries({ queryKey: ["page-products"] });
+      await updateProduct(editTarget.id, patch);
       setEditTarget(null);
       setActionMsg({ type: "success", text: `✅ Updated "${editTarget.product_name}"` });
     } catch (err) {
@@ -183,22 +162,15 @@ export default function PageProducts() {
     }
   };
 
-  const productsQ = useQuery({
-    queryKey: ["page-products"],
-    queryFn: () => fetchPageProducts(0, 1000),
-  });
-
-  const products = productsQ.data?.data?.items ?? [];
-  const loading = productsQ.isLoading;
-
   const filtered = products.filter((p) => {
     const q = search.toLowerCase();
     return !q || p.product_name?.toLowerCase().includes(q) || p.category?.toLowerCase().includes(q);
   });
+  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const counts = {
     total: products.length,
-    live: products.filter((p) => p.normalization_status === "ok").length,
+    live: products.filter((p) => p.review_status === "live").length,
   };
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -207,16 +179,16 @@ export default function PageProducts() {
     setActionMsg(null);
     const name = deleteTarget.product_name;
     try {
-      await deletePageProduct(deleteTarget.id);
+      await deleteProduct(deleteTarget.id);
       setDeleteTarget(null);
       setActionMsg({ type: "success", text: `✅ "${name}" deleted successfully.` });
-      queryClient.invalidateQueries({ queryKey: ["page-products"] });
+      invalidate();
     } catch (err) {
       setActionMsg({ type: "error", text: `❌ ${err.message}` });
     } finally {
       setDeleting(false);
     }
-  }, [deleteTarget, queryClient]);
+  }, [deleteTarget, deleteProduct, invalidate]);
 
   return (
     <Layout>
@@ -293,7 +265,7 @@ export default function PageProducts() {
               <input autoComplete="off"
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 placeholder="Search name, category..."
                 autoComplete="off"
                 className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all placeholder:text-slate-400"
@@ -301,11 +273,11 @@ export default function PageProducts() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-b-3xl">
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800">
-                  {["Product", "Category", "Price", "Stock", "Actions"].map((h) => (
+                  {["Product", "Category", "Price", "Stock", "Status", "Actions"].map((h) => (
                     <th key={h} className="px-6 py-3">
                       <p className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{h}</p>
                     </th>
@@ -314,15 +286,15 @@ export default function PageProducts() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {loading ? (
-                  <SkeletonRows cols={5} rows={5} />
+                  <SkeletonRows cols={6} rows={5} />
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
+                    <td colSpan={6} className="px-6 py-12 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
                       {search ? `No products match "${search}".` : 'No products found. Click "Upload Product" to get started.'}
                     </td>
                   </tr>
                 ) : (
-                  filtered.map((product) => (
+                  paginated.map((product) => (
                     <tr key={product.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
@@ -344,6 +316,9 @@ export default function PageProducts() {
                       </td>
                       <td className="px-6 py-4">
                         <StockBadge stock={product.stock} />
+                      </td>
+                      <td className="px-6 py-4">
+                        <ProductStatusBadge status={product.review_status} />
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-1.5">
@@ -374,6 +349,12 @@ export default function PageProducts() {
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={page}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
         </div>
       </div>
 
@@ -397,17 +378,7 @@ export default function PageProducts() {
             </div>
 
             <div className="flex items-center gap-2">
-              <StatusBadge
-                status={
-                  selectedProduct.normalization_status === "ok"
-                    ? "live"
-                    : selectedProduct.normalization_status === "partial"
-                    ? "enriching"
-                    : selectedProduct.normalization_status === "failed"
-                    ? "rejected"
-                    : "draft"
-                }
-              />
+              <ProductStatusBadge status={selectedProduct.review_status} />
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">

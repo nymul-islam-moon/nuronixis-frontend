@@ -70,6 +70,10 @@ export function ApprovalJobProvider({ children }) {
   const startJob = useCallback((pageId, jobId, totalItems = 0, pageName = "", initialProgress = null) => {
     logInfo("[ApprovalJobContext] Starting job", { pageId, jobId, totalItems });
 
+    // Synchronous guard: if a stream is already live for this job, don't open another.
+    // (setJobs is async so we can't rely on its internal guard to block stream creation.)
+    if (stopFns.current[jobId]) return;
+
     // Append — do NOT stop any other stream for this page. Concurrent jobs coexist.
     const newJob = {
       jobId,
@@ -89,9 +93,20 @@ export function ApprovalJobProvider({ children }) {
 
     setJobs((prev) => {
       const list = prev[pageId] || [];
-      // Guard against duplicate startJob for the same jobId (e.g., restore-on-refresh
-      // racing with an in-flight startJob call from an approve click).
-      if (list.some((j) => j.jobId === jobId)) return prev;
+      const existing = list.find((j) => j.jobId === jobId);
+      // Guard: don't add a duplicate while a stream is already live.
+      // But DO replace a failed/completed job — this allows reconnect after a
+      // Docker restart where the DB says the job is still active.
+      if (existing && existing.status === "processing") return prev;
+      if (existing) {
+        // Clean up any dead stream reference before replacing.
+        if (stopFns.current[jobId]) {
+          stopFns.current[jobId]();
+          delete stopFns.current[jobId];
+        }
+        const filtered = list.filter((j) => j.jobId !== jobId);
+        return { ...prev, [pageId]: [...filtered, newJob] };
+      }
       return { ...prev, [pageId]: [...list, newJob] };
     });
 
@@ -147,16 +162,14 @@ export function ApprovalJobProvider({ children }) {
 
   const getJobs = useCallback((pageId) => jobs[pageId] ?? [], [jobs]);
 
-  // On mount: restore any active jobs from the backend so a browser refresh
-  // doesn't lose progress bars that are still running.
-  // Only runs in admin sessions — page-owner sessions have no admin token and
-  // would just get a 401 that pollutes the browser console.
-  useEffect(() => {
+  // Restore active jobs from the backend (used on mount and on tab re-focus).
+  // Reconnects progress bars after browser refresh or Docker restart.
+  const restoreActiveJobs = useCallback(() => {
     if (!localStorage.getItem("admin_token")) return;
     fetchActiveAdminJobs()
       .then((activeJobs) => {
         if (!activeJobs.length) return;
-        logInfo("[ApprovalJobContext] Restoring active jobs after refresh", { count: activeJobs.length });
+        logInfo("[ApprovalJobContext] Restoring active jobs", { count: activeJobs.length });
         activeJobs.forEach((job) => {
           const pageId = job.page_id;
           const jobId  = job.job_id;
@@ -171,13 +184,28 @@ export function ApprovalJobProvider({ children }) {
             error_message:    job.error_message ?? null,
           };
 
+          // startJob handles both new jobs and reconnecting failed ones.
           startJob(pageId, jobId, job.total_items, "", initialProgress);
         });
       })
-      .catch(() => {
-        // Not an admin session or network error — silently ignore
-      });
+      .catch(() => {});
+  }, [startJob]);
+
+  // On mount: restore any active jobs so a browser refresh doesn't lose progress bars.
+  useEffect(() => {
+    restoreActiveJobs();
   }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+
+  // On tab re-focus: re-check for active jobs and reconnect broken streams.
+  // This handles Docker restarts — the SSE fails while Docker is down, but
+  // when it comes back and the admin switches to the tab, we reconnect.
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (!document.hidden) restoreActiveJobs();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, [restoreActiveJobs]);
 
   return (
     <ApprovalJobContext.Provider value={{ jobs, startJob, dismissJob, dismissAllJobs, getJobs }}>

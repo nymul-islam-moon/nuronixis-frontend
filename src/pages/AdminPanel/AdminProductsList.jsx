@@ -23,7 +23,7 @@ export default function AdminProductsList() {
   // Set first page as default
   useEffect(() => {
     if (pages?.items?.length && !selectedPageId) {
-      setSelectedPageId(pages.data[0].id);
+      setSelectedPageId(pages.items[0].id);
     }
   }, [pages, selectedPageId]);
 

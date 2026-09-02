@@ -53,7 +53,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
           delivery_charge_default: d.delivery_charge_default ?? "",
           max_delivery_days: d.max_delivery_days ?? "",
           return_policy: d.return_policy || "",
-          cod_enabled: d.cod_enabled || false,
+          cod_enabled: !!d.cod_enabled,
           accepted_payment_methods: d.accepted_payment_methods || [],
           delivery_area_overrides: d.delivery_area_overrides || [],
           business_types: d.business_types || [],
@@ -185,7 +185,6 @@ export default function BusinessProfileForm({ isRequired = false }) {
       }, 1500);
     } catch (err) {
       setError(err.message || "Failed to save profile.");
-    } finally {
       setLoading(false);
     }
   }

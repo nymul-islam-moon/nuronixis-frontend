@@ -228,8 +228,20 @@ export default function PageDetails() {
         </div>
 
         {isError ? (
-          <div className="rounded-3xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-500/10 p-6 text-sm text-red-700 dark:text-red-400">
-            Failed to load page details. Please try again.
+          <div className="rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-12 flex flex-col items-center gap-4 text-center">
+            <svg className="w-12 h-12 text-slate-300 dark:text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <p className="text-slate-500 dark:text-slate-400 text-sm">This page could not be found or no longer exists.</p>
+            <button
+              onClick={() => navigate("/dashboard")}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7m-9 5v6h4v-6m5 0H5" />
+              </svg>
+              Go to Dashboard
+            </button>
           </div>
         ) : isLoading ? (
           <div className="text-center py-12 text-sm text-slate-500 dark:text-slate-400">Loading page details...</div>
@@ -408,11 +420,11 @@ export default function PageDetails() {
                     <p className="text-xl font-black text-slate-900 dark:text-white">
                       {messagesRemaining !== null ? messagesRemaining.toLocaleString() : "—"}
                     </p>
-                    {bundle?.base_messages > 0 && messagesRemaining !== null && (
+                    {bundle?.messages_total > 0 && messagesRemaining !== null && (
                       <div className="mt-2 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                         <div
                           className="h-full rounded-full bg-blue-500 transition-all"
-                          style={{ width: `${Math.min(100, (messagesRemaining / bundle.base_messages) * 100)}%` }}
+                          style={{ width: `${Math.min(100, (messagesRemaining / bundle.messages_total) * 100)}%` }}
                         />
                       </div>
                     )}
@@ -423,11 +435,6 @@ export default function PageDetails() {
                 <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
                   <div>
                     <span className="font-semibold text-slate-700 dark:text-slate-300">CueBee</span>
-                    {!canEnableLLM && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {!page.is_meta_connected ? "Requires Meta connection" : "Requires active subscription"}
-                      </p>
-                    )}
                   </div>
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
                     canEnableLLM && page.llm_enabled

@@ -168,14 +168,16 @@ export default function AdminProductUploadReview() {
   const { startJob, jobs } = useApprovalJobs();
   const queryClient = useQueryClient();
 
-  // Optimistically drop the given upload IDs from the cached pending list
-  // so the row disappears immediately, before the delayed refetch runs.
-  // Prevents a second click on a row that was just approved/rejected.
+  // Tracks IDs that the admin has approved this session. Survives React Query
+  // refetches — even after a tab-focus refetch brings back stale server data,
+  // the approved items stay filtered out of the displayed list.
+  const approvedIdsRef = useRef(new Set());
+
   const dropFromPendingCache = (uploadIds) => {
-    const idSet = new Set(uploadIds);
+    uploadIds.forEach((id) => approvedIdsRef.current.add(id));
     queryClient.setQueryData(["pending-uploads"], (old) => {
       if (!old?.data) return old;
-      return { ...old, data: old.data.filter((u) => !idSet.has(u.id)) };
+      return { ...old, data: old.data.filter((u) => !approvedIdsRef.current.has(u.id)) };
     });
   };
 
@@ -195,7 +197,7 @@ export default function AdminProductUploadReview() {
   });
 
   const pages   = pagesData?.items ?? [];
-  const uploads = uploadsData?.data ?? [];
+  const uploads = (uploadsData?.data ?? []).filter((u) => !approvedIdsRef.current.has(u.id));
 
   const uploadsByPage = uploads.reduce((acc, u) => {
     if (!acc[u.page_id]) acc[u.page_id] = [];

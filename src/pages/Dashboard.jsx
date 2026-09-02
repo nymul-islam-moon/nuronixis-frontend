@@ -1,16 +1,16 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  fetchPages,
-  fetchPageUploadsList,
-  fetchPageProducts,
-  fetchMySubscription,
-} from "../api";
+import { fetchPages } from "../api";
 import Layout from "../components/Layout";
 import OnboardingTour from "../components/OnboardingTour";
 import { usePageAuthGuard } from "../hooks/useAuthGuard";
 import { usePageMe } from "../hooks/usePageMe";
+import { usePageProducts } from "../hooks/usePageProducts";
+import { usePageUploads } from "../hooks/usePageUploads";
+import { useSubscription } from "../hooks/useSubscription";
+import { QK } from "../lib/queryKeys";
+import { extractList } from "../lib/apiHelpers";
 
 const isAdmin = () => !!localStorage.getItem("admin_token");
 const isPageOwner = () => !!localStorage.getItem("page_token");
@@ -89,11 +89,11 @@ export default function Dashboard() {
     }, [navigate]);
 
     const pagesQ = useQuery({
-      queryKey: ["pages"],
+      queryKey: QK.ADMIN_PAGES,
       queryFn: fetchPages,
       enabled: !!localStorage.getItem("admin_token"),
     });
-    const allPages = pagesQ.data?.items ?? [];
+    const allPages = extractList(pagesQ.data);
     const pages = allPages.slice(0, 6);
 
     // Admin dashboard stat card — "Active" means the page currently holds an
@@ -209,52 +209,16 @@ export default function Dashboard() {
     usePageAuthGuard();
     const meQ = usePageMe();
 
-    const uploadsQ = useQuery({
-      queryKey: ["page-uploads"],
-      queryFn: () => fetchPageUploadsList(0, 1000),
-      enabled: !!localStorage.getItem("page_token"),
-    });
-
-    const productsQ = useQuery({
-      queryKey: ["page-products"],
-      queryFn: () => fetchPageProducts(0, 100),
-      enabled: !!localStorage.getItem("page_token"),
-    });
-
-    const subscriptionQ = useQuery({
-      queryKey: ["my-subscription"],
-      queryFn: fetchMySubscription,
-      enabled: !!localStorage.getItem("page_token"),
-      refetchInterval: 5 * 60 * 1000,
-    });
-
-    const uploads = uploadsQ.data?.data ?? [];
-    const products = productsQ.data?.data?.items ?? [];
-
-    const subscription = subscriptionQ.data;
-    let hoursUntilExpiry = null;
-    let subscriptionExpired = false;
-    if (subscription?.server_paid_until) {
-      const expiryMs = new Date(subscription.server_paid_until).getTime();
-      if (!Number.isNaN(expiryMs)) {
-        const diffMs = expiryMs - Date.now();
-        hoursUntilExpiry = diffMs / (1000 * 60 * 60);
-        subscriptionExpired = diffMs <= 0;
-      }
-    }
-    const messagesRemaining = subscription?.messages_remaining;
-    const lowMessages =
-      !subscriptionExpired &&
-      typeof messagesRemaining === "number" &&
-      messagesRemaining > 0 &&
-      messagesRemaining <= 10;
+    const { uploads, isLoading: uploadsLoading } = usePageUploads();
+    const { products } = usePageProducts();
+    const { subscription, hoursUntilExpiry, isExpired: subscriptionExpired, isLowMessages: lowMessages, messagesRemaining } = useSubscription();
 
     const stats = {
-      totalDrafts: uploads.filter((u) => u.submission_status === "draft").length,
-      totalSubmitted: uploads.filter((u) => u.submission_status === "submitted_for_review").length,
-      totalApproved: uploads.filter((u) => u.submission_status === "approved").length,
+      totalDrafts: uploads.filter((u) => u.review_status === "pending").length,
+      totalSubmitted: uploads.filter((u) => u.review_status === "submitted").length,
+      totalApproved: uploads.filter((u) => u.review_status === "live").length,
       totalLive: products.length,
-      totalRejected: uploads.filter((u) => u.submission_status === "rejected").length,
+      totalRejected: uploads.filter((u) => u.review_status === "rejected").length,
     };
 
     return (
@@ -336,7 +300,7 @@ export default function Dashboard() {
           {/* Section Analytics */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <SectionCard
-              loading={uploadsQ.isLoading}
+              loading={uploadsLoading}
               title="Product Submissions"
               icon={
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -351,7 +315,7 @@ export default function Dashboard() {
             />
 
             <SectionCard
-              loading={productsQ.isLoading}
+              loading={false}
               title="Catalog & Status"
               icon={
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
