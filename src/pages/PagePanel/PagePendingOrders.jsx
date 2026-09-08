@@ -3,6 +3,21 @@ import { useState, useEffect } from "react";
 import Layout from "../../components/Layout";
 import { fetchPendingOrders, approveOrder, rejectOrder } from "../../api";
 
+// Compose the structured BD address fields into a single display line.
+// Order matches the backend `compose_address` helper so admin / customer
+// see the same string.
+function formatOrderAddress(order) {
+  const parts = [
+    order.street_address,
+    order.union_area,
+    order.upazila,
+    order.district,
+    order.post_code,
+    order.landmark,
+  ].filter((p) => p && String(p).trim());
+  return parts.join(", ");
+}
+
 function _fmtWindow(seconds) {
   if (seconds === null || seconds === undefined) return { label: "—", tone: "gray" };
   if (seconds <= 0) return { label: "Closed", tone: "red-strong" };
@@ -157,7 +172,7 @@ function OrderDetailsModal({ order, onClose }) {
             </div>
             <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 p-3.5 space-y-1">
               <p className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">Delivery Address</p>
-              <p className="font-semibold text-slate-900 dark:text-white break-words line-clamp-2">{order.customer_address || "—"}</p>
+              <p className="font-semibold text-slate-900 dark:text-white break-words line-clamp-2">{formatOrderAddress(order) || "—"}</p>
               {order.delivery_zone && (
                 <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Zone: {order.delivery_zone}</p>
               )}
@@ -370,7 +385,7 @@ export default function PagePendingOrders() {
                           <div className="text-[10px] font-mono text-slate-400 mt-0.5">PSID: {o.psid?.slice(0, 12)}…</div>
                         </td>
                         <td className="px-6 py-4 text-xs font-medium text-slate-700 dark:text-slate-300 max-w-xs">
-                          <div className="truncate">{o.customer_address || "—"}</div>
+                          <div className="truncate">{formatOrderAddress(o) || "—"}</div>
                           {o.delivery_zone && (
                             <div className="text-[10px] font-semibold text-slate-400 mt-0.5">Zone: {o.delivery_zone}</div>
                           )}
