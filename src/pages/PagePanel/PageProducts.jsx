@@ -277,7 +277,7 @@ export default function PageProducts() {
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800">
-                  {["Product", "Category", "Price", "Stock", "Status", "Actions"].map((h) => (
+                  {["Product", "Category", "Price", "Stock", "Sold", "Status", "Actions"].map((h) => (
                     <th key={h} className="px-6 py-3">
                       <p className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{h}</p>
                     </th>
@@ -286,10 +286,10 @@ export default function PageProducts() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {loading ? (
-                  <SkeletonRows cols={6} rows={5} />
+                  <SkeletonRows cols={7} rows={5} />
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
+                    <td colSpan={7} className="px-6 py-12 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
                       {search ? `No products match "${search}".` : 'No products found. Click "Upload Product" to get started.'}
                     </td>
                   </tr>
@@ -316,6 +316,9 @@ export default function PageProducts() {
                       </td>
                       <td className="px-6 py-4">
                         <StockBadge stock={product.stock} />
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="text-xs font-extrabold text-slate-900 dark:text-white">{product.sold_count ?? 0}</span>
                       </td>
                       <td className="px-6 py-4">
                         <ProductStatusBadge status={product.review_status} />
