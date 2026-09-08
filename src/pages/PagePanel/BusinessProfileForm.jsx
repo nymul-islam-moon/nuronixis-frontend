@@ -4,6 +4,33 @@ import { getBusinessProfile, updateBusinessProfile, fetchBusinessTypes } from ".
 import { useDarkMode } from "../../context/DarkModeContext";
 import Layout from "../../components/Layout";
 
+// Ordered address fields — must mirror backend address_fields.py.
+const ADDRESS_FIELDS = [
+  { key: "district",       label: "District (জেলা)" },
+  { key: "upazila",        label: "Upazila (উপজেলা)" },
+  { key: "union_area",     label: "Area / Union (এলাকা)" },
+  { key: "post_code",      label: "Post Code (পোস্ট কোড)" },
+  { key: "street_address", label: "Street / House (রোড/বাড়ি)" },
+  { key: "landmark",       label: "Landmark (ল্যান্ডমার্ক)" },
+];
+const DEFAULT_ADDRESS_FIELD_CONFIG = [
+  { key: "district",       enabled: true,  required: true  },
+  { key: "upazila",        enabled: true,  required: true  },
+  { key: "union_area",     enabled: true,  required: false },
+  { key: "post_code",      enabled: true,  required: false },
+  { key: "street_address", enabled: true,  required: true  },
+  { key: "landmark",       enabled: false, required: false },
+];
+function mergeAddressConfig(raw) {
+  const byKey = new Map();
+  (raw || []).forEach((it) => {
+    if (it && it.key) byKey.set(it.key, { ...it, enabled: !!it.enabled, required: !!it.required });
+  });
+  return DEFAULT_ADDRESS_FIELD_CONFIG.map(
+    (def) => byKey.get(def.key) || { ...def }
+  );
+}
+
 export default function BusinessProfileForm({ isRequired = false }) {
   const navigate = useNavigate();
   const { dark, toggle: toggleDark } = useDarkMode();
@@ -29,6 +56,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
     accepted_payment_methods: [],
     delivery_area_overrides: [],
     business_types: [],
+    address_field_config: DEFAULT_ADDRESS_FIELD_CONFIG,
   });
 
   const [paymentMethod, setPaymentMethod] = useState({ method: "", number: "" });
@@ -57,6 +85,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
           accepted_payment_methods: d.accepted_payment_methods || [],
           delivery_area_overrides: d.delivery_area_overrides || [],
           business_types: d.business_types || [],
+          address_field_config: mergeAddressConfig(d.address_field_config),
         });
       }
     } catch (err) {
@@ -133,6 +162,21 @@ export default function BusinessProfileForm({ isRequired = false }) {
     setAreaOverride({ area: "", charge: "" });
   }
 
+  function toggleAddressField(key, prop) {
+    setFormData((prev) => {
+      const next = prev.address_field_config.map((item) => {
+        if (item.key !== key) return item;
+        const updated = { ...item, [prop]: !item[prop] };
+        // required ⇒ enabled (invariant matches backend)
+        if (prop === "required" && updated.required) updated.enabled = true;
+        if (prop === "enabled" && !updated.enabled) updated.required = false;
+        return updated;
+      });
+      return { ...prev, address_field_config: next };
+    });
+    setError("");
+  }
+
   function handleRemoveAreaOverride(index) {
     setFormData((prev) => ({
       ...prev,
@@ -163,6 +207,11 @@ export default function BusinessProfileForm({ isRequired = false }) {
       return;
     }
 
+    if (!formData.address_field_config.some((f) => f.enabled)) {
+      setError("Enable at least one address field for the checkout form.");
+      return;
+    }
+
     setLoading(true);
     try {
       await updateBusinessProfile({
@@ -177,6 +226,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
             ? formData.delivery_area_overrides
             : undefined,
         business_types: formData.business_types,
+        address_field_config: formData.address_field_config,
       });
       localStorage.setItem("page_business_complete", "1");
       setSuccess("Profile saved successfully!");
@@ -443,6 +493,66 @@ export default function BusinessProfileForm({ isRequired = false }) {
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* Section: Customer Address Fields */}
+          <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xl shadow-slate-200/40 dark:shadow-none overflow-hidden">
+            <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/20">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                  </svg>
+                </div>
+                Customer Address Fields
+              </h2>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Choose which address fields customers must fill in the checkout form on Messenger. Enable only what you need to deliver.
+              </p>
+            </div>
+            <div className="p-6">
+              <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-50 dark:bg-slate-900/40 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    <tr>
+                      <th className="px-4 py-3 text-left">Field</th>
+                      <th className="px-4 py-3 text-center w-32">Enabled</th>
+                      <th className="px-4 py-3 text-center w-32">Required</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {ADDRESS_FIELDS.map((f) => {
+                      const cfg = formData.address_field_config.find((c) => c.key === f.key) ||
+                        { enabled: false, required: false };
+                      return (
+                        <tr key={f.key} className="text-slate-800 dark:text-slate-200">
+                          <td className="px-4 py-3 font-semibold">{f.label}</td>
+                          <td className="px-4 py-3 text-center">
+                            <input
+                              type="checkbox"
+                              checked={cfg.enabled}
+                              onChange={() => toggleAddressField(f.key, "enabled")}
+                              className="w-5 h-5 rounded-lg border-slate-300 text-brand-500 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-800"
+                            />
+                          </td>
+                          <td className="px-4 py-3 text-center">
+                            <input
+                              type="checkbox"
+                              checked={cfg.required}
+                              onChange={() => toggleAddressField(f.key, "required")}
+                              className="w-5 h-5 rounded-lg border-slate-300 text-brand-500 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-800"
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                Ticking Required will also enable the field automatically.
+              </p>
             </div>
           </div>
 
