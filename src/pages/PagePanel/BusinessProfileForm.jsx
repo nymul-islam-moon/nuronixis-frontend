@@ -49,6 +49,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
 
   const [formData, setFormData] = useState({
     business_address: "",
+    contact_phone: "",
     delivery_charge_default: "",
     max_delivery_days: "",
     return_policy: "",
@@ -78,6 +79,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
         const d = profile.profile ?? profile;
         setFormData({
           business_address: d.business_address || "",
+          contact_phone: d.contact_phone || "",
           delivery_charge_default: d.delivery_charge_default ?? "",
           max_delivery_days: d.max_delivery_days ?? "",
           return_policy: d.return_policy || "",
@@ -212,10 +214,16 @@ export default function BusinessProfileForm({ isRequired = false }) {
       return;
     }
 
+    if (formData.contact_phone && !/^\d{11}$/.test(formData.contact_phone.trim())) {
+      setError("Contact phone must be exactly 11 digits.");
+      return;
+    }
+
     setLoading(true);
     try {
       await updateBusinessProfile({
         business_address: formData.business_address,
+        contact_phone: formData.contact_phone || null,
         delivery_charge_default: parseFloat(formData.delivery_charge_default),
         max_delivery_days: parseInt(formData.max_delivery_days),
         return_policy: formData.return_policy,
@@ -382,6 +390,25 @@ export default function BusinessProfileForm({ isRequired = false }) {
                   placeholder="e.g., House 12, Road 5, Block B, Mirpur, Dhaka"
                   className="w-full rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all resize-none"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
+                  Contact Phone (shown to customers)
+                </label>
+                <input
+                  autoComplete="off"
+                  type="text"
+                  name="contact_phone"
+                  value={formData.contact_phone}
+                  onChange={handleInputChange}
+                  maxLength={11}
+                  placeholder="e.g., 01712345678"
+                  className="w-full h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all"
+                />
+                <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                  This number is included in the order-approval message so customers can call for order queries. Leave blank to omit it.
+                </p>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-5">
