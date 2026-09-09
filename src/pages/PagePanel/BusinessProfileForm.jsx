@@ -56,12 +56,15 @@ export default function BusinessProfileForm({ isRequired = false }) {
     cod_enabled: false,
     accepted_payment_methods: [],
     delivery_area_overrides: [],
+    restock_eta_days: "",
+    delivery_weight_tiers: [],
     business_types: [],
     address_field_config: DEFAULT_ADDRESS_FIELD_CONFIG,
   });
 
   const [paymentMethod, setPaymentMethod] = useState({ method: "", number: "" });
   const [areaOverride, setAreaOverride] = useState({ area: "", charge: "" });
+  const [weightTier, setWeightTier] = useState({ max_kg: "", charge: "" });
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
   useEffect(() => {
@@ -86,6 +89,8 @@ export default function BusinessProfileForm({ isRequired = false }) {
           cod_enabled: !!d.cod_enabled,
           accepted_payment_methods: d.accepted_payment_methods || [],
           delivery_area_overrides: d.delivery_area_overrides || [],
+          restock_eta_days: d.restock_eta_days ?? "",
+          delivery_weight_tiers: d.delivery_weight_tiers || [],
           business_types: d.business_types || [],
           address_field_config: mergeAddressConfig(d.address_field_config),
         });
@@ -188,6 +193,37 @@ export default function BusinessProfileForm({ isRequired = false }) {
     }));
   }
 
+  function handleAddWeightTier() {
+    if (weightTier.charge === "" || Number(weightTier.charge) < 0) {
+      setError("Weight tier needs a valid charge.");
+      return;
+    }
+    const max_kg = weightTier.max_kg === "" ? null : Number(weightTier.max_kg);
+    if (max_kg !== null && (!Number.isFinite(max_kg) || max_kg <= 0)) {
+      setError("Max kg must be > 0, or leave blank for the top tier.");
+      return;
+    }
+    setFormData((prev) => ({
+      ...prev,
+      delivery_weight_tiers: [
+        ...prev.delivery_weight_tiers,
+        { max_kg, charge: Number(weightTier.charge) },
+      ].sort((a, b) => {
+        if (a.max_kg === null) return 1;
+        if (b.max_kg === null) return -1;
+        return a.max_kg - b.max_kg;
+      }),
+    }));
+    setWeightTier({ max_kg: "", charge: "" });
+  }
+
+  function handleRemoveWeightTier(index) {
+    setFormData((prev) => ({
+      ...prev,
+      delivery_weight_tiers: prev.delivery_weight_tiers.filter((_, i) => i !== index),
+    }));
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
@@ -233,6 +269,9 @@ export default function BusinessProfileForm({ isRequired = false }) {
           formData.delivery_area_overrides.length > 0
             ? formData.delivery_area_overrides
             : undefined,
+        restock_eta_days:
+          formData.restock_eta_days === "" ? null : parseInt(formData.restock_eta_days),
+        delivery_weight_tiers: formData.delivery_weight_tiers,
         business_types: formData.business_types,
         address_field_config: formData.address_field_config,
       });
@@ -516,6 +555,96 @@ export default function BusinessProfileForm({ isRequired = false }) {
                       className="px-5 h-11 rounded-2xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-white transition-all shrink-0"
                     >
                       + Add Override
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Restock ETA */}
+              <div className="pt-6 border-t border-slate-100 dark:border-slate-800">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+                  Restock ETA (days)
+                </label>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+                  When a customer asks for an out-of-stock product, the bot replies with this number. Leave blank for a generic "we'll notify you" message.
+                </p>
+                <div className="relative w-40">
+                  <input autoComplete="off"
+                    type="number"
+                    name="restock_eta_days"
+                    value={formData.restock_eta_days}
+                    onChange={handleInputChange}
+                    min="1"
+                    placeholder="7"
+                    className="w-full h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 pr-14 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all"
+                  />
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Days</span>
+                </div>
+              </div>
+
+              {/* Weight-based delivery tiers */}
+              <div className="pt-6 border-t border-slate-100 dark:border-slate-800">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+                  Weight-Based Delivery Charge
+                </label>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+                  Added on top of the area charge based on total order weight. Leave "Max Kg" blank for the top open-ended tier (applies to any order heavier than the previous tier).
+                </p>
+                {formData.delivery_weight_tiers.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+                    {formData.delivery_weight_tiers.map((tier, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center justify-between p-3.5 rounded-2xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-emerald-950/20 text-slate-800 dark:text-white"
+                      >
+                        <div>
+                          <p className="text-xs font-bold">
+                            {tier.max_kg === null ? "Above top tier" : `Up to ${tier.max_kg} kg`}
+                          </p>
+                          <p className="text-xs text-emerald-700 dark:text-emerald-400 font-extrabold mt-0.5">
+                            + {tier.charge} BDT
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveWeightTier(index)}
+                          className="p-1.5 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-rose-500 rounded-xl transition-colors"
+                          title="Remove tier"
+                        >
+                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input autoComplete="off"
+                    type="number"
+                    value={weightTier.max_kg}
+                    onChange={(e) => setWeightTier({ ...weightTier, max_kg: e.target.value })}
+                    placeholder="Max kg (blank = top tier)"
+                    step="0.1"
+                    min="0"
+                    className="flex-1 h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all"
+                  />
+                  <div className="flex gap-2.5">
+                    <input autoComplete="off"
+                      type="number"
+                      value={weightTier.charge}
+                      onChange={(e) => setWeightTier({ ...weightTier, charge: e.target.value })}
+                      placeholder="Charge"
+                      step="0.01"
+                      min="0"
+                      className="w-28 h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddWeightTier}
+                      className="px-5 h-11 rounded-2xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-white transition-all shrink-0"
+                    >
+                      + Add Tier
                     </button>
                   </div>
                 </div>

@@ -6,6 +6,13 @@ import { StatusBadge } from "../../components/Badge";
 import { usePageOwnerAuth } from "../../hooks/usePageOwnerAuth";
 import { usePageProducts, useDeletePageProduct, useUpdatePageProduct } from "../../hooks/usePageProducts";
 import { PRODUCT_REVIEW_STATUS_MAP } from "../../constants/statusMaps";
+import { updateProductAvailability, updateProductWeight } from "../../api";
+
+const AVAILABILITY_OPTIONS = [
+  { value: "in_stock", label: "In stock" },
+  { value: "out_of_stock", label: "Out of stock" },
+  { value: "discontinued", label: "Discontinued" },
+];
 
 const PAGE_SIZE = 20;
 
@@ -127,7 +134,7 @@ export default function PageProducts() {
   const [deleting, setDeleting] = useState(false);
   const [actionMsg, setActionMsg] = useState(null);
   const [editTarget, setEditTarget] = useState(null);
-  const [editForm, setEditForm] = useState({ price: "", discount_price: "", stock: "", post_link: "" });
+  const [editForm, setEditForm] = useState({ price: "", discount_price: "", stock: "", post_link: "", weight_kg: "" });
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState(null);
 
@@ -138,6 +145,7 @@ export default function PageProducts() {
       discount_price: product.discount_price ?? "",
       stock: product.stock ?? "",
       post_link: product.post_link ?? "",
+      weight_kg: product.weight_grams != null ? (product.weight_grams / 1000) : "",
     });
     setEditError(null);
   };
@@ -153,12 +161,36 @@ export default function PageProducts() {
     if (editForm.post_link && editForm.post_link.trim()) patch.post_link = editForm.post_link.trim();
     try {
       await updateProduct(editTarget.id, patch);
+      const newWeightGrams = editForm.weight_kg === "" || editForm.weight_kg === null
+        ? null
+        : Math.round(parseFloat(editForm.weight_kg) * 1000);
+      const currentWeightGrams = editTarget.weight_grams ?? null;
+      if (newWeightGrams !== currentWeightGrams) {
+        await updateProductWeight(editTarget.id, newWeightGrams);
+      }
       setEditTarget(null);
       setActionMsg({ type: "success", text: `✅ Updated "${editTarget.product_name}"` });
+      invalidate();
     } catch (err) {
       setEditError(err.message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAvailabilityChange = async (product, newState) => {
+    try {
+      const result = await updateProductAvailability(product.id, newState);
+      const notified = result?.notified_customers ?? 0;
+      setActionMsg({
+        type: "success",
+        text: notified > 0
+          ? `✅ Availability updated. ${notified} waiting customer(s) notified.`
+          : `✅ Availability set to "${newState.replace("_", " ")}".`,
+      });
+      invalidate();
+    } catch (err) {
+      setActionMsg({ type: "error", text: err.message });
     }
   };
 
@@ -277,7 +309,7 @@ export default function PageProducts() {
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800">
-                  {["Product", "Category", "Price", "Stock", "Sold", "Status", "Actions"].map((h) => (
+                  {["Product", "Category", "Price", "Stock", "Availability", "Sold", "Status", "Actions"].map((h) => (
                     <th key={h} className="px-6 py-3">
                       <p className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{h}</p>
                     </th>
@@ -286,10 +318,10 @@ export default function PageProducts() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {loading ? (
-                  <SkeletonRows cols={7} rows={5} />
+                  <SkeletonRows cols={8} rows={5} />
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
+                    <td colSpan={8} className="px-6 py-12 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
                       {search ? `No products match "${search}".` : 'No products found. Click "Upload Product" to get started.'}
                     </td>
                   </tr>
@@ -316,6 +348,17 @@ export default function PageProducts() {
                       </td>
                       <td className="px-6 py-4">
                         <StockBadge stock={product.stock} />
+                      </td>
+                      <td className="px-6 py-4">
+                        <select
+                          value={product.availability_state || "in_stock"}
+                          onChange={(e) => handleAvailabilityChange(product, e.target.value)}
+                          className="text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/80 px-2 py-1.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                        >
+                          {AVAILABILITY_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                          ))}
+                        </select>
                       </td>
                       <td className="px-6 py-4">
                         <span className="text-xs font-extrabold text-slate-900 dark:text-white">{product.sold_count ?? 0}</span>
@@ -556,6 +599,19 @@ export default function PageProducts() {
                   onChange={(e) => setEditForm({ ...editForm, post_link: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
                 />
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Weight (kg)</label>
+                <input autoComplete="off"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  value={editForm.weight_kg}
+                  onChange={(e) => setEditForm({ ...editForm, weight_kg: e.target.value })}
+                  placeholder="Leave blank if unknown"
+                  className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+                />
+                <p className="text-[10px] mt-0.5 text-slate-400">Per-unit shipping weight. Feeds the weight-tier delivery charge.</p>
               </div>
             </div>
 
