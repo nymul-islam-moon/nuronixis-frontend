@@ -289,6 +289,54 @@ export async function sweepSubscriptionLifecycle() {
   return data.data;
 }
 
+// ── Mid-period top-up + subscription history + retention settings ────────
+
+// Adds messages / product slots to the page's CURRENT period. Does NOT extend
+// the end date — a top-up buys quantity, not time.
+export async function applyTopup(pageId, payload) {
+  const url = `${BASE}/api/admin/pages/${pageId}/topup`;
+  const { res, data } = await _apiFetch(`POST ${url}`, url, {
+    method: "POST", headers: authHeaders(), body: JSON.stringify(payload),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (!res.ok || !data.success) throw new Error(data.message || "Top-up failed.");
+  return data.data;
+}
+
+// Toggle the owner's hard-delete button on/off.
+export async function setDeletePermission(pageId, enabled) {
+  const url = `${BASE}/api/admin/pages/${pageId}/delete-permission`;
+  const { res, data } = await _apiFetch(`POST ${url}`, url, {
+    method: "POST", headers: authHeaders(), body: JSON.stringify({ enabled }),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to update delete permission.");
+  return data.data;
+}
+
+// Period-grouped history for one page (admin view).
+export const fetchPageSubscriptionHistory = (pageId) =>
+  _adminGet(`/api/admin/pages/${pageId}/subscription-history`);
+
+// Pages whose plan lapses soon — the admin's call list.
+export const fetchExpiringSoon = (days = 7) =>
+  _adminGet(`/api/admin/pages/subscriptions/expiring-soon?days=${days}`);
+
+// Data-retention window (days kept after lapse before hard delete).
+export const fetchRetentionSettings = () =>
+  _adminGet(`/api/admin/pages/subscription/retention-settings`);
+
+export async function updateRetentionSettings(gracePeriodDays) {
+  const url = `${BASE}/api/admin/pages/subscription/retention-settings`;
+  const { res, data } = await _apiFetch(`PUT ${url}`, url, {
+    method: "PUT", headers: authHeaders(),
+    body: JSON.stringify({ grace_period_days: gracePeriodDays }),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to save settings.");
+  return data.data;
+}
+
 // S9.M4 — admin cost-cap snapshot.
 export const fetchCostCapSnapshot = () => _adminGet(`/api/admin/pages/cost-cap`);
 
@@ -502,6 +550,24 @@ export async function fetchAvailableBundlePacks() {
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load packs.");
+  return data.data;
+}
+
+// Period-grouped history for the signed-in page. Same payload shape as the
+// admin endpoint so both panels share one component.
+export async function fetchMySubscriptionHistory() {
+  const res = await fetch(`${BASE}/api/page/subscription-history`, { headers: _pageAuthHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load history.");
+  return data.data;
+}
+
+export async function fetchMySubscriptionAlerts() {
+  const res = await fetch(`${BASE}/api/page/subscription-alerts`, { headers: _pageAuthHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load alerts.");
   return data.data;
 }
 

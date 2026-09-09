@@ -16,6 +16,8 @@ export const QK = {
   PAGE_ORDERS:       ["page-orders"],
   PAGE_BUSINESS:     ["page-business"],
   PAGE_COSTS:        ["page-costs"],
+  PAGE_SUB_HISTORY:  ["page-subscription-history"],
+  PAGE_SUB_ALERTS:   ["page-subscription-alerts"],
 
   // ── Admin ────────────────────────────────────────────────────────
   ADMIN_ME:          ["admin-me"],
@@ -29,4 +31,7 @@ export const QK = {
   ADMIN_JOBS:        (pageId) => ["admin-jobs", pageId],
   ADMIN_COSTS:       (pageId) => ["admin-costs", pageId],
   ADMIN_FAILED:      (pageId) => ["admin-failed-products", pageId],
+  ADMIN_SUB_HISTORY: (pageId) => ["admin-subscription-history", pageId],
+  ADMIN_EXPIRING:    (days) => ["admin-expiring-soon", days],
+  ADMIN_RETENTION:   ["admin-retention-settings"],
 };
