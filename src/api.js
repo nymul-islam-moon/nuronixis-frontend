@@ -1195,6 +1195,49 @@ export async function fetchBusinessTypes() {
   return data.data;
 }
 
+// PAGE OWNER: Availability / weight patches on a live product
+export async function updateProductAvailability(productId, availabilityState) {
+  const res = await fetch(`${BASE}/api/page/products/${productId}/availability`, {
+    method: "PATCH",
+    headers: authHeaders(),
+    body: JSON.stringify({ availability_state: availabilityState }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to update availability.");
+  return data.data;
+}
+
+export async function updateProductWeight(productId, weightGrams) {
+  const res = await fetch(`${BASE}/api/page/products/${productId}/weight`, {
+    method: "PATCH",
+    headers: authHeaders(),
+    body: JSON.stringify({ weight_grams: weightGrams }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to update weight.");
+  return data.data;
+}
+
+// PAGE OWNER: Stock Requests dashboard
+export async function fetchStockRequests(status = "pending") {
+  const url = new URL(`${BASE}/api/page/stock-requests`);
+  url.searchParams.set("status", status);
+  const res = await fetch(url, { headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load stock requests.");
+  return data.data || [];
+}
+
+export async function deleteStockRequest(requestId) {
+  const res = await fetch(`${BASE}/api/page/stock-requests/${requestId}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete stock request.");
+  return true;
+}
+
 // PAGE OWNER: View products (NO costs)
 export async function fetchPageProducts(offset = 0, limit = 20) {
   const url = new URL(`${BASE}/api/page/products`);

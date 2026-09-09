@@ -24,7 +24,7 @@ function ProductStatusBadge({ status }) {
 
 const EMPTY_FORM = {
   product_name: "", post_link: "", category: "",
-  description: "", price: "", discount_price: "", stock: "",
+  description: "", price: "", discount_price: "", stock: "", weight_kg: "",
 };
 
 export default function ProductManagement() {
@@ -155,6 +155,7 @@ export default function ProductManagement() {
       price: form.price ? parseFloat(form.price) : null,
       discount_price: form.discount_price ? parseFloat(form.discount_price) : null,
       stock: form.stock ? parseInt(form.stock) : null,
+      weight_grams: form.weight_kg ? Math.round(parseFloat(form.weight_kg) * 1000) : null,
     };
     try {
       if (editingId) {
@@ -185,6 +186,7 @@ export default function ProductManagement() {
       price: product.price != null ? String(product.price) : "",
       discount_price: product.discount_price != null ? String(product.discount_price) : "",
       stock: product.stock != null ? String(product.stock) : "",
+      weight_kg: product.weight_grams != null ? String(product.weight_grams / 1000) : "",
     };
     setForm(loaded);
     setValidation(getProductValidationSummary(loaded));
@@ -416,6 +418,19 @@ export default function ProductManagement() {
                   disabled={submitting}
                 />
                 <p className="text-[10px] mt-0.5 text-gray-400">Max 10,00,000 units</p>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Weight (kg)</label>
+                <input
+                  autoComplete="off"
+                  type="number" min="0" step="0.1"
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  placeholder="e.g. 1.5"
+                  value={form.weight_kg}
+                  onChange={e => handleFormChange("weight_kg", e.target.value)}
+                  disabled={submitting}
+                />
+                <p className="text-[10px] mt-0.5 text-gray-400">Shipping weight per unit</p>
               </div>
             </div>
             <div>
