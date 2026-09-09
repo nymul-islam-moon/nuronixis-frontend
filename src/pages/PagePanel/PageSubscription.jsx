@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
-import { fetchMySubscription, fetchAvailableBundlePacks } from "../../api";
+import { fetchMySubscription, fetchAvailableBundlePacks, fetchMySubscriptionHistory } from "../../api";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
+import { QK } from "../../lib/queryKeys";
+import SubscriptionHistory from "../../components/SubscriptionHistory";
+import SubscriptionAlerts from "../../components/SubscriptionAlerts";
 
 function fmtDate(iso) {
   if (!iso) return "—";
@@ -73,6 +76,10 @@ export default function PageSubscription() {
     queryKey: ["available-bundle-packs"],
     queryFn: fetchAvailableBundlePacks,
   });
+  const historyQ = useQuery({
+    queryKey: QK.PAGE_SUB_HISTORY,
+    queryFn: fetchMySubscriptionHistory,
+  });
   useAuthGuard(subQ.error, packsQ.error);
 
   const sub = subQ.data;
@@ -95,6 +102,8 @@ export default function PageSubscription() {
             </p>
           </div>
         </div>
+
+        <SubscriptionAlerts />
 
         {/* Current Plan Overview Card */}
         <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 sm:p-8 shadow-xl shadow-slate-200/40 dark:shadow-none space-y-6">
@@ -284,6 +293,22 @@ export default function PageSubscription() {
               })}
             </div>
           )}
+        </div>
+
+        {/* Subscription history — same component the admin panel renders */}
+        <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 sm:p-8 shadow-xl shadow-slate-200/40 dark:shadow-none">
+          <div className="pb-4 border-b border-slate-100 dark:border-slate-800 mb-4">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Subscription History</h3>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Every plan you have bought, with any top-ups applied during that plan.
+            </p>
+          </div>
+          <SubscriptionHistory
+            data={historyQ.data}
+            isLoading={historyQ.isLoading}
+            isError={historyQ.isError}
+            emptyLabel="No subscription history yet."
+          />
         </div>
       </div>
     </Layout>
