@@ -1,12 +1,13 @@
 import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import Pagination from "../../components/Pagination";
 import { StatusBadge } from "../../components/Badge";
 import { usePageOwnerAuth } from "../../hooks/usePageOwnerAuth";
 import { usePageProducts, useDeletePageProduct, useUpdatePageProduct } from "../../hooks/usePageProducts";
 import { PRODUCT_REVIEW_STATUS_MAP } from "../../constants/statusMaps";
-import { updateProductAvailability, updateProductWeight } from "../../api";
+import { updateProductAvailability, updateProductWeight, fetchMySubscription } from "../../api";
 
 const AVAILABILITY_OPTIONS = [
   { value: "in_stock", label: "In stock" },
@@ -125,6 +126,11 @@ export default function PageProducts() {
 
   const { products, isLoading: loading, invalidate } = usePageProducts();
   const deleteProduct = useDeletePageProduct();
+  const { data: subscription } = useQuery({
+    queryKey: ["my_subscription"],
+    queryFn: fetchMySubscription,
+  });
+  const canDelete = !!subscription?.delete_button_enabled;
   const updateProduct = useUpdatePageProduct();
 
   const [search, setSearch] = useState("");
@@ -380,13 +386,15 @@ export default function PageProducts() {
                           >
                             Edit
                           </button>
-                          <button
-                            onClick={() => setDeleteTarget(product)}
-                            disabled={deleting}
-                            className="px-3 py-1.5 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/50 rounded-xl hover:bg-rose-100 text-xs font-extrabold transition-all disabled:opacity-40"
-                          >
-                            Delete
-                          </button>
+                          {canDelete && (
+                            <button
+                              onClick={() => setDeleteTarget(product)}
+                              disabled={deleting}
+                              className="px-3 py-1.5 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/50 rounded-xl hover:bg-rose-100 text-xs font-extrabold transition-all disabled:opacity-40"
+                            >
+                              Delete
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -502,15 +510,17 @@ export default function PageProducts() {
               >
                 Close
               </button>
-              <button
-                onClick={() => {
-                  setSelectedProduct(null);
-                  setDeleteTarget(selectedProduct);
-                }}
-                className="py-2.5 px-4 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 font-extrabold text-xs rounded-2xl border border-rose-200 dark:border-rose-800/50 transition-all"
-              >
-                Delete
-              </button>
+              {canDelete && (
+                <button
+                  onClick={() => {
+                    setSelectedProduct(null);
+                    setDeleteTarget(selectedProduct);
+                  }}
+                  className="py-2.5 px-4 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 font-extrabold text-xs rounded-2xl border border-rose-200 dark:border-rose-800/50 transition-all"
+                >
+                  Delete
+                </button>
+              )}
             </div>
           </div>
         </div>

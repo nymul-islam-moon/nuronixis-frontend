@@ -576,7 +576,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                     onChange={handleInputChange}
                     min="1"
                     placeholder="7"
-                    className="w-full h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 pr-14 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all"
+                    className="w-full h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 pr-14 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all dark:[color-scheme:dark] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                   <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Days</span>
                 </div>
@@ -592,14 +592,22 @@ export default function BusinessProfileForm({ isRequired = false }) {
                 </p>
                 {formData.delivery_weight_tiers.length > 0 && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
-                    {formData.delivery_weight_tiers.map((tier, index) => (
+                    {formData.delivery_weight_tiers.map((tier, index) => {
+                      const prevMax = index > 0 ? formData.delivery_weight_tiers[index - 1].max_kg : 0;
+                      const rangeLabel =
+                        tier.max_kg === null
+                          ? `≥ ${prevMax}kg`
+                          : index === 0
+                            ? `< ${tier.max_kg}kg`
+                            : `${prevMax}kg ≤ w < ${tier.max_kg}kg`;
+                      return (
                       <div
                         key={index}
                         className="flex items-center justify-between p-3.5 rounded-2xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-emerald-950/20 text-slate-800 dark:text-white"
                       >
                         <div>
                           <p className="text-xs font-bold">
-                            {tier.max_kg === null ? "Above top tier" : `Up to ${tier.max_kg} kg`}
+                            {rangeLabel}
                           </p>
                           <p className="text-xs text-emerald-700 dark:text-emerald-400 font-extrabold mt-0.5">
                             + {tier.charge} BDT
@@ -616,7 +624,8 @@ export default function BusinessProfileForm({ isRequired = false }) {
                           </svg>
                         </button>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
                 <div className="flex flex-col sm:flex-row gap-2.5">
@@ -627,7 +636,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                     placeholder="Max kg (blank = top tier)"
                     step="0.1"
                     min="0"
-                    className="flex-1 h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all"
+                    className="flex-1 h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all dark:[color-scheme:dark] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                   <div className="flex gap-2.5">
                     <input autoComplete="off"
@@ -637,7 +646,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                       placeholder="Charge"
                       step="0.01"
                       min="0"
-                      className="w-28 h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all"
+                      className="w-28 h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all dark:[color-scheme:dark] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                     <button
                       type="button"
