@@ -326,14 +326,35 @@ export const fetchExpiringSoon = (days = 7) =>
 export const fetchRetentionSettings = () =>
   _adminGet(`/api/admin/pages/subscription/retention-settings`);
 
-export async function updateRetentionSettings(gracePeriodDays) {
+export async function updateRetentionSettings(patch) {
+  // patch may contain any of: grace_period_days, default_retention_delivery_days,
+  // order_pending_review_days, order_retention_buffer_days,
+  // order_cancelled_retention_days. Backwards-compat: number → grace only.
+  const body = typeof patch === "number" ? { grace_period_days: patch } : patch;
   const url = `${BASE}/api/admin/pages/subscription/retention-settings`;
   const { res, data } = await _apiFetch(`PUT ${url}`, url, {
     method: "PUT", headers: authHeaders(),
-    body: JSON.stringify({ grace_period_days: gracePeriodDays }),
+    body: JSON.stringify(body),
   });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to save settings.");
+  return data.data;
+}
+
+// Preview counts of orders the next retention sweep would delete.
+export const fetchRetentionPreview = () =>
+  _adminGet(`/api/admin/pages/subscription/retention-settings/preview`);
+
+// Per-page admin override for the retention delivery-days baseline.
+// Pass null to clear the override.
+export async function setPageRetentionDeliveryDays(pageId, days) {
+  const url = `${BASE}/api/admin/pages/${pageId}/retention-delivery-days`;
+  const { res, data } = await _apiFetch(`PUT ${url}`, url, {
+    method: "PUT", headers: authHeaders(),
+    body: JSON.stringify({ retention_delivery_days: days }),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to set override.");
   return data.data;
 }
 
