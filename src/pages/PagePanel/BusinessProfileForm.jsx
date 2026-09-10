@@ -58,6 +58,8 @@ export default function BusinessProfileForm({ isRequired = false }) {
     delivery_area_overrides: [],
     restock_eta_days: "",
     delivery_weight_tiers: [],
+    backorder_enabled: false,
+    backorder_extra_days: 7,
     business_types: [],
     address_field_config: DEFAULT_ADDRESS_FIELD_CONFIG,
   });
@@ -91,6 +93,8 @@ export default function BusinessProfileForm({ isRequired = false }) {
           delivery_area_overrides: d.delivery_area_overrides || [],
           restock_eta_days: d.restock_eta_days ?? "",
           delivery_weight_tiers: d.delivery_weight_tiers || [],
+          backorder_enabled: !!d.backorder_enabled,
+          backorder_extra_days: d.backorder_extra_days ?? 7,
           business_types: d.business_types || [],
           address_field_config: mergeAddressConfig(d.address_field_config),
         });
@@ -272,6 +276,9 @@ export default function BusinessProfileForm({ isRequired = false }) {
         restock_eta_days:
           formData.restock_eta_days === "" ? null : parseInt(formData.restock_eta_days),
         delivery_weight_tiers: formData.delivery_weight_tiers,
+        backorder_enabled: !!formData.backorder_enabled,
+        backorder_extra_days:
+          formData.backorder_extra_days === "" ? 0 : parseInt(formData.backorder_extra_days),
         business_types: formData.business_types,
         address_field_config: formData.address_field_config,
       });
@@ -657,6 +664,56 @@ export default function BusinessProfileForm({ isRequired = false }) {
                     </button>
                   </div>
                 </div>
+              </div>
+
+              {/* Backorder */}
+              <div className="pt-6 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-start justify-between gap-4 mb-3">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      Backorder
+                    </label>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      When a customer orders more than available stock, split into a normal line for the available quantity plus a preorder line for the excess. Off means those orders are refused with a "reduce quantity" reply.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, backorder_enabled: !formData.backorder_enabled })}
+                    className="relative shrink-0"
+                    title={formData.backorder_enabled ? "Disable backorder" : "Enable backorder"}
+                  >
+                    <div className={`block h-7 w-14 rounded-full transition-colors duration-200 ${
+                      formData.backorder_enabled ? "bg-brand-500" : "bg-slate-200 dark:bg-slate-700"
+                    }`} />
+                    <div className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${
+                      formData.backorder_enabled ? "translate-x-7" : "translate-x-0"
+                    }`} />
+                  </button>
+                </div>
+
+                {formData.backorder_enabled && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+                      Extra days on top of max delivery time
+                    </label>
+                    <div className="relative w-40">
+                      <input autoComplete="off"
+                        type="number"
+                        name="backorder_extra_days"
+                        value={formData.backorder_extra_days}
+                        onChange={handleInputChange}
+                        min="0"
+                        placeholder="7"
+                        className="w-full h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 pr-14 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all dark:[color-scheme:dark] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      />
+                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Days</span>
+                    </div>
+                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                      Preorder ETA quoted to the customer = max delivery time + this.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </div>
