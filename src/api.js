@@ -1239,6 +1239,29 @@ export async function updateProductWeight(productId, weightGrams) {
   return data.data;
 }
 
+// PAGE OWNER: Preorder queue — orders with status='preorder'. Backend enriches
+// each row with product_stock + can_convert so the Convert button is gated
+// without a second call.
+export async function fetchPreorderOrders() {
+  const res = await fetch(`${BASE}/api/page/orders?status=preorder`, {
+    headers: authHeaders(),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load preorders.");
+  return data.data?.orders || [];
+}
+
+// PAGE OWNER: Manually promote a preorder Order to awaiting_admin_review.
+export async function convertPreorderOrder(orderId) {
+  const res = await fetch(`${BASE}/api/page/orders/${orderId}/convert`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to convert preorder.");
+  return data.data;
+}
+
 // PAGE OWNER: Stock Requests dashboard
 export async function fetchStockRequests(status = "pending") {
   const url = new URL(`${BASE}/api/page/stock-requests`);
