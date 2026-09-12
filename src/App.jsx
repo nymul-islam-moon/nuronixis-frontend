@@ -24,6 +24,7 @@ import AdminLlmStats from "./pages/AdminPanel/AdminLlmStats";
 import AdminTtfv from "./pages/AdminPanel/AdminTtfv";
 import PageLogin from "./pages/PagePanel/PageLogin";
 import PagePendingOrders from "./pages/PagePanel/PagePendingOrders";
+import PagePreorders from "./pages/PagePanel/PagePreorders";
 import PageSubscription from "./pages/PagePanel/PageSubscription";
 import BusinessProfileForm from "./pages/PagePanel/BusinessProfileForm";
 import ProductManagement from "./pages/PagePanel/ProductManagement";
@@ -164,6 +165,7 @@ export default function App() {
           <Route element={<PageBusinessLayout />}>
             <Route path="/page/dashboard" element={<Dashboard />} />
             <Route path="/page/pending-orders" element={<PagePendingOrders />} />
+            <Route path="/page/preorders" element={<PagePreorders />} />
             <Route path="/page/subscription" element={<PageSubscription />} />
             <Route path="/page/business-info/edit" element={<BusinessProfileForm isRequired={false} />} />
             <Route path="/page/products" element={<PageProducts />} />
