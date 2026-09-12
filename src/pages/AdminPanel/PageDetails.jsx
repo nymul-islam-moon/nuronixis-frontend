@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
-import { fetchPage, connectPageMeta, adminResetPagePassword, fetchWebhookHealth, toggleConversationLog, setDeletePermission, setPageRetentionDeliveryDays, fetchRetentionSettings } from "../../api";
+import { fetchPage, connectPageMeta, adminResetPagePassword, fetchWebhookHealth, toggleConversationLog, setDeletePermission } from "../../api";
 
 function fmtDate(iso) {
   if (!iso) return "—";
@@ -85,29 +85,12 @@ export default function PageDetails() {
   // Delete-button permission toggle
   const [deletePermToggling, setDeletePermToggling] = useState(false);
 
-  // Retention delivery-days override
-  const [retentionDraft, setRetentionDraft] = useState("");
-  const [retentionSaving, setRetentionSaving] = useState(false);
-  const [retentionSaved, setRetentionSaved] = useState(false);
-
   const { data: pageData, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin_page", pageId],
     queryFn: () => fetchPage(pageId),
   });
 
-  // Global retention defaults — used to show what this page falls back to
-  // when the per-page override is cleared.
-  const { data: retentionDefaults } = useQuery({
-    queryKey: ["admin_retention_defaults"],
-    queryFn: fetchRetentionSettings,
-  });
-
   const page = pageData || {};
-
-  useEffect(() => {
-    setRetentionDraft(page.retention_delivery_days == null ? "" : String(page.retention_delivery_days));
-    setRetentionSaved(false);
-  }, [page.retention_delivery_days]);
 
   const sub = page.subscription ?? {};
   const subscriptionState = sub.state ?? null;
@@ -119,8 +102,6 @@ export default function PageDetails() {
   const bundle = sub.bundle_pack ?? null;
 
   const productsCount = page.catalog?.products_count ?? 0;
-  const ordersTotal = page.orders?.total ?? 0;
-  const ordersByStatus = page.orders?.by_status ?? null;
 
   const canEnableLLM = page.is_meta_connected && subscriptionState === "active";
 
@@ -160,30 +141,6 @@ export default function PageDetails() {
       setMetaStatusError(err.message || "Failed to check status.");
     } finally {
       setMetaStatusLoading(false);
-    }
-  };
-
-  const handleSaveRetention = async () => {
-    const trimmed = retentionDraft.trim();
-    let payload = null;
-    if (trimmed !== "") {
-      const parsed = parseInt(trimmed, 10);
-      if (!Number.isFinite(parsed) || parsed < 0 || parsed > 365) {
-        alert("Enter a number between 0 and 365, or leave blank to use the default.");
-        return;
-      }
-      payload = parsed;
-    }
-    setRetentionSaving(true);
-    setRetentionSaved(false);
-    try {
-      await setPageRetentionDeliveryDays(pageId, payload);
-      await refetch();
-      setRetentionSaved(true);
-    } catch (err) {
-      alert("Failed to save override: " + (err.message || "Unknown error"));
-    } finally {
-      setRetentionSaving(false);
     }
   };
 
@@ -305,9 +262,8 @@ export default function PageDetails() {
           <div className="space-y-8">
 
             {/* Quick stats */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
               <StatBox label="Products" value={productsCount} />
-              <StatBox label="Total Orders" value={ordersTotal} />
               <StatBox
                 label="Days Left"
                 value={serverDaysLeft !== null ? `${serverDaysLeft}d` : "—"}
@@ -571,68 +527,6 @@ export default function PageDetails() {
               </div>
             </div>
 
-            {/* Order retention override */}
-            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
-              <div className="flex items-start justify-between gap-4 mb-4">
-                <div>
-                  <h2 className="text-base font-black text-slate-900 dark:text-white">Order Retention Override</h2>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    Per-page delivery-days used by the nightly order-retention sweep.
-                    Leave blank to use the system default
-                    {retentionDefaults?.default_retention_delivery_days != null && (
-                      <> ({retentionDefaults.default_retention_delivery_days} days)</>
-                    )}.
-                    Owners cannot see or edit this — reserved for paid tiers.
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-                <label className="flex-1 block">
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    Retention delivery days (0-365, blank = default)
-                  </span>
-                  <input
-                    type="number" min="0" max="365"
-                    value={retentionDraft}
-                    onChange={(e) => { setRetentionDraft(e.target.value); setRetentionSaved(false); }}
-                    placeholder={retentionDefaults?.default_retention_delivery_days != null ? String(retentionDefaults.default_retention_delivery_days) : "8"}
-                    className="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/40 px-3 py-2 text-sm text-slate-900 dark:text-white/90 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={handleSaveRetention}
-                  disabled={retentionSaving || retentionDraft === (page.retention_delivery_days == null ? "" : String(page.retention_delivery_days))}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 shrink-0"
-                >
-                  {retentionSaving ? "Saving…" : "Save"}
-                </button>
-              </div>
-              {retentionSaved && (
-                <p className="mt-3 text-xs text-emerald-600 dark:text-emerald-400">
-                  Override saved. Applies on the next nightly sweep.
-                </p>
-              )}
-              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                Formula: <span className="font-mono">Confirmed = reviewed_at + retention_delivery_days + buffer</span>
-                (buffer + pending window are global, editable in Retention Settings).
-              </p>
-            </div>
-
-            {/* Order Breakdown */}
-            {ordersByStatus && Object.keys(ordersByStatus).length > 0 && (
-              <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
-                <h2 className="text-base font-black text-slate-900 dark:text-white mb-5">Order Breakdown</h2>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  {Object.entries(ordersByStatus).map(([s, count]) => (
-                    <div key={s} className="rounded-xl bg-slate-50 dark:bg-slate-800 p-4 text-center">
-                      <p className="text-2xl font-bold text-slate-900 dark:text-white">{count}</p>
-                      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1 capitalize">{s}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         )}
       </div>
