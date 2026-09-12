@@ -166,7 +166,7 @@ export default function PageProducts() {
     if (editForm.stock !== "" && editForm.stock !== null) patch.stock = Number(editForm.stock);
     if (editForm.post_link && editForm.post_link.trim()) patch.post_link = editForm.post_link.trim();
     try {
-      await updateProduct(editTarget.id, patch);
+      const result = await updateProduct(editTarget.id, patch);
       const newWeightGrams = editForm.weight_kg === "" || editForm.weight_kg === null
         ? null
         : Math.round(parseFloat(editForm.weight_kg) * 1000);
@@ -174,8 +174,10 @@ export default function PageProducts() {
       if (newWeightGrams !== currentWeightGrams) {
         await updateProductWeight(editTarget.id, newWeightGrams);
       }
+      const promoted = result?.data?.promoted_preorders ?? 0;
+      const suffix = promoted > 0 ? ` ${promoted} pending order(s) promoted to review.` : "";
       setEditTarget(null);
-      setActionMsg({ type: "success", text: `✅ Updated "${editTarget.product_name}"` });
+      setActionMsg({ type: "success", text: `✅ Updated "${editTarget.product_name}".${suffix}` });
       invalidate();
     } catch (err) {
       setEditError(err.message);
@@ -315,7 +317,7 @@ export default function PageProducts() {
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800">
-                  {["Product", "Category", "Price", "Stock", "Availability", "Sold", "Status", "Actions"].map((h) => (
+                  {["Product", "Category", "Price", "Stock", "Pending", "Availability", "Sold", "Status", "Actions"].map((h) => (
                     <th key={h} className="px-6 py-3">
                       <p className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{h}</p>
                     </th>
@@ -324,10 +326,10 @@ export default function PageProducts() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {loading ? (
-                  <SkeletonRows cols={8} rows={5} />
+                  <SkeletonRows cols={9} rows={5} />
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-6 py-12 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
+                    <td colSpan={9} className="px-6 py-12 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
                       {search ? `No products match "${search}".` : 'No products found. Click "Upload Product" to get started.'}
                     </td>
                   </tr>
@@ -354,6 +356,15 @@ export default function PageProducts() {
                       </td>
                       <td className="px-6 py-4">
                         <StockBadge stock={product.stock} />
+                      </td>
+                      <td className="px-6 py-4">
+                        {product.pending_order_qty > 0 ? (
+                          <span className="inline-flex items-center px-2 py-1 rounded-lg text-xs font-extrabold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/50">
+                            {product.pending_order_qty}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold">—</span>
+                        )}
                       </td>
                       <td className="px-6 py-4">
                         <select
@@ -457,6 +468,11 @@ export default function PageProducts() {
               <div className="bg-slate-50 dark:bg-slate-950/50 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
                 <p className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">Stock</p>
                 <StockBadge stock={selectedProduct.stock} />
+                {selectedProduct.pending_order_qty > 0 && selectedProduct.next_refill_qty != null && (
+                  <p className="text-[10px] mt-1.5 font-bold text-rose-600 dark:text-rose-400">
+                    Pending: {selectedProduct.pending_order_qty} · Refill {selectedProduct.next_refill_qty} to fulfill the next order.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -600,6 +616,11 @@ export default function PageProducts() {
                   onChange={(e) => setEditForm({ ...editForm, stock: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
                 />
+                {editTarget.pending_order_qty > 0 && editTarget.next_refill_qty != null && (
+                  <p className="text-[10px] mt-1 font-bold text-rose-600 dark:text-rose-400">
+                    Refill {editTarget.next_refill_qty} to fulfill the next pending order ({editTarget.pending_order_qty} unit(s) queued).
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Post Link (URL)</label>
