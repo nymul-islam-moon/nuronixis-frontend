@@ -56,7 +56,6 @@ export default function BusinessProfileForm({ isRequired = false }) {
     cod_enabled: false,
     accepted_payment_methods: [],
     delivery_area_overrides: [],
-    restock_eta_days: "",
     delivery_weight_tiers: [],
     backorder_enabled: false,
     backorder_extra_days: 7,
@@ -91,7 +90,6 @@ export default function BusinessProfileForm({ isRequired = false }) {
           cod_enabled: !!d.cod_enabled,
           accepted_payment_methods: d.accepted_payment_methods || [],
           delivery_area_overrides: d.delivery_area_overrides || [],
-          restock_eta_days: d.restock_eta_days ?? "",
           delivery_weight_tiers: d.delivery_weight_tiers || [],
           backorder_enabled: !!d.backorder_enabled,
           backorder_extra_days: d.backorder_extra_days ?? 7,
@@ -273,8 +271,6 @@ export default function BusinessProfileForm({ isRequired = false }) {
           formData.delivery_area_overrides.length > 0
             ? formData.delivery_area_overrides
             : undefined,
-        restock_eta_days:
-          formData.restock_eta_days === "" ? null : parseInt(formData.restock_eta_days),
         delivery_weight_tiers: formData.delivery_weight_tiers,
         backorder_enabled: !!formData.backorder_enabled,
         backorder_extra_days:
@@ -567,28 +563,6 @@ export default function BusinessProfileForm({ isRequired = false }) {
                 </div>
               </div>
 
-              {/* Restock ETA */}
-              <div className="pt-6 border-t border-slate-100 dark:border-slate-800">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-                  Restock ETA (days)
-                </label>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
-                  When a customer asks for an out-of-stock product, the bot replies with this number. Leave blank for a generic "we'll notify you" message.
-                </p>
-                <div className="relative w-40">
-                  <input autoComplete="off"
-                    type="number"
-                    name="restock_eta_days"
-                    value={formData.restock_eta_days}
-                    onChange={handleInputChange}
-                    min="1"
-                    placeholder="7"
-                    className="w-full h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 pr-14 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all dark:[color-scheme:dark] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                  />
-                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Days</span>
-                </div>
-              </div>
-
               {/* Weight-based delivery tiers */}
               <div className="pt-6 border-t border-slate-100 dark:border-slate-800">
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
@@ -674,7 +648,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                       Backorder
                     </label>
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      When a customer orders more than available stock, split into a normal line for the available quantity plus a preorder line for the excess. Off means those orders are refused with a "reduce quantity" reply.
+                      Accept orders when stock is 0. Excess goes on preorder.
                     </p>
                   </div>
                   <button
@@ -695,7 +669,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                 {formData.backorder_enabled && (
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-                      Extra days on top of max delivery time
+                      Preorder delivery — extra days added to normal delivery
                     </label>
                     <div className="relative w-40">
                       <input autoComplete="off"
@@ -710,7 +684,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Days</span>
                     </div>
                     <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                      Preorder ETA quoted to the customer = max delivery time + this.
+                      Customer sees: normal delivery days + this = preorder ETA.
                     </p>
                   </div>
                 )}
