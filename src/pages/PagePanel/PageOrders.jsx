@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Layout from "../../components/Layout";
 import {
   fetchAllOrders,
@@ -55,6 +55,25 @@ function fmtCurrency(n) {
   if (n === null || n === undefined) return "—";
   return `৳${Number(n).toFixed(2)}`;
 }
+
+function fmtWindow(seconds) {
+  if (seconds === null || seconds === undefined) return { label: "—", tone: "gray" };
+  if (seconds <= 0) return { label: "Closed", tone: "red-strong" };
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const label = h > 0 ? `${h}h ${m}m` : `${m}m`;
+  if (seconds < 30 * 60) return { label, tone: "red" };
+  if (seconds < 2 * 60 * 60) return { label, tone: "amber" };
+  return { label, tone: "green" };
+}
+
+const WINDOW_BADGE = {
+  green: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50",
+  amber: "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800/50 animate-pulse",
+  red: "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800/50 animate-pulse",
+  "red-strong": "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700 line-through",
+  gray: "bg-slate-50 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700",
+};
 
 function RejectModal({ order, onClose, onSubmit }) {
   const [note, setNote] = useState("");
@@ -245,6 +264,13 @@ export default function PageOrders() {
 
   const orders = useMemo(() => data || [], [data]);
 
+  // Rerender every minute so the Meta window countdown ticks visibly.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => t + 1), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
   async function onApprove(order) {
     setBusyId(order.id);
     try {
@@ -388,6 +414,7 @@ export default function PageOrders() {
                     <th className="px-4 py-3.5 text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Items</th>
                     <th className="px-4 py-3.5 text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">Total</th>
                     <th className="px-4 py-3.5 text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center">Status</th>
+                    <th className="px-4 py-3.5 text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center">Meta Window</th>
                     <th className="px-4 py-3.5 text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Placed</th>
                     <th className="px-4 py-3.5 text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">Actions</th>
                   </tr>
@@ -399,6 +426,8 @@ export default function PageOrders() {
                     const badge = STATUS_BADGE[o.status] || STATUS_BADGE.pending;
                     const isPending = o.status === "awaiting_admin_review";
                     const isPreorder = o.status === "preorder";
+                    const win = isPending ? fmtWindow(o.messaging_window_remaining_seconds) : null;
+                    const windowClosed = win?.tone === "red-strong";
                     return (
                       <tr key={o.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
                         <td className="px-4 py-4">
@@ -442,6 +471,18 @@ export default function PageOrders() {
                             {o.status?.replace(/_/g, " ") || "—"}
                           </span>
                         </td>
+                        <td className="px-4 py-4 text-center">
+                          {win ? (
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${WINDOW_BADGE[win.tone]}`}
+                              title="Meta 24-hour messaging window remaining"
+                            >
+                              ⏱ {win.label}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">—</span>
+                          )}
+                        </td>
                         <td className="px-4 py-4">
                           <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                             {fmtDate(o.created_at)}
@@ -465,7 +506,8 @@ export default function PageOrders() {
                                 </button>
                                 <button
                                   onClick={() => onApprove(o)}
-                                  disabled={busyId === o.id}
+                                  disabled={busyId === o.id || windowClosed}
+                                  title={windowClosed ? "Meta window closed — customer will not receive automated message" : ""}
                                   className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-500 active:scale-[0.98] text-white rounded-xl text-xs font-extrabold transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md shadow-brand-600/20"
                                 >
                                   {busyId === o.id ? "…" : "Approve"}
