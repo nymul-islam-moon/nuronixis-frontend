@@ -664,14 +664,7 @@ export async function submitProductUpload(productData) {
   return data;
 }
 
-// PAGE OWNER: S8.M11 — pending order queue + approve/reject on THIS page
-export async function fetchPendingOrders(offset = 0, limit = 50) {
-  const p = new URLSearchParams({ offset, limit });
-  const res = await fetch(`${BASE}/api/page/orders/pending?${p}`, { headers: _pageAuthHeaders() });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load orders.");
-  return data.data;
-}
+// PAGE OWNER: S8.M11 — approve/reject on THIS page
 export async function approveOrder(orderId) {
   const res = await fetch(`${BASE}/api/page/orders/${orderId}/approve`, {
     method: "POST", headers: _pageAuthHeaders(),
@@ -1239,15 +1232,16 @@ export async function updateProductWeight(productId, weightGrams) {
   return data.data;
 }
 
-// PAGE OWNER: Preorder queue — orders with status='preorder'. Backend enriches
-// each row with product_stock + can_convert so the Convert button is gated
-// without a second call.
-export async function fetchPreorderOrders() {
-  const res = await fetch(`${BASE}/api/page/orders?status=preorder`, {
-    headers: authHeaders(),
-  });
+// PAGE OWNER: Unified orders list for the single Orders view.
+// Pass status="all" (or omit) to fetch every status; otherwise a specific one.
+export async function fetchAllOrders(statusFilter = "all") {
+  const url = new URL(`${BASE}/api/page/orders`);
+  if (statusFilter && statusFilter !== "all") {
+    url.searchParams.set("status", statusFilter);
+  }
+  const res = await fetch(url, { headers: authHeaders() });
   const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load preorders.");
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load orders.");
   return data.data?.orders || [];
 }
 
