@@ -28,7 +28,6 @@ import PageSubscription from "./pages/PagePanel/PageSubscription";
 import BusinessProfileForm from "./pages/PagePanel/BusinessProfileForm";
 import ProductManagement from "./pages/PagePanel/ProductManagement";
 import PageProducts from "./pages/PagePanel/PageProducts";
-import PageStockRequests from "./pages/PagePanel/PageStockRequests";
 
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem("admin_token");
@@ -167,7 +166,6 @@ export default function App() {
             <Route path="/page/subscription" element={<PageSubscription />} />
             <Route path="/page/business-info/edit" element={<BusinessProfileForm isRequired={false} />} />
             <Route path="/page/products" element={<PageProducts />} />
-            <Route path="/page/stock-requests" element={<PageStockRequests />} />
             <Route path="/page/upload" element={<ProductManagement />} />
           </Route>
         </Route>
