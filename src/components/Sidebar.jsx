@@ -351,23 +351,6 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/admin/retention-settings"
-                      className={({ isActive }) =>
-                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {ENVELOPE_ICON(isActive)}
-                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            Data Retention
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
-                  <li>
-                    <NavLink
                       to="/admin/customers"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
