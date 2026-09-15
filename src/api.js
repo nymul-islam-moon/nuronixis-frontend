@@ -653,7 +653,7 @@ export async function submitProductUpload(productData) {
   return data;
 }
 
-// PAGE OWNER: S8.M11 — approve/reject on THIS page
+// PAGE OWNER: order actions — approve / delete / mark-payment-correction
 export async function approveOrder(orderId) {
   const res = await fetch(`${BASE}/api/page/orders/${orderId}/approve`, {
     method: "POST", headers: _pageAuthHeaders(),
@@ -662,13 +662,27 @@ export async function approveOrder(orderId) {
   if (!res.ok || !data.success) throw new Error(data.message || "Approve failed.");
   return data.data;
 }
-export async function rejectOrder(orderId, note) {
-  const res = await fetch(`${BASE}/api/page/orders/${orderId}/reject`, {
-    method: "POST", headers: _pageAuthHeaders(),
-    body: JSON.stringify({ admin_note: note }),
+
+export async function deleteOrder(orderId) {
+  const res = await fetch(`${BASE}/api/page/orders/${orderId}`, {
+    method: "DELETE", headers: _pageAuthHeaders(),
   });
   const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Reject failed.");
+  if (!res.ok || !data.success) throw new Error(data.message || "Delete failed.");
+  return data.data;
+}
+
+// Owner clicks "Wrong Payment Data". Returns { meta_window_closed: true }
+// when the customer's Messenger 24h window is closed (backend returns 409).
+export async function markPaymentCorrection(orderId) {
+  const res = await fetch(`${BASE}/api/page/orders/${orderId}/mark-payment-correction`, {
+    method: "POST", headers: _pageAuthHeaders(),
+  });
+  const data = await res.json();
+  if (res.status === 409 && data?.detail?.error === "meta_window_closed") {
+    return { meta_window_closed: true, message: data.detail.message };
+  }
+  if (!res.ok || !data.success) throw new Error(data.message || "Action failed.");
   return data.data;
 }
 

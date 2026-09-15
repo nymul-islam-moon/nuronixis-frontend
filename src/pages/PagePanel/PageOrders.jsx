@@ -4,23 +4,23 @@ import Layout from "../../components/Layout";
 import {
   fetchAllOrders,
   approveOrder,
-  rejectOrder,
+  deleteOrder,
+  markPaymentCorrection,
 } from "../../api";
 
 const STATUS_OPTIONS = [
   { value: "all", label: "All Orders" },
   { value: "awaiting_admin_review", label: "Pending Review" },
+  { value: "awaiting_payment_correction", label: "Payment Correction" },
+  { value: "preorder", label: "Preorder" },
   { value: "confirmed", label: "Confirmed" },
-  { value: "rejected", label: "Rejected" },
 ];
 
 const STATUS_BADGE = {
   awaiting_admin_review: "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800/50",
+  awaiting_payment_correction: "bg-orange-50 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300 border-orange-200 dark:border-orange-800/50",
   preorder: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/50",
   confirmed: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50",
-  rejected: "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800/50",
-  pending: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700",
-  draft: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700",
 };
 
 function formatOrderAddress(o) {
@@ -71,19 +71,18 @@ const WINDOW_BADGE = {
   gray: "bg-slate-50 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700",
 };
 
-function RejectModal({ order, onClose, onSubmit }) {
-  const [note, setNote] = useState("");
+function ConfirmActionModal({ title, description, confirmLabel, tone, onClose, onConfirm }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const valid = note.trim().length >= 5;
+  const toneClass = tone === "danger"
+    ? "bg-rose-600 hover:bg-rose-500 shadow-rose-600/20"
+    : "bg-amber-600 hover:bg-amber-500 shadow-amber-600/20";
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (!valid) return;
+  async function handleConfirm() {
     setBusy(true);
     setErr("");
     try {
-      await onSubmit(order.id, note.trim());
+      await onConfirm();
       onClose();
     } catch (e) {
       setErr(e.message);
@@ -93,24 +92,11 @@ function RejectModal({ order, onClose, onSubmit }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-5"
-      >
+      <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-5">
         <div className="pb-3 border-b border-slate-100 dark:border-slate-800">
-          <h3 className="text-base font-black text-slate-900 dark:text-white">Reject Order</h3>
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">
-            Note sent to <span className="text-slate-800 dark:text-slate-200 font-bold">{order.customer_name || order.psid}</span>
-          </p>
+          <h3 className="text-base font-black text-slate-900 dark:text-white">{title}</h3>
+          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">{description}</p>
         </div>
-        <textarea
-          autoComplete="off"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          rows={4}
-          placeholder="Provide a reason for rejection (min 5 characters)…"
-          className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 px-4 py-3 text-xs text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all placeholder:text-slate-400"
-        />
         {err && <p className="text-xs font-bold text-rose-600 dark:text-rose-400">{err}</p>}
         <div className="flex gap-3">
           <button
@@ -122,14 +108,15 @@ function RejectModal({ order, onClose, onSubmit }) {
             Cancel
           </button>
           <button
-            type="submit"
-            disabled={!valid || busy}
-            className="flex-1 py-2.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white text-xs font-extrabold shadow-md shadow-rose-600/20 transition-all disabled:opacity-50"
+            type="button"
+            onClick={handleConfirm}
+            disabled={busy}
+            className={`flex-1 py-2.5 px-4 rounded-2xl text-white text-xs font-extrabold shadow-md transition-all disabled:opacity-50 active:scale-[0.98] ${toneClass}`}
           >
-            {busy ? "Rejecting…" : "Confirm Rejection"}
+            {busy ? "…" : confirmLabel}
           </button>
         </div>
-      </form>
+      </div>
     </div>
   );
 }
@@ -247,7 +234,8 @@ function OrderDetailsModal({ order, onClose }) {
 export default function PageOrders() {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState("all");
-  const [rejectTarget, setRejectTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [wrongPaymentTarget, setWrongPaymentTarget] = useState(null);
   const [detailTarget, setDetailTarget] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [banner, setBanner] = useState(null);
@@ -285,13 +273,23 @@ export default function PageOrders() {
     }
   }
 
-  async function onReject(orderId, note) {
-    const res = await rejectOrder(orderId, note);
+  async function onDelete(orderId) {
+    await deleteOrder(orderId);
+    setBanner({ type: "success", text: "Order deleted." });
+    qc.invalidateQueries({ queryKey: ["page-orders"] });
+  }
+
+  async function onMarkPaymentCorrection(orderId) {
+    const res = await markPaymentCorrection(orderId);
+    if (res?.meta_window_closed) {
+      setBanner({ type: "warn", text: res.message });
+      return;
+    }
     setBanner({
       type: res.notified ? "success" : "warn",
       text: res.notified
-        ? "Order rejected — customer notified with your note."
-        : "Order rejected, but Meta window is closed so no automated message was sent.",
+        ? "Customer notified — waiting for corrected payment info."
+        : "Order flagged but Meta window is closed; customer was not notified.",
     });
     qc.invalidateQueries({ queryKey: ["page-orders"] });
   }
@@ -406,10 +404,12 @@ export default function PageOrders() {
                   {orders.map((o) => {
                     const items = o.items || [];
                     const itemCount = items.reduce((s, it) => s + Number(it.quantity || 0), 0);
-                    const badge = STATUS_BADGE[o.status] || STATUS_BADGE.pending;
+                    const badge = STATUS_BADGE[o.status] || STATUS_BADGE.awaiting_admin_review;
                     const isPending = o.status === "awaiting_admin_review";
                     const isPreorder = o.status === "preorder";
-                    const win = isPending ? fmtWindow(o.messaging_window_remaining_seconds) : null;
+                    const isPaymentCorrection = o.status === "awaiting_payment_correction";
+                    const canAct = isPending || isPaymentCorrection;
+                    const win = canAct ? fmtWindow(o.messaging_window_remaining_seconds) : null;
                     const windowClosed = win?.tone === "red-strong";
                     return (
                       <tr key={o.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
@@ -479,22 +479,34 @@ export default function PageOrders() {
                             >
                               Show
                             </button>
-                            {isPending && (
+                            {canAct && (
                               <>
                                 <button
-                                  onClick={() => setRejectTarget(o)}
+                                  onClick={() => setDeleteTarget(o)}
                                   className="px-3 py-1.5 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/50 hover:bg-rose-100 rounded-xl text-xs font-extrabold transition-all"
                                 >
-                                  Reject
+                                  Delete
                                 </button>
-                                <button
-                                  onClick={() => onApprove(o)}
-                                  disabled={busyId === o.id || windowClosed}
-                                  title={windowClosed ? "Meta window closed — customer will not receive automated message" : ""}
-                                  className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-500 active:scale-[0.98] text-white rounded-xl text-xs font-extrabold transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md shadow-brand-600/20"
-                                >
-                                  {busyId === o.id ? "…" : "Approve"}
-                                </button>
+                                {isPending && (
+                                  <button
+                                    onClick={() => setWrongPaymentTarget(o)}
+                                    disabled={windowClosed}
+                                    title={windowClosed ? "Meta window closed — customer cannot be messaged" : "Ask customer to resubmit payment info"}
+                                    className="px-3 py-1.5 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/50 hover:bg-orange-100 rounded-xl text-xs font-extrabold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                                  >
+                                    Wrong Payment
+                                  </button>
+                                )}
+                                {isPending && (
+                                  <button
+                                    onClick={() => onApprove(o)}
+                                    disabled={busyId === o.id || windowClosed}
+                                    title={windowClosed ? "Meta window closed — customer will not receive automated message" : ""}
+                                    className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-500 active:scale-[0.98] text-white rounded-xl text-xs font-extrabold transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md shadow-brand-600/20"
+                                  >
+                                    {busyId === o.id ? "…" : "Approve"}
+                                  </button>
+                                )}
                               </>
                             )}
                           </div>
@@ -509,8 +521,25 @@ export default function PageOrders() {
         </div>
       </div>
 
-      {rejectTarget && (
-        <RejectModal order={rejectTarget} onClose={() => setRejectTarget(null)} onSubmit={onReject} />
+      {deleteTarget && (
+        <ConfirmActionModal
+          title="Delete Order?"
+          description={`Order ${deleteTarget.order_code || String(deleteTarget.id).slice(0, 8)} for ${deleteTarget.customer_name || deleteTarget.psid} will be permanently removed along with its items and this customer's saved autofill row.`}
+          confirmLabel="Delete"
+          tone="danger"
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={() => onDelete(deleteTarget.id)}
+        />
+      )}
+      {wrongPaymentTarget && (
+        <ConfirmActionModal
+          title="Ask customer to resubmit payment?"
+          description={`We'll message ${wrongPaymentTarget.customer_name || wrongPaymentTarget.psid} the payment form again. The order stays in place — payment fields will be updated when they resubmit within 24 hours.`}
+          confirmLabel="Send"
+          tone="warning"
+          onClose={() => setWrongPaymentTarget(null)}
+          onConfirm={() => onMarkPaymentCorrection(wrongPaymentTarget.id)}
+        />
       )}
       {detailTarget && (
         <OrderDetailsModal order={detailTarget} onClose={() => setDetailTarget(null)} />
