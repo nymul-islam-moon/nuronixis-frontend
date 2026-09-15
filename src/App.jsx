@@ -6,6 +6,7 @@ import { logError } from "./logger";
 import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import Placeholder from "./pages/Placeholder";
+import TermsCondition from "./pages/TermsCondition";
 import Login from "./pages/AdminPanel/Login";
 import Pages from "./pages/AdminPanel/Pages";
 import PageDetails from "./pages/AdminPanel/PageDetails";
@@ -136,6 +137,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/terms-condition" element={<TermsCondition />} />
         <Route path="/login" element={<PageLogin />} />
         <Route path="/auth/admin-secure-panel" element={<Login />} />
         <Route path="/admin/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
