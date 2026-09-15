@@ -101,7 +101,7 @@ export default function AdminCustomers() {
                 <tr key={r.id} className="border-b border-gray-100 last:border-b-0 dark:border-gray-800">
                   <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{r.page_name || r.page_id.slice(0, 8)}</td>
                   <td className="px-4 py-3 font-medium text-gray-800 dark:text-white/90">{r.customer_name}</td>
-                  <td className="px-4 py-3 font-mono text-gray-700 dark:text-gray-300">{r.phone}</td>
+                  <td className="px-4 py-3 font-mono text-gray-700 dark:text-gray-300">{r.contact_phone}</td>
                   <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{r.address || "—"}</td>
                   <td className="px-4 py-3 font-mono text-xs text-gray-500 dark:text-gray-400">{r.psid}</td>
                   <td className="px-4 py-3 text-gray-500 dark:text-gray-400">{r.updated_at ? new Date(r.updated_at).toLocaleString() : "—"}</td>
