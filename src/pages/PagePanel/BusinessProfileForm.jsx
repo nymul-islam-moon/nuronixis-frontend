@@ -61,6 +61,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
     backorder_extra_days: 7,
     business_types: [],
     address_field_config: DEFAULT_ADDRESS_FIELD_CONFIG,
+    terms_accepted: false,
   });
 
   const [paymentMethod, setPaymentMethod] = useState({ method: "", number: "" });
@@ -95,6 +96,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
           backorder_extra_days: d.backorder_extra_days ?? 7,
           business_types: d.business_types || [],
           address_field_config: mergeAddressConfig(d.address_field_config),
+          terms_accepted: !!d.terms_accepted,
         });
       }
     } catch (err) {
@@ -257,6 +259,11 @@ export default function BusinessProfileForm({ isRequired = false }) {
       return;
     }
 
+    if (!formData.terms_accepted) {
+      setError("Please accept the Terms & Conditions to continue.");
+      return;
+    }
+
     setLoading(true);
     try {
       await updateBusinessProfile({
@@ -277,6 +284,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
           formData.backorder_extra_days === "" ? 0 : parseInt(formData.backorder_extra_days),
         business_types: formData.business_types,
         address_field_config: formData.address_field_config,
+        terms_accepted: !!formData.terms_accepted,
       });
       localStorage.setItem("page_business_complete", "1");
       setSuccess("Profile saved successfully!");
@@ -878,11 +886,37 @@ export default function BusinessProfileForm({ isRequired = false }) {
             </label>
           </div>
 
+          {/* Terms & Conditions */}
+          <div className="pt-2">
+            <label className="flex items-start gap-3 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={!!formData.terms_accepted}
+                onChange={(e) =>
+                  setFormData({ ...formData, terms_accepted: e.target.checked })
+                }
+                className="mt-1 w-4 h-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800"
+              />
+              <span className="text-sm text-gray-700 dark:text-gray-300">
+                I agree to the{" "}
+                <a
+                  href="/terms-condition"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brand-500 hover:underline font-medium"
+                >
+                  Terms &amp; Conditions
+                </a>
+                .
+              </span>
+            </label>
+          </div>
+
           {/* Actions */}
           <div className="flex flex-col sm:flex-row gap-4 pt-2">
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !formData.terms_accepted}
               className="flex-1 h-12 rounded-2xl bg-brand-500 hover:bg-brand-600 text-sm font-bold text-white shadow-lg shadow-brand-500/25 disabled:opacity-50 disabled:shadow-none transition-all duration-200 flex items-center justify-center gap-2"
             >
               {loading ? (
