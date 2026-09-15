@@ -1245,17 +1245,6 @@ export async function fetchAllOrders(statusFilter = "all") {
   return data.data?.orders || [];
 }
 
-// PAGE OWNER: Manually promote a preorder Order to awaiting_admin_review.
-export async function convertPreorderOrder(orderId) {
-  const res = await fetch(`${BASE}/api/page/orders/${orderId}/convert`, {
-    method: "POST",
-    headers: authHeaders(),
-  });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to convert preorder.");
-  return data.data;
-}
-
 // PAGE OWNER: View products (NO costs)
 export async function fetchPageProducts(offset = 0, limit = 20) {
   const url = new URL(`${BASE}/api/page/products`);
