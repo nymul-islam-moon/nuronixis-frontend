@@ -324,6 +324,10 @@ export default function PageOrders() {
           </div>
         </div>
 
+        <div className="p-4 rounded-2xl text-xs font-semibold border border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300 shadow-sm">
+          ⚠️ Confirm orders within 24 hours of submission. Unconfirmed orders are automatically deleted from this list after 24 hours (the customer's Messenger conversation is unaffected).
+        </div>
+
         {banner && (
           <div
             className={`p-4 rounded-2xl text-xs font-bold flex items-center justify-between border shadow-sm ${

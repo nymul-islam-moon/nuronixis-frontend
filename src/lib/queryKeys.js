@@ -33,5 +33,4 @@ export const QK = {
   ADMIN_FAILED:      (pageId) => ["admin-failed-products", pageId],
   ADMIN_SUB_HISTORY: (pageId) => ["admin-subscription-history", pageId],
   ADMIN_EXPIRING:    (days) => ["admin-expiring-soon", days],
-  ADMIN_RETENTION:   ["admin-retention-settings"],
 };
