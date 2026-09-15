@@ -207,7 +207,7 @@ function OrderDetailsModal({ order, onClose }) {
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500 dark:text-slate-400 font-medium">Payer Phone</span>
-              <span className="font-mono font-bold text-slate-900 dark:text-white">{order.payer_phone || "—"}</span>
+              <span className="font-mono font-bold text-slate-900 dark:text-white">{order.payment_phone || "—"}</span>
             </div>
           </section>
 

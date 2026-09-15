@@ -366,6 +366,23 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                       )}
                     </NavLink>
                   </li>
+                  <li>
+                    <NavLink
+                      to="/admin/customers"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {ENVELOPE_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Customers
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
                 </ul>
               </>
             )}
