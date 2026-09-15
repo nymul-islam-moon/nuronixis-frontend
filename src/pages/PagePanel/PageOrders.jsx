@@ -5,16 +5,13 @@ import {
   fetchAllOrders,
   approveOrder,
   rejectOrder,
-  convertPreorderOrder,
 } from "../../api";
 
 const STATUS_OPTIONS = [
   { value: "all", label: "All Orders" },
   { value: "awaiting_admin_review", label: "Pending Review" },
-  { value: "preorder", label: "Preorders" },
   { value: "confirmed", label: "Confirmed" },
   { value: "rejected", label: "Rejected" },
-  { value: "cancelled", label: "Cancelled" },
 ];
 
 const STATUS_BADGE = {
@@ -300,23 +297,6 @@ export default function PageOrders() {
     qc.invalidateQueries({ queryKey: ["page-orders"] });
   }
 
-  async function onConvert(order) {
-    setBusyId(order.id);
-    try {
-      await convertPreorderOrder(order.id);
-      setBanner({
-        type: "success",
-        text: `Converted preorder ${order.order_code || ""} to a normal order — awaiting your approval.`,
-      });
-      qc.invalidateQueries({ queryKey: ["page-orders"] });
-      qc.invalidateQueries({ queryKey: ["PAGE_PRODUCTS"] });
-    } catch (e) {
-      setBanner({ type: "error", text: e.message });
-    } finally {
-      setBusyId(null);
-    }
-  }
-
   return (
     <Layout>
       <div className="max-w-7xl mx-auto space-y-8 pb-12">
@@ -329,7 +309,7 @@ export default function PageOrders() {
               </span>
               <h1 className="text-3xl font-black tracking-tight text-white">Orders</h1>
               <p className="mt-2 text-sm text-slate-300 max-w-xl leading-relaxed">
-                Every order for this page in one place. Filter by status to review pending approvals, manage the preorder queue, or audit past orders.
+                Every order for this page in one place. Filter by status to review pending approvals or audit past orders.
               </p>
             </div>
             <button
@@ -513,20 +493,6 @@ export default function PageOrders() {
                                   {busyId === o.id ? "…" : "Approve"}
                                 </button>
                               </>
-                            )}
-                            {isPreorder && (
-                              <button
-                                onClick={() => onConvert(o)}
-                                disabled={!o.can_convert || busyId === o.id}
-                                title={o.can_convert ? "Convert to normal order" : "Not enough stock to convert"}
-                                className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
-                                  o.can_convert && busyId !== o.id
-                                    ? "bg-amber-500 hover:bg-amber-400 text-white shadow-md shadow-amber-500/20 active:scale-[0.98]"
-                                    : "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed"
-                                }`}
-                              >
-                                {busyId === o.id ? "…" : "Convert"}
-                              </button>
                             )}
                           </div>
                         </td>
