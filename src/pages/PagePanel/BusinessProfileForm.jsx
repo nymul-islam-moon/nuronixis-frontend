@@ -68,6 +68,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
   const [areaOverride, setAreaOverride] = useState({ area: "", charge: "" });
   const [weightTier, setWeightTier] = useState({ max_kg: "", charge: "" });
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+  const [termsAlreadyAccepted, setTermsAlreadyAccepted] = useState(false);
 
   useEffect(() => {
     loadAll();
@@ -98,6 +99,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
           address_field_config: mergeAddressConfig(d.address_field_config),
           terms_accepted: !!d.terms_accepted,
         });
+        setTermsAlreadyAccepted(!!d.terms_accepted);
       }
     } catch (err) {
       console.error("Failed to load profile:", err);
@@ -259,7 +261,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
       return;
     }
 
-    if (!formData.terms_accepted) {
+    if (!termsAlreadyAccepted && !formData.terms_accepted) {
       setError("Please accept the Terms & Conditions to continue.");
       return;
     }
@@ -886,7 +888,9 @@ export default function BusinessProfileForm({ isRequired = false }) {
             </label>
           </div>
 
-          {/* Terms & Conditions */}
+          {/* Terms & Conditions — only shown on first-time setup. Once accepted,
+              acceptance is permanent and the checkbox is hidden on later edits. */}
+          {!termsAlreadyAccepted && (
           <div className="pt-2">
             <label className="flex items-start gap-3 cursor-pointer select-none">
               <input
@@ -911,12 +915,13 @@ export default function BusinessProfileForm({ isRequired = false }) {
               </span>
             </label>
           </div>
+          )}
 
           {/* Actions */}
           <div className="flex flex-col sm:flex-row gap-4 pt-2">
             <button
               type="submit"
-              disabled={loading || !formData.terms_accepted}
+              disabled={loading || (!termsAlreadyAccepted && !formData.terms_accepted)}
               className="flex-1 h-12 rounded-2xl bg-brand-500 hover:bg-brand-600 text-sm font-bold text-white shadow-lg shadow-brand-500/25 disabled:opacity-50 disabled:shadow-none transition-all duration-200 flex items-center justify-center gap-2"
             >
               {loading ? (
