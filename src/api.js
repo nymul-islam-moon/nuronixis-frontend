@@ -1224,17 +1224,6 @@ export async function updateProductAvailability(productId, availabilityState) {
   return data.data;
 }
 
-export async function updateProductWeight(productId, weightGrams) {
-  const res = await fetch(`${BASE}/api/page/products/${productId}/weight`, {
-    method: "PATCH",
-    headers: authHeaders(),
-    body: JSON.stringify({ weight_grams: weightGrams }),
-  });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to update weight.");
-  return data.data;
-}
-
 // PAGE OWNER: OrderGroups (one per customer checkout). Each group carries
 // up to two sections (normal + preorder) underneath. `statusFilter` narrows
 // the list to groups with at least one section in that status.

@@ -7,7 +7,7 @@ import { StatusBadge } from "../../components/Badge";
 import { usePageOwnerAuth } from "../../hooks/usePageOwnerAuth";
 import { usePageProducts, useDeletePageProduct, useUpdatePageProduct } from "../../hooks/usePageProducts";
 import { PRODUCT_REVIEW_STATUS_MAP } from "../../constants/statusMaps";
-import { updateProductAvailability, updateProductWeight, fetchMySubscription } from "../../api";
+import { updateProductAvailability, fetchMySubscription } from "../../api";
 
 const AVAILABILITY_OPTIONS = [
   { value: "in_stock", label: "In stock" },
@@ -140,7 +140,7 @@ export default function PageProducts() {
   const [deleting, setDeleting] = useState(false);
   const [actionMsg, setActionMsg] = useState(null);
   const [editTarget, setEditTarget] = useState(null);
-  const [editForm, setEditForm] = useState({ price: "", discount_price: "", stock: "", post_link: "", weight_kg: "" });
+  const [editForm, setEditForm] = useState({ price: "", discount_price: "", stock: "", post_link: "" });
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState(null);
 
@@ -151,7 +151,6 @@ export default function PageProducts() {
       discount_price: product.discount_price ?? "",
       stock: product.stock ?? "",
       post_link: product.post_link ?? "",
-      weight_kg: product.weight_grams != null ? (product.weight_grams / 1000) : "",
     });
     setEditError(null);
   };
@@ -167,13 +166,6 @@ export default function PageProducts() {
     if (editForm.post_link && editForm.post_link.trim()) patch.post_link = editForm.post_link.trim();
     try {
       const result = await updateProduct(editTarget.id, patch);
-      const newWeightGrams = editForm.weight_kg === "" || editForm.weight_kg === null
-        ? null
-        : Math.round(parseFloat(editForm.weight_kg) * 1000);
-      const currentWeightGrams = editTarget.weight_grams ?? null;
-      if (newWeightGrams !== currentWeightGrams) {
-        await updateProductWeight(editTarget.id, newWeightGrams);
-      }
       const promoted = result?.data?.promoted_preorders ?? 0;
       const suffix = promoted > 0 ? ` ${promoted} pending order(s) promoted to review.` : "";
       setEditTarget(null);
@@ -630,19 +622,6 @@ export default function PageProducts() {
                   onChange={(e) => setEditForm({ ...editForm, post_link: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Weight (kg)</label>
-                <input autoComplete="off"
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  value={editForm.weight_kg}
-                  onChange={(e) => setEditForm({ ...editForm, weight_kg: e.target.value })}
-                  placeholder="Leave blank if unknown"
-                  className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                />
-                <p className="text-[10px] mt-0.5 text-slate-400">Per-unit shipping weight. Feeds the weight-tier delivery charge.</p>
               </div>
             </div>
 
