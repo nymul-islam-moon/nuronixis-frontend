@@ -188,11 +188,15 @@ function OrderDetailsModal({ order, onClose }) {
           <section className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 p-3.5 space-y-1.5">
             <p className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">Payment Information</p>
             <div className="flex justify-between">
+              <span className="text-slate-500 dark:text-slate-400 font-medium">Payment Method</span>
+              <span className="font-bold text-slate-900 dark:text-white capitalize">{order.payment_method || "—"}</span>
+            </div>
+            <div className="flex justify-between">
               <span className="text-slate-500 dark:text-slate-400 font-medium">Transaction ID</span>
               <span className="font-mono font-bold text-slate-900 dark:text-white">{order.transaction_id || "—"}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400 font-medium">Payer Phone</span>
+              <span className="text-slate-500 dark:text-slate-400 font-medium">Payment Phone</span>
               <span className="font-mono font-bold text-slate-900 dark:text-white">{order.payment_phone || "—"}</span>
             </div>
           </section>
