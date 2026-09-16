@@ -224,7 +224,115 @@ function OrderDetailsModal({ group, onClose }) {
   );
 }
 
-function SectionRow({ group, sec, busyId, onApprove, onDelete }) {
+function SectionDetailsModal({ group, sec, onClose }) {
+  const items = sec.items || [];
+  const itemsSubtotal = items.reduce(
+    (s, it) => s + Number(it.price || 0) * Number(it.quantity || 1),
+    0,
+  );
+  const unitCount = items.reduce((s, it) => s + Number(it.quantity || 0), 0);
+  const sectionBadge = SECTION_BADGE[sec.section] || "";
+  const statusBadge = STATUS_BADGE[sec.status] || STATUS_BADGE.awaiting_admin_review;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
+      <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[90vh] flex flex-col p-6 space-y-5">
+        <div className="flex items-start justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <h3 className="text-base font-black text-slate-900 dark:text-white">
+              {sec.section === "preorder" ? "Preorder Section" : "Normal Section"}
+            </h3>
+            <p className="text-xs font-mono font-bold text-slate-400 mt-0.5">🧾 {group.order_code || "—"}</p>
+            <div className="flex items-center gap-1.5 mt-2">
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border uppercase tracking-wide ${sectionBadge}`}>
+                {sec.section}
+              </span>
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border uppercase tracking-wide ${statusBadge}`}>
+                {sec.status?.replace(/_/g, " ")}
+              </span>
+            </div>
+          </div>
+          <button onClick={onClose}
+            className="p-1 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="space-y-4 overflow-y-auto text-xs pr-1">
+          <section className="space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+                Products in this section
+              </p>
+              <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                {items.length} product{items.length === 1 ? "" : "s"} · {unitCount} unit{unitCount === 1 ? "" : "s"}
+              </p>
+            </div>
+            {items.length === 0 ? (
+              <p className="text-xs text-slate-500 italic">No products linked.</p>
+            ) : (
+              <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800/80">
+                {items.map((it, i) => (
+                  <div key={i} className="p-3.5 flex items-center justify-between bg-slate-50/50 dark:bg-slate-950/30">
+                    <div className="min-w-0 pr-4">
+                      <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{it.product_name}</p>
+                      <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                        Qty: {it.quantity} × {fmtCurrency(it.price)}
+                      </p>
+                    </div>
+                    <p className="text-xs font-black text-slate-900 dark:text-white whitespace-nowrap">
+                      {fmtCurrency(Number(it.price) * Number(it.quantity))}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {sec.section === "preorder" && sec.can_convert !== undefined && (
+            <section className={`rounded-2xl border p-3.5 text-xs font-bold ${
+              sec.can_convert
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300"
+                : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300"
+            }`}>
+              {sec.can_convert
+                ? "Stock is available for every line — this preorder can be converted."
+                : "Awaiting stock — one or more lines still lack inventory."}
+            </section>
+          )}
+
+          <section className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 p-3.5 space-y-1.5">
+            <div className="flex justify-between text-slate-600 dark:text-slate-400 font-medium">
+              <span>Items subtotal</span>
+              <span className="font-bold text-slate-900 dark:text-white">{fmtCurrency(itemsSubtotal)}</span>
+            </div>
+            {Number(sec.delivery_charge || 0) > 0 && (
+              <div className="flex justify-between text-slate-600 dark:text-slate-400 font-medium">
+                <span>Delivery charge</span>
+                <span className="font-bold text-slate-900 dark:text-white">{fmtCurrency(sec.delivery_charge)}</span>
+              </div>
+            )}
+            <div className="flex justify-between font-extrabold border-t border-slate-200/80 dark:border-slate-800 pt-2 mt-1 text-slate-900 dark:text-white">
+              <span>Section total</span>
+              <span className="text-sm font-black">{fmtCurrency(sec.total_price)}</span>
+            </div>
+          </section>
+        </div>
+
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+          <button onClick={onClose}
+            className="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-500 active:scale-[0.98] text-white text-xs font-extrabold rounded-2xl shadow-md shadow-brand-600/20 transition-all">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SectionRow({ group, sec, busyId, onShow, onApprove, onDelete }) {
   const items = sec.items || [];
   const itemCount = items.reduce((s, it) => s + Number(it.quantity || 0), 0);
   const badge = STATUS_BADGE[sec.status] || STATUS_BADGE.awaiting_admin_review;
@@ -272,6 +380,11 @@ function SectionRow({ group, sec, busyId, onApprove, onDelete }) {
       </td>
       <td colSpan={2} className="px-4 py-3 text-right">
         <div className="flex items-center justify-end gap-1.5">
+          <button
+            onClick={() => onShow(sec)}
+            className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-extrabold transition-all">
+            Show
+          </button>
           {isPending && (
             <>
               <button
@@ -294,7 +407,7 @@ function SectionRow({ group, sec, busyId, onApprove, onDelete }) {
   );
 }
 
-function GroupRow({ group, expanded, onToggle, onShow, onWrongPayment, busyId, onApprove, onDelete }) {
+function GroupRow({ group, expanded, onToggle, onShow, onShowSection, onWrongPayment, busyId, onApprove, onDelete }) {
   const sections = group.sections || [];
   const win = fmtWindow(group.messaging_window_remaining_seconds);
   const windowClosed = win?.tone === "closed";
@@ -378,6 +491,7 @@ function GroupRow({ group, expanded, onToggle, onShow, onWrongPayment, busyId, o
           group={group}
           sec={sec}
           busyId={busyId}
+          onShow={onShowSection}
           onApprove={onApprove}
           onDelete={onDelete}
         />
@@ -392,6 +506,7 @@ export default function PageOrders() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [wrongPaymentTarget, setWrongPaymentTarget] = useState(null);
   const [detailTarget, setDetailTarget] = useState(null);
+  const [sectionDetailTarget, setSectionDetailTarget] = useState(null);
   const [expanded, setExpanded] = useState(() => new Set());
   const [busyId, setBusyId] = useState(null);
   const [banner, setBanner] = useState(null);
@@ -566,6 +681,7 @@ export default function PageOrders() {
                       expanded={expanded.has(g.id)}
                       onToggle={() => toggleGroup(g.id)}
                       onShow={() => setDetailTarget(g)}
+                      onShowSection={(sec) => setSectionDetailTarget({ group: g, section: sec })}
                       onWrongPayment={() => setWrongPaymentTarget(g)}
                       busyId={busyId}
                       onApprove={onApprove}
@@ -601,6 +717,13 @@ export default function PageOrders() {
       )}
       {detailTarget && (
         <OrderDetailsModal group={detailTarget} onClose={() => setDetailTarget(null)} />
+      )}
+      {sectionDetailTarget && (
+        <SectionDetailsModal
+          group={sectionDetailTarget.group}
+          sec={sectionDetailTarget.section}
+          onClose={() => setSectionDetailTarget(null)}
+        />
       )}
     </Layout>
   );
