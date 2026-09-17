@@ -3,11 +3,15 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
-import { fetchPage, connectPageMeta, adminResetPagePassword, fetchWebhookHealth, toggleConversationLog, setDeletePermission } from "../../api";
+import { fetchPage, connectPageMeta, adminResetPagePassword, fetchWebhookHealth, toggleConversationLog, setDeletePermission, fetchPageCostSummary } from "../../api";
 
 function fmtDate(iso) {
   if (!iso) return "—";
   return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function fmtBdt(v) {
+  return v == null ? "—" : `${Number(v).toLocaleString("en-BD", { minimumFractionDigits: 2 })} BDT`;
 }
 
 function fmtTs(unix) {
@@ -88,6 +92,12 @@ export default function PageDetails() {
   const { data: pageData, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin_page", pageId],
     queryFn: () => fetchPage(pageId),
+  });
+
+  const { data: costSummary } = useQuery({
+    queryKey: ["page-cost-summary", pageId],
+    queryFn: () => fetchPageCostSummary(pageId),
+    enabled: !!pageId,
   });
 
   const page = pageData || {};
@@ -468,6 +478,41 @@ export default function PageDetails() {
                         {subscriptionState === "active" ? "✓" : "✗"} Subscription must be active
                       </li>
                     </ul>
+                  </div>
+                )}
+
+                {/* Product enrichment cost — this subscription period */}
+                {costSummary && costSummary.subscription_period_id && (
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">
+                      Product Cost (this subscription period)
+                    </p>
+                    <table className="w-full text-xs">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        <tr>
+                          <td className="py-1.5 text-slate-600 dark:text-slate-400">Total ({costSummary.product_count} product{costSummary.product_count === 1 ? "" : "s"})</td>
+                          <td className="py-1.5 text-right font-bold text-slate-900 dark:text-white">{fmtBdt(costSummary.total_cost_bdt)}</td>
+                        </tr>
+                        <tr>
+                          <td className="py-1.5 text-slate-600 dark:text-slate-400">Highest cost row</td>
+                          <td className="py-1.5 text-right font-bold text-red-600 dark:text-red-400">
+                            {fmtBdt(costSummary.max_cost_bdt)}
+                            {costSummary.max_product_name && (
+                              <span className="block font-normal text-slate-400 dark:text-slate-500">{costSummary.max_product_name}</span>
+                            )}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="py-1.5 text-slate-600 dark:text-slate-400">Lowest cost row</td>
+                          <td className="py-1.5 text-right font-bold text-green-600 dark:text-green-400">
+                            {fmtBdt(costSummary.min_cost_bdt)}
+                            {costSummary.min_product_name && (
+                              <span className="block font-normal text-slate-400 dark:text-slate-500">{costSummary.min_product_name}</span>
+                            )}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                 )}
               </div>
