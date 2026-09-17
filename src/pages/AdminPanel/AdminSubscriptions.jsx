@@ -5,7 +5,6 @@ import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
 import {
   fetchAllPageSubscriptions,
   sweepSubscriptionLifecycle,
-  fetchCostCapSnapshot,
 } from "../../api";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { logInfo, logError } from "../../logger";
@@ -34,20 +33,6 @@ function StateChip({ state }) {
   );
 }
 
-function Metric({ label, value, sub, tone }) {
-  const toneCls =
-    tone === "danger" ? "text-red-600 dark:text-red-400" :
-    tone === "warn"   ? "text-amber-600 dark:text-amber-400" :
-    "text-gray-800 dark:text-white/90";
-  return (
-    <div className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
-      <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">{label}</p>
-      <p className={`text-lg font-semibold ${toneCls}`}>{value}</p>
-      {sub && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{sub}</p>}
-    </div>
-  );
-}
-
 export default function AdminSubscriptions() {
   const qc = useQueryClient();
   const [filter, setFilter] = useState("all");
@@ -62,12 +47,7 @@ export default function AdminSubscriptions() {
     queryFn: fetchAllPageSubscriptions,
     refetchInterval: 30_000,
   });
-  const capQ = useQuery({
-    queryKey: ["admin-cost-cap"],
-    queryFn: fetchCostCapSnapshot,
-    refetchInterval: 30_000,
-  });
-  useAuthGuard(subsQ.error, capQ.error);
+  useAuthGuard(subsQ.error);
 
   const items = subsQ.data?.items ?? [];
   const counts = useMemo(() => {
@@ -79,7 +59,6 @@ export default function AdminSubscriptions() {
   }, [items]);
 
   const filtered = filter === "all" ? items : items.filter((i) => i.subscription_state === filter);
-  const cap = capQ.data;
 
   async function handleSweep() {
     if (!confirm("Run the subscription lifecycle sweep now? This drives ACTIVE/HALTED → GRACE and GRACE → hard-delete based on server_paid_until.")) return;
@@ -117,36 +96,6 @@ export default function AdminSubscriptions() {
           >
             {sweeping ? "Sweeping…" : "Lifecycle sweep now"}
           </button>
-        </div>
-
-        {/* Cost cap card (S9.M4) */}
-        <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5 sm:p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">Daily cost cap (S9.M4)</h3>
-            {cap?.throttled && (
-              <span className="inline-flex items-center text-xs font-medium px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400">
-                Throttling non-critical calls
-              </span>
-            )}
-          </div>
-          {capQ.isLoading && <p className="text-sm text-gray-500 dark:text-gray-400">Loading…</p>}
-          {cap && (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Metric label="Today (USD)" value={`$${Number(cap.today_usd ?? 0).toFixed(4)}`} />
-              <Metric label="Daily cap (USD)" value={`$${Number(cap.cap_usd ?? 0).toFixed(2)}`} />
-              <Metric
-                label="Remaining"
-                value={`$${Math.max(0, (cap.cap_usd ?? 0) - (cap.today_usd ?? 0)).toFixed(4)}`}
-                tone={cap.throttled ? "danger" : undefined}
-              />
-              <Metric
-                label="Status"
-                value={cap.throttled ? "Throttled" : "OK"}
-                tone={cap.throttled ? "danger" : undefined}
-                sub="Critical (intent classify) always allowed"
-              />
-            </div>
-          )}
         </div>
 
         {sweepResult && (
