@@ -1,13 +1,13 @@
 import CatalogPage, { fmtNumber } from "../../components/CatalogPage";
-import { bundlePackApi } from "../../api";
+import { bundlePackApi, fetchServerConfig } from "../../api";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
-// Cost constants (BDT) — derived from OpenAI pricing at 120 BDT/USD.
-// COST_PER_PRODUCT: worst-case at max field lengths (name 200ch + category 100ch + desc 2500ch).
-//   LLM input ~1100 tokens ($0.000165) + output ~700 tokens ($0.000420) + 3 embeddings ~1480 tokens ($0.000030) = ~$0.000615 → ৳0.074; rounded up to ৳0.08.
-// COST_PER_MESSAGE: gpt-4o-mini intent classify (~$0.000075) + occasional business-info reply (~$0.000030) = ~$0.000105 → ৳0.013; rounded up to ৳0.015.
-const COST_PER_PRODUCT = 0.08;   // max-char worst case: LLM normalise + 3 embeddings per product
-const COST_PER_MESSAGE = 0.015;  // intent classify + embed query + gpt-4o-mini capped reply
+// Phase 2 (subscription cost fix): per-unit costs are no longer hardcoded
+// guesses. They come live from /api/admin/server-config — cost_per_product_bdt
+// (real LLM + real storage cost, server-size-aware) and cost_per_message_bdt
+// (real worst-case LLM cost for the now-bounded message pipeline). See
+// server_capacity_service.py / message_cost_service.py.
 
 const FIELDS = [
   { name: "name",          label: "Display Name",               type: "text",     required: true, placeholder: "Starter" },
@@ -54,17 +54,24 @@ const COLUMNS = [
 /* ── Real-time profit calculator ── */
 function PackCalculator({ form, setFormValues }) {
   const [targetMargin, setTargetMargin] = useState("70");
-  const [serverCost,   setServerCost]   = useState("");
+
+  const { data: serverConfig, isLoading: loadingServerConfig } = useQuery({
+    queryKey: ["admin_server_config"],
+    queryFn: fetchServerConfig,
+    staleTime: 60_000,
+  });
+
+  const costPerProduct = serverConfig?.cost_per_product_bdt ?? 0;
+  const costPerMessage = serverConfig?.cost_per_message_bdt ?? 0;
+  const serverConfigured = !!serverConfig?.configured;
 
   const products = parseInt(form.max_products,  10) || 0;
   const messages = parseInt(form.base_messages, 10) || 0;
   const price    = parseInt(form.price_bdt,     10) || 0;
-  const srvCost  = parseFloat(serverCost) || 0;
 
-  const productCost = products * COST_PER_PRODUCT;
-  const messageCost = messages * COST_PER_MESSAGE;
-  const apiCost     = productCost + messageCost;
-  const totalCost   = apiCost + srvCost;
+  const productCost = products * costPerProduct;
+  const messageCost = messages * costPerMessage;
+  const totalCost   = productCost + messageCost;
 
   const profit    = price - totalCost;
   const marginPct = price > 0 ? (profit / price) * 100 : 0;
@@ -87,42 +94,25 @@ function PackCalculator({ form, setFormValues }) {
         Profit Calculator
       </p>
 
-      {/* Server overhead input */}
-      <div>
-        <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
-          Server overhead per subscription (BDT)
-          <span className="ml-1 text-gray-400 dark:text-gray-500">— monthly server cost ÷ active subscriptions</span>
-        </label>
-        <input
-          type="number" min="0" placeholder="e.g. 200"
-          value={serverCost}
-          onChange={(e) => setServerCost(e.target.value)}
-          className="h-8 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-        />
-      </div>
+      {!loadingServerConfig && !serverConfigured && (
+        <p className="text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 rounded-lg px-3 py-2">
+          ⚠️ No server configured yet — costs below default to ৳0. Set up Server Settings first for real numbers.
+        </p>
+      )}
 
-      {/* Cost breakdown */}
+      {/* Cost breakdown — real numbers, sourced from Server Settings (products)
+          and the bounded message pipeline (messages), not hardcoded guesses. */}
       <div className="space-y-1.5 text-sm">
         <div className="flex justify-between text-gray-600 dark:text-gray-400">
-          <span>{fmtNumber(products)} products × ৳{COST_PER_PRODUCT}</span>
+          <span>{fmtNumber(products)} products × ৳{costPerProduct.toFixed(4)}</span>
           <span>৳{productCost.toFixed(2)}</span>
         </div>
         <div className="flex justify-between text-gray-600 dark:text-gray-400">
-          <span>{fmtNumber(messages)} messages × ৳{COST_PER_MESSAGE}</span>
+          <span>{fmtNumber(messages)} messages × ৳{costPerMessage.toFixed(4)}</span>
           <span>৳{messageCost.toFixed(2)}</span>
         </div>
-        <div className="flex justify-between text-gray-500 dark:text-gray-400">
-          <span>API cost subtotal</span>
-          <span>৳{apiCost.toFixed(2)}</span>
-        </div>
-        {srvCost > 0 && (
-          <div className="flex justify-between text-gray-600 dark:text-gray-400">
-            <span>Server overhead</span>
-            <span>৳{srvCost.toFixed(2)}</span>
-          </div>
-        )}
         <div className="flex justify-between font-medium text-gray-700 dark:text-gray-300 border-t border-gray-200 dark:border-gray-600 pt-1.5 mt-1">
-          <span>Total cost</span>
+          <span>Total cost (LLM + storage)</span>
           <span>৳{totalCost.toFixed(2)}</span>
         </div>
         <div className="flex justify-between text-gray-700 dark:text-gray-300">
