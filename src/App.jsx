@@ -14,7 +14,6 @@ import ConversationLogs from "./pages/AdminPanel/ConversationLogs";
 import BundlePacks from "./pages/AdminPanel/BundlePacks";
 import PageAccounts from "./pages/AdminPanel/PageAccounts";
 import AdminSubscriptions from "./pages/AdminPanel/AdminSubscriptions";
-import AdminSubscriptionHistory from "./pages/AdminPanel/AdminSubscriptionHistory";
 import AdminCustomers from "./pages/AdminPanel/AdminCustomers";
 import AdaptivePipeline from "./pages/AdminPanel/AdaptivePipeline";
 import AdminProductUploadReview from "./pages/AdminPanel/AdminProductUploadReview";
@@ -148,7 +147,6 @@ export default function App() {
         <Route path="/admin/packages" element={<ProtectedRoute><BundlePacks /></ProtectedRoute>} />
         <Route path="/admin/page-accounts" element={<ProtectedRoute><PageAccounts /></ProtectedRoute>} />
         <Route path="/admin/subscriptions" element={<ProtectedRoute><AdminSubscriptions /></ProtectedRoute>} />
-        <Route path="/admin/subscription-history" element={<ProtectedRoute><AdminSubscriptionHistory /></ProtectedRoute>} />
         <Route path="/admin/customers" element={<ProtectedRoute><AdminCustomers /></ProtectedRoute>} />
         <Route path="/admin/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
         <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
