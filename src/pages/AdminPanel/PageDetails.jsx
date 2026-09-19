@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
+import TopupModal from "../../components/TopupModal";
 import {
   fetchPage, connectPageMeta, adminResetPagePassword, fetchWebhookHealth,
   toggleConversationLog, setDeletePermission, fetchPageCostSummary,
@@ -67,6 +68,7 @@ function StatBox({ label, value }) {
 export default function PageDetails() {
   const { pageId } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   // Meta modal
   const [isMetaModalOpen, setIsMetaModalOpen] = useState(false);
@@ -91,6 +93,7 @@ export default function PageDetails() {
 
   // Assign subscription modal
   const [isAssignSubOpen, setIsAssignSubOpen] = useState(false);
+  const [isTopupOpen, setIsTopupOpen] = useState(false);
 
   // Conversation log toggle
   const [convLogToggling, setConvLogToggling] = useState(false);
@@ -268,6 +271,17 @@ export default function PageDetails() {
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                   </svg>
                   Assign Subscription
+                </button>
+                <button
+                  onClick={() => setIsTopupOpen(true)}
+                  disabled={!bundle}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-xs font-bold rounded-xl transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  title={!bundle ? "Assign a subscription first" : "Add messages or product slots to the current plan"}
+                >
+                  <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  Top Up
                 </button>
                 <button
                   onClick={() => { setResetResult(null); setIsResetModalOpen(true); }}
@@ -794,6 +808,21 @@ export default function PageDetails() {
           pageName={page.page_name || page.page_username}
           onClose={() => setIsAssignSubOpen(false)}
           onSuccess={() => { setIsAssignSubOpen(false); refetch(); }}
+        />
+      )}
+
+      {/* Top Up Modal */}
+      {isTopupOpen && (
+        <TopupModal
+          pageId={pageId}
+          pageName={page.page_name || page.page_username}
+          account={sub}
+          onClose={() => setIsTopupOpen(false)}
+          onDone={() => {
+            setIsTopupOpen(false);
+            refetch();
+            queryClient.invalidateQueries({ queryKey: ["page-subscription-history", pageId] });
+          }}
         />
       )}
     </Layout>
