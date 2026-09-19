@@ -288,8 +288,6 @@ export async function deleteAllCustomersForPage(pageId) {
 
 export const fetchPagePurchases = (pageId, offset = 0, limit = 50) =>
   _adminGet(`/api/admin/pages/${pageId}/purchases?offset=${offset}&limit=${limit}`);
-export const fetchPageCosts     = (pageId, offset = 0, limit = 50) =>
-  _adminGet(`/api/admin/pages/${pageId}/costs?offset=${offset}&limit=${limit}`);
 export const fetchPageCostSummary = (pageId) => _adminGet(`/api/admin/pages/${pageId}/costs/summary`);
 
 // S6.M10 — admin assigns a BundlePack to a page (Appendix F.4 reset).
@@ -346,9 +344,6 @@ export const fetchPageSubscriptionHistory = (pageId) =>
 // Pages whose plan lapses soon — the admin's call list.
 export const fetchExpiringSoon = (days = 7) =>
   _adminGet(`/api/admin/pages/subscriptions/expiring-soon?days=${days}`);
-
-// S9.M4 — admin cost-cap snapshot.
-export const fetchCostCapSnapshot = () => _adminGet(`/api/admin/pages/cost-cap`);
 
 // S6.M17 — bulk admin view: every page + subscription snapshot in one call.
 export const fetchAllPageSubscriptions = () => _adminGet(`/api/admin/pages/subscriptions`);
@@ -535,14 +530,6 @@ export async function pageMeAccount() {
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load account.");
-  return data.data;
-}
-
-export async function pageMeCosts(offset = 0, limit = 50) {
-  const res = await fetch(`${BASE}/api/page/me/costs?offset=${offset}&limit=${limit}`, { headers: _pageAuthHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load costs.");
   return data.data;
 }
 

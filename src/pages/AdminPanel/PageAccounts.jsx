@@ -4,7 +4,7 @@ import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
 import {
   fetchPages,
-  fetchPageAccount, fetchPagePurchases, fetchPageCosts, fetchPageCostSummary,
+  fetchPageAccount, fetchPagePurchases, fetchPageCostSummary,
   downloadAdminInvoicePdf,
   fetchFailedProducts, deleteFailedProduct, clearFailedProducts,
 } from "../../api";
@@ -69,11 +69,6 @@ export default function PageAccounts() {
     queryKey: ["page-purchases", pageId],
     queryFn: () => fetchPagePurchases(pageId, 0, 20),
   });
-  const costsQ = useQuery({
-    enabled: !!pageId,
-    queryKey: ["page-costs", pageId],
-    queryFn: () => fetchPageCosts(pageId, 0, 50),
-  });
   const summaryQ = useQuery({
     enabled: !!pageId,
     queryKey: ["page-cost-summary", pageId],
@@ -84,7 +79,7 @@ export default function PageAccounts() {
     queryKey: ["page-failed-products", pageId],
     queryFn: () => fetchFailedProducts(pageId, 0, 50),
   });
-  useAuthGuard(pagesQ.error, accountQ.error, purchasesQ.error, costsQ.error, summaryQ.error, failedQ.error);
+  useAuthGuard(pagesQ.error, accountQ.error, purchasesQ.error, summaryQ.error, failedQ.error);
 
   function invalidateAll() {
     qc.invalidateQueries({ queryKey: ["page-account", pageId] });
@@ -95,7 +90,6 @@ export default function PageAccounts() {
 
   const acc = accountQ.data;
   const purchases = purchasesQ.data?.items ?? [];
-  const costs = costsQ.data?.items ?? [];
   const summary = summaryQ.data;
   const failedProducts = failedQ.data?.items ?? [];
   const failedTotal = failedQ.data?.pagination?.count ?? 0;
@@ -129,7 +123,7 @@ export default function PageAccounts() {
         <div>
           <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">Page Accounts</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Per-page server access, product slots, message balance, purchase history and cost logs.
+            Per-page server access, product slots, message balance, purchase history and cost summary.
           </p>
         </div>
 
@@ -151,7 +145,7 @@ export default function PageAccounts() {
 
         {!pageId && (
           <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-10 text-center text-sm text-gray-500 dark:text-gray-400">
-            Select a page above to view its account, purchases, and cost logs.
+            Select a page above to view its account, purchases, and cost summary.
           </div>
         )}
 
@@ -197,15 +191,30 @@ export default function PageAccounts() {
               </div>
             </div>
 
-            {/* Cost summary */}
+            {/* Cost summary — current subscription period */}
             {summary && (
               <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5 sm:p-6">
-                <h3 className="text-base font-semibold text-gray-800 dark:text-white/90 mb-4">Cost Summary (all-time, this page)</h3>
-                <div className="grid grid-cols-3 gap-3">
-                  <Metric label="Total Cost (BDT)" value={fmtBdt(summary.total_bdt)} />
-                  <Metric label="Total Cost (USD)" value={`$${Number(summary.total_usd).toFixed(4)}`} />
-                  <Metric label="Operations Logged" value={fmtN(summary.op_count)} />
-                </div>
+                <h3 className="text-base font-semibold text-gray-800 dark:text-white/90 mb-1">Cost Summary (current subscription period)</h3>
+                {!summary.subscription_period_id ? (
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-3">No active subscription period for this page yet.</p>
+                ) : (
+                  <>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
+                      Resets when a new subscription period starts. Use this to check whether the assigned plan price covers actual LLM/embedding cost.
+                    </p>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <Metric label="Total Cost (BDT)" value={fmtBdt(summary.total_cost_bdt)}
+                        sub={`$${Number(summary.total_cost_usd).toFixed(4)}`} />
+                      <Metric label="Products Priced" value={fmtN(summary.product_count)} />
+                      <Metric label="Avg Cost / Product" value={summary.avg_cost_bdt != null ? fmtBdt(summary.avg_cost_bdt) : "—"}
+                        sub={summary.avg_cost_usd != null ? `$${Number(summary.avg_cost_usd).toFixed(4)}` : null} />
+                      <Metric label="Max Cost (single product)" value={summary.max_cost_bdt != null ? fmtBdt(summary.max_cost_bdt) : "—"}
+                        sub={summary.max_product_id ? `product ${summary.max_product_id.slice(0, 8)}…` : null} />
+                      <Metric label="Min Cost (single product)" value={summary.min_cost_bdt != null ? fmtBdt(summary.min_cost_bdt) : "—"}
+                        sub={summary.min_product_id ? `product ${summary.min_product_id.slice(0, 8)}…` : null} />
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -329,46 +338,6 @@ export default function PageAccounts() {
               </div>
             </div>
 
-            {/* Cost logs */}
-            <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-              <div className="px-5 py-4 sm:px-6 border-b border-gray-100 dark:border-gray-800">
-                <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">Recent Cost Log Entries (page-wise)</h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  Every LLM / embedding call this page triggers gets logged here. Server infra cost is not yet included; it will roll up as a monthly line.
-                </p>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="min-w-full">
-                  <thead>
-                    <tr className="border-b border-gray-100 dark:border-gray-800">
-                      {["When", "Operation", "Model", "Tokens (in/out)", "Cost BDT", "Cost USD", "Endpoint"].map((h) => (
-                        <th key={h} className="px-5 py-3 sm:px-6 text-left">
-                          <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                    {costs.length === 0 && (
-                      <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-gray-400">No cost entries yet.</td></tr>
-                    )}
-                    {costs.map((c) => (
-                      <tr key={c.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02]">
-                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-500 dark:text-gray-400">{fmtDate(c.created_at)}</td>
-                        <td className="px-5 py-3 sm:px-6 text-sm font-medium text-gray-700 dark:text-gray-300">{c.operation}</td>
-                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-500 dark:text-gray-400 font-mono">{c.model || "—"}</td>
-                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-500 dark:text-gray-400">
-                          {c.tokens_input || c.tokens_output ? `${c.tokens_input ?? 0}/${c.tokens_output ?? 0}` : "—"}
-                        </td>
-                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-800 dark:text-white/90">{fmtBdt(c.cost_bdt)}</td>
-                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-500 dark:text-gray-400">{c.cost_usd != null ? `$${Number(c.cost_usd).toFixed(6)}` : "—"}</td>
-                        <td className="px-5 py-3 sm:px-6 text-xs text-gray-400 font-mono">{c.endpoint || "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
           </>
         )}
       </div>
