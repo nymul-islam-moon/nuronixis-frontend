@@ -27,7 +27,7 @@ export default function AssignSubscriptionModal({ pageId, pageName, onClose, onS
 
   useEffect(() => {
     let cancelled = false;
-    bundlePackApi.list({ offset: 0, limit: 100, onlyActive: true })
+    bundlePackApi.list({ offset: 0, limit: 100, onlyActive: true, forPageId: pageId })
       .then((res) => {
         if (cancelled) return;
         const items = res.items ?? res;
@@ -102,11 +102,17 @@ export default function AssignSubscriptionModal({ pageId, pageName, onClose, onS
               <select value={packCode} onChange={(e) => setPackCode(e.target.value)}
                 className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
                 {packs.map((p) => (
-                  <option key={p.code} value={p.code}>
+                  <option key={p.code} value={p.code} disabled={p.capacity_blocked}>
                     {p.name} — ৳{p.price_bdt.toLocaleString()} · {p.duration_days}d · up to {p.max_products} products
+                    {p.capacity_blocked ? " — server limit reached" : ""}
                   </option>
                 ))}
               </select>
+              {pack?.capacity_blocked && (
+                <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                  🔴 {pack.capacity_message || "Server limit reached for this plan."}
+                </p>
+              )}
             </div>
 
             {pack && (
@@ -173,7 +179,7 @@ export default function AssignSubscriptionModal({ pageId, pageName, onClose, onS
                 className="h-10 rounded-lg border border-gray-300 dark:border-gray-700 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.03]">
                 Cancel
               </button>
-              <button type="submit" disabled={submitting || !pack}
+              <button type="submit" disabled={submitting || !pack || pack.capacity_blocked}
                 className="h-10 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-60">
                 {submitting ? "Assigning…" : "Assign"}
               </button>
