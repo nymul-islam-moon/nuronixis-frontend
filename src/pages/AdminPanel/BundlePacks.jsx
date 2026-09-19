@@ -49,7 +49,43 @@ const COLUMNS = [
   { label: "Products",  render: (r) => <span className="text-sm text-gray-700 dark:text-gray-300">up to {fmtNumber(r.max_products)}</span> },
   { label: "Messages",  render: (r) => <span className="text-sm text-gray-700 dark:text-gray-300">{messageRange(r)}</span> },
   { label: "Cost/msg",  render: (r) => <span className="text-sm text-gray-500 dark:text-gray-400">{costPerMsgRange(r)}</span> },
+  { label: "Server Capacity", render: (r) => <CapacityBadge pack={r} /> },
 ];
+
+// Phase 3 (server/subscription capacity link) — live status against the
+// current server config. Red when the plan can't be activated again right
+// now; the message names exactly what to do (update Server Settings).
+function CapacityBadge({ pack }) {
+  if (!pack.capacity_configured) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+        ⚠️ No server configured
+      </span>
+    );
+  }
+  if (pack.capacity_activatable_now === null) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-gray-50 dark:bg-gray-800 px-2.5 py-1 text-xs font-medium text-gray-500 dark:text-gray-400">
+        Messages-only — no limit
+      </span>
+    );
+  }
+  if (pack.capacity_blocked) {
+    return (
+      <span
+        title={pack.capacity_message || "Server limit reached"}
+        className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-600 dark:text-red-400"
+      >
+        🔴 Limit reached
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+      ✅ {fmtNumber(pack.capacity_activatable_now)} activatable now
+    </span>
+  );
+}
 
 /* ── Real-time profit calculator ── */
 function PackCalculator({ form, setFormValues }) {

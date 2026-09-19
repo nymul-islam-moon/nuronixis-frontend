@@ -210,10 +210,11 @@ export async function fetchPageTokenInfo(pageId) {
 
 function makeCatalogClient(basePath, singularNoun) {
   return {
-    list: async ({ offset = 0, limit = 20, search = "", onlyActive = false } = {}) => {
+    list: async ({ offset = 0, limit = 20, search = "", onlyActive = false, forPageId = "" } = {}) => {
       const params = new URLSearchParams({ offset, limit });
       if (search) params.set("search", search);
       if (onlyActive) params.set("only_active", "true");
+      if (forPageId) params.set("for_page_id", forPageId);
       const { res, data } = await _apiFetch(`LIST ${basePath}`, `${BASE}${basePath}?${params}`, { headers: authHeaders() });
       if (res.status === 401) throw new Error("UNAUTHORIZED");
       return data.data;
