@@ -16,10 +16,14 @@ export default function AdminCustomers() {
   const [confirm, setConfirm] = useState(null); // {kind: 'row'|'all', id?, label}
   const qc = useQueryClient();
 
-  const { data: pages = [] } = useQuery({
+  const { data: pagesData } = useQuery({
     queryKey: ["admin-pages"],
     queryFn: fetchPages,
   });
+  // fetchPages() resolves { items, pagination }, not a bare array — unwrap
+  // it here (matches Pages.jsx's own pattern) so pageOptions below never
+  // spreads a non-iterable and crashes the whole page.
+  const pages = pagesData?.items ?? [];
 
   const { data: rows = [], isLoading, isError, error } = useQuery({
     queryKey: ["admin-customers", selectedPage],
