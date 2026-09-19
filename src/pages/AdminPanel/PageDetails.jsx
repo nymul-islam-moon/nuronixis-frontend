@@ -3,7 +3,12 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
-import { fetchPage, connectPageMeta, adminResetPagePassword, fetchWebhookHealth, toggleConversationLog, setDeletePermission, fetchPageCostSummary } from "../../api";
+import {
+  fetchPage, connectPageMeta, adminResetPagePassword, fetchWebhookHealth,
+  toggleConversationLog, setDeletePermission, fetchPageCostSummary,
+  fetchPageSubscriptionHistory, fetchServerConfig,
+} from "../../api";
+import SubscriptionHistory from "../../components/SubscriptionHistory";
 
 function fmtDate(iso) {
   if (!iso) return "—";
@@ -12,6 +17,10 @@ function fmtDate(iso) {
 
 function fmtBdt(v) {
   return v == null ? "—" : `${Number(v).toLocaleString("en-BD", { minimumFractionDigits: 2 })} BDT`;
+}
+
+function fmtN(v) {
+  return (v ?? 0).toLocaleString("en-BD");
 }
 
 function fmtTs(unix) {
@@ -100,6 +109,21 @@ export default function PageDetails() {
     enabled: !!pageId,
   });
 
+  // Phase 4 — lifetime subscription purchase history (every plan this page
+  // has ever bought, not just the current period) + real per-message cost
+  // for the "what they bought vs what it actually cost" summary.
+  const { data: subHistory, isLoading: historyLoading, isError: historyError } = useQuery({
+    queryKey: ["page-subscription-history", pageId],
+    queryFn: () => fetchPageSubscriptionHistory(pageId),
+    enabled: !!pageId,
+  });
+
+  const { data: serverConfig } = useQuery({
+    queryKey: ["admin_server_config"],
+    queryFn: fetchServerConfig,
+    staleTime: 60_000,
+  });
+
   const page = pageData || {};
 
   const sub = page.subscription ?? {};
@@ -110,6 +134,15 @@ export default function PageDetails() {
   const productSlotsPurchased = sub.product_slots_purchased ?? 0;
   const messagesRemaining = sub.messages_remaining ?? null;
   const bundle = sub.bundle_pack ?? null;
+
+  // Phase 4 — worst-case messages cost so far this period, from the real
+  // bounded-pipeline rate (server_capacity_service/message_cost_service),
+  // not a live reconciliation. Ceiling, not an average.
+  const messagesUsed = bundle?.messages_total != null && messagesRemaining !== null
+    ? Math.max(0, bundle.messages_total - messagesRemaining)
+    : null;
+  const costPerMessage = serverConfig?.cost_per_message_bdt ?? 0;
+  const messagesCostBdt = messagesUsed !== null ? messagesUsed * costPerMessage : null;
 
   const productsCount = page.catalog?.products_count ?? 0;
 
@@ -515,7 +548,70 @@ export default function PageDetails() {
                     </table>
                   </div>
                 )}
+
+                {/* Message cost — worst-case ceiling, not a live measurement.
+                    See message_cost_service.py: bounded by the input length
+                    cap + each call site's output cap, so this is a real
+                    number, never a hidden/unknowable one. */}
+                {messagesUsed !== null && (
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">
+                      Message Cost (this subscription period, worst case)
+                    </p>
+                    <table className="w-full text-xs">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        <tr>
+                          <td className="py-1.5 text-slate-600 dark:text-slate-400">
+                            {fmtN(messagesUsed)} message{messagesUsed === 1 ? "" : "s"} used × {fmtBdt(costPerMessage)}
+                          </td>
+                          <td className="py-1.5 text-right font-bold text-slate-900 dark:text-white">
+                            {fmtBdt(messagesCostBdt)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <p className="mt-1.5 text-[11px] text-slate-400 dark:text-slate-500">
+                      Ceiling cost, not a live measurement — bounded by the message-length cap and each
+                      LLM call's output limit, so actual spend per message is always at or below this.
+                    </p>
+                  </div>
+                )}
+
+                {/* What they paid vs what it actually cost — profit at a glance */}
+                {bundle?.price_bdt != null && (costSummary || messagesCostBdt !== null) && (
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+                    {(() => {
+                      const paid = bundle.price_bdt;
+                      const cost = (costSummary?.total_cost_bdt ?? 0) + (messagesCostBdt ?? 0);
+                      const profit = paid - cost;
+                      return (
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
+                            Paid {fmtBdt(paid)} — cost so far {fmtBdt(cost)}
+                          </span>
+                          <span className={`text-sm font-black ${profit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
+                            {profit >= 0 ? "+" : ""}{fmtBdt(profit)}
+                          </span>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
               </div>
+            </div>
+
+            {/* Lifetime Subscription Purchase History — every plan this
+                page has ever bought, not just the current period. */}
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
+              <h2 className="text-base font-black text-slate-900 dark:text-white mb-5">
+                Subscription Purchase History
+              </h2>
+              <SubscriptionHistory
+                data={subHistory}
+                isLoading={historyLoading}
+                isError={historyError}
+                emptyLabel="This page hasn't bought a subscription yet."
+              />
             </div>
 
             {/* Conversation Logging */}
