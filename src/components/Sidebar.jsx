@@ -398,6 +398,18 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </button>
                   {openSection === "Settings" && (
                     <ul className={`menu-dropdown ${collapsed ? "lg:hidden" : ""}`}>
+                      {isAdmin && (
+                        <li>
+                          <NavLink
+                            to="/admin/settings"
+                            className={({ isActive }) =>
+                              `menu-dropdown-item ${isActive ? "menu-dropdown-item-active" : "menu-dropdown-item-inactive"} w-full text-left`
+                            }
+                          >
+                            System Settings
+                          </NavLink>
+                        </li>
+                      )}
                       <li>
                         <button
                           onClick={() => {

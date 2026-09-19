@@ -262,6 +262,20 @@ async function _adminGet(path) {
 
 export const fetchPageAccount   = (pageId) => _adminGet(`/api/admin/pages/${pageId}/account`);
 
+// ── Admin: Server Settings (Phase 1 — subscription/server capacity) ──────
+export const fetchServerConfig = () => _adminGet(`/api/admin/server-config`);
+
+export async function saveServerConfig(payload) {
+  const { res, data } = await _apiFetch(
+    "PUT /api/admin/server-config",
+    `${BASE}/api/admin/server-config`,
+    { method: "PUT", headers: authHeaders(), body: JSON.stringify(payload) },
+  );
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to save server settings.");
+  return data.data;
+}
+
 // ── Admin: saved customer checkout info (autofill memory) ────────────────
 export const fetchAdminCustomers = (pageId = "all") =>
   _adminGet(`/api/admin/customers?page_id=${encodeURIComponent(pageId)}`);
