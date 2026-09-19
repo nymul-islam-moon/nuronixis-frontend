@@ -807,7 +807,12 @@ export default function PageDetails() {
           pageId={pageId}
           pageName={page.page_name || page.page_username}
           onClose={() => setIsAssignSubOpen(false)}
-          onSuccess={() => { setIsAssignSubOpen(false); refetch(); }}
+          onSuccess={() => {
+            setIsAssignSubOpen(false);
+            refetch();
+            queryClient.invalidateQueries({ queryKey: ["page-subscription-history", pageId] });
+            queryClient.invalidateQueries({ queryKey: ["page-cost-summary", pageId] });
+          }}
         />
       )}
 
