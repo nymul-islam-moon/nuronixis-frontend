@@ -6,7 +6,7 @@ import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
 import TopupModal from "../../components/TopupModal";
 import {
   fetchPage, connectPageMeta, adminResetPagePassword, fetchWebhookHealth,
-  toggleConversationLog, setDeletePermission, fetchPageCostSummary,
+  toggleConversationLog, toggleLlm, setDeletePermission, fetchPageCostSummary,
   fetchPageSubscriptionHistory, fetchServerConfig,
 } from "../../api";
 import SubscriptionHistory from "../../components/SubscriptionHistory";
@@ -97,6 +97,7 @@ export default function PageDetails() {
 
   // Conversation log toggle
   const [convLogToggling, setConvLogToggling] = useState(false);
+  const [llmToggling, setLlmToggling] = useState(false);
 
   // Delete-button permission toggle
   const [deletePermToggling, setDeletePermToggling] = useState(false);
@@ -211,6 +212,18 @@ export default function PageDetails() {
       alert("Failed to toggle conversation logging: " + (err.message || "Unknown error"));
     } finally {
       setConvLogToggling(false);
+    }
+  };
+
+  const handleToggleLlm = async () => {
+    setLlmToggling(true);
+    try {
+      await toggleLlm(pageId);
+      refetch();
+    } catch (err) {
+      alert("Failed to toggle CueBee: " + (err.message || "Unknown error"));
+    } finally {
+      setLlmToggling(false);
     }
   };
 
@@ -500,18 +513,42 @@ export default function PageDetails() {
                   </div>
                 </div>
 
-                {/* LLM status */}
+                {/* LLM status — manual on/off. Enabling needs Meta connected +
+                    active subscription (enforced server-side); disabling is
+                    always allowed and takes effect on the next message.
+                    Badge reflects whether the bot will ACTUALLY reply
+                    (llm_enabled AND eligible) — the switch reflects the
+                    admin's manual setting on its own, so a page that's
+                    manually on but currently ineligible (e.g. subscription
+                    lapsed) shows the switch on but the badge "Inactive". */}
                 <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
                   <div>
                     <span className="font-semibold text-slate-700 dark:text-slate-300">CueBee</span>
+                    <span className={`ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      canEnableLLM && page.llm_enabled
+                        ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
+                        : "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300"
+                    }`}>
+                      {canEnableLLM && page.llm_enabled ? "Active" : "Inactive"}
+                    </span>
                   </div>
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                    canEnableLLM && page.llm_enabled
-                      ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
-                      : "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300"
-                  }`}>
-                    {canEnableLLM && page.llm_enabled ? "Active" : "Inactive"}
-                  </span>
+                  <button
+                    onClick={handleToggleLlm}
+                    disabled={llmToggling || (!canEnableLLM && !page.llm_enabled)}
+                    className="relative shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                    title={
+                      !canEnableLLM && !page.llm_enabled
+                        ? "Meta must be connected and subscription active to enable"
+                        : page.llm_enabled ? "Turn off CueBee for this page" : "Turn on CueBee for this page"
+                    }
+                  >
+                    <div className={`block h-7 w-14 rounded-full transition-colors duration-200 ${
+                      page.llm_enabled ? "bg-brand-500" : "bg-slate-200 dark:bg-slate-700"
+                    }`} />
+                    <div className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${
+                      page.llm_enabled ? "translate-x-7" : "translate-x-0"
+                    }`} />
+                  </button>
                 </div>
 
                 {!canEnableLLM && (

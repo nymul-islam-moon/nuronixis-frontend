@@ -125,6 +125,19 @@ export async function toggleConversationLog(pageId) {
   return data.data;
 }
 
+// Manual on/off for a page's bot replies. Enabling requires Meta connected +
+// active subscription (backend enforces this); disabling is always allowed.
+export async function toggleLlm(pageId) {
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/llm/toggle`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to toggle CueBee.");
+  return data.data;
+}
+
 export async function fetchConversationLogs(pageId) {
   const res = await adminFetch(`${BASE}/api/admin/pages/${pageId}/conversations`);
   const data = await res.json();
