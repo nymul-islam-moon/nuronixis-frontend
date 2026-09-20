@@ -240,6 +240,8 @@ export default function CatalogPage({
   emptyMessage,
   addLabel = "Add",
   formFooter,          // optional (form, setValues) => JSX — injected below form fields
+  minimal = false,     // small/rarely-changing lists — drop the repeated table-header
+                        // title, status filter, sort dropdown, and search box
 }) {
   const qc = useQueryClient();
   const [offset, setOffset] = useState(0);
@@ -341,48 +343,50 @@ export default function CatalogPage({
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
           <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-gray-100 dark:border-gray-800 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h3 className="text-base font-medium text-gray-800 dark:text-white/90">
-              {title}
+              {!minimal && title}
               {!loading && (
-                <span className="ml-2 text-xs font-normal text-gray-400 dark:text-gray-500">
+                <span className={minimal ? "text-xs font-normal text-gray-400 dark:text-gray-500" : "ml-2 text-xs font-normal text-gray-400 dark:text-gray-500"}>
                   {pagination.count} {pagination.count === 1 ? "result" : "results"}
                 </span>
               )}
             </h3>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-9 rounded-lg border border-gray-200 bg-transparent px-2 text-xs text-gray-800 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-              >
-                <option value="all">All status</option>
-                <option value="active">Active only</option>
-                <option value="inactive">Inactive only</option>
-              </select>
-              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}
-                      className="h-9 rounded-lg border border-gray-200 bg-transparent px-2 text-xs text-gray-800 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
-                <option value="created_desc">Newest first</option>
-                <option value="created_asc">Oldest first</option>
-                <option value="price_asc">Price low → high</option>
-                <option value="price_desc">Price high → low</option>
-                <option value="name_asc">Name A → Z</option>
-                <option value="name_desc">Name Z → A</option>
-              </select>
-              <div className="relative w-full sm:w-64">
-                <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-                  <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                  </svg>
-                </span>
-                <input
-                  type="text"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Search by name…"
-                  autoComplete="off"
-                  className="h-9 w-full rounded-lg border border-gray-200 bg-transparent py-2 pl-9 pr-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
-                />
+            {!minimal && (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="h-9 rounded-lg border border-gray-200 bg-transparent px-2 text-xs text-gray-800 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                >
+                  <option value="all">All status</option>
+                  <option value="active">Active only</option>
+                  <option value="inactive">Inactive only</option>
+                </select>
+                <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}
+                        className="h-9 rounded-lg border border-gray-200 bg-transparent px-2 text-xs text-gray-800 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+                  <option value="created_desc">Newest first</option>
+                  <option value="created_asc">Oldest first</option>
+                  <option value="price_asc">Price low → high</option>
+                  <option value="price_desc">Price high → low</option>
+                  <option value="name_asc">Name A → Z</option>
+                  <option value="name_desc">Name Z → A</option>
+                </select>
+                <div className="relative w-full sm:w-64">
+                  <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                    <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                    </svg>
+                  </span>
+                  <input
+                    type="text"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder="Search by name…"
+                    autoComplete="off"
+                    className="h-9 w-full rounded-lg border border-gray-200 bg-transparent py-2 pl-9 pr-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <div className="max-w-full overflow-x-auto">
