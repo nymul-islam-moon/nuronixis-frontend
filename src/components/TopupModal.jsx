@@ -1,5 +1,9 @@
-import { useState } from "react";
-import { applyTopup } from "../api";
+import { useState, useEffect, useRef } from "react";
+import { applyTopup, fetchTopupCostPreview } from "../api";
+
+function fmtBdt(v) {
+  return v == null ? "—" : `৳${Number(v).toLocaleString("en-BD", { minimumFractionDigits: 2 })}`;
+}
 
 /**
  * Admin mid-period top-up.
@@ -8,6 +12,11 @@ import { applyTopup } from "../api";
  * balance ran out, the owner paid over the phone, and the admin credits it
  * here. Deliberately has no date field — a top-up buys quantity, never time,
  * so the plan's end date is untouched.
+ *
+ * Cost is never guessed: as the admin types quantities, the real cost
+ * (server storage for product slots + real worst-case LLM cost for
+ * messages) is fetched live from the same rates the BundlePack profit
+ * calculator uses, so the admin always knows what to charge.
  */
 export default function TopupModal({ pageId, pageName, account, onClose, onDone }) {
   const [messages, setMessages] = useState("");
@@ -16,9 +25,30 @@ export default function TopupModal({ pageId, pageName, account, onClose, onDone 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
+  const [preview, setPreview] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const debounceRef = useRef(null);
+
   const msgN = parseInt(messages, 10) || 0;
   const slotN = parseInt(slots, 10) || 0;
-  const canSubmit = !busy && (msgN > 0 || slotN > 0);
+  const capacityBlocked = !!preview?.capacity_blocked;
+  const canSubmit = !busy && (msgN > 0 || slotN > 0) && !capacityBlocked;
+
+  useEffect(() => {
+    if (msgN === 0 && slotN === 0) {
+      setPreview(null);
+      return;
+    }
+    setPreviewLoading(true);
+    clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      fetchTopupCostPreview(pageId, { messages: msgN, productSlots: slotN })
+        .then(setPreview)
+        .catch(() => setPreview(null))
+        .finally(() => setPreviewLoading(false));
+    }, 300);
+    return () => clearTimeout(debounceRef.current);
+  }, [pageId, msgN, slotN]);
 
   async function submit(e) {
     e.preventDefault();
@@ -87,6 +117,31 @@ export default function TopupModal({ pageId, pageName, account, onClose, onDone 
               />
             </label>
           </div>
+
+          {/* Live, real cost — same rates as the BundlePack calculator, no guessing */}
+          {(previewLoading || preview) && (
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 space-y-1.5">
+              {previewLoading && !preview ? (
+                <p className="text-xs text-slate-500 dark:text-slate-400">Calculating cost…</p>
+              ) : (
+                <>
+                  <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400">
+                    <span>Real cost (messages + product storage)</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">{fmtBdt(preview.total_cost_bdt)}</span>
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-500 dark:text-slate-400">Suggested price (70% margin)</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">{fmtBdt(preview.suggested_price_bdt)}</span>
+                  </div>
+                </>
+              )}
+              {preview?.capacity_blocked && (
+                <p className="text-xs font-semibold text-rose-600 dark:text-rose-400 pt-1">
+                  🔴 {preview.capacity_message}
+                </p>
+              )}
+            </div>
+          )}
 
           <label className="block">
             <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Note (optional)</span>
