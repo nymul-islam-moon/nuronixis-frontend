@@ -297,6 +297,24 @@ export default function Dashboard() {
             </div>
           )}
 
+          {/* Meta connected + subscription active but llm_enabled is still
+              false — the only thing that can cause that combination is the
+              admin manually turning CueBee off for this page. */}
+          {meQ.isSuccess && meQ.data && meQ.data.is_meta_connected && !meQ.data.llm_enabled
+            && subscription?.subscription_state === "active" && (
+            <div className="rounded-2xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/90 dark:bg-rose-950/40 p-4 text-sm text-rose-800 dark:text-rose-300 flex items-start gap-3.5 shadow-sm">
+              <svg className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+              </svg>
+              <div>
+                <p className="font-bold text-rose-900 dark:text-rose-200">CueBee Turned Off</p>
+                <p className="mt-0.5 text-xs text-rose-700 dark:text-rose-300/80">
+                  Your automated assistant has been manually turned off by the administrator and will not reply to customer messages. Contact your administrator to turn it back on.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Section Analytics */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <SectionCard
