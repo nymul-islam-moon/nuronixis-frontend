@@ -221,14 +221,14 @@ export default function BundlePacks() {
   return (
     <CatalogPage
       title="Subscription Packages"
-      subtitle="Unified subscription package. Each row is one purchasable package. Merchants pick product slots with the slider; unused slots convert to bonus messages at an auto-calculated rate. Trial ৳800 / Starter ৳6,000 / Growth ৳11,000 / Pro ৳20,000 are seeded on fresh install."
+      minimal
       api={bundlePackApi}
       queryKey="bundle-packs"
       fields={FIELDS}
       columns={COLUMNS}
       rowLabel={(r) => r.name}
-      emptyMessage='No packages yet. Click "Add Package" to create one — see plan Appendix F.10 for the locked values.'
-      addLabel="Add Package"
+      emptyMessage='No packages yet. Click "Add" to create one.'
+      addLabel="Add"
       formFooter={(form, setValues) => (
         <PackCalculator form={form} setFormValues={setValues} />
       )}
