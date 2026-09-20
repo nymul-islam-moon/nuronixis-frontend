@@ -329,6 +329,17 @@ export async function sweepSubscriptionLifecycle() {
 
 // ── Mid-period top-up + subscription history ─────────────────────────────
 
+// Real cost for a proposed top-up, computed live from the same rates the
+// BundlePack profit calculator uses — no more guessing what to charge.
+export async function fetchTopupCostPreview(pageId, { messages = 0, productSlots = 0 } = {}) {
+  const params = new URLSearchParams({ messages, product_slots: productSlots });
+  const url = `${BASE}/api/admin/pages/${pageId}/topup/cost-preview?${params}`;
+  const { res, data } = await _apiFetch(`GET ${url}`, url, { headers: authHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to compute top-up cost.");
+  return data.data;
+}
+
 // Adds messages / product slots to the page's CURRENT period. Does NOT extend
 // the end date — a top-up buys quantity, not time.
 export async function applyTopup(pageId, payload) {
