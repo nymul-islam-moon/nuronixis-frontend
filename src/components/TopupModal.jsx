@@ -24,6 +24,7 @@ export default function TopupModal({ pageId, pageName, account, onClose, onDone 
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [margin, setMargin] = useState(70); // % — slider, 0-99
 
   const [preview, setPreview] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -33,6 +34,12 @@ export default function TopupModal({ pageId, pageName, account, onClose, onDone 
   const slotN = parseInt(slots, 10) || 0;
   const capacityBlocked = !!preview?.capacity_blocked;
   const canSubmit = !busy && (msgN > 0 || slotN > 0) && !capacityBlocked;
+
+  // Same reverse-solve as the BundlePack calculator: price = cost / (1 - margin%).
+  // Recomputed client-side from the real cost the backend already returned,
+  // so dragging the slider is instant — no extra request per tick.
+  const totalCost = preview?.total_cost_bdt ?? 0;
+  const suggestedPrice = totalCost > 0 ? Math.ceil(totalCost / (1 - margin / 100)) : 0;
 
   useEffect(() => {
     if (msgN === 0 && slotN === 0) {
@@ -120,18 +127,36 @@ export default function TopupModal({ pageId, pageName, account, onClose, onDone 
 
           {/* Live, real cost — same rates as the BundlePack calculator, no guessing */}
           {(previewLoading || preview) && (
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 space-y-1.5">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 space-y-2">
               {previewLoading && !preview ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400">Calculating cost…</p>
               ) : (
                 <>
                   <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400">
                     <span>Real cost (messages + product storage)</span>
-                    <span className="font-semibold text-slate-900 dark:text-white">{fmtBdt(preview.total_cost_bdt)}</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">{fmtBdt(totalCost)}</span>
                   </div>
+
+                  <div className="pt-1">
+                    <div className="flex items-center justify-between mb-1">
+                      <label htmlFor="topup-margin" className="text-xs text-slate-500 dark:text-slate-400">
+                        Margin
+                      </label>
+                      <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{margin}%</span>
+                    </div>
+                    <input
+                      id="topup-margin"
+                      type="range" min="0" max="99" step="1"
+                      value={margin}
+                      onChange={(e) => setMargin(Number(e.target.value))}
+                      disabled={totalCost === 0}
+                      className="w-full h-1.5 rounded-full accent-indigo-600 disabled:opacity-40"
+                    />
+                  </div>
+
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-500 dark:text-slate-400">Suggested price (70% margin)</span>
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400">{fmtBdt(preview.suggested_price_bdt)}</span>
+                    <span className="text-slate-500 dark:text-slate-400">Suggested price</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">{fmtBdt(suggestedPrice)}</span>
                   </div>
                 </>
               )}
