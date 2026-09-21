@@ -181,12 +181,17 @@ export default function AdminSettings() {
                 emphasis={data.remaining_product_capacity === 0 ? "danger" : "success"}
               />
               <Stat label="Cost per GB" value={`৳${data.cost_per_gb_bdt}`} />
-              <Stat label="Storage Cost per Product Slot" value={`৳${data.cost_per_product_bdt}`} />
+              <Stat label="Total Cost per Product" value={`৳${data.cost_per_product_bdt}`} />
+              <Stat label="— Storage only" value={`৳${(data.cost_per_product_storage_bdt ?? 0).toFixed(6)}`} />
+              <Stat label="— LLM enrichment only" value={`৳${(data.cost_per_product_llm_bdt ?? 0).toFixed(4)}`} />
+              <Stat label="Cost per Message" value={`৳${data.cost_per_message_bdt}`} />
             </div>
             <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
               Capacity is based on the real per-product Postgres footprint (text fields +
-              3 embedding vectors + index/WAL overhead), not an estimate. This feeds the
-              live capacity status shown against every subscription plan.
+              3 embedding vectors + index/WAL overhead), not an estimate. Total cost per
+              product combines that storage cost with the real worst-case LLM enrichment
+              cost (normalize + 3 embeddings, bounded by the field-length caps enforced at
+              upload). This feeds the live capacity status and the BundlePack calculator.
             </p>
           </div>
         )}

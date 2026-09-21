@@ -133,7 +133,7 @@ export default function TopupModal({ pageId, pageName, account, onClose, onDone 
               ) : (
                 <>
                   <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400">
-                    <span>Real cost (messages + product storage)</span>
+                    <span>Real cost (messages + product storage & enrichment)</span>
                     <span className="font-semibold text-slate-900 dark:text-white">{fmtBdt(totalCost)}</span>
                   </div>
 
