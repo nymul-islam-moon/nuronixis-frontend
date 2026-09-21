@@ -5,9 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 
 // Phase 2 (subscription cost fix): per-unit costs are no longer hardcoded
 // guesses. They come live from /api/admin/server-config — cost_per_product_bdt
-// (real LLM + real storage cost, server-size-aware) and cost_per_message_bdt
-// (real worst-case LLM cost for the now-bounded message pipeline). See
-// server_capacity_service.py / message_cost_service.py.
+// is storage (server_capacity_service.py) + LLM enrichment cost
+// (product_cost_service.py) combined; cost_per_message_bdt is the real
+// worst-case LLM cost for the bounded message pipeline (message_cost_
+// service.py). All three are real, bounded numbers, not guesses.
 
 const FIELDS = [
   { name: "name",          label: "Display Name",               type: "text",     required: true, placeholder: "Starter" },
@@ -143,6 +144,18 @@ function PackCalculator({ form, setFormValues }) {
           <span>{fmtNumber(products)} products × ৳{costPerProduct.toFixed(4)}</span>
           <span>৳{productCost.toFixed(2)}</span>
         </div>
+        {serverConfigured && (serverConfig?.cost_per_product_storage_bdt > 0 || serverConfig?.cost_per_product_llm_bdt > 0) && (
+          <div className="pl-3 text-[11px] text-gray-400 dark:text-gray-500 space-y-0.5">
+            <div className="flex justify-between">
+              <span>— storage</span>
+              <span>৳{(serverConfig.cost_per_product_storage_bdt ?? 0).toFixed(6)}/product</span>
+            </div>
+            <div className="flex justify-between">
+              <span>— LLM enrichment</span>
+              <span>৳{(serverConfig.cost_per_product_llm_bdt ?? 0).toFixed(4)}/product</span>
+            </div>
+          </div>
+        )}
         <div className="flex justify-between text-gray-600 dark:text-gray-400">
           <span>{fmtNumber(messages)} messages × ৳{costPerMessage.toFixed(4)}</span>
           <span>৳{messageCost.toFixed(2)}</span>
