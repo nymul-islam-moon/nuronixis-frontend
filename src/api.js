@@ -336,8 +336,8 @@ export async function sweepSubscriptionLifecycle() {
 
 // Real cost for a proposed top-up, computed live from the same rates the
 // BundlePack profit calculator uses — no more guessing what to charge.
-export async function fetchTopupCostPreview(pageId, { messages = 0, productSlots = 0 } = {}) {
-  const params = new URLSearchParams({ messages, product_slots: productSlots });
+export async function fetchTopupCostPreview(pageId, { messages = 0 } = {}) {
+  const params = new URLSearchParams({ messages });
   const url = `${BASE}/api/admin/pages/${pageId}/topup/cost-preview?${params}`;
   const { res, data } = await _apiFetch(`GET ${url}`, url, { headers: authHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
@@ -345,8 +345,9 @@ export async function fetchTopupCostPreview(pageId, { messages = 0, productSlots
   return data.data;
 }
 
-// Adds messages / product slots to the page's CURRENT period. Does NOT extend
-// the end date — a top-up buys quantity, not time.
+// Adds messages to the page's CURRENT period. Does NOT extend the end date —
+// a top-up buys quantity, not time. Messages only — product slots can't be
+// topped up (assign a new subscription instead).
 export async function applyTopup(pageId, payload) {
   const url = `${BASE}/api/admin/pages/${pageId}/topup`;
   const { res, data } = await _apiFetch(`POST ${url}`, url, {
