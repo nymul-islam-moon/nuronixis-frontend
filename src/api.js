@@ -276,19 +276,11 @@ async function _adminGet(path) {
 
 export const fetchPageAccount   = (pageId) => _adminGet(`/api/admin/pages/${pageId}/account`);
 
-// ── Admin: Server Settings (Phase 1 — subscription/server capacity) ──────
+// ── Admin: Server Settings (subscription/server capacity — read-only) ────
+// Server specs are .env-driven now (SERVER_NAME/SERVER_CORES/SERVER_SIZE_GB/
+// SERVER_PRICE_BDT/SERVER_DURATION_DAYS) — no save/PUT endpoint exists;
+// this is a live dashboard, not a form.
 export const fetchServerConfig = () => _adminGet(`/api/admin/server-config`);
-
-export async function saveServerConfig(payload) {
-  const { res, data } = await _apiFetch(
-    "PUT /api/admin/server-config",
-    `${BASE}/api/admin/server-config`,
-    { method: "PUT", headers: authHeaders(), body: JSON.stringify(payload) },
-  );
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to save server settings.");
-  return data.data;
-}
 
 // ── Admin: saved customer checkout info (autofill memory) ────────────────
 export const fetchAdminCustomers = (pageId = "all") =>
