@@ -105,6 +105,9 @@ export default function PageDetails() {
   const { data: pageData, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin_page", pageId],
     queryFn: () => fetchPage(pageId),
+    // Keeps the worker panel's "currently working" count reasonably live
+    // without a dedicated poll — same cadence as the Settings dashboard.
+    refetchInterval: 15_000,
   });
 
   const { data: costSummary } = useQuery({
@@ -649,6 +652,45 @@ export default function PageDetails() {
                   </div>
                 )}
               </div>
+            </div>
+
+            {/* Worker Allocation — live per-page panel. "Allocated" is the
+                plan's fair-share weight (a ceiling under contention, not a
+                fixed reservation — idle pages' workers flow to busy pages
+                automatically). "Currently working" is a real, live count. */}
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
+              <h2 className="text-base font-black text-slate-900 dark:text-white mb-1">
+                Worker Allocation
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">
+                Allocated is this plan's fair-share weight, not a fixed reservation — when this
+                page is idle, its workers are used by other pages, and it can briefly use more
+                than its weight when the room has spare capacity.
+              </p>
+              {!page.worker_panel?.room_configured ? (
+                <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 rounded-xl px-4 py-3">
+                  ⚠️ No worker room configured — set SERVER_CORES in .env and restart.
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">
+                      Allocated
+                    </p>
+                    <p className="text-xl font-black text-slate-900 dark:text-white">
+                      {page.worker_panel?.allocated ?? "—"}
+                    </p>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">
+                      Currently Working
+                    </p>
+                    <p className="text-xl font-black text-slate-900 dark:text-white">
+                      {page.worker_panel?.currently_working ?? 0}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Lifetime Subscription Purchase History — every plan this
