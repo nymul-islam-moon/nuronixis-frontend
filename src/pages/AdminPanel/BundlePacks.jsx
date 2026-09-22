@@ -16,6 +16,7 @@ const FIELDS = [
   { name: "duration_days", label: "Duration (days)",            type: "number",   required: true, hint: "Server access days granted by this package.", placeholder: "30" },
   { name: "base_messages", label: "Base Messages",              type: "number",   required: true, hint: "Messages granted when all product slots are taken.", placeholder: "10000" },
   { name: "max_products",  label: "Max Products (slider max)",  type: "number",   required: true, hint: "Upper bound of the product slider on the purchase page.", placeholder: "100" },
+  { name: "worker_weight", label: "Worker Weight",              type: "number",   required: true, hint: "Workers a page on this plan gets when busy (fair-share, not a fixed reservation). Higher = more pages fit fewer at once; lower = fewer pages max but each gets less priority under contention.", placeholder: "1", default: 1 },
   { name: "sort_order",    label: "Display Order",              type: "number",   hint: "Lower shows first on the purchase page.", placeholder: "1" },
   { name: "is_active",     label: "Active (visible to buyers)", type: "toggle",   default: true },
   { name: "description",   label: "Description",                type: "textarea" },
@@ -51,6 +52,7 @@ const COLUMNS = [
   { label: "Messages",  render: (r) => <span className="text-sm text-gray-700 dark:text-gray-300">{messageRange(r)}</span> },
   { label: "Cost/msg",  render: (r) => <span className="text-sm text-gray-500 dark:text-gray-400">{costPerMsgRange(r)}</span> },
   { label: "Server Capacity", render: (r) => <CapacityBadge pack={r} /> },
+  { label: "Worker Slots", render: (r) => <WorkerSlotBadge pack={r} /> },
 ];
 
 // Phase 3 (server/subscription capacity link) — live status against the
@@ -84,6 +86,35 @@ function CapacityBadge({ pack }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
       ✅ {fmtNumber(pack.capacity_activatable_now)} activatable now
+    </span>
+  );
+}
+
+// Worker-allocation redesign — sell-side ceiling only, never live dispatch.
+// floor(total_workers / worker_weight) pages of this tier can exist at once
+// in the worst case (everyone simultaneously maxed out); this badge shows
+// how full that ceiling is right now.
+function WorkerSlotBadge({ pack }) {
+  if (!pack.worker_room_configured) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+        ⚠️ No worker room set
+      </span>
+    );
+  }
+  if (pack.worker_slots_blocked) {
+    return (
+      <span
+        title={pack.worker_slots_message || "Worker slot ceiling reached"}
+        className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-600 dark:text-red-400"
+      >
+        🔴 {fmtNumber(pack.worker_slots_used)}/{fmtNumber(pack.worker_page_slots)} full
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+      ✅ {fmtNumber(pack.worker_slots_used)}/{fmtNumber(pack.worker_page_slots)} used
     </span>
   );
 }
