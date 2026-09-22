@@ -85,16 +85,30 @@ export default function AdminSettings() {
               fallback size until this is set and the containers are restarted.
             </p>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <Stat label="Cores" value={fmtNumber(data.server_cores)} />
-              <Stat label="Total Workers" value={fmtNumber(data.total_workers)} />
-              <Stat label="Busy Now" value={fmtNumber(data.busy_workers)} emphasis={data.busy_workers > 0 ? "warn" : undefined} />
-              <Stat
-                label="Free Now"
-                value={fmtNumber(data.free_workers)}
-                emphasis={data.free_workers === 0 ? "danger" : "success"}
-              />
-            </div>
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                <Stat label="Cores" value={fmtNumber(data.server_cores)} />
+                <Stat label="Total Workers" value={fmtNumber(data.total_workers)} />
+                <Stat label="Busy Now" value={fmtNumber(data.busy_workers)} emphasis={data.busy_workers > 0 ? "warn" : undefined} />
+                <Stat
+                  label="Free Now"
+                  value={fmtNumber(data.free_workers)}
+                  emphasis={data.free_workers === 0 ? "danger" : "success"}
+                />
+                <Stat
+                  label="Queued"
+                  value={fmtNumber(data.queued_jobs)}
+                  emphasis={data.queued_jobs >= data.total_workers ? "danger" : undefined}
+                />
+              </div>
+              {data.queued_jobs >= data.total_workers && (
+                <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 rounded-xl px-4 py-2.5">
+                  ⚠️ Room is contended — queued jobs ({fmtNumber(data.queued_jobs)}) meet or exceed
+                  total workers. Weighted-fair enqueue is now favoring higher-priority plan tiers for
+                  new customer messages.
+                </p>
+              )}
+            </>
           )}
         </div>
 
