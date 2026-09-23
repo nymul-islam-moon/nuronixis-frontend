@@ -1,5 +1,5 @@
 import CatalogPage, { fmtNumber } from "../../components/CatalogPage";
-import { bundlePackApi, fetchPlanCostPreview } from "../../api";
+import { bundlePackApi, fetchPlanCostPreview, fetchMessageSuggestion } from "../../api";
 import { useState, useEffect } from "react";
 
 // Phase 2 (subscription cost fix): per-unit costs are no longer hardcoded
@@ -169,6 +169,8 @@ function PackCalculator({ form, setFormValues }) {
   const [targetMargin, setTargetMargin] = useState("70");
   const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [customersPerDay, setCustomersPerDay] = useState("5");
+  const [suggestion, setSuggestion] = useState(null);
 
   const products = parseInt(form.max_products, 10) || 0;
   const messages = parseInt(form.base_messages, 10) || 0;
@@ -195,6 +197,27 @@ function PackCalculator({ form, setFormValues }) {
     return () => { cancelled = true; clearTimeout(handle); };
   }, [products, messages, price, duration, workerWeight]);
 
+  // Message-count suggestion — deliberately NOT automatic. The admin
+  // supplies expected customers/day (only they can judge that, from the
+  // page's own follower count / ad spend); this multiplies it by
+  // duration_days x one real logged conversation's message count. See
+  // plan_cost_service.suggest_base_messages for why this isn't a
+  // platform-wide standard yet (one sample logged so far).
+  useEffect(() => {
+    const cpd = parseInt(customersPerDay, 10) || 0;
+    if (!cpd || !duration) {
+      setSuggestion(null);
+      return;
+    }
+    let cancelled = false;
+    const handle = setTimeout(() => {
+      fetchMessageSuggestion({ customersPerDay: cpd, durationDays: duration })
+        .then((data) => { if (!cancelled) setSuggestion(data); })
+        .catch(() => { if (!cancelled) setSuggestion(null); });
+    }, 350);
+    return () => { cancelled = true; clearTimeout(handle); };
+  }, [customersPerDay, duration]);
+
   const totalCost = preview?.total_bdt ?? 0;
   const profit = preview?.profit_bdt ?? 0;
   const marginPct = preview?.margin_pct ?? 0;
@@ -212,6 +235,48 @@ function PackCalculator({ form, setFormValues }) {
 
   return (
     <div className="rounded-xl border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800/50 p-4 space-y-3">
+      {/* Message-count suggestion — for this Duration, how many messages a
+          page probably needs, based on the admin's own daily-customer
+          estimate and one real logged conversation's length. */}
+      <div className="pb-3 border-b border-gray-200 dark:border-gray-600 space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          Message Suggestion
+        </p>
+        <div className="flex items-center gap-2">
+          <label className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+            Expected customers/day
+          </label>
+          <input
+            type="number" min="0"
+            value={customersPerDay}
+            onChange={(e) => setCustomersPerDay(e.target.value)}
+            className="h-9 w-20 rounded-lg border border-gray-300 bg-transparent px-2 text-sm text-gray-800 focus:border-brand-300 focus:ring-[3px] focus:ring-brand-500/10 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+          />
+          {suggestion && (
+            <>
+              <span className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                → ~{fmtNumber(suggestion.suggested_messages)} messages
+              </span>
+              <button
+                type="button"
+                onClick={() => setFormValues({ base_messages: String(suggestion.suggested_messages) })}
+                className="h-9 px-3 rounded-lg bg-brand-500 text-xs font-medium text-white hover:bg-brand-600 transition-colors whitespace-nowrap"
+              >
+                Apply
+              </button>
+            </>
+          )}
+        </div>
+        {suggestion?.note && (
+          <p className="text-[11px] text-gray-400 dark:text-gray-500">{suggestion.note}</p>
+        )}
+        {!duration && (
+          <p className="text-[11px] text-gray-400 dark:text-gray-500">
+            Enter a duration (days) above to get a suggestion.
+          </p>
+        )}
+      </div>
+
       <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
         Profit Calculator
       </p>
