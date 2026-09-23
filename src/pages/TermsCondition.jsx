@@ -14,7 +14,7 @@ const SECTIONS = [
   {
     title: "2. Service Description",
     body: [
-      `${APP_NAME} is an AI-assisted assistant that helps Facebook Page owners handle customer conversations and guide them toward order confirmation. The platform is not a payment processor, inventory system of record, or long-term order archive. All customer messages remain on Meta's Messenger platform.`,
+      `${APP_NAME} is an AI-assisted assistant that helps Facebook Page owners in Bangladesh handle customer conversations and guide them toward order confirmation. The assistant understands and replies in Bangla, English, and Banglish. The platform is not a payment processor, inventory system of record, or long-term order archive. All customer messages remain on Meta's Messenger platform.`,
     ],
   },
   {
