@@ -86,31 +86,38 @@ const SECTIONS = [
     ],
   },
   {
-    title: "12. Children's Privacy",
+    title: "12. Usage and Diagnostic Data",
+    body: [
+      "When a Page Owner or administrator uses the dashboard or admin panel, our servers automatically log basic request metadata — the page requested, response status, response time, whether the request was signed in, and the request's IP address — for security and troubleshooting. This is standard server-operation logging, not behavioral tracking, and it is not used for advertising or profiling.",
+      "This does not apply to Customer messages: those arrive through Meta's Messenger webhook, so any request-level IP address logged for that traffic belongs to Meta's servers relaying the message, not the Customer's own device.",
+    ],
+  },
+  {
+    title: "13. Children's Privacy",
     body: [
       "The platform is intended for business use by adult Page Owners and their customers. We do not knowingly collect Personal Data from anyone under the age of 18. If you believe a child has provided us with Personal Data (for example, through an order form), contact us and we will delete it.",
     ],
   },
   {
-    title: "13. Links to Other Sites",
+    title: "14. Links to Other Sites",
     body: [
       "The bot may share links to a Page's own Facebook page, individual product posts, or a Page Owner's external website. This Policy does not apply to those third-party destinations. We encourage you to review the privacy practices of any site you visit.",
     ],
   },
   {
-    title: "14. Governing Law",
+    title: "15. Governing Law",
     body: [
       "This Policy and any dispute arising from it are governed by the laws of Bangladesh, without regard to its conflict-of-law provisions.",
     ],
   },
   {
-    title: "15. Changes to This Policy",
+    title: "16. Changes to This Policy",
     body: [
       "We may update this Privacy Policy as the platform's features change. Material changes will be reflected here with an updated effective date, and where appropriate, communicated through the page owner dashboard. Continued use of the Service after an update constitutes acceptance of the revised Policy.",
     ],
   },
   {
-    title: "16. Contact",
+    title: "17. Contact",
     body: [
       `For questions about this Privacy Policy or to make a data request, contact the ${APP_NAME} team through the support channel listed in your dashboard.`,
     ],

@@ -82,37 +82,49 @@ const SECTIONS = [
     ],
   },
   {
-    title: "12. Indemnification",
+    title: "12. Disclaimer of Warranties",
+    body: [
+      `The Service is provided without warranties of any kind, whether express or implied, including any implied warranty that the Service will be uninterrupted, error-free, or that automated replies will always be accurate. AI-generated responses may occasionally be incomplete or mistaken, and Page Owners remain responsible for reviewing and fulfilling orders accordingly. To the maximum extent permitted by law, ${APP_NAME} makes no representation that the Service will meet your specific requirements.`,
+    ],
+  },
+  {
+    title: "13. Third-Party Links and Services",
+    body: [
+      "The Service integrates with or links to third-party platforms we do not control, including Meta's Messenger Platform and our AI language-processing provider. We are not responsible for the availability, content, or practices of these third parties, and their own terms govern your use of them.",
+    ],
+  },
+  {
+    title: "14. Indemnification",
     body: [
       "You agree to indemnify and hold the Company harmless from any claim, loss, or damage arising from your use of the Service, your violation of these Terms, or your violation of any law or third-party right, including claims brought by your own customers relating to orders, products, or payments.",
     ],
   },
   {
-    title: "13. Dispute Resolution",
+    title: "15. Dispute Resolution",
     body: [
-      "If a dispute arises between you and the Company, we encourage you to first contact us directly through the support channel listed in your dashboard so we can attempt to resolve it informally. If a dispute cannot be resolved informally, it will be subject to the courts of Bangladesh as described in Section 15.",
+      "If a dispute arises between you and the Company, we encourage you to first contact us directly through the support channel listed in your dashboard so we can attempt to resolve it informally. If a dispute cannot be resolved informally, it will be subject to the courts of Bangladesh as described in Section 17.",
     ],
   },
   {
-    title: "14. Severability and Entire Agreement",
+    title: "16. Severability and Entire Agreement",
     body: [
       "If any provision of these Terms is found unenforceable, the remaining provisions continue in full effect. These Terms, together with our Privacy Policy, constitute the entire agreement between you and the Company regarding the Service.",
     ],
   },
   {
-    title: "15. Governing Law",
+    title: "17. Governing Law",
     body: [
       "These Terms are governed by the laws of Bangladesh, without regard to its conflict-of-law provisions.",
     ],
   },
   {
-    title: "16. Changes to These Terms",
+    title: "18. Changes to These Terms",
     body: [
       "We may update these Terms from time to time. Material changes will be communicated through the page owner dashboard, and continued use of the service after such changes constitutes acceptance.",
     ],
   },
   {
-    title: "17. Contact",
+    title: "19. Contact",
     body: [
       `For questions about these Terms, contact the ${APP_NAME} team through the support channel listed in your dashboard.`,
     ],
