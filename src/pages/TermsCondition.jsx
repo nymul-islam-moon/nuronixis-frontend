@@ -12,21 +12,28 @@ const SECTIONS = [
     ],
   },
   {
-    title: "2. Service Description",
+    title: "2. Definitions",
+    body: [
+      `"Company", "we", "our", or "us" refers to the operator of ${APP_NAME}. "You" or "Page Owner" refers to the Facebook Page business using the platform. "Service" refers to the ${APP_NAME} platform in full. "Customer" refers to an end user who messages a Page connected to the Service.`,
+    ],
+  },
+  {
+    title: "3. Service Description",
     body: [
       `${APP_NAME} is an AI-assisted assistant that helps Facebook Page owners in Bangladesh handle customer conversations and guide them toward order confirmation. The assistant understands and replies in Bangla, English, and Banglish. The platform is not a payment processor, inventory system of record, or long-term order archive. All customer messages remain on Meta's Messenger platform.`,
     ],
   },
   {
-    title: "3. Account and Page Owner Responsibilities",
+    title: "4. Account and Page Owner Responsibilities",
     body: [
       "You are responsible for the accuracy of your business profile, product listings, delivery charges, payment methods, and contact information.",
       "You are responsible for verifying payments received through the transaction identifiers your customers submit. The platform does not process or guarantee any payment.",
       "You are responsible for fulfilling confirmed orders and responding to customer queries, including cancellations, through the contact phone number provided on your business profile.",
+      "You are responsible for keeping your account credentials and any Meta page access tokens confidential, and for all activity that occurs under your account.",
     ],
   },
   {
-    title: "4. Data Handling and Retention",
+    title: "5. Data Handling and Retention",
     // Third paragraph (the Privacy Policy cross-reference) is rendered
     // separately by DataHandlingParagraph below, not from this array, so
     // the link is a real <Link>, not a plain string.
@@ -36,46 +43,83 @@ const SECTIONS = [
     ],
   },
   {
-    title: "5. Payments",
+    title: "6. Payments",
     body: [
       "The platform relays payment instructions defined by the page owner (e.g., bKash, Nagad, cash on delivery). Customers submit a transaction identifier in the order form; verification is the page owner's responsibility.",
       "For pages with cash on delivery enabled, the customer pays only the delivery charge in advance. For pages without cash on delivery, the full amount is payable in advance. The same rule applies to pre-orders — there is no additional pre-order-specific advance.",
     ],
   },
   {
-    title: "6. Cancellations and Refunds",
+    title: "7. Cancellations and Refunds",
     body: [
       "Order cancellations are not handled through the platform interface. Customers or page owners who need to cancel an order should contact the other party by phone using the contact number shown on the order confirmation message.",
       "Refund and return policies are set by each page owner and shown to customers as part of the business profile. The platform does not arbitrate refund disputes.",
     ],
   },
   {
-    title: "7. Acceptable Use",
+    title: "8. Acceptable Use",
     body: [
-      "You agree not to use the platform to send spam, deceive customers, misrepresent products, or violate Meta's platform policies. Repeated violations may result in suspension of your page account.",
+      "You agree not to use the platform to send spam, deceive customers, misrepresent products, or violate Meta's platform policies. You agree not to attempt to reverse-engineer, disrupt, or gain unauthorized access to the Service. Repeated violations may result in suspension of your page account.",
     ],
   },
   {
-    title: "8. Limitation of Liability",
+    title: "9. Intellectual Property",
     body: [
-      `${APP_NAME} is provided on an "as is" and "as available" basis. We are not liable for lost sales, missed messages caused by third-party outages (including Meta), or losses resulting from unverified payments.`,
+      `The ${APP_NAME} name, platform, software, and underlying technology are owned by the Company and are not transferred to you by using the Service. Product content, images, and business information you upload remain your property; by uploading it, you grant us a limited license to store and display it as needed to operate the Service on your behalf.`,
     ],
   },
   {
-    title: "9. Changes to These Terms",
+    title: "10. Suspension and Termination",
+    body: [
+      "We may suspend or terminate access to the Service, with or without notice, for violation of these Terms, non-payment of subscription fees, or extended account inactivity. You may request account closure at any time by contacting the platform administrator.",
+      "Sections of these Terms that by their nature should survive termination (including Limitation of Liability, Indemnification, and Governing Law) remain in effect after your account is closed.",
+    ],
+  },
+  {
+    title: "11. Limitation of Liability",
+    body: [
+      `${APP_NAME} is provided on an "as is" and "as available" basis. We are not liable for lost sales, missed messages caused by third-party outages (including Meta), or losses resulting from unverified payments. To the fullest extent permitted by law, our total liability for any claim arising from your use of the Service is limited to the subscription fees you paid in the three months preceding the claim.`,
+    ],
+  },
+  {
+    title: "12. Indemnification",
+    body: [
+      "You agree to indemnify and hold the Company harmless from any claim, loss, or damage arising from your use of the Service, your violation of these Terms, or your violation of any law or third-party right, including claims brought by your own customers relating to orders, products, or payments.",
+    ],
+  },
+  {
+    title: "13. Dispute Resolution",
+    body: [
+      "If a dispute arises between you and the Company, we encourage you to first contact us directly through the support channel listed in your dashboard so we can attempt to resolve it informally. If a dispute cannot be resolved informally, it will be subject to the courts of Bangladesh as described in Section 15.",
+    ],
+  },
+  {
+    title: "14. Severability and Entire Agreement",
+    body: [
+      "If any provision of these Terms is found unenforceable, the remaining provisions continue in full effect. These Terms, together with our Privacy Policy, constitute the entire agreement between you and the Company regarding the Service.",
+    ],
+  },
+  {
+    title: "15. Governing Law",
+    body: [
+      "These Terms are governed by the laws of Bangladesh, without regard to its conflict-of-law provisions.",
+    ],
+  },
+  {
+    title: "16. Changes to These Terms",
     body: [
       "We may update these Terms from time to time. Material changes will be communicated through the page owner dashboard, and continued use of the service after such changes constitutes acceptance.",
     ],
   },
   {
-    title: "10. Contact",
+    title: "17. Contact",
     body: [
       `For questions about these Terms, contact the ${APP_NAME} team through the support channel listed in your dashboard.`,
     ],
   },
 ];
 
-// Section 4's data-handling paragraph links out to the dedicated Privacy
+// Section 5's data-handling paragraph links out to the dedicated Privacy
 // Policy instead of duplicating its content — this renders that one
 // paragraph specially so the link is a real <Link>, not a plain string.
 function DataHandlingParagraph() {
@@ -125,7 +169,7 @@ export default function TermsCondition() {
                 {section.title}
               </h2>
               <div className="mt-3 space-y-3 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
-                {section.title === "4. Data Handling and Retention" ? (
+                {section.title === "5. Data Handling and Retention" ? (
                   <>
                     <p>{section.body[0]}</p>
                     <p>{section.body[1]}</p>
