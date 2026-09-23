@@ -1,13 +1,13 @@
 import { Link } from "react-router-dom";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "CueBee";
-const EFFECTIVE_DATE = "September 15, 2026";
+const EFFECTIVE_DATE = "September 23, 2026";
 
 const SECTIONS = [
   {
     title: "1. Introduction",
     body: [
-      `Welcome to ${APP_NAME}. These Terms and Conditions ("Terms") govern your use of our Messenger commerce automation platform, including the page owner dashboard, admin panel, and any bot-driven customer interactions initiated through our system.`,
+      `Welcome to ${APP_NAME}. These Terms of Service ("Terms") govern your use of our Messenger commerce automation platform, including the page owner dashboard, admin panel, and any bot-driven customer interactions initiated through our system.`,
       "By creating an account, connecting a Facebook Page, or using any part of the service, you agree to be bound by these Terms. If you do not agree, please do not use the service.",
     ],
   },
@@ -27,10 +27,12 @@ const SECTIONS = [
   },
   {
     title: "4. Data Handling and Retention",
+    // Third paragraph (the Privacy Policy cross-reference) is rendered
+    // separately by DataHandlingParagraph below, not from this array, so
+    // the link is a real <Link>, not a plain string.
     body: [
-      "Order records are held for a short operational window only. Order data (including customer name, phone, and delivery address captured on the order form) is automatically deleted 24 hours after the customer submits the order form. This aligns with Meta's messaging window and reflects that the platform is not an order-storage system.",
+      "Order records are held for a short operational window only. Order data (including customer name, phone, and delivery address captured on the order form) is automatically deleted a fixed, short period after the customer submits the order form. This reflects that the platform is not an order-storage system.",
       "When a page owner approves a confirmed order, the customer's name, phone number, and address are stored against the page and customer identifier so future orders can be pre-filled. This data can be cleared by the platform administrator at any time.",
-      "Customer message content itself is retained by Meta and accessible through Messenger — the platform does not act as the source of record for conversation history.",
     ],
   },
   {
@@ -73,6 +75,21 @@ const SECTIONS = [
   },
 ];
 
+// Section 4's data-handling paragraph links out to the dedicated Privacy
+// Policy instead of duplicating its content — this renders that one
+// paragraph specially so the link is a real <Link>, not a plain string.
+function DataHandlingParagraph() {
+  return (
+    <p>
+      Customer message content is not stored by the platform by default. See our{" "}
+      <Link to="/privacy-policy" className="text-brand-500 hover:underline font-medium">
+        Privacy Policy
+      </Link>{" "}
+      for the full description of what data is collected and how it is used.
+    </p>
+  );
+}
+
 export default function TermsCondition() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -94,13 +111,10 @@ export default function TermsCondition() {
       <main className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
         <div className="mb-10">
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-gray-900 dark:text-white">
-            Terms &amp; Conditions
+            Terms of Service
           </h1>
           <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
             Effective date: {EFFECTIVE_DATE}
-          </p>
-          <p className="mt-4 text-sm text-amber-700 dark:text-amber-400">
-            This is a demo version of the Terms &amp; Conditions and is intended as a placeholder. The final wording will replace this content before production release.
           </p>
         </div>
 
@@ -111,9 +125,15 @@ export default function TermsCondition() {
                 {section.title}
               </h2>
               <div className="mt-3 space-y-3 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
-                {section.body.map((paragraph, idx) => (
-                  <p key={idx}>{paragraph}</p>
-                ))}
+                {section.title === "4. Data Handling and Retention" ? (
+                  <>
+                    <p>{section.body[0]}</p>
+                    <p>{section.body[1]}</p>
+                    <DataHandlingParagraph />
+                  </>
+                ) : (
+                  section.body.map((paragraph, idx) => <p key={idx}>{paragraph}</p>)
+                )}
               </div>
             </section>
           ))}

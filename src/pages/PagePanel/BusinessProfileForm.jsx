@@ -228,7 +228,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
     }
 
     if (!termsAlreadyAccepted && !formData.terms_accepted) {
-      setError("Please accept the Terms & Conditions to continue.");
+      setError("Please accept the Terms of Service and Privacy Policy to continue.");
       return;
     }
 
@@ -776,8 +776,9 @@ export default function BusinessProfileForm({ isRequired = false }) {
             </label>
           </div>
 
-          {/* Terms & Conditions — only shown on first-time setup. Once accepted,
-              acceptance is permanent and the checkbox is hidden on later edits. */}
+          {/* Terms of Service + Privacy Policy — only shown on first-time
+              setup. Once accepted, acceptance is permanent and the
+              checkbox is hidden on later edits. */}
           {!termsAlreadyAccepted && (
           <div className="pt-2">
             <label className="flex items-start gap-3 cursor-pointer select-none">
@@ -792,12 +793,21 @@ export default function BusinessProfileForm({ isRequired = false }) {
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 I agree to the{" "}
                 <a
-                  href="/terms-condition"
+                  href="/terms-of-service"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-brand-500 hover:underline font-medium"
                 >
-                  Terms &amp; Conditions
+                  Terms of Service
+                </a>{" "}
+                and{" "}
+                <a
+                  href="/privacy-policy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brand-500 hover:underline font-medium"
+                >
+                  Privacy Policy
                 </a>
                 .
               </span>

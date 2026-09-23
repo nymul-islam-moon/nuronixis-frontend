@@ -17,6 +17,16 @@ export default function Home() {
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
         </svg>
       </Link>
+
+      <footer className="mt-16 flex items-center gap-4 text-xs text-gray-400 dark:text-gray-500">
+        <Link to="/privacy-policy" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
+          Privacy Policy
+        </Link>
+        <span aria-hidden="true">·</span>
+        <Link to="/terms-of-service" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
+          Terms of Service
+        </Link>
+      </footer>
     </div>
   );
 }
