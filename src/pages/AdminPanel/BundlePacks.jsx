@@ -1,7 +1,6 @@
 import CatalogPage, { fmtNumber } from "../../components/CatalogPage";
-import { bundlePackApi, fetchServerConfig } from "../../api";
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { bundlePackApi, fetchPlanCostPreview } from "../../api";
+import { useState, useEffect } from "react";
 
 // Phase 2 (subscription cost fix): per-unit costs are no longer hardcoded
 // guesses. They come live from /api/admin/server-config — cost_per_product_bdt
@@ -53,7 +52,48 @@ const COLUMNS = [
   { label: "Cost/msg",  render: (r) => <span className="text-sm text-gray-500 dark:text-gray-400">{costPerMsgRange(r)}</span> },
   { label: "Server Capacity", render: (r) => <CapacityBadge pack={r} /> },
   { label: "Worker Slots", render: (r) => <WorkerSlotBadge pack={r} /> },
+  { label: "Profitability", render: (r) => <ProfitBadge pack={r} /> },
 ];
+
+// Combined worst-case cost/profit verdict (plan_cost_service) — the piece
+// that was missing entirely before: message + product enrichment + storage
+// + worker-share cost, checked against price_bdt. Worker-share cost in
+// particular can dominate a plan's total cost and was never shown anywhere.
+function ProfitBadge({ pack }) {
+  if (!pack.cost_configured) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+        ⚠️ Server not configured
+      </span>
+    );
+  }
+  const title =
+    `Worst-case cost: ৳${(pack.cost_total_bdt ?? 0).toFixed(2)} ` +
+    `(msg ৳${(pack.cost_message_bdt ?? 0).toFixed(2)}, product ৳${(pack.cost_product_bdt ?? 0).toFixed(2)}, ` +
+    `storage ৳${(pack.cost_storage_bdt ?? 0).toFixed(4)}, worker ৳${(pack.cost_worker_bdt ?? 0).toFixed(2)}) ` +
+    `vs price ৳${fmtNumber(pack.price_bdt)} — profit ৳${(pack.cost_profit_bdt ?? 0).toFixed(2)} (${pack.cost_margin_pct ?? "—"}% margin).` +
+    (pack.cost_message ? ` ${pack.cost_message}` : "");
+
+  if (pack.cost_verdict === "losing") {
+    return (
+      <span title={title} className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-600 dark:text-red-400">
+        🔴 Losing ৳{Math.abs(pack.cost_profit_bdt ?? 0).toFixed(0)}
+      </span>
+    );
+  }
+  if (pack.cost_verdict === "thin") {
+    return (
+      <span title={title} className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
+        ⚠️ Thin {pack.cost_margin_pct}%
+      </span>
+    );
+  }
+  return (
+    <span title={title} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+      ✅ {pack.cost_margin_pct}% margin
+    </span>
+  );
+}
 
 // Phase 3 (server/subscription capacity link) — live status against the
 // current server config. Red when the plan can't be activated again right
@@ -119,37 +159,51 @@ function WorkerSlotBadge({ pack }) {
   );
 }
 
-/* ── Real-time profit calculator ── */
+/* ── Real-time profit calculator ──
+   Calls the backend's plan_cost_service directly (message + product
+   enrichment + storage + worker-share cost, worst-case) instead of
+   recomputing cost in JS — worker-share cost in particular can dominate a
+   plan's total cost (e.g. a high worker_weight claiming most of the server's
+   worker room) and has no equivalent client-side formula worth duplicating. */
 function PackCalculator({ form, setFormValues }) {
   const [targetMargin, setTargetMargin] = useState("70");
+  const [preview, setPreview] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-  const { data: serverConfig, isLoading: loadingServerConfig } = useQuery({
-    queryKey: ["admin_server_config"],
-    queryFn: fetchServerConfig,
-    staleTime: 60_000,
-  });
-
-  const costPerProduct = serverConfig?.cost_per_product_bdt ?? 0;
-  const costPerMessage = serverConfig?.cost_per_message_bdt ?? 0;
-  const serverConfigured = !!serverConfig?.configured;
-
-  const products = parseInt(form.max_products,  10) || 0;
+  const products = parseInt(form.max_products, 10) || 0;
   const messages = parseInt(form.base_messages, 10) || 0;
-  const price    = parseInt(form.price_bdt,     10) || 0;
+  const price = parseInt(form.price_bdt, 10) || 0;
+  const duration = parseInt(form.duration_days, 10) || 0;
+  const workerWeight = parseInt(form.worker_weight, 10) || 1;
 
-  const productCost = products * costPerProduct;
-  const messageCost = messages * costPerMessage;
-  const totalCost   = productCost + messageCost;
+  useEffect(() => {
+    if (!products && !messages && !price && !duration) {
+      setPreview(null);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    const handle = setTimeout(() => {
+      fetchPlanCostPreview({
+        priceBdt: price, durationDays: duration, baseMessages: messages,
+        maxProducts: products, workerWeight,
+      })
+        .then((data) => { if (!cancelled) setPreview(data); })
+        .catch(() => { if (!cancelled) setPreview(null); })
+        .finally(() => { if (!cancelled) setLoading(false); });
+    }, 350); // debounce — avoid firing on every keystroke across 5 fields
+    return () => { cancelled = true; clearTimeout(handle); };
+  }, [products, messages, price, duration, workerWeight]);
 
-  const profit    = price - totalCost;
-  const marginPct = price > 0 ? (profit / price) * 100 : 0;
-  const markupPct = totalCost > 0 ? (profit / totalCost) * 100 : 0;
+  const totalCost = preview?.total_bdt ?? 0;
+  const profit = preview?.profit_bdt ?? 0;
+  const marginPct = preview?.margin_pct ?? 0;
 
   const marginColor =
-    marginPct >= 80 ? "text-green-600 dark:text-green-400" :
-    marginPct >= 60 ? "text-yellow-600 dark:text-yellow-400" :
-                      "text-red-600 dark:text-red-400";
-  const marginIcon = marginPct >= 80 ? "✅" : marginPct >= 60 ? "⚠️" : "❌";
+    preview?.verdict === "healthy" ? "text-green-600 dark:text-green-400" :
+    preview?.verdict === "thin" ? "text-yellow-600 dark:text-yellow-400" :
+                                   "text-red-600 dark:text-red-400";
+  const marginIcon = preview?.verdict === "healthy" ? "✅" : preview?.verdict === "thin" ? "⚠️" : "❌";
 
   const tgt = Math.min(parseFloat(targetMargin) || 0, 99);
   const autoPrice = tgt > 0 && totalCost > 0
@@ -162,62 +216,51 @@ function PackCalculator({ form, setFormValues }) {
         Profit Calculator
       </p>
 
-      {!loadingServerConfig && !serverConfigured && (
+      {!loading && preview && !preview.configured && (
         <p className="text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 rounded-lg px-3 py-2">
-          ⚠️ No server configured yet — costs below default to ৳0. Set up Server Settings first for real numbers.
+          ⚠️ {preview.message || "Server not configured yet — set up Server Settings first for real numbers."}
         </p>
       )}
 
-      {/* Cost breakdown — real numbers, sourced from Server Settings (products)
-          and the bounded message pipeline (messages), not hardcoded guesses. */}
-      <div className="space-y-1.5 text-sm">
-        <div className="flex justify-between text-gray-600 dark:text-gray-400">
-          <span>{fmtNumber(products)} products × ৳{costPerProduct.toFixed(4)}</span>
-          <span>৳{productCost.toFixed(2)}</span>
-        </div>
-        {serverConfigured && (serverConfig?.cost_per_product_storage_bdt > 0 || serverConfig?.cost_per_product_llm_bdt > 0) && (
-          <div className="pl-3 text-[11px] text-gray-400 dark:text-gray-500 space-y-0.5">
-            <div className="flex justify-between">
-              <span>— storage</span>
-              <span>৳{(serverConfig.cost_per_product_storage_bdt ?? 0).toFixed(6)}/product</span>
-            </div>
-            <div className="flex justify-between">
-              <span>— LLM enrichment</span>
-              <span>৳{(serverConfig.cost_per_product_llm_bdt ?? 0).toFixed(4)}/product</span>
-            </div>
+      {preview?.configured && (
+        <div className="space-y-1.5 text-sm">
+          <div className="flex justify-between text-gray-600 dark:text-gray-400">
+            <span>{fmtNumber(products)} products (worst-case enrichment + storage)</span>
+            <span>৳{((preview.product_bdt ?? 0) + (preview.storage_bdt ?? 0)).toFixed(4)}</span>
           </div>
-        )}
-        <div className="flex justify-between text-gray-600 dark:text-gray-400">
-          <span>{fmtNumber(messages)} messages × ৳{costPerMessage.toFixed(4)}</span>
-          <span>৳{messageCost.toFixed(2)}</span>
-        </div>
-        <div className="flex justify-between font-medium text-gray-700 dark:text-gray-300 border-t border-gray-200 dark:border-gray-600 pt-1.5 mt-1">
-          <span>Total cost (LLM + storage)</span>
-          <span>৳{totalCost.toFixed(2)}</span>
-        </div>
-        <div className="flex justify-between text-gray-700 dark:text-gray-300">
-          <span>Your price</span>
-          <span>৳{fmtNumber(price)}</span>
-        </div>
-        <div className="flex justify-between font-semibold text-gray-800 dark:text-white/90">
-          <span>Net profit</span>
-          <span className={profit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}>
-            {profit >= 0 ? "+" : ""}৳{profit.toFixed(2)}
-          </span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-gray-600 dark:text-gray-400">Margin (% of price)</span>
-          <span className={`font-semibold ${marginColor}`}>
-            {marginIcon} {price > 0 ? marginPct.toFixed(1) : "—"}%
-          </span>
-        </div>
-        {totalCost > 0 && price > 0 && (
-          <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
-            <span>Markup (% over cost)</span>
-            <span className="font-medium">{markupPct.toFixed(0)}%</span>
+          <div className="flex justify-between text-gray-600 dark:text-gray-400">
+            <span>{fmtNumber(messages)} messages (worst-case)</span>
+            <span>৳{(preview.message_bdt ?? 0).toFixed(2)}</span>
           </div>
-        )}
-      </div>
+          <div className="flex justify-between text-gray-600 dark:text-gray-400">
+            <span>Worker share (weight {workerWeight}, {duration} days)</span>
+            <span>৳{(preview.worker_bdt ?? 0).toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between font-medium text-gray-700 dark:text-gray-300 border-t border-gray-200 dark:border-gray-600 pt-1.5 mt-1">
+            <span>Total worst-case cost</span>
+            <span>৳{totalCost.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between text-gray-700 dark:text-gray-300">
+            <span>Your price</span>
+            <span>৳{fmtNumber(price)}</span>
+          </div>
+          <div className="flex justify-between font-semibold text-gray-800 dark:text-white/90">
+            <span>Net profit (worst case)</span>
+            <span className={profit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}>
+              {profit >= 0 ? "+" : ""}৳{profit.toFixed(2)}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-600 dark:text-gray-400">Margin (% of price)</span>
+            <span className={`font-semibold ${marginColor}`}>
+              {marginIcon} {price > 0 ? marginPct.toFixed(1) : "—"}%
+            </span>
+          </div>
+          {preview.message && (
+            <p className="text-xs text-gray-500 dark:text-gray-400 pt-1">{preview.message}</p>
+          )}
+        </div>
+      )}
 
       {/* Auto-price setter */}
       <div className="border-t border-gray-200 dark:border-gray-600 pt-3">
@@ -253,7 +296,7 @@ function PackCalculator({ form, setFormValues }) {
         )}
         {totalCost === 0 && parseFloat(targetMargin) < 100 && (
           <p className="mt-1.5 text-xs text-gray-400 dark:text-gray-500">
-            Enter products and messages above to calculate.
+            Enter products, messages, and duration above to calculate.
           </p>
         )}
       </div>

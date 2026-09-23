@@ -282,6 +282,18 @@ export const fetchPageAccount   = (pageId) => _adminGet(`/api/admin/pages/${page
 // this is a live dashboard, not a form.
 export const fetchServerConfig = () => _adminGet(`/api/admin/server-config`);
 
+// Live worst-case cost/profit preview for a bundle pack's in-progress form
+// values (message + product enrichment + storage + worker-share cost,
+// checked against price_bdt) — same math saved packs carry as cost_* fields.
+export const fetchPlanCostPreview = ({ priceBdt, durationDays, baseMessages, maxProducts, workerWeight }) =>
+  _adminGet(
+    `/api/admin/bundle-packs/cost-preview?price_bdt=${encodeURIComponent(priceBdt)}` +
+    `&duration_days=${encodeURIComponent(durationDays)}` +
+    `&base_messages=${encodeURIComponent(baseMessages)}` +
+    `&max_products=${encodeURIComponent(maxProducts)}` +
+    `&worker_weight=${encodeURIComponent(workerWeight)}`
+  );
+
 // ── Admin: saved customer checkout info (autofill memory) ────────────────
 export const fetchAdminCustomers = (pageId = "all") =>
   _adminGet(`/api/admin/customers?page_id=${encodeURIComponent(pageId)}`);
