@@ -294,6 +294,15 @@ export const fetchPlanCostPreview = ({ priceBdt, durationDays, baseMessages, max
     `&worker_weight=${encodeURIComponent(workerWeight)}`
   );
 
+// Suggest base_messages from the admin's own estimate of daily customer
+// volume for a page on this plan x duration_days x a real per-conversation
+// message count (currently one logged sample — see backend note).
+export const fetchMessageSuggestion = ({ customersPerDay, durationDays }) =>
+  _adminGet(
+    `/api/admin/bundle-packs/message-suggestion?customers_per_day=${encodeURIComponent(customersPerDay)}` +
+    `&duration_days=${encodeURIComponent(durationDays)}`
+  );
+
 // ── Admin: saved customer checkout info (autofill memory) ────────────────
 export const fetchAdminCustomers = (pageId = "all") =>
   _adminGet(`/api/admin/customers?page_id=${encodeURIComponent(pageId)}`);
