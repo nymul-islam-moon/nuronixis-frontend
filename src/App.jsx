@@ -20,7 +20,6 @@ import AdaptivePipeline from "./pages/AdminPanel/AdaptivePipeline";
 import AdminProductUploadReview from "./pages/AdminPanel/AdminProductUploadReview";
 import AdminProductsList from "./pages/AdminPanel/AdminProductsList";
 import AdminProfile from "./pages/AdminPanel/AdminProfile";
-import AdminActivityLog from "./pages/AdminPanel/AdminActivityLog";
 import AdminLlmStats from "./pages/AdminPanel/AdminLlmStats";
 import AdminTtfv from "./pages/AdminPanel/AdminTtfv";
 import AdminSettings from "./pages/AdminPanel/AdminSettings";
@@ -155,7 +154,6 @@ export default function App() {
         <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
         <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />
         <Route path="/admin/profile" element={<ProtectedRoute><AdminProfile /></ProtectedRoute>} />
-        <Route path="/admin/activity-log" element={<ProtectedRoute><AdminActivityLog /></ProtectedRoute>} />
         <Route path="/admin/llm-stats" element={<ProtectedRoute><AdminLlmStats /></ProtectedRoute>} />
         <Route path="/admin/ttfv" element={<ProtectedRoute><AdminTtfv /></ProtectedRoute>} />
         <Route path="/admin/settings" element={<ProtectedRoute><AdminSettings /></ProtectedRoute>} />
