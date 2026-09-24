@@ -369,6 +369,114 @@ function PackCalculator({ form, setFormValues }) {
   );
 }
 
+// ── "View Details" — full read-only breakdown for one saved plan.
+// Everything here is already computed server-side (plan_cost_service via
+// _with_capacity) and partly visible as small badges/tooltips in the table;
+// this is the same data laid out in full so nothing needs a hover to read.
+function DetailRow({ label, value, sub }) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-1.5">
+      <span className="text-sm text-gray-500 dark:text-gray-400">{label}</span>
+      <div className="text-right">
+        <span className="text-sm font-medium text-gray-800 dark:text-white/90">{value}</span>
+        {sub && <p className="text-xs text-gray-400 dark:text-gray-500">{sub}</p>}
+      </div>
+    </div>
+  );
+}
+
+function Section({ title, children }) {
+  return (
+    <div className="rounded-xl border border-gray-200 dark:border-gray-800 p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">
+        {title}
+      </p>
+      <div className="divide-y divide-gray-100 dark:divide-gray-800">{children}</div>
+    </div>
+  );
+}
+
+function PackDetails(pack) {
+  const verdictColor =
+    pack.cost_verdict === "healthy" ? "text-emerald-600 dark:text-emerald-400" :
+    pack.cost_verdict === "thin" ? "text-amber-600 dark:text-amber-400" :
+    pack.cost_verdict === "losing" ? "text-red-600 dark:text-red-400" :
+                                      "text-gray-500 dark:text-gray-400";
+  const verdictLabel = {
+    healthy: "✅ Healthy margin", thin: "⚠️ Thin margin",
+    losing: "🔴 Losing money", unconfigured: "⚠️ Server not configured",
+  }[pack.cost_verdict] || "—";
+
+  return (
+    <>
+      {pack.description && (
+        <p className="text-sm text-gray-600 dark:text-gray-300">{pack.description}</p>
+      )}
+
+      <Section title="Plan">
+        <DetailRow label="Code" value={<code className="font-mono text-xs">{pack.code}</code>} />
+        <DetailRow label="Price" value={`৳${fmtNumber(pack.price_bdt)}`} />
+        <DetailRow label="Duration" value={`${pack.duration_days} days`} />
+        <DetailRow label="Base Messages" value={fmtNumber(pack.base_messages)} />
+        <DetailRow label="Max Products" value={fmtNumber(pack.max_products)} />
+        <DetailRow
+          label="Bonus Messages / Skipped Product"
+          value={fmtNumber(pack.msg_per_skipped_product)}
+          sub={`Full range: ${messageRange(pack)} messages`}
+        />
+        <DetailRow label="Worker Weight" value={pack.worker_weight} />
+        <DetailRow label="Display Order" value={pack.sort_order} />
+        <DetailRow label="Status" value={pack.is_active ? "Active (visible to buyers)" : "Inactive (hidden)"} />
+      </Section>
+
+      <Section title="Server Capacity">
+        <DetailRow
+          label="Product Storage"
+          value={pack.capacity_configured
+            ? (pack.capacity_activatable_now === null ? "Messages-only — no limit" : `${fmtNumber(pack.capacity_activatable_now)} activatable now`)
+            : "No server configured"}
+          sub={pack.capacity_blocked ? pack.capacity_message : null}
+        />
+        <DetailRow
+          label="Worker Slots"
+          value={pack.worker_room_configured ? `${fmtNumber(pack.worker_slots_used)}/${fmtNumber(pack.worker_page_slots)} used` : "No worker room set"}
+          sub={pack.worker_slots_blocked ? pack.worker_slots_message : null}
+        />
+      </Section>
+
+      <Section title="Worst-Case Cost Breakdown">
+        {pack.cost_configured ? (
+          <>
+            <DetailRow label="Messages" value={`৳${(pack.cost_message_bdt ?? 0).toFixed(2)}`} sub={`${fmtNumber(pack.base_messages)} × worst-case cost/message`} />
+            <DetailRow label="Product Enrichment" value={`৳${(pack.cost_product_bdt ?? 0).toFixed(4)}`} sub={`${fmtNumber(pack.max_products)} × worst-case cost/product`} />
+            <DetailRow label="Storage" value={`৳${(pack.cost_storage_bdt ?? 0).toFixed(4)}`} sub={`${pack.duration_days} days of disk`} />
+            <DetailRow label="Worker Share" value={`৳${(pack.cost_worker_bdt ?? 0).toFixed(2)}`} sub={`weight ${pack.worker_weight} of the server's worker room`} />
+            <DetailRow label="Total Worst-Case Cost" value={<span className="font-semibold">৳{(pack.cost_total_bdt ?? 0).toFixed(2)}</span>} />
+            <DetailRow label="Price" value={`৳${fmtNumber(pack.price_bdt)}`} />
+            <DetailRow
+              label="Profit (worst case)"
+              value={
+                <span className={(pack.cost_profit_bdt ?? 0) >= 0 ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-red-600 dark:text-red-400 font-semibold"}>
+                  {(pack.cost_profit_bdt ?? 0) >= 0 ? "+" : ""}৳{(pack.cost_profit_bdt ?? 0).toFixed(2)}
+                </span>
+              }
+              sub={`${pack.cost_margin_pct ?? "—"}% margin`}
+            />
+            <DetailRow label="Verdict" value={<span className={`font-semibold ${verdictColor}`}>{verdictLabel}</span>} />
+            {pack.cost_message && (
+              <p className="pt-2 text-xs text-gray-500 dark:text-gray-400">{pack.cost_message}</p>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-amber-600 dark:text-amber-400 py-1.5">
+            {pack.cost_message || "Server not configured yet — set SERVER_CORES/SIZE_GB/PRICE_BDT/DURATION_DAYS in .env for a real cost breakdown."}
+          </p>
+        )}
+      </Section>
+    </>
+  );
+}
+
 export default function BundlePacks() {
   return (
     <CatalogPage
@@ -381,6 +489,7 @@ export default function BundlePacks() {
       rowLabel={(r) => r.name}
       emptyMessage='No packages yet. Click "Add" to create one.'
       addLabel="Add"
+      rowDetails={(row) => <PackDetails {...row} />}
       formFooter={(form, setValues) => (
         <>
           <MessageSuggestionHint form={form} setFormValues={setValues} />
