@@ -52,6 +52,48 @@ function Row({ label, messages, slots, tone = "default", note, date }) {
   );
 }
 
+// Real product-table breakdown for the current period — distinct from the
+// "Messages"/"Products" columns above, which are entitlement-LEDGER
+// arithmetic (slots granted/used), not a live read of the products table.
+// The two can legitimately disagree (a product stuck in "processing", one
+// that failed enrichment and never went live, etc.) — this block shows
+// what's actually on the page right now, not just billing bookkeeping.
+const STATUS_META = {
+  live:       { label: "Live",       tone: "text-emerald-600 dark:text-emerald-400" },
+  processing: { label: "Processing", tone: "text-amber-600 dark:text-amber-400" },
+  submitted:  { label: "Submitted",  tone: "text-amber-600 dark:text-amber-400" },
+  pending:    { label: "Pending",    tone: "text-slate-500 dark:text-slate-400" },
+  failed:     { label: "Failed",     tone: "text-rose-600 dark:text-rose-400" },
+  rejected:   { label: "Rejected",   tone: "text-rose-600 dark:text-rose-400" },
+};
+
+function ProductStatusBlock({ status }) {
+  const total = status.total ?? 0;
+  return (
+    <div className="mt-3 pt-3 border-t border-dashed border-slate-200 dark:border-slate-800">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
+        Real Product Status (from the catalog, not the billing ledger)
+      </p>
+      {total === 0 ? (
+        <p className="text-sm text-slate-500 dark:text-slate-400">No products uploaded yet.</p>
+      ) : (
+        <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          <span className="text-slate-700 dark:text-slate-300 font-semibold">{fmtN(total)} total</span>
+          {Object.entries(STATUS_META).map(([key, meta]) => {
+            const count = status[key] ?? 0;
+            if (count === 0) return null;
+            return (
+              <span key={key} className={meta.tone}>
+                {fmtN(count)} {meta.label}
+              </span>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PeriodBlock({ period, defaultOpen }) {
   const [open, setOpen] = useState(defaultOpen);
   const isActive = period.status === "active";
@@ -150,6 +192,8 @@ function PeriodBlock({ period, defaultOpen }) {
               Unused balance does not carry over — each new plan starts fresh.
             </p>
           )}
+
+          {period.product_status && <ProductStatusBlock status={period.product_status} />}
         </div>
       )}
     </div>
