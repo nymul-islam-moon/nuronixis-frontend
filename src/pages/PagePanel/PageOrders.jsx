@@ -409,6 +409,7 @@ function SectionRow({ group, sec, busyId, onShow, onApprove, onDelete }) {
 
 function GroupRow({ group, expanded, onToggle, onShow, onShowSection, onWrongPayment, busyId, onApprove, onDelete }) {
   const sections = group.sections || [];
+  const canExpand = sections.length > 1;
   const win = fmtWindow(group.messaging_window_remaining_seconds);
   const windowClosed = win?.tone === "closed";
   const hasCorrectable = sections.some(
@@ -420,13 +421,17 @@ function GroupRow({ group, expanded, onToggle, onShow, onShowSection, onWrongPay
       <tr className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
         <td className="pl-4 pr-2 py-4">
           <div className="flex items-center gap-2">
-            <button
-              onClick={onToggle}
-              className="w-5 h-5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all text-xs font-bold"
-              title={expanded ? "Collapse" : "Expand"}
-            >
-              {expanded ? "▾" : "▸"}
-            </button>
+            {canExpand ? (
+              <button
+                onClick={onToggle}
+                className="w-5 h-5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all text-xs font-bold"
+                title={expanded ? "Collapse" : "Expand"}
+              >
+                {expanded ? "▾" : "▸"}
+              </button>
+            ) : (
+              <span className="w-5 h-5" aria-hidden="true" />
+            )}
             <div className="font-mono text-[11px] font-bold text-slate-700 dark:text-slate-200">
               {group.order_code || String(group.id).slice(0, 8)}
             </div>
@@ -485,7 +490,7 @@ function GroupRow({ group, expanded, onToggle, onShow, onShowSection, onWrongPay
           </div>
         </td>
       </tr>
-      {expanded && sections.map((sec) => (
+      {(canExpand ? expanded : true) && sections.map((sec) => (
         <SectionRow
           key={sec.id}
           group={group}
