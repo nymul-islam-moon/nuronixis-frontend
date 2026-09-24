@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { fetchPublicPlans } from "../api";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "CueBee";
 
@@ -77,6 +79,78 @@ function FeatureIcon({ children }) {
         {children}
       </svg>
     </div>
+  );
+}
+
+function fmtBdt(n) {
+  return `৳${(n ?? 0).toLocaleString("en-BD")}`;
+}
+
+function fmtN(n) {
+  return (n ?? 0).toLocaleString("en-BD");
+}
+
+// Real, live plan data — pulled from the same BundlePacks the admin manages,
+// not hardcoded copy. Only marketing-safe fields are ever returned by the
+// public endpoint (no cost/profit internals, no worker_weight).
+function PricingSection() {
+  const { data: plans, isLoading, isError } = useQuery({
+    queryKey: ["public_plans"],
+    queryFn: fetchPublicPlans,
+    staleTime: 5 * 60_000,
+  });
+
+  if (isLoading || isError || !plans || plans.length === 0) {
+    return null; // no plans configured yet, or the request failed — don't show a broken section
+  }
+
+  return (
+    <section id="pricing" className="bg-white dark:bg-gray-900/40 border-y border-gray-200 dark:border-gray-800">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+            Simple pricing that scales with you
+          </h2>
+          <p className="mt-3 text-sm sm:text-base text-gray-500 dark:text-gray-400">
+            One flat plan for a fixed window — server access, message allowance, and product capacity all included.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
+          {plans.map((p) => (
+            <div
+              key={p.code}
+              className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/60 p-6 flex flex-col"
+            >
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{p.name}</h3>
+              <p className="mt-3 flex items-baseline gap-1">
+                <span className="text-3xl font-bold text-gray-900 dark:text-white">{fmtBdt(p.price_bdt)}</span>
+                <span className="text-sm text-gray-500 dark:text-gray-400">/ {p.duration_days} days</span>
+              </p>
+              {p.description && (
+                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{p.description}</p>
+              )}
+              <ul className="mt-5 space-y-2 text-sm text-gray-600 dark:text-gray-300 flex-1">
+                <li className="flex items-center gap-2">
+                  <span className="text-brand-500">✓</span> Up to {fmtN(p.base_messages)} messages
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="text-brand-500">✓</span> Up to {fmtN(p.max_products)} products
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="text-brand-500">✓</span> {p.duration_days} days of server access
+                </li>
+              </ul>
+              <Link
+                to="/login"
+                className="mt-6 inline-flex items-center justify-center rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 transition-colors"
+              >
+                Get Started
+              </Link>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -179,6 +253,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Pricing */}
+      <PricingSection />
 
       {/* Trust / control strip */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">

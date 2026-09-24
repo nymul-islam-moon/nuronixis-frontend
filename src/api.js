@@ -43,6 +43,14 @@ async function _apiFetch(label, url, options = {}) {
 }
 
 
+// Public, unauthenticated pricing data for the marketing homepage. No auth
+// header — this must work for a visitor who has never logged in.
+export async function fetchPublicPlans() {
+  const { res, data } = await _apiFetch("public plans", `${BASE}/api/public/bundle-packs`);
+  if (!res.ok || !data?.success) throw new Error(data?.message || "Failed to load plans.");
+  return data.data;
+}
+
 export async function adminLogin(email, password) {
   const res = await safeFetch(`${BASE}/api/auth/admin/login`, {
     method: "POST",
