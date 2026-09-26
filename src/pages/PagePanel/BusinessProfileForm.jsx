@@ -52,7 +52,6 @@ export default function BusinessProfileForm({ isRequired = false }) {
     contact_phone: "",
     delivery_charge_default: "",
     max_delivery_days: "",
-    return_policy: "",
     cod_enabled: false,
     accepted_payment_methods: [],
     delivery_area_overrides: [],
@@ -86,7 +85,6 @@ export default function BusinessProfileForm({ isRequired = false }) {
           contact_phone: d.contact_phone || "",
           delivery_charge_default: d.delivery_charge_default ?? "",
           max_delivery_days: d.max_delivery_days ?? "",
-          return_policy: d.return_policy || "",
           cod_enabled: !!d.cod_enabled,
           accepted_payment_methods: d.accepted_payment_methods || [],
           delivery_area_overrides: d.delivery_area_overrides || [],
@@ -205,7 +203,6 @@ export default function BusinessProfileForm({ isRequired = false }) {
       !formData.business_address ||
       !formData.delivery_charge_default ||
       !formData.max_delivery_days ||
-      !formData.return_policy ||
       formData.accepted_payment_methods.length === 0
     ) {
       setError("Please fill in all required fields and add at least one payment method.");
@@ -239,7 +236,6 @@ export default function BusinessProfileForm({ isRequired = false }) {
         contact_phone: formData.contact_phone || null,
         delivery_charge_default: parseFloat(formData.delivery_charge_default),
         max_delivery_days: parseInt(formData.max_delivery_days),
-        return_policy: formData.return_policy,
         cod_enabled: formData.cod_enabled,
         accepted_payment_methods: formData.accepted_payment_methods,
         delivery_area_overrides:
@@ -647,31 +643,6 @@ export default function BusinessProfileForm({ isRequired = false }) {
               <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                 Ticking Required will also enable the field automatically.
               </p>
-            </div>
-          </div>
-
-          {/* Section: Return Policy */}
-          <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xl shadow-slate-200/40 dark:shadow-none overflow-hidden">
-            <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/20">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-                Return & Exchange Policy <span className="text-rose-500">*</span>
-              </h2>
-            </div>
-            <div className="p-6">
-              <textarea
-                autoComplete="off"
-                name="return_policy"
-                value={formData.return_policy}
-                onChange={handleInputChange}
-                rows="3"
-                placeholder="Describe your return window and conditions (e.g., Returns accepted within 7 days in original condition)."
-                className="w-full rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all resize-none"
-              />
             </div>
           </div>
 
