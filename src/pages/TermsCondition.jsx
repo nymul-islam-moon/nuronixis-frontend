@@ -53,7 +53,7 @@ const SECTIONS = [
     title: "7. Cancellations and Refunds",
     body: [
       "Order cancellations are not handled through the platform interface. Customers or page owners who need to cancel an order should contact the other party by phone using the contact number shown on the order confirmation message.",
-      "Refund and return policies are set by each page owner and shown to customers as part of the business profile. The platform does not arbitrate refund disputes.",
+      "Refund and return terms are agreed directly between the page owner and their customer, outside the platform. The platform does not store, display, or arbitrate return/refund policies or disputes.",
     ],
   },
   {

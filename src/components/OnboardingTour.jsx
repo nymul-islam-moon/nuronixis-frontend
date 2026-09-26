@@ -7,7 +7,7 @@ const STORAGE_KEY_STEP = "onboarding_tour_step";
 const STEPS = [
   {
     title: "1 · Complete your business info",
-    body: "Address, delivery charge, return policy, payment methods. This is what the bot reads when a customer asks about your shop.",
+    body: "Address, delivery charge, payment methods. This is what the bot reads when a customer asks about your shop.",
     cta: "Open Business Info",
     to: "/page/business-info/edit",
   },
