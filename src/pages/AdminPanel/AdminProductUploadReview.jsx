@@ -520,7 +520,7 @@ export default function AdminProductUploadReview() {
                       {/* Price */}
                       <td className="px-5 py-4 sm:px-6">
                         <span className="text-sm font-medium text-gray-800 dark:text-white/90">
-                          {upload.price ? `৳${Math.round(upload.price)}` : "—"}
+                          {upload.price != null ? `৳${Math.round(upload.price)}` : "—"}
                         </span>
                       </td>
                       {/* Stock */}

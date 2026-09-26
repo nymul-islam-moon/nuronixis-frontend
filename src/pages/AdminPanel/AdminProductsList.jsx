@@ -238,7 +238,7 @@ export default function AdminProductsList() {
                           </td>
                           <td className="px-6 py-4 text-sm font-medium text-gray-900 dark:text-white">{product.product_name}</td>
                           <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">{product.category || "—"}</td>
-                          <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 text-right">{product.price ? `${product.price} BDT` : "—"}</td>
+                          <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 text-right">{product.price != null ? `${product.price} BDT` : "—"}</td>
                           <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 text-right">{product.stock ?? "—"}</td>
                           <td className="px-6 py-4 text-sm font-medium text-green-600 dark:text-green-400 text-right">
                             ${(product.cost_usd || 0).toFixed(4)}
