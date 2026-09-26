@@ -1,6 +1,7 @@
 import CatalogPage, { fmtNumber } from "../../components/CatalogPage";
-import { bundlePackApi, fetchPlanCostPreview, fetchMessageSuggestion } from "../../api";
+import { bundlePackApi, fetchPlanCostPreview, fetchMessageSuggestion, fetchServerConfig } from "../../api";
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 // Phase 2 (subscription cost fix): per-unit costs are no longer hardcoded
 // guesses. They come live from /api/admin/server-config — cost_per_product_bdt
@@ -9,13 +10,16 @@ import { useState, useEffect } from "react";
 // worst-case LLM cost for the bounded message pipeline (message_cost_
 // service.py). All three are real, bounded numbers, not guesses.
 
-const FIELDS = [
+// Worker Weight is capped at total_workers (server capacity) — a plan can't
+// need more workers than the server has, or it can never be assigned to a
+// page (server_capacity_service blocks assignment once page_slots hits 0).
+const buildFields = (totalWorkers) => [
   { name: "name",          label: "Display Name",               type: "text",     required: true, placeholder: "Starter" },
   { name: "price_bdt",     label: "Price (BDT)",                type: "number",   required: true, hint: "Whole BDT, no cents. Example: 6000 for ৳6,000.", placeholder: "6000" },
   { name: "duration_days", label: "Duration (days)",            type: "number",   required: true, hint: "Server access days granted by this package.", placeholder: "30" },
   { name: "base_messages", label: "Base Messages",              type: "number",   required: true, hint: "Messages granted when all product slots are taken.", placeholder: "10000" },
   { name: "max_products",  label: "Max Products (slider max)",  type: "number",   required: true, hint: "Upper bound of the product slider on the purchase page.", placeholder: "100" },
-  { name: "worker_weight", label: "Worker Weight",              type: "number",   required: true, hint: "Workers a page on this plan gets when busy (fair-share, not a fixed reservation). Higher = more pages fit fewer at once; lower = fewer pages max but each gets less priority under contention.", placeholder: "1", default: 1 },
+  { name: "worker_weight", label: "Worker Weight",              type: "number",   required: true, hint: `Workers a page on this plan gets when busy (fair-share, not a fixed reservation). Higher = more pages fit fewer at once; lower = fewer pages max but each gets less priority under contention.${totalWorkers ? ` Max ${fmtNumber(totalWorkers)} (server's total workers).` : ""}`, placeholder: "1", default: 1, max: totalWorkers },
   { name: "sort_order",    label: "Display Order",              type: "number",   hint: "Lower shows first on the purchase page.", placeholder: "1" },
   { name: "is_active",     label: "Active (visible to buyers)", type: "toggle",   default: true },
   { name: "description",   label: "Description",                type: "textarea" },
@@ -487,13 +491,20 @@ function PackDetails(pack) {
 }
 
 export default function BundlePacks() {
+  const { data: serverConfig } = useQuery({
+    queryKey: ["admin_server_config"],
+    queryFn: fetchServerConfig,
+  });
+  // undefined (not 0) until loaded, so the field isn't clamped to 0 pre-fetch
+  const totalWorkers = serverConfig?.total_workers || undefined;
+
   return (
     <CatalogPage
       title="Subscription Packages"
       minimal
       api={bundlePackApi}
       queryKey="bundle-packs"
-      fields={FIELDS}
+      fields={buildFields(totalWorkers)}
       columns={COLUMNS}
       rowLabel={(r) => r.name}
       emptyMessage='No packages yet. Click "Add" to create one.'

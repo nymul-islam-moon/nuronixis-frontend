@@ -103,7 +103,14 @@ function FormField({ field, value, onChange, isCreate }) {
         type="text"
         inputMode={decimal ? "decimal" : numeric ? "numeric" : "text"}
         value={value ?? ""}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          const raw = e.target.value;
+          if (numeric && raw !== "" && field.max != null && Number(raw) > field.max) {
+            onChange(String(field.max));
+            return;
+          }
+          onChange(raw);
+        }}
         placeholder={field.placeholder}
         required={field.required && !readOnly}
         readOnly={readOnly}
