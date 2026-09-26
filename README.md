@@ -13,7 +13,7 @@ React 18 + Vite + Tailwind CSS frontend for the Nuronixis product management sys
 ### 1. Start the Frontend
 
 ```bash
-cd /Projects/Python/CueBeeTest/frontend
+cd /Projects/Python/nuronixis/nuronixis-frontend
 docker compose up -d
 ```
 
