@@ -6,7 +6,6 @@ import { fetchPages, fetchAdminProducts, fetchProductCostSummary, bulkProductAct
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 
 export default function AdminProductsList() {
-  useAuthGuard("admin");
   const queryClient = useQueryClient();
 
   const [selectedPageId, setSelectedPageId] = useState(null);
@@ -15,10 +14,11 @@ export default function AdminProductsList() {
   const [actionMsg, setActionMsg] = useState({ type: "", text: "" });
   const limit = 20;
 
-  const { data: pages, isLoading: pagesLoading } = useQuery({
+  const { data: pages, isLoading: pagesLoading, error: pagesError } = useQuery({
     queryKey: ["pages"],
     queryFn: fetchPages
   });
+  useAuthGuard(pagesError);
 
   // Set first page as default
   useEffect(() => {

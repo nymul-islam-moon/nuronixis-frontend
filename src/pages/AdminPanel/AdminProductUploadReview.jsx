@@ -163,8 +163,6 @@ function friendlyActionError(rawMessage) {
 }
 
 export default function AdminProductUploadReview() {
-  useAuthGuard("admin");
-
   const { startJob, jobs } = useApprovalJobs();
   const queryClient = useQueryClient();
 
@@ -191,10 +189,11 @@ export default function AdminProductUploadReview() {
   const [actionInProgress, setActionInProgress] = useState(false);
 
   const { data: pagesData } = useQuery({ queryKey: ["pages"], queryFn: fetchPages });
-  const { data: uploadsData, isLoading, refetch: refetchUploads } = useQuery({
+  const { data: uploadsData, isLoading, refetch: refetchUploads, error: uploadsError } = useQuery({
     queryKey: ["pending-uploads"],
     queryFn: () => fetchPendingUploads(0, 10000),
   });
+  useAuthGuard(uploadsError);
 
   const pages   = pagesData?.items ?? [];
   const uploads = (uploadsData?.data ?? []).filter((u) => !approvedIdsRef.current.has(u.id));

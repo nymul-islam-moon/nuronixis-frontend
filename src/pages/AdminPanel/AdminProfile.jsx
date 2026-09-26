@@ -4,12 +4,11 @@ import { fetchAdminMe } from "../../api";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 
 export default function AdminProfile() {
-  useAuthGuard("admin");
-
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["admin_me"],
     queryFn: fetchAdminMe,
   });
+  useAuthGuard(error);
 
   const admin = data ?? {};
   const loadFailed = !isLoading && !data;

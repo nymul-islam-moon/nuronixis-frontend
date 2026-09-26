@@ -127,7 +127,6 @@ function ProductsTable({ items }) {
 }
 
 export default function AdaptivePipeline() {
-  useAuthGuard();
   const queryClient = useQueryClient();
 
   const [filterTier, setFilterTier] = useState("");
@@ -147,6 +146,8 @@ export default function AdaptivePipeline() {
       limit: 100,
     }),
   });
+
+  useAuthGuard(overview.error, products.error);
 
   const reprocess = useMutation({
     mutationFn: (payload) => reprocessAdaptiveProducts(payload),
