@@ -58,30 +58,41 @@ docker compose down
 ## File Structure
 
 ```
-frontend/
-├── public/                          # Static assets
-├── src/
-│   ├── index.html                  # Entry HTML
-│   ├── main.jsx                    # React entry point
-│   ├── App.jsx                     # Main router & layout
-│   ├── api.js                      # API client (all backend calls)
-│   ├── pages/                      # Page components (React Router)
-│   │   ├── Home.jsx                # Landing page
-│   │   ├── Login.jsx               # Admin login
-│   │   ├── PageLogin.jsx           # Page owner login
-│   │   ├── Dashboard.jsx           # Admin & page owner dashboard
-│   │   ├── Pages.jsx               # Admin: manage pages
-│   │   ├── ProductManagement.jsx   # Page owner: upload products
-│   │   ├── PageProducts.jsx        # Page owner: view live products
-│   │   ├── AdminProductUploadReview.jsx  # Admin: review submissions
-│   │   └── ... other pages
-│   ├── components/                 # Reusable components
-│   │   ├── Layout.jsx              # Page wrapper with sidebar
-│   │   └── ... other components
-│   ├── hooks/                      # Custom React hooks
-│   │   └── usePageOwnerAuth.js     # Auth guard for page owner routes
-│   └── styles/                     # Tailwind CSS
-└── package.json                    # Node dependencies
+nuronixis-frontend/
+├── index.html                      # Entry HTML (Vite root)
+├── package.json                    # Node dependencies
+├── vite.config.js
+├── tailwind.config.js
+├── nginx.conf                      # Production static-file serving
+├── public/                         # Static assets
+└── src/
+    ├── main.jsx                    # React entry point
+    ├── App.jsx                     # Main router & layout
+    ├── api.js                      # API client (all backend calls)
+    ├── index.css                   # Tailwind entry point
+    ├── logger.js
+    │
+    ├── pages/                      # Route-level components (React Router)
+    │   ├── Home.jsx, Dashboard.jsx, ProductsList.jsx, Placeholder.jsx
+    │   ├── PrivacyPolicy.jsx, TermsCondition.jsx
+    │   ├── AdminPanel/             # Admin routes: Login, Pages, PageAccounts,
+    │   │                          #   AdminProductUploadReview, AdminProductsList,
+    │   │                          #   AdminCustomers, AdminSubscriptions, BundlePacks,
+    │   │                          #   ConversationLogs, AdminLlmStats, AdminTtfv,
+    │   │                          #   AdaptivePipeline, AdminWebhookMonitor, ...
+    │   └── PagePanel/               # Page-owner routes: PageLogin, ProductManagement,
+    │                                #   PageProducts, PageOrders, PageSubscription,
+    │                                #   BusinessProfileForm
+    │
+    ├── components/                 # Shared, reusable components (Layout, Sidebar,
+    │                               #   Header, Table, Modal, Pagination, Badge, ...)
+    ├── hooks/                      # Custom React hooks (useAuthGuard,
+    │                               #   usePageOwnerAuth, usePageProducts, useSubscription, ...)
+    ├── context/                    # React context providers (DarkModeContext,
+    │                               #   ApprovalJobContext)
+    ├── lib/                        # queryClient, queryKeys, apiHelpers
+    ├── constants/                  # statusMaps.js
+    └── utils/                      # clearCache.js, tokenCalculator.js
 ```
 
 ## Running Locally (without Docker)
