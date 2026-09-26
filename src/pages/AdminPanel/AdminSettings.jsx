@@ -108,6 +108,26 @@ export default function AdminSettings() {
                   new customer messages.
                 </p>
               )}
+
+              <div className="pt-4 mt-1 border-t border-slate-100 dark:border-slate-800">
+                <p className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-3">
+                  Sell-side commitment (subscriptions, not live activity)
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  <Stat label="Committed" value={fmtNumber(data.workers_committed)} />
+                  <Stat
+                    label="Free to Sell"
+                    value={fmtNumber(data.workers_free_to_sell)}
+                    emphasis={data.workers_free_to_sell === 0 ? "danger" : "success"}
+                  />
+                  <Stat label="Total Workers" value={fmtNumber(data.total_workers)} />
+                </div>
+                <p className="mt-3 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                  Sum of Worker Weight across every active subscription. New plan assignments are
+                  blocked once this reaches Total Workers, even if no jobs happen to be running right
+                  now — separate from Busy/Free above, which reflect live activity this instant.
+                </p>
+              </div>
             </>
           )}
         </div>

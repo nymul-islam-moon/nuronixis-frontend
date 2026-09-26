@@ -525,6 +525,31 @@ function PackDetails(pack) {
   );
 }
 
+// Shown once above the plan list — the running "how many workers can I
+// still commit to a NEW subscription" number, so the admin sees the
+// ceiling before creating/assigning a plan, not only as a 409 afterward.
+function WorkerBudgetBanner({ serverConfig }) {
+  if (!serverConfig?.worker_room_configured) return null;
+  const free = serverConfig.workers_free_to_sell ?? 0;
+  const committed = serverConfig.workers_committed ?? 0;
+  const total = serverConfig.total_workers ?? 0;
+  const danger = free === 0;
+  return (
+    <div className={`mb-4 flex flex-wrap items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-medium ${
+      danger
+        ? "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400"
+        : "bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-300"
+    }`}>
+      <span>{danger ? "🔴" : "⚙️"}</span>
+      <span>
+        Worker budget: <strong>{fmtNumber(committed)}</strong> committed / <strong>{fmtNumber(total)}</strong> total
+        — <strong>{fmtNumber(free)}</strong> free to assign to a new subscription.
+      </span>
+      {danger && <span>No worker capacity left — free up a page or increase SERVER_CORES before assigning another plan.</span>}
+    </div>
+  );
+}
+
 export default function BundlePacks() {
   const { data: serverConfig } = useQuery({
     queryKey: ["admin_server_config"],
@@ -534,6 +559,8 @@ export default function BundlePacks() {
   const totalWorkers = serverConfig?.total_workers || undefined;
 
   return (
+    <>
+    <WorkerBudgetBanner serverConfig={serverConfig} />
     <CatalogPage
       title="Subscription Packages"
       minimal
@@ -552,5 +579,6 @@ export default function BundlePacks() {
         </>
       )}
     />
+    </>
   );
 }
