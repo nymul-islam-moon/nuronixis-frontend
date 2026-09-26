@@ -351,7 +351,7 @@ export default function PageProducts() {
                       </td>
                       <td className="px-6 py-4">
                         <span className="text-xs font-extrabold text-slate-900 dark:text-white">
-                          {product.price ? `৳${parseFloat(product.price).toFixed(0)}` : "—"}
+                          {product.price != null ? `৳${parseFloat(product.price).toFixed(0)}` : "—"}
                         </span>
                       </td>
                       <td className="px-6 py-4">
