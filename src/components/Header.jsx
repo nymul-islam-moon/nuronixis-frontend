@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useDarkMode } from "../context/DarkModeContext";
 import { clearAuthState } from "../utils/clearCache";
 
+const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
+
 export default function Header({ sidebarToggle, setSidebarToggle }) {
   const navigate = useNavigate();
   const { dark, toggle: toggleDark } = useDarkMode();
@@ -73,7 +75,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
 
           {/* Mobile logo */}
           <a href="/" className="lg:hidden flex items-center gap-2">
-            <img src="/cuebee-logo.png" className="w-8 h-8 rounded-full object-cover" alt="CueBee" />
+            <img src="/nuronixis-logo.png" className="w-8 h-8 rounded-full object-cover" alt={APP_NAME} />
           </a>
 
           {/* Mobile three-dot menu button */}
@@ -198,7 +200,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
               className="flex items-center gap-2 text-gray-700 dark:text-gray-400"
               aria-label="User menu"
             >
-              <img src="/cuebee-logo.png" className="w-11 h-11 rounded-full object-cover ring-2 ring-brand-500/30" alt="CueBee" />
+              <img src="/nuronixis-logo.png" className="w-11 h-11 rounded-full object-cover ring-2 ring-brand-500/30" alt={APP_NAME} />
               <span className="hidden text-sm font-medium sm:block">{displayName}</span>
               <svg
                 className={`stroke-gray-500 dark:stroke-gray-400 transition-transform ${userOpen ? "rotate-180" : ""}`}

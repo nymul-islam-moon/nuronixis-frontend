@@ -12,6 +12,8 @@ import { useSubscription } from "../hooks/useSubscription";
 import { QK } from "../lib/queryKeys";
 import { extractList } from "../lib/apiHelpers";
 
+const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
+
 const isAdmin = () => !!localStorage.getItem("admin_token");
 const isPageOwner = () => !!localStorage.getItem("page_token");
 
@@ -299,7 +301,7 @@ export default function Dashboard() {
 
           {/* Meta connected + subscription active but llm_enabled is still
               false — the only thing that can cause that combination is the
-              admin manually turning CueBee off for this page. */}
+              admin manually turning the bot off for this page. */}
           {meQ.isSuccess && meQ.data && meQ.data.is_meta_connected && !meQ.data.llm_enabled
             && subscription?.subscription_state === "active" && (
             <div className="rounded-2xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/90 dark:bg-rose-950/40 p-4 text-sm text-rose-800 dark:text-rose-300 flex items-start gap-3.5 shadow-sm">
@@ -307,7 +309,7 @@ export default function Dashboard() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
               </svg>
               <div>
-                <p className="font-bold text-rose-900 dark:text-rose-200">CueBee Turned Off</p>
+                <p className="font-bold text-rose-900 dark:text-rose-200">{APP_NAME} Turned Off</p>
                 <p className="mt-0.5 text-xs text-rose-700 dark:text-rose-300/80">
                   Your automated assistant has been manually turned off by the administrator and will not reply to customer messages. Contact your administrator to turn it back on.
                 </p>

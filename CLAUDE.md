@@ -10,7 +10,7 @@
 ### For ANY frontend task (fix, update, new component, design change):
 1. **ALWAYS check the template first** for existing patterns
 2. Extract exact Tailwind class names, structure, and component patterns
-3. Apply to CueBeeTest frontend
+3. Apply to Nuronixis frontend
 4. Match spacing, colors, typography, and component behavior
 
 ### Key template files:

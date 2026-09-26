@@ -2,6 +2,8 @@ import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { clearAuthState } from "../utils/clearCache";
 
+const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
+
 /* ── Popular, recognizable icons for better UX ── */
 const HOME_ICON = (active) => (
   <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -129,13 +131,13 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
         >
           {/* Full logo */}
           <a href="/" className={`logo flex items-center gap-2 ${collapsed ? "lg:hidden" : ""}`}>
-            <img src="/cuebee-logo.png" className="flex-shrink-0 w-9 h-9 rounded-full object-cover" alt="CueBee" />
-            <span className="text-xl font-bold text-gray-900 dark:text-white">CueBee</span>
+            <img src="/nuronixis-logo.png" className="flex-shrink-0 w-9 h-9 rounded-full object-cover" alt={APP_NAME} />
+            <span className="text-xl font-bold text-gray-900 dark:text-white">{APP_NAME}</span>
           </a>
 
           {/* Icon-only logo (collapsed desktop) */}
           <a href="/" className={`logo-icon ${collapsed ? "lg:flex" : "hidden"} hidden items-center justify-center`}>
-            <img src="/cuebee-logo.png" className="w-9 h-9 rounded-full object-cover" alt="CueBee" />
+            <img src="/nuronixis-logo.png" className="w-9 h-9 rounded-full object-cover" alt={APP_NAME} />
           </a>
         </div>
 

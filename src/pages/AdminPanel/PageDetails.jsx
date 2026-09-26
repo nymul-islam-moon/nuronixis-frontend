@@ -11,6 +11,8 @@ import {
 } from "../../api";
 import SubscriptionHistory from "../../components/SubscriptionHistory";
 
+const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
+
 function fmtDate(iso) {
   if (!iso) return "—";
   return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
@@ -224,7 +226,7 @@ export default function PageDetails() {
       await toggleLlm(pageId);
       refetch();
     } catch (err) {
-      alert("Failed to toggle CueBee: " + (err.message || "Unknown error"));
+      alert(`Failed to toggle ${APP_NAME}: ` + (err.message || "Unknown error"));
     } finally {
       setLlmToggling(false);
     }
@@ -526,7 +528,7 @@ export default function PageDetails() {
                     lapsed) shows the switch on but the badge "Inactive". */}
                 <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
                   <div>
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">CueBee</span>
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">{APP_NAME}</span>
                     <span className={`ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
                       canEnableLLM && page.llm_enabled
                         ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
@@ -542,7 +544,7 @@ export default function PageDetails() {
                     title={
                       !canEnableLLM && !page.llm_enabled
                         ? "Meta must be connected and subscription active to enable"
-                        : page.llm_enabled ? "Turn off CueBee for this page" : "Turn on CueBee for this page"
+                        : page.llm_enabled ? `Turn off ${APP_NAME} for this page` : `Turn on ${APP_NAME} for this page`
                     }
                   >
                     <div className={`block h-7 w-14 rounded-full transition-colors duration-200 ${
@@ -556,7 +558,7 @@ export default function PageDetails() {
 
                 {!canEnableLLM && (
                   <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-800 p-3">
-                    <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 mb-2">CueBee requirements not met</p>
+                    <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 mb-2">{APP_NAME} requirements not met</p>
                     <ul className="text-xs text-amber-800 dark:text-amber-300 space-y-1">
                       <li className={`flex items-center gap-1.5 ${page.is_meta_connected ? "opacity-40 line-through" : ""}`}>
                         {page.is_meta_connected ? "✓" : "✗"} Meta must be connected

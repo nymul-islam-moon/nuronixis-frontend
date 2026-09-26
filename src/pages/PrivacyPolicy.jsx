@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-const APP_NAME = import.meta.env.VITE_APP_NAME || "CueBee";
+const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 const EFFECTIVE_DATE = "September 23, 2026";
 
 const SECTIONS = [
@@ -130,7 +130,7 @@ export default function PrivacyPolicy() {
       <header className="border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/60 backdrop-blur">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <img src="/cuebee-logo.png" className="w-8 h-8 rounded-full object-cover" alt={APP_NAME} />
+            <img src="/nuronixis-logo.png" className="w-8 h-8 rounded-full object-cover" alt={APP_NAME} />
             <span className="text-base font-semibold text-gray-900 dark:text-white">{APP_NAME}</span>
           </Link>
           <Link
