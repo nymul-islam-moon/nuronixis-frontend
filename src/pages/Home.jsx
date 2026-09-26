@@ -170,10 +170,10 @@ function PricingSection() {
                     </span>
                     <div>
                       <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                        Message Speed
+                        Response Speed
                       </p>
                       <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-                        {p.worker_weight >= 2 ? "⚡ Fast — Handles 10,000+ messages/day" : p.worker_weight === 1 ? "🚀 Standard — Handles 5,000+ messages/day" : "💬 Shared — Handles 2,000+ messages/day"}
+                        {p.worker_weight >= 2 ? "⚡ High priority — Instant replies" : p.worker_weight === 1 ? "🚀 Standard — Fast replies" : "💬 Shared — Steady replies"}
                       </p>
                     </div>
                   </li>
