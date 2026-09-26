@@ -95,6 +95,12 @@ export function getProductValidationSummary(data) {
     });
   }
 
+  // Discount price must be lower than the regular price (mirrors the
+  // backend's validate_product_upload check).
+  if (data.discount_price && data.price && Number(data.discount_price) >= Number(data.price)) {
+    errors.push({ field: "discount_price", error: "❌ Discount price must be less than the regular price" });
+  }
+
   return {
     is_valid: errors.length === 0 && tokenData.is_valid,
     errors,

@@ -157,13 +157,21 @@ export default function PageProducts() {
 
   const handleEditSave = async () => {
     if (!editTarget) return;
-    setSaving(true);
-    setEditError(null);
     const patch = {};
     if (editForm.price !== "" && editForm.price !== null) patch.price = Number(editForm.price);
     if (editForm.discount_price !== "" && editForm.discount_price !== null) patch.discount_price = Number(editForm.discount_price);
     if (editForm.stock !== "" && editForm.stock !== null) patch.stock = Number(editForm.stock);
     if (editForm.post_link && editForm.post_link.trim()) patch.post_link = editForm.post_link.trim();
+
+    const effectivePrice = patch.price ?? editTarget.price;
+    const effectiveDiscount = patch.discount_price ?? editTarget.discount_price;
+    if (effectiveDiscount != null && effectivePrice != null && Number(effectiveDiscount) >= Number(effectivePrice)) {
+      setEditError("Discount price must be less than the regular price");
+      return;
+    }
+
+    setSaving(true);
+    setEditError(null);
     try {
       const result = await updateProduct(editTarget.id, patch);
       const promoted = result?.data?.promoted_preorders ?? 0;
