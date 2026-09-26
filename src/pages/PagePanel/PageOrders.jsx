@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import Layout from "../../components/Layout";
+import { usePageAuthGuard } from "../../hooks/useAuthGuard";
 import {
   fetchAllOrders,
   approveOrder,
@@ -506,6 +507,7 @@ function GroupRow({ group, expanded, onToggle, onShow, onShowSection, onWrongPay
 }
 
 export default function PageOrders() {
+  usePageAuthGuard();
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState("all");
   const [deleteTarget, setDeleteTarget] = useState(null);

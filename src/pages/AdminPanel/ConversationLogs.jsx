@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
+import { useAuthGuard } from "../../hooks/useAuthGuard";
 import {
   fetchConversationLogs,
   fetchConversationEntries,
@@ -163,17 +164,18 @@ export default function ConversationLogs() {
   const [bulkConfirm, setBulkConfirm] = useState(false);
   const [selected, setSelected] = useState(new Set());
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["conv_logs", pageId],
     queryFn: () => fetchConversationLogs(pageId),
   });
+  useAuthGuard(error);
 
   const items = data?.items ?? [];
 
   const deleteMut = useMutation({
     mutationFn: (psid) => deleteConversationLog(pageId, psid),
     onSuccess: () => {
-      queryClient.invalidateQueries(["conv_logs", pageId]);
+      queryClient.invalidateQueries({ queryKey: ["conv_logs", pageId] });
       setSelected(new Set());
     },
   });
@@ -181,7 +183,7 @@ export default function ConversationLogs() {
   const bulkDeleteMut = useMutation({
     mutationFn: () => deleteAllConversationLogs(pageId),
     onSuccess: () => {
-      queryClient.invalidateQueries(["conv_logs", pageId]);
+      queryClient.invalidateQueries({ queryKey: ["conv_logs", pageId] });
       setSelected(new Set());
       setBulkConfirm(false);
     },
