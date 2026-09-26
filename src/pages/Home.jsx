@@ -362,11 +362,11 @@ export default function Home() {
 
       {/* Trust / control strip */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-        <div className="rounded-2xl bg-gray-900 dark:bg-gray-800 px-6 sm:px-12 py-12 sm:py-14 text-center">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+        <div className="rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 px-6 sm:px-12 py-12 sm:py-14 text-center shadow-lg dark:shadow-xl">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
             Built for your growth, not our profit
           </h2>
-          <p className="mt-4 text-sm sm:text-base text-gray-300 max-w-2xl mx-auto">
+          <p className="mt-4 text-sm sm:text-base text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
             We automate the repetitive work so you can focus on what really matters — understanding your customers, improving products, and growing your business. Every sale, every decision stays in your control.
           </p>
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
