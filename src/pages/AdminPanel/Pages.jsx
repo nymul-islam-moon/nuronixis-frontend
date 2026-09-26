@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout";
 import KebabMenu from "../../components/KebabMenu";
+import { useAuthGuard } from "../../hooks/useAuthGuard";
+import { QK } from "../../lib/queryKeys";
 import {
   fetchPages,
   registerPage,
@@ -35,10 +37,11 @@ export default function Pages() {
   const [registerFormData, setRegisterFormData] = useState({ page_username: "", page_password: "" });
   const [registering, setRegistering] = useState(false);
 
-  const { data: pagesData, isLoading, isError, refetch } = useQuery({
-    queryKey: ["admin_pages"],
+  const { data: pagesData, isLoading, isError, error, refetch } = useQuery({
+    queryKey: QK.ADMIN_PAGES,
     queryFn: fetchPages,
   });
+  useAuthGuard(error);
 
   const pages = pagesData?.items ?? [];
 
