@@ -120,33 +120,71 @@ function PricingSection() {
           {plans.map((p) => (
             <div
               key={p.code}
-              className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/60 p-6 flex flex-col"
+              className="group relative rounded-3xl border border-white/20 dark:border-white/10 bg-white/40 dark:bg-white/5 backdrop-blur-xl p-8 flex flex-col overflow-hidden transition-all duration-300 hover:border-white/40 dark:hover:border-white/20 hover:bg-white/50 dark:hover:bg-white/10 shadow-xl dark:shadow-2xl hover:shadow-2xl dark:hover:shadow-3xl"
             >
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{p.name}</h3>
-              <p className="mt-3 flex items-baseline gap-1">
-                <span className="text-3xl font-bold text-gray-900 dark:text-white">{fmtBdt(p.price_bdt)}</span>
-                <span className="text-sm text-gray-500 dark:text-gray-400">/ {p.duration_days} days</span>
-              </p>
-              {p.description && (
-                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{p.description}</p>
-              )}
-              <ul className="mt-5 space-y-2 text-sm text-gray-600 dark:text-gray-300 flex-1">
-                <li className="flex items-center gap-2">
-                  <span className="text-brand-500">✓</span> Up to {fmtN(p.base_messages)} messages
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-brand-500">✓</span> Up to {fmtN(p.max_products)} products
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-brand-500">✓</span> {p.duration_days} days of server access
-                </li>
-              </ul>
-              <Link
-                to="/login"
-                className="mt-6 inline-flex items-center justify-center rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 transition-colors"
-              >
-                Get Started
-              </Link>
+              {/* Gradient background blur effect */}
+              <div className="absolute -top-20 -right-20 w-40 h-40 bg-brand-500/20 rounded-full blur-3xl pointer-events-none group-hover:bg-brand-500/30 transition-colors" />
+              <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+
+              <div className="relative z-10">
+                {/* Plan name */}
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white tracking-tight">
+                  {p.name}
+                </h3>
+
+                {/* Price */}
+                <div className="mt-4 flex items-baseline gap-2">
+                  <span className="text-4xl font-black text-gray-900 dark:text-white">
+                    {fmtBdt(p.price_bdt)}
+                  </span>
+                  <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                    / {p.duration_days} days
+                  </span>
+                </div>
+
+                {/* Description */}
+                {p.description && (
+                  <p className="mt-3 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                    {p.description}
+                  </p>
+                )}
+
+                {/* Features list */}
+                <ul className="mt-7 space-y-3 flex-1">
+                  <li className="flex items-center gap-3">
+                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center">
+                      <span className="text-xs font-bold text-brand-600 dark:text-brand-400">✓</span>
+                    </span>
+                    <span className="text-sm text-gray-700 dark:text-gray-200">
+                      Up to {fmtN(p.base_messages)} messages
+                    </span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center">
+                      <span className="text-xs font-bold text-brand-600 dark:text-brand-400">✓</span>
+                    </span>
+                    <span className="text-sm text-gray-700 dark:text-gray-200">
+                      Up to {fmtN(p.max_products)} products
+                    </span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center">
+                      <span className="text-xs font-bold text-brand-600 dark:text-brand-400">✓</span>
+                    </span>
+                    <span className="text-sm text-gray-700 dark:text-gray-200">
+                      {p.duration_days} days of server access
+                    </span>
+                  </li>
+                </ul>
+
+                {/* CTA Button */}
+                <Link
+                  to="/login"
+                  className="mt-8 w-full inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 px-6 py-3 text-sm font-bold text-white hover:from-brand-600 hover:to-brand-700 transition-all duration-300 shadow-lg hover:shadow-xl active:scale-95"
+                >
+                  Get Started
+                </Link>
+              </div>
             </div>
           ))}
         </div>
