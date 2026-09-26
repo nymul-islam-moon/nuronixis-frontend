@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { fetchPages } from "../api";
 import Layout from "../components/Layout";
 import OnboardingTour from "../components/OnboardingTour";
-import { usePageAuthGuard } from "../hooks/useAuthGuard";
 import { usePageMe } from "../hooks/usePageMe";
 import { usePageProducts } from "../hooks/usePageProducts";
 import { usePageUploads } from "../hooks/usePageUploads";
@@ -78,23 +77,52 @@ function SkeletonRows({ cols, rows = 4 }) {
 
 export default function Dashboard() {
   const userRole = isAdmin() ? "admin" : isPageOwner() ? "page" : null;
+  const navigate = useNavigate();
+
+  // All hooks below run unconditionally on every render (Rules of Hooks) —
+  // each one self-gates via its own `enabled: ...token check` (queries) or
+  // an internal `if (userRole !== ...) return` (effects), so calling them
+  // for the "wrong" role is a safe no-op rather than a real side effect.
+
+  useEffect(() => {
+    if (userRole !== "admin") return;
+    const adminToken = localStorage.getItem("admin_token");
+    if (!adminToken) {
+      navigate("/login", { replace: true });
+    }
+  }, [userRole, navigate]);
+
+  const pagesQ = useQuery({
+    queryKey: QK.ADMIN_PAGES,
+    queryFn: fetchPages,
+    enabled: userRole === "admin" && !!localStorage.getItem("admin_token"),
+  });
+
+  // Page-owner auth guard — inlined from usePageAuthGuard() rather than
+  // calling that hook directly, since it unconditionally redirects to
+  // /login when page_token is absent (which is always true for an admin
+  // session) — that redirect must only run for userRole === "page".
+  const meQ = usePageMe();
+  useEffect(() => {
+    if (userRole !== "page") return;
+    if (!localStorage.getItem("page_token")) {
+      navigate("/login", { replace: true });
+      return;
+    }
+    if (meQ.error?.message === "UNAUTHORIZED") {
+      localStorage.removeItem("page_token");
+      localStorage.removeItem("page_username");
+      localStorage.removeItem("page_business_complete");
+      navigate("/login", { replace: true });
+    }
+  }, [userRole, meQ.error, navigate]);
+
+  const { uploads, isLoading: uploadsLoading } = usePageUploads();
+  const { products } = usePageProducts();
+  const { subscription, hoursUntilExpiry, isExpired: subscriptionExpired, isLowMessages: lowMessages, messagesRemaining } = useSubscription();
 
   // Admin View
   if (userRole === "admin") {
-    const navigate = useNavigate();
-
-    useEffect(() => {
-      const adminToken = localStorage.getItem("admin_token");
-      if (!adminToken) {
-        navigate("/login", { replace: true });
-      }
-    }, [navigate]);
-
-    const pagesQ = useQuery({
-      queryKey: QK.ADMIN_PAGES,
-      queryFn: fetchPages,
-      enabled: !!localStorage.getItem("admin_token"),
-    });
     const allPages = extractList(pagesQ.data);
     const pages = allPages.slice(0, 6);
 
@@ -208,13 +236,6 @@ export default function Dashboard() {
 
   // Page Owner View
   if (userRole === "page") {
-    usePageAuthGuard();
-    const meQ = usePageMe();
-
-    const { uploads, isLoading: uploadsLoading } = usePageUploads();
-    const { products } = usePageProducts();
-    const { subscription, hoursUntilExpiry, isExpired: subscriptionExpired, isLowMessages: lowMessages, messagesRemaining } = useSubscription();
-
     const stats = {
       totalDrafts: uploads.filter((u) => u.review_status === "pending").length,
       totalSubmitted: uploads.filter((u) => u.review_status === "submitted").length,
