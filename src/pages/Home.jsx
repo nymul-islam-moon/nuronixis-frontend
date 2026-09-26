@@ -259,6 +259,41 @@ export default function Home() {
       {/* Pricing */}
       <PricingSection />
 
+      {/* Why Nuronixis */}
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+            Why {APP_NAME}?
+          </h2>
+          <p className="mt-3 text-sm sm:text-base text-gray-500 dark:text-gray-400">
+            The name says it all. Like a brain controls your entire body automatically, {APP_NAME} controls your entire business from one place.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+          <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/60 p-6">
+            <div className="text-4xl mb-4">🧠</div>
+            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">One Brain (Dashboard)</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Your dashboard is the brain. Everything flows through it. Orders, inventory, customers, growth — all visible in one place.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/60 p-6">
+            <div className="text-4xl mb-4">⚡</div>
+            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">Automatic Neurons (AI)</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Like neurons firing automatically, our AI handles customer messages, product searches, and order collection 24/7 without you.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/60 p-6">
+            <div className="text-4xl mb-4">💪</div>
+            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">Full Body (Business)</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Sales, customer service, order management, growth — your entire business operates automatically, like a healthy nervous system.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Trust / control strip */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <div className="rounded-2xl bg-gray-900 dark:bg-gray-800 px-6 sm:px-12 py-12 sm:py-14 text-center">
