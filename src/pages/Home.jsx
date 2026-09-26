@@ -7,45 +7,45 @@ const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
 const FEATURES = [
   {
-    title: "Understands Bangla, English & Banglish",
-    body: "Customers write however they normally text — pure Bangla, English, or a mix. The assistant reads it all and replies naturally in kind.",
+    title: "Everything stays on Messenger",
+    body: "Customers don't need to learn new apps or go to different websites. They message your Page the way they always do. That's it.",
     icon: (
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-6l-4 4v-4z" />
     ),
   },
   {
-    title: "Finds the right product, instantly",
-    body: "Ask for a product by name, describe it loosely, or send a photo of what you want — the assistant searches your full catalog and points the customer straight to it.",
+    title: "AI sells while you sleep",
+    body: "Our AI understands customer requests in Bangla, English, or Banglish. Finds products, answers questions, and closes sales automatically. You just fulfill orders.",
     icon: (
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M13 10V3L4 14h7v7l9-11h-7z" />
     ),
   },
   {
-    title: "Takes the order, hands off to you",
-    body: "The assistant collects name, phone, address, and payment reference right inside Messenger, then hands the confirmed order to your dashboard for you to verify and fulfill.",
+    title: "One dashboard for everything",
+    body: "All orders from Messenger land in your dashboard. No juggling spreadsheets, no jumping between platforms. Manage inventory, track sales, and grow — all in one place.",
     icon: (
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
     ),
   },
   {
-    title: "Built for local payments",
-    body: "bKash, Nagad, and cash on delivery are handled the way your customers already expect — no forcing them onto an unfamiliar checkout flow.",
-    icon: (
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-    ),
-  },
-  {
-    title: "Upload your catalog in minutes",
-    body: "Bring your products in through a simple upload — names, prices, images, descriptions — and the assistant is ready to sell them the same day.",
+    title: "Upload once, sell forever",
+    body: "Add your products once with names, prices, and photos. Our AI searches your catalog, recommends products, and handles the entire sales conversation.",
     icon: (
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
     ),
   },
   {
-    title: "One dashboard, every order",
-    body: "See every conversation-turned-order in one place, track what's confirmed, and manage your product catalog without touching a spreadsheet.",
+    title: "Local payments built-in",
+    body: "bKash, Nagad, cash on delivery — all handled the way your customers expect. No confusing checkout flows. Payment happens inside Messenger.",
     icon: (
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM14 13a1 1 0 011-1h4a1 1 0 011 1v6a1 1 0 01-1 1h-4a1 1 0 01-1-1v-6z" />
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+    ),
+  },
+  {
+    title: "You stay in control",
+    body: "Every order goes to your dashboard. You verify, confirm, and decide when to ship. Our AI never touches money or makes decisions for you.",
+    icon: (
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 12l2 2 4-4m7 0a9 9 0 11-18 0 9 9 0 0118 0z" />
     ),
   },
 ];
@@ -53,23 +53,23 @@ const FEATURES = [
 const STEPS = [
   {
     n: "1",
-    title: "Connect your Facebook Page",
-    body: "Link your Page and upload your product catalog — your business info, delivery charges, and payment methods set up once.",
+    title: "Connect & Upload",
+    body: "Link your Facebook Page and upload your products. That's it. No complex setup. Your catalog, delivery rates, and payment methods — all in one go.",
   },
   {
     n: "2",
-    title: "Customers message like always",
-    body: "Nothing changes for your customers. They message your Page the same way they always have.",
+    title: "Customers message naturally",
+    body: "Your customers message your Page exactly like they always do. No app to download, no new website to bookmark. Everything stays on Messenger.",
   },
   {
     n: "3",
-    title: "The assistant handles the conversation",
-    body: "It answers product questions, helps them find what they want, and walks them through placing an order — in their own language.",
+    title: "AI closes the sale",
+    body: "Our assistant answers questions, finds products, takes payment info, and confirms orders — all inside Messenger. In Bangla, English, or Banglish.",
   },
   {
     n: "4",
-    title: "You confirm and fulfill",
-    body: "Confirmed orders land in your dashboard. You verify payment and ship — the assistant never touches money or inventory decisions.",
+    title: "You fulfill & grow",
+    body: "Orders land in your dashboard. You verify and ship. Focus on growing, scaling, and building your brand — not on replying to messages.",
   },
 ];
 
@@ -110,10 +110,10 @@ function PricingSection() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-            Simple pricing that scales with you
+            Simple pricing. No surprises.
           </h2>
           <p className="mt-3 text-sm sm:text-base text-gray-500 dark:text-gray-400">
-            One flat plan for a fixed window — server access, message allowance, and product capacity all included.
+            Fixed monthly price. Server, AI, unlimited messages, and everything you need to sell. Pick a plan and go.
           </p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
@@ -180,15 +180,13 @@ export default function Home() {
       {/* Hero */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-16 sm:pt-24 pb-16 text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 dark:bg-brand-500/10 px-3 py-1 text-xs font-medium text-brand-600 dark:text-brand-400 mb-6">
-          Built for Facebook Page businesses in Bangladesh
+          Everything on Meta. No separate websites. No multiple panels.
         </span>
         <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-gray-900 dark:text-white leading-tight">
-          Let your Messenger sell<br className="hidden sm:block" /> while you run your business
+          Sell on Messenger.<br className="hidden sm:block" /> Grow your business.
         </h1>
         <p className="mt-6 text-base sm:text-lg text-gray-500 dark:text-gray-400 max-w-2xl mx-auto">
-          {APP_NAME} is an AI assistant for your Facebook Page. It answers customer messages in Bangla, English,
-          or Banglish, helps them find the right product, and takes their order — so you spend less time typing
-          replies and more time fulfilling them.
+          One platform. One place. Your customers message, our AI handles the sale. You focus on what matters — growing your business. No websites. No dashboards scattered everywhere. Just {APP_NAME}.
         </p>
         <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link
@@ -213,10 +211,10 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-            Everything your Page needs to sell on Messenger
+            One platform. Everything you need.
           </h2>
           <p className="mt-3 text-sm sm:text-base text-gray-500 dark:text-gray-400">
-            No new app for your customers to learn. No inventory system to migrate. Just a smarter inbox.
+            No separate e-commerce websites. No multiple panels to manage. Sell on Meta. Keep it simple.
           </p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -238,10 +236,10 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-              From product upload to confirmed order
+              From connection to first sale
             </h2>
             <p className="mt-3 text-sm sm:text-base text-gray-500 dark:text-gray-400">
-              Four steps, and your Page is handling conversations on its own.
+              Get up and selling in minutes, not months. Four simple steps.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -265,19 +263,17 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <div className="rounded-2xl bg-gray-900 dark:bg-gray-800 px-6 sm:px-12 py-12 sm:py-14 text-center">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            You stay in control of every order
+            Built for your growth, not our profit
           </h2>
           <p className="mt-4 text-sm sm:text-base text-gray-300 max-w-2xl mx-auto">
-            The assistant never processes payments or ships anything on its own. Every order it collects goes to
-            your dashboard for you to verify and confirm — it's a conversation partner for your customers, not a
-            replacement for your judgment.
+            We automate the repetitive work so you can focus on what really matters — understanding your customers, improving products, and growing your business. Every sale, every decision stays in your control.
           </p>
           <div className="mt-8">
             <Link
               to="/login"
               className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-gray-900 hover:bg-gray-100 transition-colors"
             >
-              Start selling smarter
+              Join now. It takes 5 minutes.
             </Link>
           </div>
         </div>
