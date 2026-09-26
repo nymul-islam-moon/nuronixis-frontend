@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchPublicPlans } from "../api";
+import ThemeToggle from "../components/ThemeToggle";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -164,12 +165,15 @@ export default function Home() {
             <img src="/nuronixis-logo.png" className="w-12 h-12 rounded-full object-cover shadow-sm" alt={APP_NAME} />
             <span className="text-lg font-bold text-gray-900 dark:text-white">{APP_NAME}</span>
           </div>
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 transition-colors shadow-sm shadow-brand-500/25"
-          >
-            Login
-          </Link>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 transition-colors shadow-sm shadow-brand-500/25"
+            >
+              Login
+            </Link>
+          </div>
         </div>
       </header>
 

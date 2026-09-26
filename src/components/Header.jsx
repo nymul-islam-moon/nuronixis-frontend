@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDarkMode } from "../context/DarkModeContext";
+import ThemeToggle from "./ThemeToggle";
 import { clearAuthState } from "../utils/clearCache";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
