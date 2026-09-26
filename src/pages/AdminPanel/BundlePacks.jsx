@@ -65,6 +65,7 @@ const COLUMNS = [
     ) },
   { label: "Server Capacity", render: (r) => <CapacityBadge pack={r} /> },
   { label: "Worker Slots", render: (r) => <WorkerSlotBadge pack={r} /> },
+  { label: "Total Worker Demand", render: (r) => <WorkerDemandBadge pack={r} /> },
   { label: "Profitability", render: (r) => <ProfitBadge pack={r} /> },
 ];
 
@@ -168,6 +169,35 @@ function WorkerSlotBadge({ pack }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
       ✅ {fmtNumber(pack.worker_slots_used)}/{fmtNumber(pack.worker_page_slots)} used
+    </span>
+  );
+}
+
+// Global sell-side check — unlike Worker Slots (this tier alone), this is
+// the combined worker_weight already committed across EVERY plan tier plus
+// this one, vs. the server's total_workers. Two tiers can each look fine
+// individually while their combined worst-case demand doesn't fit.
+function WorkerDemandBadge({ pack }) {
+  if (pack.worker_demand_total == null) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+        ⚠️ No worker room set
+      </span>
+    );
+  }
+  if (pack.worker_demand_blocked) {
+    return (
+      <span
+        title={pack.worker_demand_message || "Combined worker demand exceeds server total"}
+        className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-600 dark:text-red-400"
+      >
+        🔴 {fmtNumber(pack.worker_demand_projected)}/{fmtNumber(pack.worker_demand_total)} over
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+      ✅ {fmtNumber(pack.worker_demand_projected)}/{fmtNumber(pack.worker_demand_total)}
     </span>
   );
 }
@@ -454,6 +484,11 @@ function PackDetails(pack) {
           label="Worker Slots"
           value={pack.worker_room_configured ? `${fmtNumber(pack.worker_slots_used)}/${fmtNumber(pack.worker_page_slots)} used` : "No worker room set"}
           sub={pack.worker_slots_blocked ? pack.worker_slots_message : null}
+        />
+        <DetailRow
+          label="Total Worker Demand (all plans)"
+          value={pack.worker_demand_total != null ? `${fmtNumber(pack.worker_demand_projected)}/${fmtNumber(pack.worker_demand_total)}` : "No worker room set"}
+          sub={pack.worker_demand_blocked ? pack.worker_demand_message : null}
         />
       </Section>
 
