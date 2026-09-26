@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate } from "react-router-dom";
 import { pageMe, getBusinessProfileStatus } from "./api";
 import { ApprovalJobProvider } from "./context/ApprovalJobContext";
+import { DarkModeProvider } from "./context/DarkModeContext";
 import { logError } from "./logger";
 import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
@@ -133,8 +134,9 @@ export default function App() {
   }, []);
 
   return (
-    <ApprovalJobProvider>
     <BrowserRouter>
+      <ApprovalJobProvider>
+      <DarkModeProvider>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/terms-of-service" element={<TermsCondition />} />
@@ -180,7 +182,8 @@ export default function App() {
               : <Navigate to="/login" replace />
         } />
       </Routes>
+      </DarkModeProvider>
+      </ApprovalJobProvider>
     </BrowserRouter>
-    </ApprovalJobProvider>
   );
 }
