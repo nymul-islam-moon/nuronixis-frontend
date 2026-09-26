@@ -39,7 +39,7 @@ export default function AdminProfile() {
               <div className="relative shrink-0">
                 <div className="w-24 h-24 overflow-hidden rounded-2xl border-2 border-white/20 bg-slate-800/80 backdrop-blur-md shadow-2xl flex items-center justify-center p-1">
                   <img
-                    src="/cuebee-logo.png"
+                    src="/nuronixis-logo.png"
                     alt="admin avatar"
                     className="w-full h-full object-cover rounded-xl"
                   />

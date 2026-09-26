@@ -1,6 +1,6 @@
-# CueBeeTest Frontend
+# Nuronixis Frontend
 
-React 18 + Vite + Tailwind CSS frontend for the CueBee product management system. Provides interfaces for page owners to upload products and admins to review/approve them.
+React 18 + Vite + Tailwind CSS frontend for the Nuronixis product management system. Provides interfaces for page owners to upload products and admins to review/approve them.
 
 ## Prerequisites
 
@@ -36,17 +36,17 @@ docker compose logs -f frontend
 
 **View last 100 lines:**
 ```bash
-docker compose logs --tail 100 cuebee-admin
+docker compose logs --tail 100 nuronixis-frontend
 ```
 
 **Search for errors in logs:**
 ```bash
-docker compose logs cuebee-admin | grep ERROR
+docker compose logs nuronixis-frontend | grep ERROR
 ```
 
 **Follow logs in real-time with timestamps:**
 ```bash
-docker compose logs -f --timestamps cuebee-admin
+docker compose logs -f --timestamps nuronixis-frontend
 ```
 
 ### 4. Stop the Frontend
@@ -306,7 +306,7 @@ docker ps
 docker compose logs -f frontend
 
 # Restart
-docker compose restart cuebee-admin
+docker compose restart nuronixis-frontend
 ```
 
 ### API calls failing (CORS errors)?
@@ -316,7 +316,7 @@ docker compose restart cuebee-admin
 curl http://localhost:8000/docs
 
 # Check frontend logs for error messages
-docker compose logs cuebee-admin | grep ERROR
+docker compose logs nuronixis-frontend | grep ERROR
 ```
 
 ### Blank page?
@@ -344,7 +344,7 @@ location.reload()
 
 ```bash
 # Rebuild Docker image
-docker compose build --no-cache cuebee-admin
+docker compose build --no-cache nuronixis-frontend
 
 # Or reinstall locally
 rm -rf node_modules package-lock.json

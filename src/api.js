@@ -1,4 +1,5 @@
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 import { logInfo, logWarn, logError } from "./logger";
 
 // Wrap fetch errors with helpful messages
@@ -129,7 +130,7 @@ export async function toggleLlm(pageId) {
   });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to toggle CueBee.");
+  if (!res.ok || !data.success) throw new Error(data.message || `Failed to toggle ${APP_NAME}.`);
   return data.data;
 }
 

@@ -4,7 +4,7 @@ import { useDarkMode } from "../../context/DarkModeContext";
 import { useLogin } from "../../hooks/useLogin";
 import { PasswordToggle } from "../../components/PasswordToggle";
 
-const APP_NAME = import.meta.env.VITE_APP_NAME || "CueBee";
+const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
 export default function Login() {
   const { dark, toggle: toggleDark } = useDarkMode();
@@ -43,7 +43,7 @@ export default function Login() {
               <div className="relative">
                 <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-brand-500 to-indigo-600 opacity-40 blur-lg" />
                 <img
-                  src="/cuebee-logo.png"
+                  src="/nuronixis-logo.png"
                   className="relative w-20 h-20 rounded-2xl object-cover ring-2 ring-white/20 shadow-xl"
                   alt={APP_NAME}
                 />
@@ -161,7 +161,7 @@ export default function Login() {
             <div className="inline-block relative">
               <div className="absolute -inset-2 rounded-3xl bg-brand-500/30 blur-xl" />
               <img
-                src="/cuebee-logo.png"
+                src="/nuronixis-logo.png"
                 className="relative w-24 h-24 rounded-3xl object-cover ring-2 ring-white/20 shadow-2xl mx-auto"
                 alt={APP_NAME}
               />
