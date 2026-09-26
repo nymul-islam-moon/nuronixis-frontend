@@ -10,8 +10,6 @@ import {
 } from "../../api";
 
 export default function AdminCustomers() {
-  useAuthGuard("admin");
-
   const [selectedPage, setSelectedPage] = useState("all");
   const [confirm, setConfirm] = useState(null); // {kind: 'row'|'all', id?, label}
   const qc = useQueryClient();
@@ -29,6 +27,7 @@ export default function AdminCustomers() {
     queryKey: ["admin-customers", selectedPage],
     queryFn: () => fetchAdminCustomers(selectedPage),
   });
+  useAuthGuard(error);
 
   const deleteRow = useMutation({
     mutationFn: (id) => deleteAdminCustomer(id),

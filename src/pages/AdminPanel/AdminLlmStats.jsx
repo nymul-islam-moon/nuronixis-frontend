@@ -6,13 +6,12 @@ import { useAuthGuard } from "../../hooks/useAuthGuard";
 const REFETCH_MS = 30_000;
 
 export default function AdminLlmStats() {
-  useAuthGuard("admin");
-
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["admin-llm-stats"],
     queryFn: fetchAdminLlmStats,
     refetchInterval: REFETCH_MS,
   });
+  useAuthGuard(error);
 
   const ic = data?.intent_cache;
   const uq = data?.unrecognized_queries;

@@ -6,15 +6,14 @@ import { fetchServerConfig } from "../../api";
 const fmtNumber = (n) => Number(n ?? 0).toLocaleString("en-US");
 
 export default function AdminSettings() {
-  useAuthGuard("admin");
-
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["admin_server_config"],
     queryFn: fetchServerConfig,
     // Live worker counts — keep this reasonably fresh without hammering
     // the endpoint on every render.
     refetchInterval: 15_000,
   });
+  useAuthGuard(error);
 
   return (
     <Layout>

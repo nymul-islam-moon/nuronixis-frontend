@@ -4,12 +4,12 @@ import { fetchAdminTtfv } from "../../api";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 
 export default function AdminTtfv() {
-  useAuthGuard("admin");
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["admin-ttfv"],
     queryFn: fetchAdminTtfv,
     refetchInterval: 60_000,
   });
+  useAuthGuard(error);
 
   return (
     <Layout>
