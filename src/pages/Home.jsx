@@ -150,30 +150,58 @@ function PricingSection() {
                 )}
 
                 {/* Features list */}
-                <ul className="mt-7 space-y-3 flex-1">
-                  <li className="flex items-center gap-3">
-                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center">
+                <ul className="mt-7 space-y-4 flex-1">
+                  <li className="flex items-start gap-3">
+                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center mt-0.5">
                       <span className="text-xs font-bold text-brand-600 dark:text-brand-400">✓</span>
                     </span>
-                    <span className="text-sm text-gray-700 dark:text-gray-200">
-                      Up to {fmtN(p.base_messages)} messages
-                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                        Message Capacity
+                      </p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+                        Up to {fmtN(p.base_messages)} messages per cycle
+                      </p>
+                    </div>
                   </li>
-                  <li className="flex items-center gap-3">
-                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center">
+                  <li className="flex items-start gap-3">
+                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center mt-0.5">
                       <span className="text-xs font-bold text-brand-600 dark:text-brand-400">✓</span>
                     </span>
-                    <span className="text-sm text-gray-700 dark:text-gray-200">
-                      Up to {fmtN(p.max_products)} products
-                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                        Worker Priority
+                      </p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+                        Weight {p.worker_weight} — {p.worker_weight >= 2 ? "High priority processing" : p.worker_weight === 1 ? "Standard processing" : "Shared capacity"}
+                      </p>
+                    </div>
                   </li>
-                  <li className="flex items-center gap-3">
-                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center">
+                  <li className="flex items-start gap-3">
+                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center mt-0.5">
                       <span className="text-xs font-bold text-brand-600 dark:text-brand-400">✓</span>
                     </span>
-                    <span className="text-sm text-gray-700 dark:text-gray-200">
-                      {p.duration_days} days of server access
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                        Product Catalog
+                      </p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+                        Manage up to {fmtN(p.max_products)} products
+                      </p>
+                    </div>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center mt-0.5">
+                      <span className="text-xs font-bold text-brand-600 dark:text-brand-400">✓</span>
                     </span>
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                        Server Access
+                      </p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+                        {p.duration_days} days of 24/7 automation
+                      </p>
+                    </div>
                   </li>
                 </ul>
 
