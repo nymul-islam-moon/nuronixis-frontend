@@ -50,6 +50,15 @@ const COLUMNS = [
   { label: "Products",  render: (r) => <span className="text-sm text-gray-700 dark:text-gray-300">up to {fmtNumber(r.max_products)}</span> },
   { label: "Messages",  render: (r) => <span className="text-sm text-gray-700 dark:text-gray-300">{messageRange(r)}</span> },
   { label: "Cost/msg",  render: (r) => <span className="text-sm text-gray-500 dark:text-gray-400">{costPerMsgRange(r)}</span> },
+  { label: "Visibility", render: (r) => r.is_active ? (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 dark:bg-green-500/10 px-2.5 py-1 text-xs font-medium text-green-700 dark:text-green-400">
+        🌍 Public (Home page)
+      </span>
+    ) : (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-gray-800 px-2.5 py-1 text-xs font-medium text-gray-600 dark:text-gray-400">
+        👁️ Hidden
+      </span>
+    ) },
   { label: "Server Capacity", render: (r) => <CapacityBadge pack={r} /> },
   { label: "Worker Slots", render: (r) => <WorkerSlotBadge pack={r} /> },
   { label: "Profitability", render: (r) => <ProfitBadge pack={r} /> },
