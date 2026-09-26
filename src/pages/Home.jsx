@@ -369,13 +369,38 @@ export default function Home() {
           <p className="mt-4 text-sm sm:text-base text-gray-300 max-w-2xl mx-auto">
             We automate the repetitive work so you can focus on what really matters — understanding your customers, improving products, and growing your business. Every sale, every decision stays in your control.
           </p>
-          <div className="mt-8">
+          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               to="/login"
               className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-gray-900 hover:bg-gray-100 transition-colors"
             >
               Join now. It takes 5 minutes.
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Contact / Messenger Section */}
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+        <div className="text-center max-w-2xl mx-auto">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+            Have Questions?
+          </h2>
+          <p className="mt-3 text-sm sm:text-base text-gray-500 dark:text-gray-400">
+            Want to join {APP_NAME}? Have a question about pricing or features? Reach out to us directly on Messenger.
+          </p>
+          <div className="mt-8">
+            <a
+              href="https://www.facebook.com/profile.php?id=61592116430990"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-8 py-4 text-sm font-bold text-white transition-colors shadow-lg hover:shadow-xl"
+            >
+              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z" />
+              </svg>
+              Message us on Messenger
+            </a>
           </div>
         </div>
       </section>
@@ -389,14 +414,25 @@ export default function Home() {
               © {new Date().getFullYear()} {APP_NAME}. All rights reserved.
             </span>
           </div>
-          <div className="flex items-center gap-4 text-xs text-gray-400 dark:text-gray-500">
-            <Link to="/privacy-policy" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
-              Privacy Policy
-            </Link>
-            <span aria-hidden="true">·</span>
-            <Link to="/terms-of-service" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
-              Terms of Service
-            </Link>
+          <div className="flex flex-col sm:flex-row items-center gap-4 text-xs text-gray-400 dark:text-gray-500">
+            <div className="flex items-center gap-4">
+              <Link to="/privacy-policy" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
+                Privacy Policy
+              </Link>
+              <span aria-hidden="true">·</span>
+              <Link to="/terms-of-service" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
+                Terms of Service
+              </Link>
+              <span aria-hidden="true">·</span>
+              <a
+                href="https://www.facebook.com/profile.php?id=61592116430990"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline flex items-center gap-1"
+              >
+                💬 Contact
+              </a>
+            </div>
           </div>
         </div>
       </footer>
