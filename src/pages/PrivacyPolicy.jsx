@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import ThemeToggle from "../components/ThemeToggle";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 const EFFECTIVE_DATE = "September 23, 2026";
@@ -126,51 +127,77 @@ const SECTIONS = [
 
 export default function PrivacyPolicy() {
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <header className="border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/60 backdrop-blur">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <img src="/nuronixis-logo.png" className="w-8 h-8 rounded-full object-cover" alt={APP_NAME} />
-            <span className="text-base font-semibold text-gray-900 dark:text-white">{APP_NAME}</span>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
+      {/* Header */}
+      <header className="border-b border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-gray-900/60 backdrop-blur sticky top-0 z-10">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-3">
+            <img src="/nuronixis-logo.png" className="w-10 h-10 rounded-full object-cover shadow-sm" alt={APP_NAME} />
+            <span className="text-lg font-bold text-gray-900 dark:text-white">{APP_NAME}</span>
           </Link>
-          <Link
-            to="/"
-            className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-          >
-            Back to Home
-          </Link>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <Link
+              to="/"
+              className="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"
+            >
+              Back to Home
+            </Link>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-        <div className="mb-10">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-gray-900 dark:text-white">
+      {/* Main Content */}
+      <main className="flex-1 mx-auto max-w-4xl w-full px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="mb-12">
+          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-gray-900 dark:text-white">
             Privacy Policy
           </h1>
-          <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-            Effective date: {EFFECTIVE_DATE}
+          <p className="mt-4 text-base text-gray-500 dark:text-gray-400">
+            Effective from {EFFECTIVE_DATE}
           </p>
         </div>
 
-        <div className="space-y-8">
-          {SECTIONS.map((section) => (
-            <section key={section.title}>
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white/90">
-                {section.title}
-              </h2>
-              <div className="mt-3 space-y-3 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
-                {section.body.map((paragraph, idx) => (
-                  <p key={idx}>{paragraph}</p>
-                ))}
-              </div>
-            </section>
-          ))}
+        <div className="prose prose-sm dark:prose-invert max-w-none">
+          <div className="space-y-10">
+            {SECTIONS.map((section) => (
+              <section key={section.title} className="scroll-mt-20">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
+                  {section.title}
+                </h2>
+                <div className="space-y-4">
+                  {section.body.map((paragraph, idx) => (
+                    <p key={idx} className="text-base leading-relaxed text-gray-600 dark:text-gray-300">
+                      {paragraph}
+                    </p>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
         </div>
-
-        <footer className="mt-14 pt-6 border-t border-gray-200 dark:border-gray-800 text-xs text-gray-400 dark:text-gray-500">
-          © {new Date().getFullYear()} {APP_NAME}. All rights reserved.
-        </footer>
       </main>
+
+      {/* Footer */}
+      <footer className="border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/40">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <img src="/nuronixis-logo.png" className="w-8 h-8 rounded-full object-cover shadow-sm" alt={APP_NAME} />
+            <span className="text-sm text-gray-500 dark:text-gray-400">
+              © {new Date().getFullYear()} {APP_NAME}. All rights reserved.
+            </span>
+          </div>
+          <div className="flex items-center gap-4 text-xs text-gray-400 dark:text-gray-500">
+            <Link to="/privacy-policy" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
+              Privacy Policy
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/terms-of-service" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
+              Terms of Service
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
