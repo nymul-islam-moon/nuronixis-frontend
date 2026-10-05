@@ -1,9 +1,11 @@
 /**
- * Frontend logger — mirrors log calls to the backend so they appear in docker logs.
+ * Frontend logger.
  *
- * Each helper:
- *  1. Logs locally via console.log/warn/error
- *  2. Fire-and-forgets a POST to /api/log/frontend (never throws)
+ * Each helper logs locally via console.log/warn/error. Only warnings and
+ * errors are also mirrored to the backend (POST /api/log/frontend, fire-and-
+ * forget) so they show up in docker logs. Info lines stay in the browser
+ * console: every API call, SSE tick and poll used to POST here too, which
+ * doubled request volume (S11).
  */
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -22,7 +24,6 @@ async function _send(level, message, context) {
 
 export function logInfo(message, context = {}) {
   console.log("[FRONTEND]", message, context);
-  _send("info", message, context);
 }
 
 export function logWarn(message, context = {}) {
