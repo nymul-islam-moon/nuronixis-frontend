@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
-import { clearAuthState } from "../utils/clearCache";
+import { logoutSession } from "../utils/clearCache";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -398,8 +398,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                       <li>
                         <button
                           onClick={() => {
-                            clearAuthState();
-                            window.location.href = isAdmin ? "/login" : "/page/login";
+                            window.location.href = logoutSession();
                           }}
                           className="menu-dropdown-item menu-dropdown-item-inactive w-full text-left"
                         >

@@ -505,12 +505,63 @@ async function adminFetch(url, opts = {}) {
   return authedFetch(url, opts, "admin");
 }
 
+// N7 — revoke the refresh token on the server when the user signs out.
+// Fire-and-forget: logout must never fail visibly, and an older backend
+// without this endpoint simply answers 404.
+export function logoutRequest(refresh_token) {
+  if (!refresh_token) return;
+  fetch(`${BASE}/api/auth/logout`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+// S10 — single-flight token refresh.
+// The backend rotates refresh tokens: the first /refresh revokes the token it
+// was given. When several requests hit 401 at once (dashboards fire 3-5
+// queries together), each one used to refresh with the SAME token, so all but
+// the first were rejected and the user was logged out. Now every caller in
+// this tab awaits one shared refresh, and tabs take turns through the Web
+// Locks API; a tab that waited re-reads localStorage and skips the network
+// call if another tab already rotated the pair.
+const _refreshInFlight = {};
+
+function _tokenKeys(tokenKind) {
+  return tokenKind === "page"
+    ? { accessKey: "page_token", refreshKey: "page_refresh_token" }
+    : { accessKey: "admin_token", refreshKey: "admin_refresh_token" };
+}
+
+function _refreshOnce(tokenKind) {
+  if (_refreshInFlight[tokenKind]) return _refreshInFlight[tokenKind];
+  const { accessKey, refreshKey } = _tokenKeys(tokenKind);
+  const seenBefore = localStorage.getItem(refreshKey);
+
+  const rotate = async () => {
+    const current = localStorage.getItem(refreshKey);
+    if (!current) throw new Error("NO_REFRESH_TOKEN");
+    if (current !== seenBefore) return; // another tab rotated while we waited
+    const pair = await refreshTokens(current);
+    localStorage.setItem(accessKey, pair.access_token);
+    localStorage.setItem(refreshKey, pair.refresh_token);
+  };
+
+  const run = navigator.locks?.request
+    ? navigator.locks.request(`nx-refresh-${tokenKind}`, rotate)
+    : rotate();
+  _refreshInFlight[tokenKind] = Promise.resolve(run).finally(() => {
+    delete _refreshInFlight[tokenKind];
+  });
+  return _refreshInFlight[tokenKind];
+}
+
 // S2.M3 — thin authed fetch wrapper: on 401 with a refresh token on hand,
-// tries one rotation, updates localStorage, and retries the original request.
+// refreshes once (shared, see above), then retries the original request.
 // tokenKind is "admin" | "page" so we know which slots to update.
 export async function authedFetch(url, opts = {}, tokenKind = "admin") {
-  const accessKey  = tokenKind === "page" ? "page_token" : "admin_token";
-  const refreshKey = tokenKind === "page" ? "page_refresh_token" : "admin_refresh_token";
+  const { accessKey, refreshKey } = _tokenKeys(tokenKind);
 
   const attempt = () => {
     const token = localStorage.getItem(accessKey);
@@ -525,12 +576,9 @@ export async function authedFetch(url, opts = {}, tokenKind = "admin") {
   let res = await attempt();
   if (res.status !== 401) return res;
 
-  const refresh = localStorage.getItem(refreshKey);
-  if (!refresh) return res;
+  if (!localStorage.getItem(refreshKey)) return res;
   try {
-    const pair = await refreshTokens(refresh);
-    localStorage.setItem(accessKey, pair.access_token);
-    localStorage.setItem(refreshKey, pair.refresh_token);
+    await _refreshOnce(tokenKind);
     return await attempt();
   } catch {
     localStorage.removeItem(accessKey);
@@ -903,31 +951,61 @@ export async function deleteAdminJob(jobId) {
   return res.ok;
 }
 
-// Stream job progress via SSE (page owner)
-/**
- * Stream page owner job progress via SSE (real-time, sub-1 second latency)
- * Falls back to polling if SSE fails
- */
-export function streamPageJobProgress(jobId, onUpdate, onComplete, onError) {
-  const token = localStorage.getItem("page_token");
-  const sseUrl = new URL(`${BASE}/api/page/jobs/${jobId}/stream`);
-  if (token) {
-    sseUrl.searchParams.set("token", token);
+// S9 — job progress over SSE with a one-time stream ticket.
+// EventSource cannot send an Authorization header, so the stream used to carry
+// the access JWT in its URL (where proxies log it). Now the Bearer token is
+// traded for a 60-second, single-use ticket first. If the backend doesn't
+// have the ticket endpoint yet (older deploy), fall back to the old ?token=
+// URL so the two repos can be deployed in either order.
+const _STREAM_FALLBACK_POLL_MS = 2000;
+
+async function _jobStreamUrl(kind, jobId) {
+  const tokenKey = kind === "page" ? "page_token" : "admin_token";
+  const base = `${BASE}/api/${kind}/jobs/${jobId}`;
+  try {
+    const res = await authedFetch(`${base}/stream-ticket`, { method: "POST" }, kind);
+    if (res.ok) {
+      const data = await res.json();
+      const ticket = data?.data?.ticket;
+      if (ticket) return `${base}/stream?ticket=${encodeURIComponent(ticket)}`;
+    }
+  } catch {
+    // network hiccup — use the legacy URL below
   }
+  const token = localStorage.getItem(tokenKey);
+  return `${base}/stream${token ? `?token=${encodeURIComponent(token)}` : ""}`;
+}
 
-  logInfo("[SSE PAGE] Starting stream", { jobId });
-
+function _streamJobProgress(kind, jobId, onUpdate, onComplete, onError) {
+  const tag = kind === "page" ? "[SSE PAGE]" : "[SSE ADMIN]";
+  const poll = kind === "page" ? pollPageJobProgressInternal : pollAdminJobProgressInternal;
   let eventSource = null;
   let fallbackInterval = null;
-  const fallbackTimeout = 5000;
+  let stopped = false;
 
-  try {
-    eventSource = new EventSource(sseUrl.toString());
+  logInfo(`${tag} Starting stream`, { jobId });
+
+  function fallbackToPoll() {
+    if (stopped) return;
+    poll(jobId, onUpdate, onComplete, onError, _STREAM_FALLBACK_POLL_MS, (interval) => {
+      fallbackInterval = interval;
+    });
+  }
+
+  _jobStreamUrl(kind, jobId).then((url) => {
+    if (stopped) return;
+    try {
+      eventSource = new EventSource(url);
+    } catch (err) {
+      logWarn(`${tag} SSE not supported, falling back to polling`, { jobId, error: err.message });
+      fallbackToPoll();
+      return;
+    }
 
     eventSource.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        logInfo("[SSE PAGE] Update", {
+        logInfo(`${tag} Update`, {
           jobId,
           status: data.status,
           processed: data.processed_items,
@@ -940,43 +1018,33 @@ export function streamPageJobProgress(jobId, onUpdate, onComplete, onError) {
 
         if (data.status === "done" || data.final_status === "completed" || data.final_status === "failed") {
           const resolved = data.final_status || data.status;
-          logInfo("[SSE PAGE] Job finished", { jobId, resolved, processed: data.processed_items });
+          logInfo(`${tag} Job finished`, { jobId, resolved, processed: data.processed_items });
           eventSource.close();
           if (onComplete) onComplete(data);
         }
       } catch (err) {
-        logError("[SSE PAGE] Parse error", { jobId, error: err.message });
+        logError(`${tag} Parse error`, { jobId, error: err.message });
       }
     };
 
-    eventSource.onerror = (err) => {
-      logWarn("[SSE PAGE] Connection error — falling back to polling", { jobId });
+    eventSource.onerror = () => {
+      logWarn(`${tag} Connection error — falling back to polling`, { jobId });
       eventSource.close();
       fallbackToPoll();
     };
-
-    setTimeout(() => {
-      if (eventSource && eventSource.readyState === EventSource.OPEN) {
-        logInfo("[SSE PAGE] Connection established, using SSE", { jobId });
-      }
-    }, fallbackTimeout);
-
-  } catch (err) {
-    logWarn("[SSE PAGE] SSE not supported, falling back to polling", { jobId, error: err.message });
-    fallbackToPoll();
-  }
-
-  function fallbackToPoll() {
-    pollPageJobProgressInternal(jobId, onUpdate, onComplete, onError, 500, (interval) => {
-      fallbackInterval = interval;
-    });
-  }
+  });
 
   return () => {
-    logInfo("[SSE PAGE] Stopping stream", { jobId });
+    logInfo(`${tag} Stopping stream`, { jobId });
+    stopped = true;
     if (eventSource) eventSource.close();
     if (fallbackInterval) clearInterval(fallbackInterval);
   };
+}
+
+// Stream job progress via SSE (page owner). Falls back to polling if SSE fails.
+export function streamPageJobProgress(jobId, onUpdate, onComplete, onError) {
+  return _streamJobProgress("page", jobId, onUpdate, onComplete, onError);
 }
 
 /**
@@ -1048,93 +1116,9 @@ export function pollPageJobProgress(jobId, onUpdate, onComplete, onError) {
   return pollPageJobProgressInternal(jobId, onUpdate, onComplete, onError, 2000);
 }
 
-// Stream job progress via SSE (admin)
-/**
- * Stream admin job progress via SSE (real-time, sub-1 second latency)
- * Falls back to polling if SSE fails
- */
+// Stream job progress via SSE (admin). Falls back to polling if SSE fails.
 export function streamAdminJobProgress(jobId, onUpdate, onComplete, onError) {
-  const token = localStorage.getItem("admin_token");
-  const sseUrl = new URL(`${BASE}/api/admin/jobs/${jobId}/stream`);
-  if (token) {
-    sseUrl.searchParams.set("token", token);
-  }
-
-  logInfo("[SSE ADMIN] Starting stream", { jobId });
-  console.log("[SSE ADMIN] Starting stream for job", jobId);
-
-  let eventSource = null;
-  let fallbackInterval = null;
-  const fallbackTimeout = 5000; // Try for 5 seconds before falling back to polling
-
-  // Attempt SSE connection
-  try {
-    eventSource = new EventSource(sseUrl.toString());
-
-    eventSource.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        console.log("[SSE ADMIN] Update:", {
-          processed: data.processed_items,
-          failed: data.failed_items,
-          total: data.total_items,
-          status: data.status
-        });
-
-        if (onUpdate) onUpdate(data);
-
-        if (data.status === "done" || data.final_status === "completed" || data.final_status === "failed") {
-          const resolvedStatus = data.final_status || data.status;
-          console.log("[SSE ADMIN] Job finished:", resolvedStatus);
-          logInfo("[SSE ADMIN] Job finished", { jobId, finalStatus: resolvedStatus, processed: data.processed_items });
-          eventSource.close();
-          if (onComplete) onComplete(data);
-        }
-      } catch (err) {
-        console.error("[SSE ADMIN] Parse error:", err);
-        logError("[SSE ADMIN] Parse error", { jobId, error: err.message });
-      }
-    };
-
-    eventSource.onerror = (err) => {
-      console.error("[SSE ADMIN] Connection error:", err);
-      logWarn("[SSE ADMIN] Connection error, falling back to polling", { jobId });
-      eventSource.close();
-      console.log("[SSE ADMIN] Falling back to polling");
-      // Fall back to polling
-      fallbackToPoll();
-    };
-
-    // Set timeout to fallback to polling if no message received
-    setTimeout(() => {
-      if (eventSource && eventSource.readyState === EventSource.OPEN) {
-        // Connection is open, SSE working fine
-        console.log("[SSE ADMIN] Connection established, using SSE");
-      }
-    }, fallbackTimeout);
-
-  } catch (err) {
-    console.warn("[SSE ADMIN] SSE not supported or failed:", err);
-    fallbackToPoll();
-  }
-
-  function fallbackToPoll() {
-    // Use polling as fallback (every 500ms for better feel than 2s)
-    pollAdminJobProgressInternal(jobId, onUpdate, onComplete, onError, 500, (interval) => {
-      fallbackInterval = interval;
-    });
-  }
-
-  // Return stop function
-  return () => {
-    console.log("[SSE ADMIN] Stopping");
-    if (eventSource) {
-      eventSource.close();
-    }
-    if (fallbackInterval) {
-      clearInterval(fallbackInterval);
-    }
-  };
+  return _streamJobProgress("admin", jobId, onUpdate, onComplete, onError);
 }
 
 /**

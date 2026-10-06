@@ -1,3 +1,6 @@
+import { queryClient } from "../lib/queryClient";
+import { logoutRequest } from "../api";
+
 export function clearAllCache() {
   // Clear all localStorage
   localStorage.clear();
@@ -33,3 +36,16 @@ export function clearAuthState() {
   localStorage.removeItem("page_name");
   localStorage.removeItem("page_business_complete");
 }
+
+// N7 — full sign-out: revoke the refresh token server-side, drop every cached
+// query (so the next account to log in on this browser never sees this one's
+// data), clear stored credentials. Returns the login route to land on.
+export function logoutSession() {
+  const isAdmin = !!localStorage.getItem("admin_token");
+  logoutRequest(localStorage.getItem("admin_refresh_token"));
+  logoutRequest(localStorage.getItem("page_refresh_token"));
+  queryClient.clear();
+  clearAuthState();
+  return isAdmin ? "/auth/admin-secure-panel" : "/login";
+}
+
