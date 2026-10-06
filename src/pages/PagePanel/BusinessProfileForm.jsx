@@ -38,7 +38,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
   useEffect(() => {
     const pageToken = localStorage.getItem("page_token");
     if (!pageToken) {
-      navigate("/page/login", { replace: true });
+      navigate("/login", { replace: true });
     }
   }, [navigate]);
 
@@ -103,7 +103,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
         localStorage.removeItem("page_username");
         localStorage.removeItem("page_name");
         localStorage.removeItem("page_business_complete");
-        navigate("/page/login", { replace: true });
+        navigate("/login", { replace: true });
       } else {
         setError("Failed to load profile data. Please refresh the page.");
       }

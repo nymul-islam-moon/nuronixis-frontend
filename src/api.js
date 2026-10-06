@@ -505,6 +505,19 @@ async function adminFetch(url, opts = {}) {
   return authedFetch(url, opts, "admin");
 }
 
+// N7 — revoke the refresh token on the server when the user signs out.
+// Fire-and-forget: logout must never fail visibly, and an older backend
+// without this endpoint simply answers 404.
+export function logoutRequest(refresh_token) {
+  if (!refresh_token) return;
+  fetch(`${BASE}/api/auth/logout`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
 // S10 — single-flight token refresh.
 // The backend rotates refresh tokens: the first /refresh revokes the token it
 // was given. When several requests hit 401 at once (dashboards fire 3-5
