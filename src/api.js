@@ -505,12 +505,63 @@ async function adminFetch(url, opts = {}) {
   return authedFetch(url, opts, "admin");
 }
 
+// N7 — revoke the refresh token on the server when the user signs out.
+// Fire-and-forget: logout must never fail visibly, and an older backend
+// without this endpoint simply answers 404.
+export function logoutRequest(refresh_token) {
+  if (!refresh_token) return;
+  fetch(`${BASE}/api/auth/logout`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+// S10 — single-flight token refresh.
+// The backend rotates refresh tokens: the first /refresh revokes the token it
+// was given. When several requests hit 401 at once (dashboards fire 3-5
+// queries together), each one used to refresh with the SAME token, so all but
+// the first were rejected and the user was logged out. Now every caller in
+// this tab awaits one shared refresh, and tabs take turns through the Web
+// Locks API; a tab that waited re-reads localStorage and skips the network
+// call if another tab already rotated the pair.
+const _refreshInFlight = {};
+
+function _tokenKeys(tokenKind) {
+  return tokenKind === "page"
+    ? { accessKey: "page_token", refreshKey: "page_refresh_token" }
+    : { accessKey: "admin_token", refreshKey: "admin_refresh_token" };
+}
+
+function _refreshOnce(tokenKind) {
+  if (_refreshInFlight[tokenKind]) return _refreshInFlight[tokenKind];
+  const { accessKey, refreshKey } = _tokenKeys(tokenKind);
+  const seenBefore = localStorage.getItem(refreshKey);
+
+  const rotate = async () => {
+    const current = localStorage.getItem(refreshKey);
+    if (!current) throw new Error("NO_REFRESH_TOKEN");
+    if (current !== seenBefore) return; // another tab rotated while we waited
+    const pair = await refreshTokens(current);
+    localStorage.setItem(accessKey, pair.access_token);
+    localStorage.setItem(refreshKey, pair.refresh_token);
+  };
+
+  const run = navigator.locks?.request
+    ? navigator.locks.request(`nx-refresh-${tokenKind}`, rotate)
+    : rotate();
+  _refreshInFlight[tokenKind] = Promise.resolve(run).finally(() => {
+    delete _refreshInFlight[tokenKind];
+  });
+  return _refreshInFlight[tokenKind];
+}
+
 // S2.M3 — thin authed fetch wrapper: on 401 with a refresh token on hand,
-// tries one rotation, updates localStorage, and retries the original request.
+// refreshes once (shared, see above), then retries the original request.
 // tokenKind is "admin" | "page" so we know which slots to update.
 export async function authedFetch(url, opts = {}, tokenKind = "admin") {
-  const accessKey  = tokenKind === "page" ? "page_token" : "admin_token";
-  const refreshKey = tokenKind === "page" ? "page_refresh_token" : "admin_refresh_token";
+  const { accessKey, refreshKey } = _tokenKeys(tokenKind);
 
   const attempt = () => {
     const token = localStorage.getItem(accessKey);
@@ -525,12 +576,9 @@ export async function authedFetch(url, opts = {}, tokenKind = "admin") {
   let res = await attempt();
   if (res.status !== 401) return res;
 
-  const refresh = localStorage.getItem(refreshKey);
-  if (!refresh) return res;
+  if (!localStorage.getItem(refreshKey)) return res;
   try {
-    const pair = await refreshTokens(refresh);
-    localStorage.setItem(accessKey, pair.access_token);
-    localStorage.setItem(refreshKey, pair.refresh_token);
+    await _refreshOnce(tokenKind);
     return await attempt();
   } catch {
     localStorage.removeItem(accessKey);

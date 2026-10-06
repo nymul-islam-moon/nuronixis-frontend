@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDarkMode } from "../context/DarkModeContext";
 import ThemeToggle from "./ThemeToggle";
-import { clearAuthState } from "../utils/clearCache";
+import { logoutSession } from "../utils/clearCache";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -24,11 +24,10 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
 
   const displayName = isPageOwner ? pageName : adminName;
   const displaySubtitle = isPageOwner ? pageUsername : adminEmail;
-  const dashboardLink = isPageOwner ? "/page/dashboard" : "/dashboard";
+  const dashboardLink = isPageOwner ? "/page/dashboard" : "/admin/dashboard";
 
   function logout() {
-    clearAuthState();
-    navigate(isAdmin ? "/login" : "/page/login", { replace: true });
+    navigate(logoutSession(), { replace: true });
   }
 
   return (

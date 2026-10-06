@@ -322,7 +322,7 @@ export default function PageDetails() {
             </svg>
             <p className="text-slate-500 dark:text-slate-400 text-sm">This page could not be found or no longer exists.</p>
             <button
-              onClick={() => navigate("/dashboard")}
+              onClick={() => navigate("/admin/dashboard")}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
