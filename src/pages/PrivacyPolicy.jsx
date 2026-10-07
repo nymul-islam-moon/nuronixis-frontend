@@ -10,7 +10,7 @@ const SECTIONS = [
     body: [
       `This Privacy Policy explains how ${APP_NAME} ("we", "our", "the Company", "the platform") collects, uses, stores, and deletes data when it operates a Messenger automation service on behalf of a Facebook Page. It applies to every Page connected to the platform ("Page Owner", "You") and every customer who messages one of those Pages ("Customer", "End User").`,
       `${APP_NAME} is built for Facebook Page businesses operating in Bangladesh. The assistant understands and replies to customer messages in Bangla, English, and Banglish (romanized Bangla), and payment instructions reflect common local methods (bKash, Nagad, cash on delivery).`,
-      `${APP_NAME} does not use Facebook Login or any OAuth consent flow. A page owner (or the platform administrator, on the owner's behalf) connects a Page manually, by providing a Page access token generated through the owner's own Meta developer account. This document describes what happens to data once that connection is active.`,
+      `${APP_NAME} does not use Facebook Login or any OAuth consent flow. Pages are connected only by the ${APP_NAME} platform administrator: the Page Owner gives the administrator's Facebook account access to their Page, and the administrator generates a Page access token through the ${APP_NAME} Meta app and connects it. Page Owners never handle tokens or Meta settings themselves, and can end the connection at any time by removing that access or asking the administrator to disconnect the Page.`,
       "By using the platform — as a Page Owner setting up an account, or as a Customer messaging a connected Page — you agree to the collection and use of information as described in this Policy.",
     ],
   },
