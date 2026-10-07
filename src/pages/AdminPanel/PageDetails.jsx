@@ -948,6 +948,7 @@ export default function PageDetails() {
         onConfirm={handleDisconnectMeta}
         loading={disconnecting}
         title="Disconnect Meta?"
+        subtitle="You can reconnect it later"
         confirmText={disconnecting ? "Disconnecting…" : "Disconnect"}
         message={`The bot stops replying on ${page?.page_name || "this page"} right away. The page is unsubscribed from the webhook and its stored access token and app secret are erased. Products, orders and the subscription are kept; use Connect to link it again.`}
       />
