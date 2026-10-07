@@ -424,6 +424,10 @@ export default function Home() {
                 Terms of Service
               </Link>
               <span aria-hidden="true">·</span>
+              <Link to="/data-deletion" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
+                Data Deletion
+              </Link>
+              <span aria-hidden="true">·</span>
               <a
                 href="https://www.facebook.com/profile.php?id=61592116430990"
                 target="_blank"
