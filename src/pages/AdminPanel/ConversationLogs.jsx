@@ -3,6 +3,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
+import { useConfirmAction } from "../../hooks/useConfirmAction";
+import { ConfirmModal } from "../../components/Modal";
 import {
   fetchConversationLogs,
   fetchConversationEntries,
@@ -189,13 +191,20 @@ export default function ConversationLogs() {
     },
   });
 
-  const deleteSelected = async () => {
-    for (const psid of selected) {
-      await deleteConversationLog(pageId, psid);
+  const logDelete = useConfirmAction(async (psid) => {
+    await deleteMut.mutateAsync(psid);
+  });
+
+  const selectedDelete = useConfirmAction(async () => {
+    try {
+      for (const psid of selected) {
+        await deleteConversationLog(pageId, psid);
+      }
+    } finally {
+      refetch();
     }
-    refetch();
     setSelected(new Set());
-  };
+  });
 
   const toggleSelect = (psid) => {
     setSelected((prev) => {
@@ -240,7 +249,7 @@ export default function ConversationLogs() {
             <div className="flex gap-2 shrink-0">
               {selected.size > 0 && (
                 <button
-                  onClick={deleteSelected}
+                  onClick={() => selectedDelete.open()}
                   className="px-4 py-2 bg-red-100 hover:bg-red-200 dark:bg-red-500/20 dark:hover:bg-red-500/30 text-red-700 dark:text-red-400 text-xs font-bold rounded-2xl transition-all"
                 >
                   Delete Selected ({selected.size})
@@ -336,11 +345,7 @@ export default function ConversationLogs() {
                     <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{fmtTs(item.last_activity)}</td>
                     <td className="px-4 py-3 text-right">
                       <button
-                        onClick={() => {
-                          if (window.confirm(`Delete log for PSID ${item.psid}?`)) {
-                            deleteMut.mutate(item.psid);
-                          }
-                        }}
+                        onClick={() => logDelete.open(item.psid)}
                         className="text-xs font-bold text-red-500 hover:text-red-700 dark:hover:text-red-400 transition-colors"
                       >
                         Delete
@@ -353,6 +358,18 @@ export default function ConversationLogs() {
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        {...logDelete.modalProps}
+        title="Delete Conversation Log"
+        message={<>Delete the log for PSID <strong className="font-mono text-slate-900 dark:text-white">{logDelete.target}</strong>?</>}
+      />
+      <ConfirmModal
+        {...selectedDelete.modalProps}
+        title="Delete Selected Logs"
+        confirmText={`Delete ${selected.size}`}
+        message={`Delete ${selected.size} selected conversation log(s)?`}
+      />
     </Layout>
   );
 }

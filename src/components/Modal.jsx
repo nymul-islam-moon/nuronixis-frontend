@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import { ErrorAlert } from "./Alert";
+
 export function Modal({ isOpen, onClose, children, size = "sm" }) {
   if (!isOpen) return null;
 
@@ -45,33 +48,96 @@ export function ModalFooter({ children }) {
   );
 }
 
-export function ConfirmModal({ isOpen, onClose, onConfirm, title, message, icon = null, iconColor = "bg-red-50 text-red-600", confirmText = "Delete", confirmColor = "bg-red-600 hover:bg-red-700", loading = false }) {
+const CONFIRM_TONES = {
+  danger: {
+    icon: "bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800/50 text-rose-600 dark:text-rose-400",
+    subtitle: "text-rose-600 dark:text-rose-400",
+    button: "bg-rose-600 hover:bg-rose-500 shadow-rose-600/20",
+  },
+  warning: {
+    icon: "bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800/50 text-amber-600 dark:text-amber-400",
+    subtitle: "text-amber-600 dark:text-amber-400",
+    button: "bg-amber-600 hover:bg-amber-500 shadow-amber-600/20",
+  },
+};
+
+const WARNING_ICON = (
+  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+  </svg>
+);
+
+/**
+ * In-app replacement for window.confirm(). Render it open while a target is
+ * selected; keep it open while `loading` and show `error` inside it on failure.
+ */
+export function ConfirmModal({
+  isOpen,
+  onClose,
+  onConfirm,
+  title,
+  subtitle = "This action cannot be undone",
+  message,
+  confirmText = "Delete",
+  loadingText = "Deleting…",
+  tone = "danger",
+  loading = false,
+  error = null,
+}) {
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKey = (e) => { if (e.key === "Escape" && !loading) onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, loading, onClose]);
+
+  if (!isOpen) return null;
+  const t = CONFIRM_TONES[tone] || CONFIRM_TONES.danger;
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="sm">
-      <div className="flex flex-col items-center text-center">
-        {icon && (
-          <div className={`w-12 h-12 rounded-full ${iconColor} flex items-center justify-center mb-4`}>
-            {icon}
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
+      onClick={(e) => { if (e.target === e.currentTarget && !loading) onClose(); }}
+    >
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-sm w-full p-6 space-y-5">
+        <div className="flex items-center gap-3.5">
+          <div className={`shrink-0 w-12 h-12 rounded-2xl border flex items-center justify-center ${t.icon}`}>
+            {WARNING_ICON}
           </div>
-        )}
-        <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{title}</h3>
-        <p className="text-sm text-gray-600 dark:text-gray-400">{message}</p>
-        <ModalFooter>
+          <div>
+            <h3 className="text-base font-black text-slate-900 dark:text-white">{title}</h3>
+            {subtitle && <p className={`text-xs font-semibold ${t.subtitle}`}>{subtitle}</p>}
+          </div>
+        </div>
+        <div className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{message}</div>
+        <ErrorAlert message={error} />
+        <div className="flex gap-3 pt-2">
           <button
             onClick={onClose}
-            className="flex-1 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800/50 text-sm font-medium"
+            disabled={loading}
+            className="flex-1 px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             onClick={onConfirm}
             disabled={loading}
-            className={`flex-1 px-4 py-2 rounded-lg text-white text-sm font-medium disabled:opacity-60 ${confirmColor}`}
+            className={`flex-1 px-4 py-2.5 rounded-2xl active:scale-[0.98] text-xs font-extrabold text-white transition-all disabled:opacity-60 flex items-center justify-center gap-2 shadow-md ${t.button}`}
           >
-            {confirmText}
+            {loading ? (
+              <>
+                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                </svg>
+                {loadingText}
+              </>
+            ) : confirmText}
           </button>
-        </ModalFooter>
+        </div>
       </div>
-    </Modal>
+    </div>
   );
 }

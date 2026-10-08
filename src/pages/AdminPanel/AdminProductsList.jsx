@@ -4,6 +4,8 @@ import Layout from "../../components/Layout";
 import Pagination from "../../components/Pagination";
 import { fetchPages, fetchAdminProducts, fetchProductCostSummary, bulkProductAction } from "../../api";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
+import { useConfirmAction } from "../../hooks/useConfirmAction";
+import { ConfirmModal } from "../../components/Modal";
 
 export default function AdminProductsList() {
   const queryClient = useQueryClient();
@@ -60,9 +62,8 @@ export default function AdminProductsList() {
   };
 
   // S3.M2 — one call for delete/activate/deactivate; reports per-id results.
-  const runBulk = async (action, confirmPrompt) => {
+  const runBulk = async (action) => {
     if (selectedProducts.size === 0) return;
-    if (confirmPrompt && !window.confirm(confirmPrompt.replace("{n}", selectedProducts.size))) return;
     setActionMsg({ type: "", text: "" });
     try {
       const result = await bulkProductAction(action, Array.from(selectedProducts));
@@ -78,7 +79,8 @@ export default function AdminProductsList() {
     }
   };
 
-  const handleBulkDelete    = () => runBulk("delete",    "Delete {n} product(s)? This cannot be undone.");
+  const bulkDelete = useConfirmAction(() => runBulk("delete"));
+  const handleBulkDelete    = () => { if (selectedProducts.size > 0) bulkDelete.open(); };
   const handleBulkActivate  = () => runBulk("activate");
   const handleBulkDeactivate = () => runBulk("deactivate");
 
@@ -272,6 +274,12 @@ export default function AdminProductsList() {
           </div>
         </div>
       </div>
+      <ConfirmModal
+        {...bulkDelete.modalProps}
+        title="Delete Products"
+        confirmText={`Delete ${selectedProducts.size}`}
+        message={`Delete ${selectedProducts.size} product(s)?`}
+      />
     </Layout>
   );
 }
