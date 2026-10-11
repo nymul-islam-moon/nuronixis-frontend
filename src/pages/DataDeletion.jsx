@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { getDataDeletionStatus } from "../api";
 import ThemeToggle from "../components/ThemeToggle";
 import {
   APP_NAME, SUPPORT_PAGE_URL, MESSAGE_RETENTION_DAYS, ERASE_COMMAND_EN, ERASE_COMMAND_BN,
@@ -28,7 +30,7 @@ const SECTIONS = [
     title: "2. What gets deleted",
     body: [
       "Your orders with that Page (including any stock reserved for an unconfirmed order), your saved name, phone number and delivery address, the record of your conversation, any back-in-stock requests, and any diagnostic conversation log.",
-      `${APP_NAME} does not use Facebook Login, so we never receive or store your Facebook profile, friends list or any data from your Facebook account other than the messages you send to a connected Page.`,
+      `Page Owners connect their Page through Facebook Login for Business. Removing ${APP_NAME} in Facebook Settings → Business Integrations automatically disconnects the Page and requests deletion of the stored connection data (the Page access token and the link to your Facebook account). Customers who message a Page are not Facebook Login users; they delete their data with the ${ERASE_COMMAND_EN} command above.`,
     ],
   },
   {
@@ -52,6 +54,30 @@ const SECTIONS = [
     ],
   },
 ];
+
+// Meta sends users here with ?code=<confirmation code> after a deletion request.
+function DeletionRequestStatus() {
+  const [params] = useSearchParams();
+  const code = params.get("code");
+  const [state, setState] = useState(null);
+
+  useEffect(() => {
+    if (!code) return;
+    getDataDeletionStatus(code)
+      .then((d) => setState({ status: d.status }))
+      .catch((e) => setState({ error: e.message }));
+  }, [code]);
+
+  if (!code) return null;
+  return (
+    <div className="mb-10 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-800/50 dark:bg-blue-950/40 dark:text-blue-300">
+      Deletion request <strong className="font-mono">{code}</strong> received.{" "}
+      {state === null && "Checking status…"}
+      {state?.status && <>Status: <strong>{state.status === "completed" ? "completed" : "in progress"}</strong>.</>}
+      {state?.error && <span className="text-red-600 dark:text-red-400">{state.error}</span>}
+    </div>
+  );
+}
 
 export default function DataDeletion() {
   return (
@@ -85,6 +111,8 @@ export default function DataDeletion() {
             How to delete the data {APP_NAME} holds about you · Updated {EFFECTIVE_DATE}
           </p>
         </div>
+
+        <DeletionRequestStatus />
 
         <div className="prose prose-sm dark:prose-invert max-w-none">
           <div className="space-y-10">

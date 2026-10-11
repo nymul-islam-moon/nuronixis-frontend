@@ -30,7 +30,7 @@ const SECTIONS = [
       "You are responsible for the accuracy of your business profile, product listings, delivery charges, payment methods, and contact information.",
       "You are responsible for verifying payments received through the transaction identifiers your customers submit. The platform does not process or guarantee any payment.",
       "You are responsible for fulfilling confirmed orders and responding to customer queries, including cancellations, through the contact phone number provided on your business profile.",
-      `You are responsible for keeping your account credentials confidential and for all activity that occurs under your account. Your Facebook Page is connected by the ${APP_NAME} administrator, who needs access to the Page for as long as the service is active; removing that access stops the service for your Page.`,
+      `You are responsible for keeping your account credentials confidential and for all activity that occurs under your account. You connect your Facebook Page through Facebook Login for Business (the ${APP_NAME} administrator can also connect it for you). Disconnecting the Page or removing ${APP_NAME} from your Facebook settings stops the service for that Page.`,
     ],
   },
   {
