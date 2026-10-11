@@ -321,6 +321,18 @@ export async function deleteAdminCustomer(customerId) {
   return data.data;
 }
 
+// N15 — erase everything stored about one customer of a page (orders,
+// saved checkout info, conversation data, waiting lists, logs).
+export async function eraseCustomerData(pageId, psid) {
+  const url = `${BASE}/api/admin/pages/${pageId}/customers/${encodeURIComponent(psid)}/data`;
+  const { res, data } = await _apiFetch(`DELETE ${url}`, url, {
+    method: "DELETE", headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to erase customer data.");
+  return data.data;
+}
+
 export async function deleteAllCustomersForPage(pageId) {
   const url = `${BASE}/api/admin/pages/${pageId}/customers`;
   const { res, data } = await _apiFetch(`DELETE ${url}`, url, {

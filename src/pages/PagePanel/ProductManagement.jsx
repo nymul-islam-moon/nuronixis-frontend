@@ -16,6 +16,8 @@ import { PRODUCT_REVIEW_STATUS_MAP } from "../../constants/statusMaps";
 import { getProductValidationSummary } from "../../utils/tokenCalculator";
 import Layout from "../../components/Layout";
 import Pagination from "../../components/Pagination";
+import { ConfirmModal } from "../../components/Modal";
+import { useConfirmAction } from "../../hooks/useConfirmAction";
 import { logInfo, logError } from "../../logger";
 
 function ProductStatusBadge({ status }) {
@@ -199,17 +201,16 @@ export default function ProductManagement() {
     setFormMsg({ type: "", text: "" });
   };
 
-  const handleDelete = async (product) => {
-    if (!window.confirm(`Delete "${product.product_name}"?`)) return;
+  const productDelete = useConfirmAction(async (product) => {
     try {
       await deleteProductUpload(product.id);
-      logInfo("[PRODUCT MGT] Product deleted", { id: product.id });
-      await refetchUploads();
     } catch (err) {
       logError("[PRODUCT MGT] delete failed", { err: err.message });
-      setFormMsg({ type: "error", text: err.message || "Delete failed." });
+      throw err;
     }
-  };
+    logInfo("[PRODUCT MGT] Product deleted", { id: product.id });
+    await refetchUploads();
+  });
 
   const handleSendForReview = async (product) => {
     try {
@@ -633,7 +634,7 @@ export default function ProductManagement() {
                             Edit
                           </button>
                           <button
-                            onClick={() => handleDelete(product)}
+                            onClick={() => productDelete.open(product)}
                             className="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
                           >
                             Delete
@@ -649,7 +650,7 @@ export default function ProductManagement() {
                             Edit & Resubmit
                           </button>
                           <button
-                            onClick={() => handleDelete(product)}
+                            onClick={() => productDelete.open(product)}
                             className="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
                           >
                             Delete
@@ -680,6 +681,15 @@ export default function ProductManagement() {
           )}
         </div>
       </div>
+
+      <ConfirmModal
+        {...productDelete.modalProps}
+        title="Delete Product"
+        confirmText="Delete Product"
+        message={productDelete.target && (
+          <>Are you sure you want to delete <strong className="text-slate-900 dark:text-white font-bold">{productDelete.target.product_name}</strong>? It will be removed from your uploads.</>
+        )}
+      />
     </Layout>
   );
 }

@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import ThemeToggle from "../components/ThemeToggle";
+import { APP_NAME, SUPPORT_PAGE_URL, MESSAGE_RETENTION_DAYS, ERASE_COMMAND_EN } from "../constants/legal";
 
-const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
-const EFFECTIVE_DATE = "September 23, 2026";
+const EFFECTIVE_DATE = "October 7, 2026";
 
 const SECTIONS = [
   {
@@ -10,7 +10,7 @@ const SECTIONS = [
     body: [
       `This Privacy Policy explains how ${APP_NAME} ("we", "our", "the Company", "the platform") collects, uses, stores, and deletes data when it operates a Messenger automation service on behalf of a Facebook Page. It applies to every Page connected to the platform ("Page Owner", "You") and every customer who messages one of those Pages ("Customer", "End User").`,
       `${APP_NAME} is built for Facebook Page businesses operating in Bangladesh. The assistant understands and replies to customer messages in Bangla, English, and Banglish (romanized Bangla), and payment instructions reflect common local methods (bKash, Nagad, cash on delivery).`,
-      `${APP_NAME} does not use Facebook Login or any OAuth consent flow. A page owner (or the platform administrator, on the owner's behalf) connects a Page manually, by providing a Page access token generated through the owner's own Meta developer account. This document describes what happens to data once that connection is active.`,
+      `${APP_NAME} does not use Facebook Login or any OAuth consent flow. Pages are connected only by the ${APP_NAME} platform administrator: the Page Owner gives the administrator's Facebook account access to their Page, and the administrator generates a Page access token through the ${APP_NAME} Meta app and connects it. Page Owners never handle tokens or Meta settings themselves, and can end the connection at any time by removing that access or asking the administrator to disconnect the Page.`,
       "By using the platform — as a Page Owner setting up an account, or as a Customer messaging a connected Page — you agree to the collection and use of information as described in this Policy.",
     ],
   },
@@ -25,7 +25,7 @@ const SECTIONS = [
   {
     title: "3. Data We Collect From Customer Messages",
     body: [
-      `When a Customer messages a connected Page, Meta delivers that message to our system through the Messenger Platform webhook so we can generate a reply. By default, the content of that message is not stored anywhere in our database or logs once the reply has been generated and sent.`,
+      `When a Customer messages a connected Page, Meta delivers that message to our system through the Messenger Platform webhook so we can generate a reply. To follow the conversation and to troubleshoot delivery, the text of recent messages and replies is kept in our database for at most ${MESSAGE_RETENTION_DAYS} days after the Customer's last message, and is then deleted automatically.`,
       "The one exception: a Page Owner's administrator may turn on conversation logging for a specific Page — typically to diagnose a reported issue with the bot's replies. When this is active, that Page's owner sees a clear, persistent notice in their own dashboard stating that logging is on, for as long as it remains on. Logging is off by default for every Page and is never enabled silently.",
       "We do not use customer message content for advertising, and we do not sell Personal Data to any third party.",
     ],
@@ -68,14 +68,15 @@ const SECTIONS = [
     title: "9. Your Rights Over Your Data",
     body: [
       "Depending on your relationship to the platform, you may have the right to: request access to the Personal Data we hold about you; request that inaccurate data be corrected; request deletion of your data; and object to how we use it.",
-      `To exercise any of these rights, contact the ${APP_NAME} team through the support channel listed in the dashboard, or contact the Page Owner directly if your request relates to a specific order. We will respond within a reasonable time and confirm once any requested deletion or correction is complete.`,
+      `To exercise any of these rights, follow the steps on our Data Deletion page (linked at the bottom of this page), message the ${APP_NAME} Facebook Page (${SUPPORT_PAGE_URL}), or contact the Page Owner directly if your request relates to a specific order. We will respond within 30 days and confirm once any requested deletion or correction is complete.`,
     ],
   },
   {
     title: "10. Data Deletion",
     body: [
       "Order data is deleted automatically on a fixed schedule (see Section 4) — no request is needed for this to happen.",
-      `To request deletion of any other data we may hold about you (for example, a saved delivery address on file after a confirmed order), contact the Page Owner you ordered from, or reach the ${APP_NAME} team through the support channel listed in the platform's dashboard. We will confirm the deletion once it's complete.`,
+      `To delete everything we hold about you for a Page (orders, saved delivery address, conversation record), send "${ERASE_COMMAND_EN}" to that Page in Messenger. The deletion happens immediately and you receive a confirmation. Other ways to ask are described on our Data Deletion page.`,
+      "Message text is deleted automatically as described in Section 3.",
       "A Page Owner may request deletion of their entire account and all associated data (products, orders on file, business profile) at any time by contacting the platform administrator.",
     ],
   },
@@ -120,7 +121,7 @@ const SECTIONS = [
   {
     title: "17. Contact",
     body: [
-      `For questions about this Privacy Policy or to make a data request, contact the ${APP_NAME} team through the support channel listed in your dashboard.`,
+      `For questions about this Privacy Policy or to make a data request, message the ${APP_NAME} Facebook Page (${SUPPORT_PAGE_URL}). Page Owners can also use the support channel listed in their dashboard.`,
     ],
   },
 ];
@@ -194,6 +195,10 @@ export default function PrivacyPolicy() {
             <span aria-hidden="true">·</span>
             <Link to="/terms-of-service" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
               Terms of Service
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/data-deletion" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
+              Data Deletion
             </Link>
           </div>
         </div>

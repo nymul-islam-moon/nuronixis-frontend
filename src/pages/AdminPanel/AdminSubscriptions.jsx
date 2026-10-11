@@ -7,6 +7,7 @@ import {
   sweepSubscriptionLifecycle,
 } from "../../api";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
+import { ConfirmModal } from "../../components/Modal";
 import { logInfo, logError } from "../../logger";
 
 function fmtDate(iso) {
@@ -41,6 +42,7 @@ export default function AdminSubscriptions() {
   const [sweeping, setSweeping] = useState(false);
   const [sweepResult, setSweepResult] = useState(null);
   const [sweepError, setSweepError] = useState(null);
+  const [sweepConfirm, setSweepConfirm] = useState(false);
 
   const subsQ = useQuery({
     queryKey: ["admin-subscriptions"],
@@ -61,7 +63,7 @@ export default function AdminSubscriptions() {
   const filtered = filter === "all" ? items : items.filter((i) => i.subscription_state === filter);
 
   async function handleSweep() {
-    if (!confirm("Run the subscription lifecycle sweep now? This drives ACTIVE/HALTED → GRACE and GRACE → hard-delete based on server_paid_until.")) return;
+    setSweepConfirm(false);
     setSweeping(true);
     setSweepError(null);
     setSweepResult(null);
@@ -90,7 +92,7 @@ export default function AdminSubscriptions() {
             </p>
           </div>
           <button
-            onClick={handleSweep}
+            onClick={() => setSweepConfirm(true)}
             disabled={sweeping}
             className="h-10 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-60"
           >
@@ -220,6 +222,16 @@ export default function AdminSubscriptions() {
           }}
         />
       )}
+      <ConfirmModal
+        isOpen={sweepConfirm}
+        onClose={() => setSweepConfirm(false)}
+        onConfirm={handleSweep}
+        tone="warning"
+        title="Run Lifecycle Sweep"
+        subtitle="Pages past their grace period are deleted"
+        confirmText="Run Sweep"
+        message="Run the subscription lifecycle sweep now? This moves ACTIVE/HALTED pages to GRACE and hard-deletes pages whose grace period has ended, based on server_paid_until."
+      />
     </Layout>
   );
 }

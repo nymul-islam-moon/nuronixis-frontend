@@ -11,6 +11,7 @@ import {
   fetchPageSubscriptionHistory, fetchServerConfig,
 } from "../../api";
 import SubscriptionHistory from "../../components/SubscriptionHistory";
+import { ErrorAlert } from "../../components/Alert";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -107,6 +108,7 @@ export default function PageDetails() {
 
   // Delete-button permission toggle
   const [deletePermToggling, setDeletePermToggling] = useState(false);
+  const [actionError, setActionError] = useState(null);
 
   const { data: pageData, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin_page", pageId],
@@ -217,48 +219,52 @@ export default function PageDetails() {
   };
 
   const handleToggleDeletePerm = async () => {
+    setActionError(null);
     setDeletePermToggling(true);
     try {
       await setDeletePermission(pageId, !page.delete_button_enabled);
       refetch();
     } catch (err) {
-      alert("Failed to toggle delete permission: " + (err.message || "Unknown error"));
+      setActionError("Failed to toggle delete permission: " + (err.message || "Unknown error"));
     } finally {
       setDeletePermToggling(false);
     }
   };
 
   const handleToggleConvLog = async () => {
+    setActionError(null);
     setConvLogToggling(true);
     try {
       await toggleConversationLog(pageId);
       refetch();
     } catch (err) {
-      alert("Failed to toggle conversation logging: " + (err.message || "Unknown error"));
+      setActionError("Failed to toggle conversation logging: " + (err.message || "Unknown error"));
     } finally {
       setConvLogToggling(false);
     }
   };
 
   const handleToggleLlm = async () => {
+    setActionError(null);
     setLlmToggling(true);
     try {
       await toggleLlm(pageId);
       refetch();
     } catch (err) {
-      alert(`Failed to toggle ${APP_NAME}: ` + (err.message || "Unknown error"));
+      setActionError(`Failed to toggle ${APP_NAME}: ` + (err.message || "Unknown error"));
     } finally {
       setLlmToggling(false);
     }
   };
 
   const handleResetPassword = async () => {
+    setActionError(null);
     setResetSubmitting(true);
     try {
       const result = await adminResetPagePassword(pageId);
       setResetResult(result);
     } catch (err) {
-      alert("Error: " + (err.message || "Failed to reset password."));
+      setActionError("Failed to reset password: " + (err.message || "Unknown error"));
       setIsResetModalOpen(false);
     } finally {
       setResetSubmitting(false);
@@ -334,6 +340,8 @@ export default function PageDetails() {
             </div>
           )}
         </div>
+
+        <ErrorAlert message={actionError} className="mb-6" />
 
         {isError ? (
           <div className="rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-12 flex flex-col items-center gap-4 text-center">
