@@ -110,6 +110,14 @@ export async function connectPageMeta(pageId, payload) {
   return data.data;
 }
 
+// N18 — unsubscribe the page from the webhook and erase its stored Meta credentials.
+export async function disconnectPageMeta(pageId) {
+  const res = await adminFetch(`${BASE}/api/admin/pages/${pageId}/meta/disconnect`, { method: "POST" });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to disconnect Meta.");
+  return data.data;
+}
+
 export async function toggleConversationLog(pageId) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}/conversation-log/toggle`, {
     method: "POST",

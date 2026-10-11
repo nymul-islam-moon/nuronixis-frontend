@@ -4,8 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
 import TopupModal from "../../components/TopupModal";
+import { ConfirmModal } from "../../components/Modal";
 import {
-  fetchPage, connectPageMeta, adminResetPagePassword, fetchWebhookHealth,
+  fetchPage, connectPageMeta, disconnectPageMeta, adminResetPagePassword, fetchWebhookHealth,
   toggleConversationLog, toggleLlm, setDeletePermission, fetchPageCostSummary,
   fetchPageSubscriptionHistory, fetchServerConfig,
 } from "../../api";
@@ -75,6 +76,9 @@ export default function PageDetails() {
 
   // Meta modal
   const [isMetaModalOpen, setIsMetaModalOpen] = useState(false);
+  const [isDisconnectOpen, setIsDisconnectOpen] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [disconnectError, setDisconnectError] = useState("");
   const [metaSubmitting, setMetaSubmitting] = useState(false);
   const [metaError, setMetaError] = useState("");
   const [metaFormData, setMetaFormData] = useState({
@@ -181,6 +185,22 @@ export default function PageDetails() {
       setMetaError(err.message || "Failed to connect Meta. Check credentials and try again.");
     } finally {
       setMetaSubmitting(false);
+    }
+  };
+
+  const handleDisconnectMeta = async () => {
+    setDisconnecting(true);
+    setDisconnectError("");
+    try {
+      await disconnectPageMeta(pageId);
+      setIsDisconnectOpen(false);
+      setMetaStatus(null);
+      refetch();
+    } catch (err) {
+      setIsDisconnectOpen(false);
+      setDisconnectError(err.message || "Failed to disconnect Meta.");
+    } finally {
+      setDisconnecting(false);
     }
   };
 
@@ -374,8 +394,19 @@ export default function PageDetails() {
                   >
                     {page.is_meta_connected ? "Update Credentials" : "Connect"}
                   </button>
+                  {page.is_meta_connected && (
+                    <button
+                      onClick={() => { setDisconnectError(""); setIsDisconnectOpen(true); }}
+                      className="px-3 py-1.5 bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 text-red-700 dark:text-red-400 text-xs font-bold rounded-xl transition-all"
+                    >
+                      Disconnect
+                    </button>
+                  )}
                 </div>
               </div>
+              {disconnectError && (
+                <p className="mb-4 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:bg-red-500/10 dark:text-red-400">{disconnectError}</p>
+              )}
 
               <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between">
@@ -919,6 +950,16 @@ export default function PageDetails() {
           }}
         />
       )}
+      <ConfirmModal
+        isOpen={isDisconnectOpen}
+        onClose={() => { if (!disconnecting) setIsDisconnectOpen(false); }}
+        onConfirm={handleDisconnectMeta}
+        loading={disconnecting}
+        title="Disconnect Meta?"
+        subtitle="You can reconnect it later"
+        confirmText={disconnecting ? "Disconnecting…" : "Disconnect"}
+        message={`The bot stops replying on ${page?.page_name || "this page"} right away. The page is unsubscribed from the webhook and its stored access token and app secret are erased. Products, orders and the subscription are kept; use Connect to link it again.`}
+      />
     </Layout>
   );
 }
