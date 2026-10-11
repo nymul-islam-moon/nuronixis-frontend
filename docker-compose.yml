@@ -1,6 +1,13 @@
 services:
   frontend:
-    build: .
+    build:
+      context: .
+      args:
+        # Vite bakes these in at build time — no .env/runtime override exists
+        # once the image is built. Change here and rebuild to point at a
+        # different backend.
+        VITE_API_URL: https://api.nuronixis.com
+        VITE_APP_NAME: Nuronixis
     image: nuronixis-frontend:latest
     container_name: nuronixis-frontend
     restart: unless-stopped
