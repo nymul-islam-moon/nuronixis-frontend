@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import Placeholder from "./pages/Placeholder";
 import TermsCondition from "./pages/TermsCondition";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
+import DataDeletion from "./pages/DataDeletion";
 import Login from "./pages/AdminPanel/Login";
 import Pages from "./pages/AdminPanel/Pages";
 import PageDetails from "./pages/AdminPanel/PageDetails";
@@ -142,6 +143,7 @@ export default function App() {
         <Route path="/terms-of-service" element={<TermsCondition />} />
         <Route path="/terms-condition" element={<TermsCondition />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+        <Route path="/data-deletion" element={<DataDeletion />} />
         <Route path="/login" element={<PageLogin />} />
         <Route path="/auth/admin-secure-panel" element={<Login />} />
         <Route path="/admin/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
