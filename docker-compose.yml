@@ -6,3 +6,9 @@ services:
     restart: unless-stopped
     ports:
       - "3001:80"
+    networks:
+      - nuronixis-network
+
+networks:
+  nuronixis-network:
+    external: true
