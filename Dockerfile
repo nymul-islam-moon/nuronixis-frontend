@@ -4,6 +4,12 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install
 COPY . .
+# Vite inlines import.meta.env.* at build time, so these must be build args,
+# not runtime env vars — set them in docker-compose.yml's build.args.
+ARG VITE_API_URL
+ARG VITE_APP_NAME
+ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_APP_NAME=$VITE_APP_NAME
 RUN npm run build
 
 # Stage 2 — serve with nginx
