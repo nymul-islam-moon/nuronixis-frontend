@@ -9,6 +9,9 @@ import {
   fetchFailedProducts, deleteFailedProduct, clearFailedProducts,
 } from "../../api";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
+import { useConfirmAction } from "../../hooks/useConfirmAction";
+import { ConfirmModal } from "../../components/Modal";
+import { ErrorAlert } from "../../components/Alert";
 import { logInfo, logWarn, logError } from "../../logger";
 
 function fmtDate(iso) {
@@ -55,6 +58,7 @@ export default function PageAccounts() {
   const qc = useQueryClient();
   const [pageId, setPageId] = useState("");
   const [assignOpen, setAssignOpen] = useState(false);
+  const [actionError, setActionError] = useState(null);
 
   const pagesQ = useQuery({ queryKey: ["pages"], queryFn: fetchPages });
   const pages = pagesQ.data?.items ?? [];
@@ -105,17 +109,17 @@ export default function PageAccounts() {
     }
   }
 
-  async function handleClearFailed() {
-    if (!confirm(`Delete all ${failedTotal} failed product row(s) for this page?`)) return;
+  const clearFailed = useConfirmAction(async () => {
     logInfo("[PAGE ACCOUNTS] Clearing all failed products", { pageId, count: failedTotal });
     try {
       await clearFailedProducts(pageId);
-      logInfo("[PAGE ACCOUNTS] All failed products cleared", { pageId, count: failedTotal });
-      qc.invalidateQueries({ queryKey: ["page-failed-products", pageId] });
     } catch (err) {
       logError("[PAGE ACCOUNTS] Clear failed products error", { pageId, error: err.message });
+      throw err;
     }
-  }
+    logInfo("[PAGE ACCOUNTS] All failed products cleared", { pageId, count: failedTotal });
+    qc.invalidateQueries({ queryKey: ["page-failed-products", pageId] });
+  });
 
   return (
     <Layout>
@@ -126,6 +130,8 @@ export default function PageAccounts() {
             Per-page server access, product slots, message balance, purchase history and cost summary.
           </p>
         </div>
+
+        <ErrorAlert message={actionError} />
 
         {/* Page selector */}
         <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5 sm:p-6">
@@ -253,8 +259,9 @@ export default function PageAccounts() {
                         <td className="px-5 py-3 sm:px-6 text-sm">
                           <button
                             onClick={async () => {
+                              setActionError(null);
                               try { await downloadAdminInvoicePdf(pageId, p.id); }
-                              catch (e) { logError("downloadAdminInvoicePdf", { err: e.message }); alert(e.message); }
+                              catch (e) { logError("downloadAdminInvoicePdf", { err: e.message }); setActionError(`Invoice download failed: ${e.message}`); }
                             }}
                             className="text-xs font-medium text-brand-500 hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-300"
                           >
@@ -286,7 +293,7 @@ export default function PageAccounts() {
                 </div>
                 {failedTotal > 0 && (
                   <button
-                    onClick={handleClearFailed}
+                    onClick={() => clearFailed.open()}
                     className="h-9 rounded-lg border border-red-300 text-sm font-medium text-red-600 hover:bg-red-50 px-4 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-500/10"
                   >
                     Clear All
@@ -351,6 +358,13 @@ export default function PageAccounts() {
           }}
         />
       )}
+
+      <ConfirmModal
+        {...clearFailed.modalProps}
+        title="Clear Failed Products"
+        confirmText="Delete All"
+        message={`Delete all ${failedTotal} failed product row(s) for this page?`}
+      />
     </Layout>
   );
 }

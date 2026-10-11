@@ -3,7 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout";
 import KebabMenu from "../../components/KebabMenu";
+import { ConfirmModal } from "../../components/Modal";
+import { ErrorAlert } from "../../components/Alert";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
+import { useConfirmAction } from "../../hooks/useConfirmAction";
 import { QK } from "../../lib/queryKeys";
 import {
   fetchPages,
@@ -36,6 +39,7 @@ export default function Pages() {
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [registerFormData, setRegisterFormData] = useState({ page_username: "", page_password: "" });
   const [registering, setRegistering] = useState(false);
+  const [registerError, setRegisterError] = useState(null);
 
   const { data: pagesData, isLoading, isError, error, refetch } = useQuery({
     queryKey: QK.ADMIN_PAGES,
@@ -52,9 +56,10 @@ export default function Pages() {
 
   const handleRegister = async () => {
     if (!registerFormData.page_username || !registerFormData.page_password) {
-      alert("Please fill in all fields");
+      setRegisterError("Please fill in all fields");
       return;
     }
+    setRegisterError(null);
     setRegistering(true);
     try {
       await registerPage(registerFormData);
@@ -62,21 +67,16 @@ export default function Pages() {
       setIsRegisterModalOpen(false);
       setRegisterFormData({ page_username: "", page_password: "" });
     } catch (err) {
-      alert("Error: " + (err.response?.data?.detail || err.message));
+      setRegisterError(err.response?.data?.detail || err.message);
     } finally {
       setRegistering(false);
     }
   };
 
-  const handleDelete = async (page) => {
-    if (!window.confirm(`Delete page "${page.page_name}"? This cannot be undone.`)) return;
-    try {
-      await deletePage(page.id);
-      refetch();
-    } catch (err) {
-      alert("Error: " + (err.response?.data?.detail || err.message));
-    }
-  };
+  const pageDelete = useConfirmAction(async (page) => {
+    await deletePage(page.id);
+    refetch();
+  });
 
 
   return (
@@ -185,7 +185,7 @@ export default function Pages() {
                         <KebabMenu
                           items={[
                             { label: "View Details", onClick: () => navigate(`/admin/pages/${page.id}`) },
-                            { label: "Delete", onClick: () => handleDelete(page), danger: true },
+                            { label: "Delete", onClick: () => pageDelete.open(page), danger: true },
                           ]}
                         />
                       </td>
@@ -198,6 +198,15 @@ export default function Pages() {
         </div>
       </div>
 
+      <ConfirmModal
+        {...pageDelete.modalProps}
+        title="Delete Page"
+        confirmText="Delete Page"
+        message={pageDelete.target && (
+          <>Are you sure you want to delete <strong className="text-slate-900 dark:text-white font-bold">{pageDelete.target.page_name || pageDelete.target.page_username}</strong>? The page and its account data will be permanently removed.</>
+        )}
+      />
+
       {/* Register Modal */}
       {isRegisterModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
@@ -205,7 +214,7 @@ export default function Pages() {
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-base font-black text-slate-900 dark:text-white">Register New Page</h3>
               <button
-                onClick={() => setIsRegisterModalOpen(false)}
+                onClick={() => { setIsRegisterModalOpen(false); setRegisterError(null); }}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold"
               >
                 ✕
@@ -213,6 +222,7 @@ export default function Pages() {
             </div>
 
             <div className="space-y-4">
+              <ErrorAlert message={registerError} />
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Username</label>
                 <input autoComplete="off"
@@ -239,7 +249,7 @@ export default function Pages() {
 
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
               <button
-                onClick={() => setIsRegisterModalOpen(false)}
+                onClick={() => { setIsRegisterModalOpen(false); setRegisterError(null); }}
                 className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-2xl hover:bg-slate-200 transition-all"
               >
                 Cancel
