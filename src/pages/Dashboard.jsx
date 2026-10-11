@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchPages } from "../api";
 import Layout from "../components/Layout";
 import OnboardingTour from "../components/OnboardingTour";
+import MetaConnectionCard from "../components/MetaConnectionCard";
+import { ErrorAlert, InfoAlert, SuccessAlert } from "../components/Alert";
 import { usePageMe } from "../hooks/usePageMe";
 import { usePageProducts } from "../hooks/usePageProducts";
 import { usePageUploads } from "../hooks/usePageUploads";
@@ -75,6 +77,25 @@ function SkeletonRows({ cols, rows = 4 }) {
   ));
 }
 
+// Result of the Facebook connection flow (?meta=&reason= set by the backend).
+const META_NOTICES = {
+  connected: { kind: "success", text: "Your Facebook Page is connected." },
+  cancelled: { kind: "info", text: "Facebook connection was cancelled." },
+  no_pages: { kind: "error", text: "No Facebook Page found where you have full control. Make sure you are an admin of the Page." },
+  page_taken: { kind: "error", text: "This Facebook Page is already connected to another Nuronixis account. Contact support." },
+  state_invalid: { kind: "error", text: "The connection link expired. Please try again." },
+  subscribe_failed: { kind: "error", text: "Page connected, but message delivery setup failed. Click Reconnect." },
+  facebook_error: { kind: "error", text: "Facebook returned an error. Please try again." },
+};
+
+function readMetaNotice() {
+  const params = new URLSearchParams(window.location.search);
+  const meta = params.get("meta");
+  if (!meta) return null;
+  if (meta === "error") return META_NOTICES[params.get("reason")] || META_NOTICES.facebook_error;
+  return META_NOTICES[meta] || META_NOTICES.facebook_error;
+}
+
 export default function Dashboard() {
   const userRole = isAdmin() ? "admin" : isPageOwner() ? "page" : null;
   const navigate = useNavigate();
@@ -116,6 +137,17 @@ export default function Dashboard() {
       navigate("/login", { replace: true });
     }
   }, [userRole, meQ.error, navigate]);
+
+  // Read once on mount, then drop ?meta/&reason from the URL so a refresh doesn't repeat it.
+  const [metaNotice] = useState(readMetaNotice);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("meta")) return;
+    params.delete("meta");
+    params.delete("reason");
+    const rest = params.toString();
+    window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : ""));
+  }, []);
 
   const { uploads, isLoading: uploadsLoading } = usePageUploads();
   const { products } = usePageProducts();
@@ -278,6 +310,10 @@ export default function Dashboard() {
             </div>
           )}
 
+          {metaNotice?.kind === "success" && <SuccessAlert message={metaNotice.text} />}
+          {metaNotice?.kind === "info" && <InfoAlert message={metaNotice.text} />}
+          {metaNotice?.kind === "error" && <ErrorAlert message={metaNotice.text} />}
+
           {lowMessages && (
             <div className="rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/90 dark:bg-amber-950/40 p-4 text-sm text-amber-800 dark:text-amber-300 flex items-start gap-3.5 shadow-sm">
               <svg className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -306,18 +342,8 @@ export default function Dashboard() {
             </div>
           )}
 
-          {meQ.isSuccess && meQ.data && !meQ.data.is_meta_connected && (
-            <div className="rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/90 dark:bg-amber-950/40 p-4 text-sm text-amber-800 dark:text-amber-300 flex items-start gap-3.5 shadow-sm">
-              <svg className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <div>
-                <p className="font-bold text-amber-900 dark:text-amber-200">Meta Page Connection Required</p>
-                <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-300/80">
-                  Your Facebook Page isn't connected yet. Reach out to system admin to connect your page and start accepting automated orders.
-                </p>
-              </div>
-            </div>
+          {meQ.isSuccess && meQ.data && (
+            <MetaConnectionCard me={meQ.data} onChanged={meQ.refetch} />
           )}
 
           {/* Meta connected + subscription active but llm_enabled is still
