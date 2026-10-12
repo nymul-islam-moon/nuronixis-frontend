@@ -1,127 +1,176 @@
 import { Link } from "react-router-dom";
 import ThemeToggle from "../components/ThemeToggle";
-import { APP_NAME, SUPPORT_PAGE_URL, MESSAGE_RETENTION_DAYS, ERASE_COMMAND_EN } from "../constants/legal";
+import {
+  APP_NAME, LEGAL_NAME, WEBSITE_URL, CONTACT_EMAIL, CONTACT_ADDRESS, SUPPORT_PAGE_URL,
+  MESSAGE_RETENTION_DAYS, ORDER_RETENTION_HOURS, PHRASE_CACHE_DAYS, ERASE_COMMAND_EN,
+} from "../constants/legal";
 
-const EFFECTIVE_DATE = "October 7, 2026";
+const EFFECTIVE_DATE = "October 12, 2026";
+
+const SUMMARY = [
+  `${APP_NAME} is an AI assistant that answers customer messages for Facebook Pages (shops) in Bangladesh and helps turn them into orders.`,
+  "Each shop (Page Owner) decides how its customers' data is used; we process it on the shop's behalf. Meta is separately responsible for Messenger itself.",
+  `We store customer messages for up to ${MESSAGE_RETENTION_DAYS} days and order details for about ${ORDER_RETENTION_HOURS} hours, then delete them automatically.`,
+  "Message text is processed by our AI provider (OpenAI) to understand it and write a reply.",
+  "Every shop's data is kept separate. We never sell personal data and never use it for advertising.",
+  `Customers can delete their data instantly by sending "${ERASE_COMMAND_EN}" to the shop in Messenger.`,
+];
 
 const SECTIONS = [
   {
-    title: "1. Who This Policy Covers",
+    title: "1. About This Policy",
     body: [
-      `This Privacy Policy explains how ${APP_NAME} ("we", "our", "the Company", "the platform") collects, uses, stores, and deletes data when it operates a Messenger automation service on behalf of a Facebook Page. It applies to every Page connected to the platform ("Page Owner", "You") and every customer who messages one of those Pages ("Customer", "End User").`,
-      `${APP_NAME} is built for Facebook Page businesses operating in Bangladesh. The assistant understands and replies to customer messages in Bangla, English, and Banglish (romanized Bangla), and payment instructions reflect common local methods (bKash, Nagad, cash on delivery).`,
-      `Page Owners connect their own Facebook Page through Facebook Login for Business. ${APP_NAME} requests these permissions: pages_show_list (to list the Pages you manage so you can choose one), pages_messaging (to receive and reply to customer messages), pages_manage_metadata (to subscribe the Page to message notifications) and business_management (to access Pages owned through a Business portfolio). The resulting Page access token is stored encrypted and used only to operate the assistant for that Page. If the Page is the primary Page of a Business Portfolio, we also store that business's ID, name and Meta verification status so the platform administrator can see which business runs the Page; nothing else is read from the portfolio. The Page Owner can disconnect at any time from the dashboard, or by removing ${APP_NAME} in Facebook Settings → Business Integrations.`,
-      "By using the platform — as a Page Owner setting up an account, or as a Customer messaging a connected Page — you agree to the collection and use of information as described in this Policy.",
+      `This Privacy Policy explains how ${LEGAL_NAME}, based in ${CONTACT_ADDRESS} ("${APP_NAME}", "we", "us", "our"), collects, uses, shares, stores and deletes information when providing the ${APP_NAME} service (the "Service"): the Messenger assistant, the Page Owner dashboard, the admin panel and the website ${WEBSITE_URL}.`,
+      `It applies to businesses that connect a Facebook Page to the Service ("Page Owners") and to people who send messages to those Pages ("Customers"). The summary at the top of this page is a short overview; the sections below are the complete Policy.`,
+      `By using the Service — as a Page Owner, or as a Customer messaging a Page that uses ${APP_NAME} — you acknowledge the practices described in this Policy. If you do not agree, please do not use the Service.`,
     ],
   },
   {
-    title: "2. Definitions",
+    title: "2. Who Is Responsible for Your Data",
     body: [
-      `"Personal Data" means any information that relates to an identified or identifiable individual — for example, a Customer's name, phone number, or delivery address submitted through an order.`,
-      `"Service" means the ${APP_NAME} platform: the Messenger automation bot, the page-owner dashboard, and the admin panel.`,
-      `"Service Provider" means a third-party company we use to help operate the Service (for example, our AI language-processing provider — see Section 6). Service Providers only process data on our instructions and for the purpose we specify.`,
+      `For Customer data (messages, orders, delivery details), the Page Owner whose Page you message is the business that decides why and how that data is used (the "data controller"). ${APP_NAME} processes that data on the Page Owner's behalf and according to their settings and instructions (as "data processor"). Questions about how a particular shop uses your order or contact details should first be directed to that shop.`,
+      `For Page Owner account data (login, business profile, subscription, connection details), ${APP_NAME} is the data controller.`,
+      "Messenger is a Meta product. When you use Messenger, Meta Platforms, Inc. and its affiliates collect and process your information independently under Meta's own Privacy Policy and Terms, which we do not control. We receive only what Meta delivers to us through the Messenger Platform for a Page that uses our Service.",
     ],
   },
   {
-    title: "3. Data We Collect From Customer Messages",
+    title: "3. Definitions",
     body: [
-      `When a Customer messages a connected Page, Meta delivers that message to our system through the Messenger Platform webhook so we can generate a reply. To follow the conversation and to troubleshoot delivery, the text of recent messages and replies is kept in our database for at most ${MESSAGE_RETENTION_DAYS} days after the Customer's last message, and is then deleted automatically.`,
-      "The one exception: a Page Owner's administrator may turn on conversation logging for a specific Page — typically to diagnose a reported issue with the bot's replies. When this is active, that Page's owner sees a clear, persistent notice in their own dashboard stating that logging is on, for as long as it remains on. Logging is off by default for every Page and is never enabled silently.",
-      "We do not use customer message content for advertising, and we do not sell Personal Data to any third party.",
+      `"Personal Data" means information relating to an identified or identifiable person, such as a name, phone number or delivery address. "PSID" (Page-scoped ID) is the identifier Meta assigns to a person for one specific Page; it cannot be used to identify that person on other Pages or elsewhere on Facebook.`,
+      `"Service Provider" means a company that processes data for us to help run the Service (see Section 9).`,
     ],
   },
   {
-    title: "4. Data We Collect For Orders",
+    title: "4. Information We Collect About Page Owners",
     body: [
-      "When a Customer completes an order through the bot (name, phone number, delivery address, and a payment reference they provide), that information is stored only long enough for the Page Owner to review and confirm the order. It is automatically and permanently deleted a fixed, short period after submission — this reflects that the platform is an order-relay tool, not a long-term customer records system.",
-      "If an order is confirmed, a minimal record (customer name, phone, and address) may be retained against the Page so a returning Customer's next order can be pre-filled without asking them to retype it. A Page Owner's administrator can clear this stored information at any time.",
-      "This data is collected for the sole current purpose described above — reviewing and fulfilling the order it relates to. We do not collect or retain this data for any purpose beyond what is described in this Policy.",
+      "Account information: your login username and password (stored only as a one-way hash), and the subscription plan, payments and usage limits associated with your account.",
+      "Business information you enter: business name, business address, contact phone, delivery areas and charges, delivery time, accepted payment methods and their numbers, business type, and settings that control how the assistant behaves.",
+      "Catalog content: products, descriptions, prices, stock, images and links that you upload or import.",
+      "Facebook connection information, received through Facebook Login for Business with your permission: the ID, name and link of the Facebook Page you choose; a Page access token (stored encrypted); your Facebook user ID for our app (used to process Meta deauthorization and data-deletion requests); and, when the Page is the primary Page of a Business Portfolio, that business's ID, name and Meta verification status.",
+      "Usage and technical information: when you use the dashboard, our servers record request metadata such as the page requested, time, response status and IP address, for security and troubleshooting.",
     ],
   },
   {
-    title: "5. Data We Collect For Product Catalogs",
+    title: "5. Information We Collect About Customers",
     body: [
-      `Page Owners upload their own product information (name, description, price, images, and links) directly into the platform to build their catalog. This is business data the owner controls, not Personal Data about the owner's customers. Every uploaded product is visible to the owner in their dashboard, and the owner can delete any product at any time using the delete control on that product.`,
+      "Messages: when you message a Page that uses the Service, Meta delivers the message to us together with your PSID. We store the message text, the assistant's replies and the recent context of the conversation (for example, products you were shown and the current step of an order) so that the assistant can follow the conversation.",
+      "Order details you provide: name, phone number, delivery address (district, upazila, area, post code, street address, landmark), payment method, payment phone number and transaction ID, and the items and totals of the order.",
+      "Saved checkout details: after the shop confirms an order, your name, phone number and address may be saved for that shop only, so your next order with that shop can be pre-filled.",
+      "Back-in-stock requests: if you ask to be told when an out-of-stock product returns, we record that request for that shop.",
+      "We do not request or receive your Facebook profile, friends, posts, photos or any Facebook data other than what you send in your conversation with the Page.",
     ],
   },
   {
-    title: "6. How We Use Third-Party AI Services",
+    title: "6. How We Use Information",
     body: [
-      "To understand a Customer's message and find the right product, the platform sends the relevant text to an AI language-processing Service Provider (OpenAI). Only what's needed to answer that specific message is sent — never a Customer's full message history, and never data unrelated to that request. The provider processes this data under its own data-use terms and does not use it to train models on our customers' behalf.",
-      "This Service Provider may process data on servers located outside Bangladesh. Where this happens, the provider is contractually bound to protect the data under terms no less protective than this Policy.",
+      "To provide the Service: understanding customer messages, finding products, answering questions about the shop, collecting order details, notifying shops of orders, sending replies and back-in-stock messages, and operating the Page Owner dashboard.",
+      "To improve and maintain the Service: measuring and improving reply accuracy, speed and the overall customer experience, diagnosing errors, and keeping a cache of common general phrases (Section 7).",
+      "To keep the Service safe: preventing abuse, spam and fraud, securing accounts and enforcing our Terms.",
+      "To manage accounts and billing: subscriptions, usage limits, payments and support.",
+      "To meet legal obligations: complying with applicable law, lawful requests and Meta's Platform Terms.",
+      "We do not use Personal Data for advertising, we do not build advertising or marketing profiles, and we do not sell Personal Data.",
     ],
   },
   {
-    title: "7. Cookies and Local Storage",
+    title: "7. Separation Between Shops, and the Shared Phrase Cache",
     body: [
-      `The ${APP_NAME} dashboard (admin panel and page-owner panel) does not use tracking cookies. Signed-in sessions are kept using your browser's local storage, holding only a login token and basic display preferences needed to keep you signed in. This data stays on your device and is cleared when you sign out or clear your browser's site data.`,
-      "We do not use third-party advertising cookies, analytics trackers, or cross-site tracking technology on the dashboard.",
+      "Each shop's Customers, conversations, orders, saved details and products are kept separate. One shop cannot see another shop's data, and Customer data from one shop is never used to serve or profile Customers of another shop.",
+      `The single exception is an anonymous phrase cache: short, general messages (for example, a greeting or "who are you?") and the assistant's general reply to them may be stored without any PSID, name, shop or other identifier, and reused to answer the same general phrase faster for any shop. Messages about products, orders, checkout or complaints are never placed in this cache. Entries that are not used for ${PHRASE_CACHE_DAYS} days are removed.`,
     ],
   },
   {
-    title: "8. What We Never Collect",
+    title: "8. Artificial Intelligence Processing",
     body: [
-      "We do not access, request, or store a Customer's Facebook profile, friends list, posts, or any Facebook data beyond the content of a message they send directly to a connected Page. We do not track Customers across other apps or websites, and we do not build advertising profiles from any data we process.",
+      "The Service uses artificial intelligence to understand messages and produce replies. To do this, the text of the customer's current message, a limited number of recent messages from the same conversation, and the shop's relevant product and business information are sent to our AI Service Provider, OpenAI.",
+      "OpenAI processes this data under its own business terms and security measures, which state that data sent through its API is not used to train its models by default. AI-generated replies are produced automatically and may occasionally be inaccurate; shops remain responsible for checking orders, prices and payments.",
     ],
   },
   {
-    title: "9. Your Rights Over Your Data",
+    title: "9. How Information Is Shared",
     body: [
-      "Depending on your relationship to the platform, you may have the right to: request access to the Personal Data we hold about you; request that inaccurate data be corrected; request deletion of your data; and object to how we use it.",
-      `To exercise any of these rights, follow the steps on our Data Deletion page (linked at the bottom of this page), message the ${APP_NAME} Facebook Page (${SUPPORT_PAGE_URL}), or contact the Page Owner directly if your request relates to a specific order. We will respond within 30 days and confirm once any requested deletion or correction is complete.`,
+      "With the Page Owner: Customer messages, orders and order details are available to the shop that the Customer messaged, so the shop can fulfil orders and provide support.",
+      "With Meta: replies and Page settings are sent through Meta's Messenger Platform and Graph API in order to operate the Service.",
+      "With Service Providers that help us run the Service: AI processing (OpenAI), server hosting, and network security and delivery (Cloudflare). They may use the data only to provide their services to us, under their own terms and safeguards.",
+      "For legal reasons: when required by law, court order or government request, or when needed to protect the rights, property or safety of our users, the public or us.",
+      `In a business transfer: if ${APP_NAME} is involved in a merger, acquisition or sale of assets, information may be transferred as part of that transaction, subject to this Policy.`,
+      "We do not sell Personal Data and do not share it with third parties for their own marketing.",
     ],
   },
   {
-    title: "10. Data Deletion",
+    title: "10. International Data Transfers",
     body: [
-      "Order data is deleted automatically on a fixed schedule (see Section 4) — no request is needed for this to happen.",
-      `To delete everything we hold about you for a Page (orders, saved delivery address, conversation record), send "${ERASE_COMMAND_EN}" to that Page in Messenger. The deletion happens immediately and you receive a confirmation. Other ways to ask are described on our Data Deletion page.`,
-      "Message text is deleted automatically as described in Section 3.",
-      "A Page Owner may request deletion of their entire account and all associated data (products, orders on file, business profile) at any time by contacting the platform administrator.",
+      "Some of our Service Providers, including our AI provider and Meta, process data on servers outside Bangladesh. By using the Service, you understand that information may be transferred to and processed in other countries, where it is protected by the providers' own security measures and contractual terms.",
     ],
   },
   {
-    title: "11. Data Security",
+    title: "11. How Long We Keep Information",
     body: [
-      "Access tokens, credentials, and stored data are kept in access-controlled systems. Only the platform administrator and the relevant Page Owner can view a Page's own data — page owners cannot see another Page's customers, orders, or products.",
-      "No method of electronic storage or transmission is completely secure. While we work to protect your data using commercially reasonable safeguards, we cannot guarantee absolute security.",
+      `Customer messages and conversation context: deleted automatically ${MESSAGE_RETENTION_DAYS} days after the customer's last message.`,
+      `Order details (name, phone, address, payment reference): deleted automatically about ${ORDER_RETENTION_HOURS} hours after the order is submitted.`,
+      "Saved checkout details and back-in-stock requests: kept until the shop clears them, the customer deletes them, or the shop's account is deleted.",
+      `Anonymous phrase cache: entries unused for ${PHRASE_CACHE_DAYS} days are removed.`,
+      "Page Owner account, business and catalog data: kept while the account is active and deleted when the account is closed, except where we must keep limited records (for example billing records) to meet legal obligations.",
+      "Facebook connection data: the Page access token and Facebook user ID are erased when the Page is disconnected, when the app is removed in Facebook settings, or when Meta sends us a data-deletion request.",
+      "Diagnostic conversation logging: off by default. A platform administrator may switch it on for a specific Page to investigate a problem; the shop sees a clear notice in its dashboard for as long as it is on.",
     ],
   },
   {
-    title: "12. Usage and Diagnostic Data",
+    title: "12. Security",
     body: [
-      "When a Page Owner or administrator uses the dashboard or admin panel, our servers automatically log basic request metadata — the page requested, response status, response time, whether the request was signed in, and the request's IP address — for security and troubleshooting. This is standard server-operation logging, not behavioral tracking, and it is not used for advertising or profiling.",
-      "This does not apply to Customer messages: those arrive through Meta's Messenger webhook, so any request-level IP address logged for that traffic belongs to Meta's servers relaying the message, not the Customer's own device.",
+      "We use reasonable technical and organisational measures to protect information, including encrypted connections (HTTPS), encryption of Page access tokens and app secrets at rest, hashed passwords, access controls that limit each shop to its own data, and automatic deletion on the schedules above.",
+      "No method of transmission over the internet or of electronic storage is completely secure. We cannot guarantee absolute security, and we are not responsible for incidents that occur within systems operated by Meta, our Service Providers or other third parties, which are governed by their own security measures. If we become aware of a security incident affecting Personal Data held by us, we will act to contain it and notify affected Page Owners where required by law.",
     ],
   },
   {
-    title: "13. Children's Privacy",
+    title: "13. Your Rights and Choices",
     body: [
-      "The platform is intended for business use by adult Page Owners and their customers. We do not knowingly collect Personal Data from anyone under the age of 18. If you believe a child has provided us with Personal Data (for example, through an order form), contact us and we will delete it.",
+      "Depending on applicable law, you may ask to access, correct or delete your Personal Data, or object to certain processing.",
+      `Customers can delete everything stored about them for a shop at any time by sending "${ERASE_COMMAND_EN}" to that Page in Messenger (see our Data Deletion page). For questions about a specific order, contact the shop directly.`,
+      "Page Owners can edit their business and catalog information in the dashboard, disconnect their Facebook Page from the dashboard or in Facebook Settings → Business Integrations, and ask us to close their account.",
+      `You can also contact us at ${CONTACT_EMAIL}. We respond within 30 days.`,
     ],
   },
   {
-    title: "14. Links to Other Sites",
+    title: "14. Facebook Login, Deauthorization and Data Deletion Requests",
     body: [
-      "The bot may share links to a Page's own Facebook page, individual product posts, or a Page Owner's external website. This Policy does not apply to those third-party destinations. We encourage you to review the privacy practices of any site you visit.",
+      `Page Owners connect their Page through Facebook Login for Business. ${APP_NAME} requests: pages_show_list (to list the Pages you manage so you can choose one), pages_messaging (to receive and reply to customer messages), pages_manage_metadata (to subscribe the Page to message notifications) and business_management (to support Pages owned through a Business Portfolio and to read that business's name and verification status).`,
+      `If you remove ${APP_NAME} in Facebook Settings, Meta notifies us and we immediately disconnect your Pages and erase their access tokens. If you send a data-deletion request through Facebook, we also remove the link to your Facebook account and give you a confirmation code you can check on our Data Deletion page.`,
     ],
   },
   {
-    title: "15. Governing Law",
+    title: "15. Cookies and Local Storage",
     body: [
-      "This Policy and any dispute arising from it are governed by the laws of Bangladesh, without regard to its conflict-of-law provisions.",
+      "The dashboard does not use advertising or tracking cookies. It stores a login token and display preferences (such as the theme) in your browser's local storage to keep you signed in. This stays on your device and is removed when you sign out or clear your browser data.",
     ],
   },
   {
-    title: "16. Changes to This Policy",
+    title: "16. Children",
     body: [
-      "We may update this Privacy Policy as the platform's features change. Material changes will be reflected here with an updated effective date, and where appropriate, communicated through the page owner dashboard. Continued use of the Service after an update constitutes acceptance of the revised Policy.",
+      "The Service is intended for businesses and their adult customers. We do not knowingly collect Personal Data from children under 18. If you believe a child has provided Personal Data through the Service, contact us and we will delete it.",
     ],
   },
   {
-    title: "17. Contact",
+    title: "17. Third-Party Links and Services",
     body: [
-      `For questions about this Privacy Policy or to make a data request, message the ${APP_NAME} Facebook Page (${SUPPORT_PAGE_URL}). Page Owners can also use the support channel listed in their dashboard.`,
+      "The assistant may share links to a shop's Facebook Page, product posts or website. Their content and privacy practices are governed by their own policies, not this one.",
+    ],
+  },
+  {
+    title: "18. Changes to This Policy",
+    body: [
+      "We may update this Policy as the Service changes or as the law requires. We will post the updated Policy here with a new effective date and, for material changes, notify Page Owners through the dashboard. Continued use of the Service after an update means you accept the updated Policy.",
+    ],
+  },
+  {
+    title: "19. Governing Law",
+    body: [
+      "This Policy is governed by the laws of the People's Republic of Bangladesh.",
+    ],
+  },
+  {
+    title: "20. Contact Us",
+    body: [
+      `${LEGAL_NAME}, ${CONTACT_ADDRESS}. Email: ${CONTACT_EMAIL}. Facebook: ${SUPPORT_PAGE_URL}.`,
     ],
   },
 ];
@@ -157,6 +206,14 @@ export default function PrivacyPolicy() {
           <p className="mt-4 text-base text-gray-500 dark:text-gray-400">
             Effective from {EFFECTIVE_DATE}
           </p>
+        </div>
+
+        <div className="mb-12 rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-800/40">
+          <h2 className="text-base font-bold text-gray-900 dark:text-white mb-3">Summary</h2>
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+            {SUMMARY.map((line) => <li key={line}>{line}</li>)}
+          </ul>
+          <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">This summary is for convenience. The full text below is what applies.</p>
         </div>
 
         <div className="prose prose-sm dark:prose-invert max-w-none">
