@@ -156,7 +156,7 @@ export default function ProductManagement() {
       description: form.description.trim() || null,
       price: form.price ? parseFloat(form.price) : null,
       discount_price: form.discount_price ? parseFloat(form.discount_price) : null,
-      stock: form.stock ? parseInt(form.stock) : null,
+      stock: parseInt(form.stock, 10),
     };
     try {
       if (editingId) {
@@ -406,17 +406,17 @@ export default function ProductManagement() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Stock</label>
+                <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Quantity *</label>
                 <input
                   autoComplete="off"
-                  type="number" min="0" max="1000000"
+                  type="number" min="0" max="1000000" step="1" required
                   className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   placeholder="0"
                   value={form.stock}
                   onChange={e => handleFormChange("stock", e.target.value)}
                   disabled={submitting}
                 />
-                <p className="text-[10px] mt-0.5 text-gray-400">Max 10,00,000 units</p>
+                <p className="text-[10px] mt-0.5 text-gray-400">Required. 0 = stock out (pre-order if backorder is on). Max 10,00,000.</p>
               </div>
             </div>
             <div>
@@ -510,7 +510,7 @@ export default function ProductManagement() {
             <span>• <strong className="text-gray-600 dark:text-gray-400">description</strong> — optional, max 2500 chars</span>
             <span>• <strong className="text-gray-600 dark:text-gray-400">price</strong> — optional, numeric (৳0–10,00,00,000)</span>
             <span>• <strong className="text-gray-600 dark:text-gray-400">discount_price</strong> — optional, must be &lt; price</span>
-            <span>• <strong className="text-gray-600 dark:text-gray-400">stock</strong> — optional, integer 0–10,00,000</span>
+            <span>• <strong className="text-gray-600 dark:text-gray-400">stock</strong> — required, integer 0–10,00,000</span>
             <span>• Total LLM token budget per row: max 1000 tokens</span>
           </div>
           <label className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer transition-colors ${

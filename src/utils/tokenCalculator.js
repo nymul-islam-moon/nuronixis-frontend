@@ -78,6 +78,11 @@ export function getProductValidationSummary(data) {
   if (!data.post_link?.trim()) {
     errors.push({ field: "post_link", error: "❌ Post link is required" });
   }
+  // Every product holds a quantity (0 = stock out, or pre-order with backorder on).
+  const stock = String(data.stock ?? "").trim();
+  if (stock === "" || !/^\d+$/.test(stock) || Number(stock) > 1000000) {
+    errors.push({ field: "stock", error: "❌ Quantity is required — a whole number from 0 to 10,00,000" });
+  }
 
   // Check field sizes
   for (const [field, config] of Object.entries(FIELD_CONFIG)) {
