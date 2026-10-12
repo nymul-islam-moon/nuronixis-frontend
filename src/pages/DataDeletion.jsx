@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { getDataDeletionStatus } from "../api";
 import ThemeToggle from "../components/ThemeToggle";
 import {
-  APP_NAME, SUPPORT_PAGE_URL, MESSAGE_RETENTION_DAYS, ERASE_COMMAND_EN, ERASE_COMMAND_BN,
+  APP_NAME, SUPPORT_PAGE_URL, CONTACT_EMAIL, MESSAGE_RETENTION_DAYS, ERASE_COMMAND_EN, ERASE_COMMAND_BN,
 } from "../constants/legal";
 
 const EFFECTIVE_DATE = "October 7, 2026";
@@ -43,14 +43,14 @@ const SECTIONS = [
   {
     title: "4. Other ways to ask",
     body: [
-      <>If you cannot use Messenger, send a message to the {supportLink} with the name of the Page you ordered from and your order code or phone number. We complete the deletion within 30 days and confirm it to you.</>,
+      <>If you cannot use Messenger, email {CONTACT_EMAIL} or send a message to the {supportLink} with the name of the Page you ordered from and your order code or phone number. We complete the deletion within 30 days and confirm it to you.</>,
       "You can also ask the Page you ordered from; Page owners can forward deletion requests to us.",
     ],
   },
   {
     title: "5. Page owners",
     body: [
-      `A Page owner can ask for their whole ${APP_NAME} account and all associated data (products, orders, business profile, customer data) to be deleted by contacting the platform administrator.`,
+      `A Page owner can ask for their whole ${APP_NAME} account and all associated data (products, orders, business profile, customer data) to be deleted by emailing ${CONTACT_EMAIL}.`,
     ],
   },
 ];

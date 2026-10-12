@@ -1,148 +1,164 @@
 import { Link } from "react-router-dom";
 import ThemeToggle from "../components/ThemeToggle";
+import {
+  APP_NAME, LEGAL_NAME, WEBSITE_URL, CONTACT_EMAIL, CONTACT_ADDRESS, SUPPORT_PAGE_URL, ERASE_COMMAND_EN,
+} from "../constants/legal";
 
-const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
-const EFFECTIVE_DATE = "September 23, 2026";
+const EFFECTIVE_DATE = "October 12, 2026";
+
+const SUMMARY = [
+  `These Terms are the agreement between your business (the Page Owner) and ${LEGAL_NAME} for using ${APP_NAME}.`,
+  "You are responsible for your Page, your products, prices, orders, payments and your relationship with your customers.",
+  "AI replies are automatic and can be wrong — check orders and payments before you fulfil them.",
+  "The Service depends on Meta and other third parties; we are not responsible for their outages, decisions or systems.",
+  "The Service is provided \"as is\"; our liability is limited as described in Section 16.",
+  "These Terms are governed by the laws of Bangladesh, with the courts of Dhaka having jurisdiction.",
+];
 
 const SECTIONS = [
   {
-    title: "1. Introduction",
+    title: "1. Agreement",
     body: [
-      `Welcome to ${APP_NAME}. These Terms of Service ("Terms") govern your use of our Messenger commerce automation platform, including the page owner dashboard, admin panel, and any bot-driven customer interactions initiated through our system.`,
-      "By creating an account, connecting a Facebook Page, or using any part of the service, you agree to be bound by these Terms. If you do not agree, please do not use the service.",
+      `These Terms of Service ("Terms") form a binding agreement between you and ${LEGAL_NAME}, ${CONTACT_ADDRESS} ("${APP_NAME}", "we", "us", "our"). They govern your access to and use of the ${APP_NAME} service, including the Messenger assistant, the Page Owner dashboard and the website ${WEBSITE_URL} (together, the "Service").`,
+      "By creating an account, connecting a Facebook Page or otherwise using the Service, you confirm that you have read and accept these Terms and our Privacy Policy. If you use the Service on behalf of a business, you confirm that you are authorised to bind that business, and \"you\" refers to that business.",
     ],
   },
   {
     title: "2. Definitions",
     body: [
-      `"Company", "we", "our", or "us" refers to the operator of ${APP_NAME}. "You" or "Page Owner" refers to the Facebook Page business using the platform. "Service" refers to the ${APP_NAME} platform in full. "Customer" refers to an end user who messages a Page connected to the Service.`,
+      `"Page Owner" means the business or person that uses the Service for a Facebook Page. "Customer" means a person who messages a Page that uses the Service. "Content" means information you or your Customers provide, including products, prices, images, business details and messages. "Meta" means Meta Platforms, Inc. and its affiliates, including Facebook and Messenger.`,
     ],
   },
   {
-    title: "3. Service Description",
+    title: "3. The Service",
     body: [
-      `${APP_NAME} is an AI-assisted assistant that helps Facebook Page owners in Bangladesh handle customer conversations and guide them toward order confirmation. The assistant understands and replies in Bangla, English, and Banglish. The platform is not a payment processor, inventory system of record, or long-term order archive. All customer messages remain on Meta's Messenger platform.`,
+      `${APP_NAME} is an AI-assisted tool that replies to Customer messages on your Page in Bangla, English and Banglish, presents your products, answers questions using your business information, collects order details and notifies you of orders.`,
+      `${APP_NAME} is not a payment processor, courier, marketplace, seller or party to any sale. Every sale is a contract between you and your Customer. We may change, add or remove features of the Service at any time.`,
     ],
   },
   {
-    title: "4. Account and Page Owner Responsibilities",
+    title: "4. Eligibility and Accounts",
     body: [
-      "You are responsible for the accuracy of your business profile, product listings, delivery charges, payment methods, and contact information.",
-      "You are responsible for verifying payments received through the transaction identifiers your customers submit. The platform does not process or guarantee any payment.",
-      "You are responsible for fulfilling confirmed orders and responding to customer queries, including cancellations, through the contact phone number provided on your business profile.",
-      `You are responsible for keeping your account credentials confidential and for all activity that occurs under your account. You connect your Facebook Page through Facebook Login for Business. Disconnecting the Page or removing ${APP_NAME} from your Facebook settings stops the service for that Page.`,
+      "You must be at least 18 years old and able to enter into a binding contract. Accounts are created by the platform administrator; you must keep your login details confidential and you are responsible for all activity under your account. Tell us immediately at the contact details below if you suspect unauthorised access.",
     ],
   },
   {
-    title: "5. Data Handling and Retention",
-    // Third paragraph (the Privacy Policy cross-reference) is rendered
-    // separately by DataHandlingParagraph below, not from this array, so
-    // the link is a real <Link>, not a plain string.
+    title: "5. Connecting Your Facebook Page",
     body: [
-      "Order records are held for a short operational window only. Order data (including customer name, phone, and delivery address captured on the order form) is automatically deleted a fixed, short period after the customer submits the order form. This reflects that the platform is not an order-storage system.",
-      "When a page owner approves a confirmed order, the customer's name, phone number, and address are stored against the page and customer identifier so future orders can be pre-filled. This data can be cleared by the platform administrator at any time.",
+      `You connect your Page through Facebook Login for Business and must have the right to manage that Page. By connecting, you authorise ${APP_NAME} to receive messages sent to the Page, reply on the Page's behalf and manage the Page's message notifications as needed to provide the Service.`,
+      `You must comply with Meta's Terms, Commerce Policies, Messenger Platform Policies and Community Standards. Meta may limit, suspend or change the Messenger Platform, your Page or our access at any time; we are not responsible for such actions. You can disconnect at any time from the dashboard or by removing ${APP_NAME} in Facebook Settings → Business Integrations.`,
     ],
   },
   {
-    title: "6. Payments",
+    title: "6. Your Responsibilities",
     body: [
-      "The platform relays payment instructions defined by the page owner (e.g., bKash, Nagad, cash on delivery). Customers submit a transaction identifier in the order form; verification is the page owner's responsibility.",
-      "For pages with cash on delivery enabled, the customer pays only the delivery charge in advance. For pages without cash on delivery, the full amount is payable in advance. The same rule applies to pre-orders — there is no additional pre-order-specific advance.",
+      "You are solely responsible for: the accuracy and legality of your products, descriptions, prices, stock, delivery charges and business information; fulfilling, delivering, cancelling and refunding orders; verifying every payment before shipping; and all communication and disputes with your Customers.",
+      "You are responsible for informing your Customers how their information is handled — including that an automated assistant answers messages — and for having a lawful basis to process their information, as required by applicable law.",
+      "You must review orders created through the assistant before fulfilling them and must not rely solely on automated replies for prices, availability, payment status or commitments to Customers.",
     ],
   },
   {
-    title: "7. Cancellations and Refunds",
+    title: "7. Customer Data and Data Processing",
     body: [
-      "Order cancellations are not handled through the platform interface. Customers or page owners who need to cancel an order should contact the other party by phone using the contact number shown on the order confirmation message.",
-      "Refund and return terms are agreed directly between the page owner and their customer, outside the platform. The platform does not store, display, or arbitrate return/refund policies or disputes.",
+      `As between you and us, you are the controller of your Customers' data, and ${APP_NAME} processes it on your behalf to provide the Service, as described in our Privacy Policy. We will: process Customer data only to provide, secure and improve the Service and as required by law; keep each Page's Customer data separate from other Pages; use reasonable security measures; require our Service Providers to protect the data; and delete Customer data on the schedules set out in our Privacy Policy.`,
+      `You authorise us to use the Service Providers listed in our Privacy Policy (including Meta, OpenAI, hosting and Cloudflare), whose processing is governed by their own terms and safeguards. You are responsible for responding to your Customers' requests about orders; Customers may also delete their data directly by sending "${ERASE_COMMAND_EN}" to your Page.`,
     ],
   },
   {
-    title: "8. Acceptable Use",
+    title: "8. Artificial Intelligence",
     body: [
-      "You agree not to use the platform to send spam, deceive customers, misrepresent products, or violate Meta's platform policies. You agree not to attempt to reverse-engineer, disrupt, or gain unauthorized access to the Service. Repeated violations may result in suspension of your page account.",
+      "Replies are generated automatically by artificial intelligence based on your Content and the Customer's messages. AI output can be inaccurate, incomplete or inappropriate. You accept that we do not guarantee the accuracy of any reply and that you are responsible for configuring your business information correctly and checking orders before acting on them.",
     ],
   },
   {
-    title: "9. Intellectual Property",
+    title: "9. Subscriptions, Fees and Payment",
     body: [
-      `The ${APP_NAME} name, platform, software, and underlying technology are owned by the Company and are not transferred to you by using the Service. Product content, images, and business information you upload remain your property; by uploading it, you grant us a limited license to store and display it as needed to operate the Service on your behalf.`,
+      "Use of the Service requires an active subscription package assigned by the platform administrator. Packages include limits such as message allowance, product slots and duration. When a package expires or its limits are reached, the assistant may stop replying until the package is renewed or topped up.",
+      "Fees are payable in advance as agreed with us. Except where required by law, fees already paid are non-refundable, including for unused periods, messages or slots. We may change prices or packages for future periods with notice.",
     ],
   },
   {
-    title: "10. Suspension and Termination",
+    title: "10. Payments Between You and Your Customers",
     body: [
-      "We may suspend or terminate access to the Service, with or without notice, for violation of these Terms, non-payment of subscription fees, or extended account inactivity. You may request account closure at any time by contacting the platform administrator.",
-      "Sections of these Terms that by their nature should survive termination (including Limitation of Liability, Indemnification, and Governing Law) remain in effect after your account is closed.",
+      "The assistant relays the payment instructions you configure (for example bKash, Nagad or cash on delivery) and records the transaction ID or payment number a Customer provides. We do not receive, hold, verify or guarantee any payment between you and your Customers.",
     ],
   },
   {
-    title: "11. Limitation of Liability",
+    title: "11. Acceptable Use",
     body: [
-      `${APP_NAME} is provided on an "as is" and "as available" basis. We are not liable for lost sales, missed messages caused by third-party outages (including Meta), or losses resulting from unverified payments. To the fullest extent permitted by law, our total liability for any claim arising from your use of the Service is limited to the subscription fees you paid in the three months preceding the claim.`,
+      "You must not use the Service to: sell illegal, counterfeit, prohibited or restricted goods; mislead or defraud Customers; send spam or unsolicited promotional messages; infringe anyone's rights; collect data you have no right to collect; interfere with, overload, scrape, copy or reverse-engineer the Service; or violate Meta's policies or any law.",
     ],
   },
   {
-    title: "12. Disclaimer of Warranties",
+    title: "12. Intellectual Property",
     body: [
-      `The Service is provided without warranties of any kind, whether express or implied, including any implied warranty that the Service will be uninterrupted, error-free, or that automated replies will always be accurate. AI-generated responses may occasionally be incomplete or mistaken, and Page Owners remain responsible for reviewing and fulfilling orders accordingly. To the maximum extent permitted by law, ${APP_NAME} makes no representation that the Service will meet your specific requirements.`,
+      `${APP_NAME}, its software, design, models, prompts and documentation are owned by us or our licensors. You receive a limited, non-exclusive, non-transferable right to use the Service during your subscription.`,
+      "You keep ownership of your Content. You grant us a worldwide, non-exclusive, royalty-free licence to host, store, process, display and transmit your Content as needed to provide, secure and improve the Service. You confirm you have the rights needed to grant this licence.",
     ],
   },
   {
-    title: "13. Third-Party Links and Services",
+    title: "13. Third-Party Services",
     body: [
-      "The Service integrates with or links to third-party platforms we do not control, including Meta's Messenger Platform and our AI language-processing provider. We are not responsible for the availability, content, or practices of these third parties, and their own terms govern your use of them.",
+      "The Service depends on third-party services we do not control, including Meta's platforms, our AI provider, hosting and network providers, and payment apps used by your Customers. Their availability, changes, policies, security and data practices are their own responsibility and are governed by their own terms. We are not liable for any loss arising from a third-party service, including outages, rate limits, policy enforcement, account restrictions or security incidents in their systems.",
     ],
   },
   {
-    title: "14. Indemnification",
+    title: "14. Suspension and Termination",
     body: [
-      "You agree to indemnify and hold the Company harmless from any claim, loss, or damage arising from your use of the Service, your violation of these Terms, or your violation of any law or third-party right, including claims brought by your own customers relating to orders, products, or payments.",
+      "We may suspend or terminate your access, with or without notice, if you breach these Terms or Meta's policies, fail to pay, create risk or legal exposure for us or others, or if required by Meta or by law. You may stop using the Service and ask us to close your account at any time.",
+      "On termination, the assistant stops replying on your Page, your Page is disconnected, and your data is deleted as described in our Privacy Policy. Sections that by their nature should survive termination — including Customer Data, Intellectual Property, Disclaimers, Limitation of Liability, Indemnity and Governing Law — continue to apply.",
     ],
   },
   {
-    title: "15. Dispute Resolution",
+    title: "15. Disclaimer of Warranties",
     body: [
-      "If a dispute arises between you and the Company, we encourage you to first contact us directly through the support channel listed in your dashboard so we can attempt to resolve it informally. If a dispute cannot be resolved informally, it will be subject to the courts of Bangladesh as described in Section 17.",
+      `The Service is provided "as is" and "as available". To the fullest extent permitted by law, we disclaim all warranties, express or implied, including warranties of merchantability, fitness for a particular purpose, non-infringement, accuracy and uninterrupted or error-free operation. We do not warrant that the Service will meet your requirements, increase your sales, or that messages will always be received, answered or delivered.`,
     ],
   },
   {
-    title: "16. Severability and Entire Agreement",
+    title: "16. Limitation of Liability",
     body: [
-      "If any provision of these Terms is found unenforceable, the remaining provisions continue in full effect. These Terms, together with our Privacy Policy, constitute the entire agreement between you and the Company regarding the Service.",
+      "To the fullest extent permitted by law, we will not be liable for any indirect, incidental, special, consequential or punitive damages, or for any loss of profits, sales, revenue, data, goodwill or business opportunity, arising from or related to the Service, even if we were advised of the possibility.",
+      "Our total liability for all claims arising from or related to the Service or these Terms is limited to the fees you paid us for the Service in the twelve (12) months before the event giving rise to the claim. Nothing in these Terms limits liability that cannot be limited under applicable law.",
     ],
   },
   {
-    title: "17. Governing Law",
+    title: "17. Indemnity",
     body: [
-      "These Terms are governed by the laws of Bangladesh, without regard to its conflict-of-law provisions.",
+      "You will defend, indemnify and hold harmless us and our owners, staff and contractors from any claims, losses, damages, fines, costs and expenses (including reasonable legal fees) arising from your products, Content, orders, payments, dealings with your Customers, use of the Service, breach of these Terms, or violation of any law or third-party right.",
     ],
   },
   {
-    title: "18. Changes to These Terms",
+    title: "18. Force Majeure",
     body: [
-      "We may update these Terms from time to time. Material changes will be communicated through the page owner dashboard, and continued use of the service after such changes constitutes acceptance.",
+      "We are not responsible for any delay or failure caused by events beyond our reasonable control, including internet or power failures, outages of Meta or other third-party services, natural disasters, government actions, strikes or civil unrest.",
     ],
   },
   {
-    title: "19. Contact",
+    title: "19. Changes to These Terms",
     body: [
-      `For questions about these Terms, contact the ${APP_NAME} team through the support channel listed in your dashboard.`,
+      "We may update these Terms from time to time. We will post the updated Terms here with a new effective date and notify Page Owners of material changes through the dashboard. Continued use of the Service after the changes take effect means you accept them.",
+    ],
+  },
+  {
+    title: "20. Governing Law and Disputes",
+    body: [
+      `These Terms are governed by the laws of the People's Republic of Bangladesh. Please contact us first at ${CONTACT_EMAIL} so we can try to resolve any dispute informally within 30 days. If it cannot be resolved, the courts of Dhaka, Bangladesh have exclusive jurisdiction.`,
+    ],
+  },
+  {
+    title: "21. General",
+    body: [
+      "These Terms and our Privacy Policy are the entire agreement between you and us about the Service. If any provision is found unenforceable, the rest remain in effect. Our failure to enforce a provision is not a waiver. You may not assign these Terms without our consent; we may assign them in connection with a merger, acquisition or sale of assets.",
+    ],
+  },
+  {
+    title: "22. Contact Us",
+    body: [
+      `${LEGAL_NAME}, ${CONTACT_ADDRESS}. Email: ${CONTACT_EMAIL}. Facebook: ${SUPPORT_PAGE_URL}.`,
     ],
   },
 ];
-
-function DataHandlingParagraph() {
-  return (
-    <p className="text-base leading-relaxed text-gray-600 dark:text-gray-300">
-      Customer message content is not stored by the platform by default. See our{" "}
-      <Link to="/privacy-policy" className="text-brand-500 dark:text-brand-400 hover:underline font-medium">
-        Privacy Policy
-      </Link>{" "}
-      for the full description of what data is collected and how it is used.
-    </p>
-  );
-}
 
 export default function TermsCondition() {
   return (
@@ -177,6 +193,14 @@ export default function TermsCondition() {
           </p>
         </div>
 
+        <div className="mb-12 rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-800/40">
+          <h2 className="text-base font-bold text-gray-900 dark:text-white mb-3">Summary</h2>
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+            {SUMMARY.map((line) => <li key={line}>{line}</li>)}
+          </ul>
+          <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">This summary is for convenience. The full text below is what applies.</p>
+        </div>
+
         <div className="prose prose-sm dark:prose-invert max-w-none">
           <div className="space-y-10">
             {SECTIONS.map((section) => (
@@ -185,19 +209,11 @@ export default function TermsCondition() {
                   {section.title}
                 </h2>
                 <div className="space-y-4">
-                  {section.title === "5. Data Handling and Retention" ? (
-                    <>
-                      <p className="text-base leading-relaxed text-gray-600 dark:text-gray-300">{section.body[0]}</p>
-                      <p className="text-base leading-relaxed text-gray-600 dark:text-gray-300">{section.body[1]}</p>
-                      <DataHandlingParagraph />
-                    </>
-                  ) : (
-                    section.body.map((paragraph, idx) => (
-                      <p key={idx} className="text-base leading-relaxed text-gray-600 dark:text-gray-300">
-                        {paragraph}
-                      </p>
-                    ))
-                  )}
+                  {section.body.map((paragraph, idx) => (
+                    <p key={idx} className="text-base leading-relaxed text-gray-600 dark:text-gray-300">
+                      {paragraph}
+                    </p>
+                  ))}
                 </div>
               </section>
             ))}
