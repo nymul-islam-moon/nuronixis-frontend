@@ -76,3 +76,28 @@
 .sidebar:hover .menu-item-text   { display: inline !important; }
 .sidebar:hover .menu-item-arrow  { display: block !important; }
 .sidebar:hover .menu-dropdown    { display: flex  !important; }
+
+/* ── Tables on small screens ──
+   Tables live in overflow-x-auto cards. Below lg, keep each cell on one line
+   so columns never squeeze into each other (the card scrolls sideways
+   instead), and pin the row-actions (⋮) column to the right edge so it's
+   always reachable. Cells that must wrap (message bodies, long reasons) use
+   an inner element with its own whitespace-* class, which wins. */
+@media (max-width: 1023px) {
+  table th,
+  table td {
+    white-space: nowrap;
+  }
+  table:has(button[title="Actions"]) tr > th:last-child,
+  table:has(button[title="Actions"]) tr > td:has(button[title="Actions"]) {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background-color: #fff;
+    box-shadow: -8px 0 8px -8px rgb(0 0 0 / 0.15);
+  }
+  .dark table:has(button[title="Actions"]) tr > th:last-child,
+  .dark table:has(button[title="Actions"]) tr > td:has(button[title="Actions"]) {
+    background-color: rgb(17 24 39);
+  }
+}

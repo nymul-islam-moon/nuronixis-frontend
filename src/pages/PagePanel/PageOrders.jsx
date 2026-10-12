@@ -380,7 +380,8 @@ function SectionRow({ group, sec, busyId, onShow, onApprove, onDelete }) {
           {sec.status?.replace(/_/g, " ")}
         </span>
       </td>
-      <td colSpan={2} className="px-4 py-3 text-right">
+      <td className="px-4 py-3" />
+      <td className="px-4 py-3 text-right">
         <KebabMenu items={[
           { label: "View", onClick: () => onShow(sec) },
           ...(isPending ? [

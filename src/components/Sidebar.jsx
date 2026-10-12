@@ -109,17 +109,18 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
 
   return (
     <>
-      {/* Mobile overlay */}
+      {/* Mobile overlay — above the sticky header (z-99999) so the open drawer
+          and its logo are never covered by it. */}
       {sidebarToggle && (
         <div
-          className="fixed inset-0 z-[9998] bg-black/40 lg:hidden"
+          className="fixed inset-0 z-[100000] bg-black/40 lg:hidden"
           onClick={() => setSidebarToggle(false)}
         />
       )}
 
       <aside
         className={[
-          "sidebar fixed left-0 top-0 z-[9998] flex h-screen w-[290px] flex-col overflow-y-hidden",
+          "sidebar fixed left-0 top-0 z-[100001] flex h-screen w-[290px] max-w-[85vw] flex-col overflow-y-hidden lg:z-[9998] lg:max-w-none",
           "border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900",
           "transition-all duration-300 ease-in-out",
           "lg:static lg:translate-x-0",
@@ -129,7 +130,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
         {/* ── Logo ── */}
         <div
           className={[
-            "sidebar-header flex items-center gap-2 pt-8 pb-7 px-5 border-b border-gray-200 dark:border-gray-800",
+            "sidebar-header flex items-center gap-2 pt-5 pb-5 lg:pt-8 lg:pb-7 px-5 border-b border-gray-200 dark:border-gray-800",
             collapsed ? "lg:justify-center" : "justify-between",
           ].join(" ")}
         >
@@ -143,6 +144,17 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
           <a href="/" className={`logo-icon ${collapsed ? "lg:flex" : "hidden"} hidden items-center justify-center`}>
             <BrandLogo className="w-9 h-9 rounded-full" />
           </a>
+
+          {/* Close (mobile drawer) */}
+          <button
+            onClick={() => setSidebarToggle(false)}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5 lg:hidden"
+            aria-label="Close sidebar"
+          >
+            <svg className="fill-current" width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path fillRule="evenodd" clipRule="evenodd" d="M6.21967 7.28131C5.92678 6.98841 5.92678 6.51354 6.21967 6.22065C6.51256 5.92775 6.98744 5.92775 7.28033 6.22065L11.999 10.9393L16.7176 6.22078C17.0105 5.92789 17.4854 5.92788 17.7782 6.22078C18.0711 6.51367 18.0711 6.98855 17.7782 7.28144L13.0597 12L17.7782 16.7186C18.0711 17.0115 18.0711 17.4863 17.7782 17.7792C17.4854 18.0721 17.0105 18.0721 16.7176 17.7792L11.999 13.0607L7.28033 17.7794C6.98744 18.0722 6.51256 18.0722 6.21967 17.7794C5.92678 17.4865 5.92678 17.0116 6.21967 16.7187L10.9384 12L6.21967 7.28131Z" />
+            </svg>
+          </button>
         </div>
 
         {/* ── Nav ── */}

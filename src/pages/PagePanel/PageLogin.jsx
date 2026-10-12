@@ -57,7 +57,7 @@ export default function PageLogin() {
   }
 
   return (
-    <div className="relative min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col justify-center items-center p-4 sm:p-6 font-sans selection:bg-brand-500 selection:text-white">
+    <div className="relative min-h-screen overflow-x-hidden bg-slate-50 dark:bg-slate-950 flex flex-col justify-center items-center p-4 sm:p-6 font-sans selection:bg-brand-500 selection:text-white">
       {/* Background ambient radial gradients */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-brand-500/10 dark:bg-brand-500/15 rounded-full blur-3xl pointer-events-none" />
 
