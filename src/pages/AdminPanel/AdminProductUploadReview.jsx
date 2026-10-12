@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
+import { ViewButton } from "../../components/ViewModal";
 import Pagination from "../../components/Pagination";
 import ApprovalProgressBar from "../../components/ApprovalProgressBar";
 import { useApprovalJobs } from "../../context/ApprovalJobContext";
@@ -487,7 +488,7 @@ export default function AdminProductUploadReview() {
               <table className="min-w-full">
                 <thead>
                   <tr className="border-b border-gray-100 dark:border-gray-800">
-                    {["Product", "Category", "Price", "Stock", "Actions"].map((h) => (
+                    {["Product", "Price", "Actions"].map((h) => (
                       <th key={h} className="px-5 py-3 sm:px-6 text-left">
                         <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
                       </th>
@@ -502,20 +503,6 @@ export default function AdminProductUploadReview() {
                         <p className="text-sm font-medium text-gray-800 dark:text-white/90 leading-snug">
                           {upload.product_name}
                         </p>
-                        {upload.post_link && (
-                          <a
-                            href={upload.post_link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mt-0.5 inline-block text-xs text-blue-500 dark:text-blue-400 hover:underline truncate max-w-[18rem]"
-                          >
-                            {upload.post_link}
-                          </a>
-                        )}
-                      </td>
-                      {/* Category */}
-                      <td className="px-5 py-4 sm:px-6">
-                        <span className="text-sm text-gray-600 dark:text-gray-300">{upload.category || "—"}</span>
                       </td>
                       {/* Price */}
                       <td className="px-5 py-4 sm:px-6">
@@ -523,20 +510,9 @@ export default function AdminProductUploadReview() {
                           {upload.price != null ? `৳${Math.round(upload.price)}` : "—"}
                         </span>
                       </td>
-                      {/* Stock */}
-                      <td className="px-5 py-4 sm:px-6">
-                        <span className="text-sm text-gray-600 dark:text-gray-300">
-                          {upload.stock != null ? upload.stock : "—"}
-                        </span>
-                      </td>
                       {/* Actions */}
                       <td className="px-5 py-4 sm:px-6">
-                        <button
-                          onClick={() => { setSelectedUpload(upload); setActiveModal("detail"); }}
-                          className="px-3 py-1.5 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-500/20 text-xs font-medium transition-colors whitespace-nowrap"
-                        >
-                          View & Act
-                        </button>
+                        <ViewButton onClick={() => { setSelectedUpload(upload); setActiveModal("detail"); }} />
                       </td>
                     </tr>
                   ))}

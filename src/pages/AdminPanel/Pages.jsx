@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout";
 import KebabMenu from "../../components/KebabMenu";
+import { ViewButton } from "../../components/ViewModal";
 import { ConfirmModal } from "../../components/Modal";
 import { ErrorAlert } from "../../components/Alert";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
@@ -13,11 +14,6 @@ import {
   registerPage,
   deletePage,
 } from "../../api";
-
-function fmtDate(iso) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-}
 
 function MetaBadge({ connected }) {
   return connected ? (
@@ -144,10 +140,8 @@ export default function Pages() {
                 <thead className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Page Name</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Username</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Meta</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">LLM</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Created</th>
                     <th className="px-6 py-3 text-right text-xs font-semibold text-slate-700 dark:text-slate-300">Actions</th>
                   </tr>
                 </thead>
@@ -156,9 +150,6 @@ export default function Pages() {
                     <tr key={page.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
                       <td className="px-6 py-4 text-sm font-semibold text-slate-900 dark:text-white">
                         {page.page_name || "Unnamed"}
-                      </td>
-                      <td className="px-6 py-4 text-sm font-mono text-slate-600 dark:text-slate-400">
-                        {page.page_username || "—"}
                       </td>
                       <td className="px-6 py-4">
                         <MetaBadge connected={page.is_meta_connected} />
@@ -178,16 +169,15 @@ export default function Pages() {
                           );
                         })()}
                       </td>
-                      <td className="px-6 py-4 text-xs text-slate-600 dark:text-slate-400">
-                        {fmtDate(page.created_at)}
-                      </td>
                       <td className="px-6 py-4 text-right">
-                        <KebabMenu
-                          items={[
-                            { label: "View Details", onClick: () => navigate(`/admin/pages/${page.id}`) },
-                            { label: "Delete", onClick: () => pageDelete.open(page), danger: true },
-                          ]}
-                        />
+                        <div className="flex items-center justify-end gap-2">
+                          <ViewButton onClick={() => navigate(`/admin/pages/${page.id}`)} />
+                          <KebabMenu
+                            items={[
+                              { label: "Delete", onClick: () => pageDelete.open(page), danger: true },
+                            ]}
+                          />
+                        </div>
                       </td>
                     </tr>
                   ))}

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchPages } from "../api";
 import Layout from "../components/Layout";
+import { ViewButton } from "../components/ViewModal";
 import OnboardingTour from "../components/OnboardingTour";
 import MetaConnectionCard from "../components/MetaConnectionCard";
 import { ErrorAlert, InfoAlert, SuccessAlert } from "../components/Alert";
@@ -215,9 +216,9 @@ export default function Dashboard() {
                 <thead className="bg-slate-50 dark:bg-slate-900/80 text-[11px] text-slate-500 dark:text-slate-400 font-extrabold uppercase tracking-wider">
                   <tr>
                     <th className="px-6 py-4">Page Name</th>
-                    <th className="px-6 py-4">Username</th>
                     <th className="px-6 py-4">Status</th>
                     <th className="px-6 py-4">LLM Status</th>
+                    <th className="px-6 py-4"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -235,9 +236,6 @@ export default function Dashboard() {
                         <td className="px-6 py-4 font-bold text-slate-900 dark:text-white truncate max-w-[180px]">
                           {p.page_name}
                         </td>
-                        <td className="px-6 py-4 font-mono text-xs text-slate-600 dark:text-slate-400">
-                          @{p.page_username}
-                        </td>
                         <td className="px-6 py-4">
                           <Badge active={p.is_active} />
                         </td>
@@ -253,6 +251,9 @@ export default function Dashboard() {
                               Disabled
                             </span>
                           )}
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <ViewButton onClick={() => navigate(`/admin/pages/${p.id}`)} />
                         </td>
                       </tr>
                     ))
