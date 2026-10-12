@@ -31,6 +31,7 @@ import PageSubscription from "./pages/PagePanel/PageSubscription";
 import BusinessProfileForm from "./pages/PagePanel/BusinessProfileForm";
 import ProductManagement from "./pages/PagePanel/ProductManagement";
 import PageProducts from "./pages/PagePanel/PageProducts";
+import MetaSelectPage from "./pages/PagePanel/MetaSelectPage";
 
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem("admin_token");
@@ -165,6 +166,8 @@ export default function App() {
         <Route element={<PageAuthLayout />}>
           {/* Business info setup — open once authenticated (no business-gate here) */}
           <Route path="/page/business-info" element={<BusinessProfileForm isRequired={true} />} />
+          {/* Facebook Page picker after Facebook Login — reachable before business info is filled */}
+          <Route path="/page/meta/select-page" element={<MetaSelectPage />} />
 
           {/* Every other page panel route — also requires business info to be filled */}
           <Route element={<PageBusinessLayout />}>

@@ -642,6 +642,46 @@ export async function pageMe() {
   return data.data;
 }
 
+// ── Connect Facebook Page (Facebook Login for Business) ─────────────────
+async function _pageJson(res, fallback) {
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || data.detail || fallback);
+  return data.data;
+}
+
+export async function getMetaOAuthStartUrl() {
+  const res = await authedFetch(`${BASE}/api/page/meta/oauth/start`, {}, "page");
+  return (await _pageJson(res, "Could not start the Facebook connection.")).url;
+}
+
+export async function getMetaSelection(sid) {
+  const res = await authedFetch(`${BASE}/api/page/meta/oauth/selection?sid=${encodeURIComponent(sid)}`, {}, "page");
+  return (await _pageJson(res, "This page selection has expired.")).pages;
+}
+
+export async function selectMetaPage(sid, metaPageId) {
+  const res = await authedFetch(`${BASE}/api/page/meta/oauth/select`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ selection_id: sid, meta_page_id: metaPageId }),
+  }, "page");
+  return _pageJson(res, "Could not connect this Page.");
+}
+
+export async function disconnectMyMeta() {
+  const res = await authedFetch(`${BASE}/api/page/meta/disconnect`, { method: "POST" }, "page");
+  return _pageJson(res, "Could not disconnect the Facebook Page.");
+}
+
+// Public: status of a Meta data-deletion request (shown on /data-deletion?code=).
+export async function getDataDeletionStatus(code) {
+  const res = await fetch(`${BASE}/api/meta/data-deletion-status?code=${encodeURIComponent(code)}`);
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || data.detail || "Unknown confirmation code.");
+  return data.data;
+}
+
 export async function pageMeAccount() {
   const res = await fetch(`${BASE}/api/page/me/account`, { headers: _pageAuthHeaders() });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
