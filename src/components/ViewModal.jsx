@@ -1,17 +1,5 @@
-/* Read-only "View" for a table row: tables keep only the key columns,
-   everything else is shown here as a label / value list. */
-
-export function ViewButton({ onClick, label = "View" }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-md border border-brand-500 px-3 py-1 text-xs font-medium text-brand-600 hover:bg-brand-500 hover:text-white dark:text-brand-400 dark:hover:text-white"
-    >
-      {label}
-    </button>
-  );
-}
+/* Read-only "View" for a table row (opened from the row's ⋮ menu): tables
+   keep only the key columns, everything else is shown here as a label / value list. */
 
 // fields: [{ label, value }] — value can be text or JSX; null/""/undefined render as "—".
 export default function ViewModal({ title, subtitle, fields = [], onClose, children }) {
