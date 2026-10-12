@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { logoutSession } from "../utils/clearCache";
 import BrandLogo from "./BrandLogo";
 
@@ -95,7 +95,10 @@ function DotsIcon({ collapsed }) {
 }
 
 export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
-  const [openSection, setOpenSection] = useState(null);
+  const { pathname } = useLocation();
+  const [openSection, setOpenSection] = useState(
+    ["/admin/settings", "/admin/legal"].includes(pathname) ? "Settings" : null
+  );
 
   /* true = 90px icon-only on desktop, visible on mobile */
   const collapsed = sidebarToggle;
@@ -393,6 +396,18 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                             }
                           >
                             System Settings
+                          </NavLink>
+                        </li>
+                      )}
+                      {isAdmin && (
+                        <li>
+                          <NavLink
+                            to="/admin/legal"
+                            className={({ isActive }) =>
+                              `menu-dropdown-item ${isActive ? "menu-dropdown-item-active" : "menu-dropdown-item-inactive"} w-full text-left`
+                            }
+                          >
+                            Legal Pages
                           </NavLink>
                         </li>
                       )}
