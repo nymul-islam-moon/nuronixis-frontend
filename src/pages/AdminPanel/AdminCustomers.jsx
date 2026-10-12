@@ -6,13 +6,12 @@ import {
   fetchAdminCustomers,
   deleteAdminCustomer,
   deleteAllCustomersForPage,
-  eraseCustomerData,
   fetchPages,
 } from "../../api";
 
 export default function AdminCustomers() {
   const [selectedPage, setSelectedPage] = useState("all");
-  const [confirm, setConfirm] = useState(null); // {kind: 'row'|'all'|'erase', id?, label, pageId?, psid?}
+  const [confirm, setConfirm] = useState(null); // {kind: 'row'|'all', id?, label}
   const qc = useQueryClient();
 
   const { data: pagesData } = useQuery({
@@ -38,14 +37,6 @@ export default function AdminCustomers() {
   const clearAll = useMutation({
     mutationFn: (pageId) => deleteAllCustomersForPage(pageId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-customers"] }),
-  });
-
-  const erase = useMutation({
-    mutationFn: ({ pageId, psid }) => eraseCustomerData(pageId, psid),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin-customers"] });
-      setConfirm(null);
-    },
   });
 
   const pageOptions = useMemo(() => {
@@ -119,13 +110,6 @@ export default function AdminCustomers() {
                   <td className="px-4 py-3 text-gray-500 dark:text-gray-400">{r.updated_at ? new Date(r.updated_at).toLocaleString() : "—"}</td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     <button
-                      onClick={() => { erase.reset(); setConfirm({ kind: "erase", label: r.customer_name, pageId: r.page_id, psid: r.psid }); }}
-                      className="mr-2 rounded-md bg-red-600 px-3 py-1 text-xs font-medium text-white hover:bg-red-700"
-                      title="Delete everything stored about this customer (data deletion request)"
-                    >
-                      Erase all data
-                    </button>
-                    <button
                       onClick={() => setConfirm({ kind: "row", id: r.id, label: r.customer_name })}
                       className="rounded-md border border-red-500 px-3 py-1 text-xs font-medium text-red-500 hover:bg-red-500 hover:text-white"
                     >
@@ -143,37 +127,29 @@ export default function AdminCustomers() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900">
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-              {confirm.kind === "erase" ? "Erase all data for this customer?" : confirm.kind === "row" ? "Delete this customer?" : "Clear all customer data?"}
+              {confirm.kind === "row" ? "Delete this customer?" : "Clear all customer data?"}
             </h3>
             <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-              {confirm.kind === "erase"
-                ? <>This permanently deletes everything stored about <b>{confirm.label}</b> on this page: orders (reserved stock is released), saved address, conversation history, back-in-stock requests and logs. Use this for a data deletion request.</>
-                : confirm.kind === "row"
+              {confirm.kind === "row"
                 ? <>This will remove the saved address for <b>{confirm.label}</b>. Orders and message history are not affected.</>
                 : <>This will remove every saved customer for <b>{confirm.label}</b>. Orders and message history are not affected.</>}
             </p>
-            {confirm.kind === "erase" && erase.isError && (
-              <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-400">{erase.error.message}</p>
-            )}
             <div className="mt-5 flex justify-end gap-2">
               <button
                 onClick={() => setConfirm(null)}
-                disabled={erase.isPending}
                 className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
               >
                 Cancel
               </button>
               <button
                 onClick={() => {
-                  if (confirm.kind === "erase") { erase.mutate({ pageId: confirm.pageId, psid: confirm.psid }); return; }
                   if (confirm.kind === "row") deleteRow.mutate(confirm.id);
                   else clearAll.mutate(selectedPage);
                   setConfirm(null);
                 }}
-                disabled={erase.isPending}
-                className="rounded-lg border border-red-500 bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600 disabled:opacity-60"
+                className="rounded-lg border border-red-500 bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600"
               >
-                {confirm.kind === "erase" ? (erase.isPending ? "Erasing…" : "Erase all data") : confirm.kind === "row" ? "Delete" : "Clear all"}
+                {confirm.kind === "row" ? "Delete" : "Clear all"}
               </button>
             </div>
           </div>
