@@ -26,6 +26,7 @@ import AdminProfile from "./pages/AdminPanel/AdminProfile";
 import AdminLlmStats from "./pages/AdminPanel/AdminLlmStats";
 import AdminTtfv from "./pages/AdminPanel/AdminTtfv";
 import AdminSettings from "./pages/AdminPanel/AdminSettings";
+import AdminLegalPages from "./pages/AdminPanel/AdminLegalPages";
 import PageLogin from "./pages/PagePanel/PageLogin";
 import PageOrders from "./pages/PagePanel/PageOrders";
 import PageSubscription from "./pages/PagePanel/PageSubscription";
@@ -164,6 +165,7 @@ export default function App() {
         <Route path="/admin/llm-stats" element={<ProtectedRoute><AdminLlmStats /></ProtectedRoute>} />
         <Route path="/admin/ttfv" element={<ProtectedRoute><AdminTtfv /></ProtectedRoute>} />
         <Route path="/admin/settings" element={<ProtectedRoute><AdminSettings /></ProtectedRoute>} />
+        <Route path="/admin/legal" element={<ProtectedRoute><AdminLegalPages /></ProtectedRoute>} />
         {/* All /page/* routes — token validated once by PageAuthLayout */}
         <Route element={<PageAuthLayout />}>
           {/* Business info setup — open once authenticated (no business-gate here) */}
