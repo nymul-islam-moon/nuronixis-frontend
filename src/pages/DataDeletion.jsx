@@ -5,6 +5,7 @@ import ThemeToggle from "../components/ThemeToggle";
 import {
   APP_NAME, SUPPORT_PAGE_URL, CONTACT_EMAIL, MESSAGE_RETENTION_DAYS, ERASE_COMMAND_EN, ERASE_COMMAND_BN,
 } from "../constants/legal";
+import BrandLogo from "../components/BrandLogo";
 
 const EFFECTIVE_DATE = "October 7, 2026";
 
@@ -86,7 +87,7 @@ export default function DataDeletion() {
       <header className="border-b border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-gray-900/60 backdrop-blur sticky top-0 z-10">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3">
-            <img src="/nuronixis-logo.png" className="w-10 h-10 rounded-full object-cover shadow-sm" alt={APP_NAME} />
+            <BrandLogo className="w-10 h-10 rounded-full shadow-sm" />
             <span className="text-lg font-bold text-gray-900 dark:text-white">{APP_NAME}</span>
           </Link>
           <div className="flex items-center gap-3">
@@ -138,7 +139,7 @@ export default function DataDeletion() {
       <footer className="border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/40">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <img src="/nuronixis-logo.png" className="w-8 h-8 rounded-full object-cover shadow-sm" alt={APP_NAME} />
+            <BrandLogo className="w-8 h-8 rounded-full shadow-sm" />
             <span className="text-sm text-gray-500 dark:text-gray-400">
               © {new Date().getFullYear()} {APP_NAME}. All rights reserved.
             </span>

@@ -4,6 +4,7 @@ import { pageLogin, pageMe, getBusinessProfileStatus } from "../../api";
 import { useDarkMode } from "../../context/DarkModeContext";
 import { useLogin } from "../../hooks/useLogin";
 import { PasswordToggle } from "../../components/PasswordToggle";
+import BrandLogo from "../../components/BrandLogo";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -82,11 +83,7 @@ export default function PageLogin() {
           <div className="flex flex-col items-center text-center space-y-3">
             <div className="relative">
               <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-brand-500 to-indigo-600 opacity-40 blur-lg" />
-              <img
-                src="/nuronixis-logo.png"
-                className="relative w-20 h-20 rounded-2xl object-cover ring-2 ring-white/20 shadow-xl"
-                alt={APP_NAME}
-              />
+              <BrandLogo className="relative w-20 h-20 rounded-2xl ring-2 ring-white/20 shadow-xl" />
             </div>
 
             <div className="space-y-1">

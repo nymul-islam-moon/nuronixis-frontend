@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import { fetchAdminMe } from "../../api";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
+import BrandLogo from "../../components/BrandLogo";
 
 export default function AdminProfile() {
   const { data, isLoading, error } = useQuery({
@@ -37,11 +38,7 @@ export default function AdminProfile() {
               {/* Avatar Container */}
               <div className="relative shrink-0">
                 <div className="w-24 h-24 overflow-hidden rounded-2xl border-2 border-white/20 bg-slate-800/80 backdrop-blur-md shadow-2xl flex items-center justify-center p-1">
-                  <img
-                    src="/nuronixis-logo.png"
-                    alt="admin avatar"
-                    className="w-full h-full object-cover rounded-xl"
-                  />
+                  <BrandLogo className="w-full h-full rounded-xl" />
                 </div>
                 <span className="absolute -bottom-1 -right-1 flex h-4 w-4">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>

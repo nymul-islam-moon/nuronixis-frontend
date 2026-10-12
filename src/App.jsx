@@ -4,6 +4,7 @@ import { pageMe, getBusinessProfileStatus } from "./api";
 import { ApprovalJobProvider } from "./context/ApprovalJobContext";
 import { DarkModeProvider } from "./context/DarkModeContext";
 import { logError } from "./logger";
+import { BrandFavicon } from "./components/BrandLogo";
 import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import Placeholder from "./pages/Placeholder";
@@ -137,6 +138,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <BrandFavicon />
       <ApprovalJobProvider>
       <DarkModeProvider>
       <Routes>

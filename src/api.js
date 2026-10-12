@@ -576,7 +576,8 @@ export async function authedFetch(url, opts = {}, tokenKind = "admin") {
   const attempt = () => {
     const token = localStorage.getItem(accessKey);
     const headers = {
-      "Content-Type": "application/json",
+      // FormData bodies need the browser-generated multipart boundary.
+      ...(opts.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
       ...(opts.headers || {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     };
@@ -1363,4 +1364,31 @@ export async function fetchProductCostSummary(pageId) {
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load cost summary.");
   return data;
+}
+
+// ── Website branding (Admin → Settings → Branding) ──────────────────────
+// Public: every page reads the logo from here. logo_url is a backend path
+// (/media/site/branding/...), made absolute against the API host.
+export async function fetchSiteBranding() {
+  const res = await fetch(`${BASE}/api/site/branding`);
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load branding.");
+  const logo = data.data?.logo_url;
+  return { logoUrl: logo ? `${BASE}${logo}` : null };
+}
+
+export async function uploadSiteLogo(file) {
+  const body = new FormData();
+  body.append("file", file);
+  const res = await adminFetch(`${BASE}/api/admin/site/branding/logo`, { method: "POST", body });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to upload logo.");
+  return data.data;
+}
+
+export async function deleteSiteLogo() {
+  const res = await adminFetch(`${BASE}/api/admin/site/branding/logo`, { method: "DELETE" });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to remove logo.");
+  return data.data;
 }
