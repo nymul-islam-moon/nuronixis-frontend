@@ -3,6 +3,7 @@ import { adminLogin, fetchAdminMe } from "../../api";
 import { useDarkMode } from "../../context/DarkModeContext";
 import { useLogin } from "../../hooks/useLogin";
 import { PasswordToggle } from "../../components/PasswordToggle";
+import BrandLogo from "../../components/BrandLogo";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -42,11 +43,7 @@ export default function Login() {
             <div className="flex flex-col items-center text-center space-y-3">
               <div className="relative">
                 <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-brand-500 to-indigo-600 opacity-40 blur-lg" />
-                <img
-                  src="/nuronixis-logo.png"
-                  className="relative w-20 h-20 rounded-2xl object-cover ring-2 ring-white/20 shadow-xl"
-                  alt={APP_NAME}
-                />
+                <BrandLogo className="relative w-20 h-20 rounded-2xl ring-2 ring-white/20 shadow-xl" />
               </div>
               <div>
                 <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -160,11 +157,7 @@ export default function Login() {
             {/* Logo Badge */}
             <div className="inline-block relative">
               <div className="absolute -inset-2 rounded-3xl bg-brand-500/30 blur-xl" />
-              <img
-                src="/nuronixis-logo.png"
-                className="relative w-24 h-24 rounded-3xl object-cover ring-2 ring-white/20 shadow-2xl mx-auto"
-                alt={APP_NAME}
-              />
+              <BrandLogo className="relative w-24 h-24 rounded-3xl ring-2 ring-white/20 shadow-2xl mx-auto" />
             </div>
 
             <div className="space-y-2">

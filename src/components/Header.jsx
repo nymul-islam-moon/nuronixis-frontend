@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useDarkMode } from "../context/DarkModeContext";
 import ThemeToggle from "./ThemeToggle";
 import { logoutSession } from "../utils/clearCache";
+import BrandLogo from "./BrandLogo";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -75,7 +76,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
 
           {/* Mobile logo */}
           <a href="/" className="lg:hidden flex items-center gap-2">
-            <img src="/nuronixis-logo.png" className="w-8 h-8 rounded-full object-cover" alt={APP_NAME} />
+            <BrandLogo className="w-8 h-8 rounded-full" />
           </a>
 
           {/* Mobile three-dot menu button */}
@@ -200,7 +201,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
               className="flex items-center gap-2 text-gray-700 dark:text-gray-400"
               aria-label="User menu"
             >
-              <img src="/nuronixis-logo.png" className="w-11 h-11 rounded-full object-cover ring-2 ring-brand-500/30" alt={APP_NAME} />
+              <BrandLogo className="w-11 h-11 rounded-full ring-2 ring-brand-500/30" />
               <span className="hidden text-sm font-medium sm:block">{displayName}</span>
               <svg
                 className={`stroke-gray-500 dark:stroke-gray-400 transition-transform ${userOpen ? "rotate-180" : ""}`}
