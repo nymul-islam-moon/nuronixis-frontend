@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
-import ViewModal, { ViewButton } from "../../components/ViewModal";
+import ViewModal from "../../components/ViewModal";
+import KebabMenu from "../../components/KebabMenu";
 import {
   fetchAdaptiveOverview,
   fetchAdaptiveProducts,
@@ -115,7 +116,7 @@ function ProductsTable({ items }) {
               </td>
               <td className="px-5 py-3"><Chip label={p.normalization_status || "unprocessed"} palette={STATUS_COLORS} /></td>
               <td className="px-5 py-3 text-xs text-gray-500 dark:text-gray-400">{fmtUpdated(p.updated_at)}</td>
-              <td className="px-5 py-3 text-right"><ViewButton onClick={() => setView(p)} /></td>
+              <td className="px-5 py-3 text-right"><KebabMenu items={[{ label: "View", onClick: () => setView(p) }]} /></td>
             </tr>
           ))}
         </tbody>

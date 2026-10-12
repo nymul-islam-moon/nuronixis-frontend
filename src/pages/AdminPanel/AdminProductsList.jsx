@@ -6,7 +6,8 @@ import { fetchPages, fetchAdminProducts, fetchProductCostSummary, bulkProductAct
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { useConfirmAction } from "../../hooks/useConfirmAction";
 import { ConfirmModal } from "../../components/Modal";
-import ViewModal, { ViewButton } from "../../components/ViewModal";
+import ViewModal from "../../components/ViewModal";
+import KebabMenu from "../../components/KebabMenu";
 
 export default function AdminProductsList() {
   const queryClient = useQueryClient();
@@ -255,7 +256,7 @@ export default function AdminProductsList() {
                             </span>
                           </td>
                           <td className="px-6 py-4 text-right">
-                            <ViewButton onClick={() => setViewProduct(product)} />
+                            <KebabMenu items={[{ label: "View", onClick: () => setViewProduct(product) }]} />
                           </td>
                         </tr>
                       ))

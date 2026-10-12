@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import Layout from "../../components/Layout";
-import { ViewButton } from "../../components/ViewModal";
+import KebabMenu from "../../components/KebabMenu";
 import { usePageAuthGuard } from "../../hooks/useAuthGuard";
 import {
   fetchAllOrders,
@@ -381,25 +381,19 @@ function SectionRow({ group, sec, busyId, onShow, onApprove, onDelete }) {
         </span>
       </td>
       <td colSpan={2} className="px-4 py-3 text-right">
-        <div className="flex items-center justify-end gap-1.5">
-          <ViewButton onClick={() => onShow(sec)} />
-          {isPending && (
-            <>
-              <button
-                onClick={() => onDelete(sec)}
-                className="px-3 py-1.5 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/50 hover:bg-rose-100 rounded-xl text-xs font-extrabold transition-all">
-                Delete
-              </button>
-              <button
-                onClick={() => onApprove(sec)}
-                disabled={busyId === sec.id || windowClosed}
-                title={windowClosed ? "Meta window closed — customer will not receive automated message" : ""}
-                className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-500 active:scale-[0.98] text-white rounded-xl text-xs font-extrabold transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md shadow-brand-600/20">
-                {busyId === sec.id ? "…" : "Approve"}
-              </button>
-            </>
-          )}
-        </div>
+        <KebabMenu items={[
+          { label: "View", onClick: () => onShow(sec) },
+          ...(isPending ? [
+            {
+              label: busyId === sec.id ? "Approving…" : "Approve",
+              onClick: () => onApprove(sec),
+              disabled: busyId === sec.id || windowClosed,
+              title: windowClosed ? "Meta window closed — customer will not receive automated message" : undefined,
+            },
+            "divider",
+            { label: "Delete", onClick: () => onDelete(sec), danger: true },
+          ] : []),
+        ]} />
       </td>
     </tr>
   );
@@ -460,18 +454,15 @@ function GroupRow({ group, expanded, onToggle, onShow, onShowSection, onWrongPay
           </span>
         </td>
         <td className="px-4 py-4 text-right">
-          <div className="flex items-center justify-end gap-1.5">
-            <ViewButton onClick={onShow} />
-            {hasCorrectable && (
-              <button
-                onClick={onWrongPayment}
-                disabled={windowClosed}
-                title={windowClosed ? "Meta window closed — customer cannot be messaged" : "Ask customer to resubmit payment info"}
-                className="px-3 py-1.5 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/50 hover:bg-orange-100 rounded-xl text-xs font-extrabold transition-all disabled:opacity-40 disabled:cursor-not-allowed">
-                Wrong Payment
-              </button>
-            )}
-          </div>
+          <KebabMenu items={[
+            { label: "View", onClick: onShow },
+            ...(hasCorrectable ? [{
+              label: "Wrong Payment",
+              onClick: onWrongPayment,
+              disabled: windowClosed,
+              title: windowClosed ? "Meta window closed — customer cannot be messaged" : "Ask customer to resubmit payment info",
+            }] : []),
+          ]} />
         </td>
       </tr>
       {(canExpand ? expanded : true) && sections.map((sec) => (

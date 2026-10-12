@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
-import { ViewButton } from "../../components/ViewModal";
+import KebabMenu from "../../components/KebabMenu";
 import Pagination from "../../components/Pagination";
 import { ConfirmModal } from "../../components/Modal";
 import { StatusBadge } from "../../components/Badge";
@@ -324,24 +324,11 @@ export default function PageProducts() {
                         <ProductStatusBadge status={product.review_status} />
                       </td>
                       <td className="px-6 py-4">
-                        <div className="flex items-center gap-1.5">
-                          <ViewButton onClick={() => setSelectedProduct(product)} />
-                          <button
-                            onClick={() => openEdit(product)}
-                            className="px-3 py-1.5 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50 rounded-xl hover:bg-amber-100 text-xs font-extrabold transition-all"
-                          >
-                            Edit
-                          </button>
-                          {canDelete && (
-                            <button
-                              onClick={() => setDeleteTarget(product)}
-                              disabled={deleting}
-                              className="px-3 py-1.5 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/50 rounded-xl hover:bg-rose-100 text-xs font-extrabold transition-all disabled:opacity-40"
-                            >
-                              Delete
-                            </button>
-                          )}
-                        </div>
+                        <KebabMenu items={[
+                          { label: "View", onClick: () => setSelectedProduct(product) },
+                          { label: "Edit", onClick: () => openEdit(product) },
+                          ...(canDelete ? ["divider", { label: "Delete", onClick: () => setDeleteTarget(product), disabled: deleting, danger: true }] : []),
+                        ]} />
                       </td>
                     </tr>
                   ))

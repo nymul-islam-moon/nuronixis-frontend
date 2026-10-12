@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
-import ViewModal, { ViewButton } from "../../components/ViewModal";
+import ViewModal from "../../components/ViewModal";
+import KebabMenu from "../../components/KebabMenu";
 import { fetchAdminTtfv } from "../../api";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 
@@ -56,7 +57,7 @@ export default function AdminTtfv() {
                       <tr key={r.page_id} className="border-b border-gray-100 last:border-0 dark:border-gray-800">
                         <td className="px-4 py-3 text-gray-800 dark:text-white/90">{r.page_display}</td>
                         <td className="px-4 py-3 text-gray-800 dark:text-white/90 font-medium">{r.ttfv_human || <span className="text-amber-600 dark:text-amber-400">still onboarding</span>}</td>
-                        <td className="px-4 py-3 text-right"><ViewButton onClick={() => setView(r)} /></td>
+                        <td className="px-4 py-3 text-right"><KebabMenu items={[{ label: "View", onClick: () => setView(r) }]} /></td>
                       </tr>
                     ))}
                   </tbody>

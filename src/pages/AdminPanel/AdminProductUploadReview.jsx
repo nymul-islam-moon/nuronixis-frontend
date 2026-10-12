@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
-import { ViewButton } from "../../components/ViewModal";
+import KebabMenu from "../../components/KebabMenu";
 import Pagination from "../../components/Pagination";
 import ApprovalProgressBar from "../../components/ApprovalProgressBar";
 import { useApprovalJobs } from "../../context/ApprovalJobContext";
@@ -512,7 +512,7 @@ export default function AdminProductUploadReview() {
                       </td>
                       {/* Actions */}
                       <td className="px-5 py-4 sm:px-6">
-                        <ViewButton onClick={() => { setSelectedUpload(upload); setActiveModal("detail"); }} />
+                        <KebabMenu items={[{ label: "View", onClick: () => { setSelectedUpload(upload); setActiveModal("detail"); } }]} />
                       </td>
                     </tr>
                   ))}

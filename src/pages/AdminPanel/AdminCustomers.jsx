@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
-import ViewModal, { ViewButton } from "../../components/ViewModal";
+import ViewModal from "../../components/ViewModal";
+import KebabMenu from "../../components/KebabMenu";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import {
   fetchAdminCustomers,
@@ -104,14 +105,12 @@ export default function AdminCustomers() {
                   <td className="px-4 py-3 font-medium text-gray-800 dark:text-white/90">{r.customer_name}</td>
                   <td className="px-4 py-3 font-mono text-gray-700 dark:text-gray-300">{r.contact_phone}</td>
                   <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{r.page_name || r.page_id.slice(0, 8)}</td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                    <ViewButton onClick={() => setViewRow(r)} />
-                    <button
-                      onClick={() => setConfirm({ kind: "row", id: r.id, label: r.customer_name })}
-                      className="rounded-md border border-red-500 px-3 py-1 text-xs font-medium text-red-500 hover:bg-red-500 hover:text-white"
-                    >
-                      Delete
-                    </button>
+                  <td className="px-4 py-3 text-right">
+                    <KebabMenu items={[
+                      { label: "View", onClick: () => setViewRow(r) },
+                      "divider",
+                      { label: "Delete", onClick: () => setConfirm({ kind: "row", id: r.id, label: r.customer_name }), danger: true },
+                    ]} />
                   </td>
                 </tr>
               ))}

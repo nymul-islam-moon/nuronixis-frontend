@@ -2,7 +2,8 @@ import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
-import ViewModal, { ViewButton } from "../../components/ViewModal";
+import ViewModal from "../../components/ViewModal";
+import KebabMenu from "../../components/KebabMenu";
 import {
   fetchPages,
   fetchPageAccount, fetchPagePurchases, fetchPageCostSummary,
@@ -252,18 +253,15 @@ export default function PageAccounts() {
                         <td className="px-5 py-3 sm:px-6 text-sm text-gray-700 dark:text-gray-300">{fmtDate(p.created_at)}</td>
                         <td className="px-5 py-3 sm:px-6 text-sm text-gray-700 dark:text-gray-300 capitalize">{p.sku_type.replaceAll("_", " ")}</td>
                         <td className="px-5 py-3 sm:px-6 text-sm font-medium text-gray-800 dark:text-white/90">{fmtPrice(p.amount_paid_cents)}</td>
-                        <td className="px-5 py-3 sm:px-6 text-sm text-right whitespace-nowrap space-x-3">
-                          <ViewButton onClick={() => setViewPurchase(p)} />
-                          <button
-                            onClick={async () => {
+                        <td className="px-5 py-3 sm:px-6 text-right">
+                          <KebabMenu items={[
+                            { label: "View", onClick: () => setViewPurchase(p) },
+                            { label: "Download PDF", onClick: async () => {
                               setActionError(null);
                               try { await downloadAdminInvoicePdf(pageId, p.id); }
                               catch (e) { logError("downloadAdminInvoicePdf", { err: e.message }); setActionError(`Invoice download failed: ${e.message}`); }
-                            }}
-                            className="text-xs font-medium text-brand-500 hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-300"
-                          >
-                            Download PDF
-                          </button>
+                            } },
+                          ]} />
                         </td>
                       </tr>
                     ))}
@@ -325,14 +323,12 @@ export default function PageAccounts() {
                             {fp.stage}
                           </span>
                         </td>
-                        <td className="px-5 py-3 sm:px-6 text-right whitespace-nowrap space-x-3">
-                          <ViewButton onClick={() => setViewFailed(fp)} />
-                          <button
-                            onClick={() => handleDeleteFailed(fp.id)}
-                            className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
-                          >
-                            Delete
-                          </button>
+                        <td className="px-5 py-3 sm:px-6 text-right">
+                          <KebabMenu items={[
+                            { label: "View", onClick: () => setViewFailed(fp) },
+                            "divider",
+                            { label: "Delete", onClick: () => handleDeleteFailed(fp.id), danger: true },
+                          ]} />
                         </td>
                       </tr>
                     ))}
