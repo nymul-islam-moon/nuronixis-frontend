@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchPublicPlans } from "../api";
@@ -6,6 +7,14 @@ import BrandLogo from "../components/BrandLogo";
 import { SUPPORT_PAGE_URL } from "../constants/legal";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
+
+const NAV_LINKS = [
+  { href: "#features", label: "Features" },
+  { href: "#how-it-works", label: "How it works" },
+  { href: "#pricing", label: "Pricing" },
+  { href: "#why", label: `Why ${APP_NAME}` },
+  { href: "#contact", label: "Contact" },
+];
 
 const FEATURES = [
   {
@@ -108,7 +117,7 @@ function PricingSection() {
   }
 
   return (
-    <section id="pricing" className="bg-white dark:bg-gray-900/40 border-y border-gray-200 dark:border-gray-800">
+    <section id="pricing" className="scroll-mt-20 bg-white dark:bg-gray-900/40 border-y border-gray-200 dark:border-gray-800">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
@@ -224,42 +233,96 @@ function PricingSection() {
 }
 
 export default function Home() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Header */}
-      <header className="border-b border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-gray-900/60 backdrop-blur sticky top-0 z-10">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <BrandLogo className="w-12 h-12 rounded-full shadow-sm" />
-            <span className="text-lg font-bold text-gray-900 dark:text-white">{APP_NAME}</span>
-          </div>
-          <div className="flex items-center gap-3">
+    <div className="min-h-screen overflow-x-hidden bg-gray-50 dark:bg-gray-900">
+      {/* Header — section links on desktop; a sidebar drawer on phones. */}
+      <header className="border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-900/70 backdrop-blur sticky top-0 z-30">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+          <a href="#top" className="flex items-center gap-3">
+            <BrandLogo className="w-10 h-10 rounded-full shadow-sm" />
+            <span className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">{APP_NAME}</span>
+          </a>
+          <nav className="hidden md:flex items-center gap-1">
+            {NAV_LINKS.map((l) => (
+              <a
+                key={l.href}
+                href={l.href}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-white transition-colors"
+              >
+                {l.label}
+              </a>
+            ))}
+          </nav>
+          <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 transition-colors shadow-sm shadow-brand-500/25"
+            <button
+              onClick={() => setMenuOpen(true)}
+              className="md:hidden flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 text-gray-600 dark:border-gray-800 dark:text-gray-300"
+              aria-label="Open menu"
             >
-              Login
-            </Link>
+              <svg className="fill-current" width="22" height="22" viewBox="0 0 24 24">
+                <path fillRule="evenodd" clipRule="evenodd" d="M3.25 6C3.25 5.59 3.59 5.25 4 5.25h16a.75.75 0 0 1 0 1.5H4A.75.75 0 0 1 3.25 6Zm0 12c0-.41.34-.75.75-.75h16a.75.75 0 0 1 0 1.5H4a.75.75 0 0 1-.75-.75ZM4 11.25a.75.75 0 0 0 0 1.5h16a.75.75 0 0 0 0-1.5H4Z" />
+              </svg>
+            </button>
           </div>
         </div>
       </header>
 
+      {/* Phone sidebar drawer */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setMenuOpen(false)} />
+      )}
+      <aside
+        className={`fixed left-0 top-0 z-50 flex h-full w-[280px] max-w-[85vw] flex-col border-r border-gray-200 bg-white transition-transform duration-300 ease-in-out dark:border-gray-800 dark:bg-gray-900 md:hidden ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}
+        aria-hidden={!menuOpen}
+      >
+        <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+          <div className="flex items-center gap-2">
+            <BrandLogo className="w-9 h-9 rounded-full" />
+            <span className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">{APP_NAME}</span>
+          </div>
+          <button
+            onClick={() => setMenuOpen(false)}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5"
+            aria-label="Close menu"
+          >
+            <svg className="fill-current" width="20" height="20" viewBox="0 0 24 24">
+              <path fillRule="evenodd" clipRule="evenodd" d="M6.22 7.28a.75.75 0 0 1 1.06-1.06L12 10.94l4.72-4.72a.75.75 0 1 1 1.06 1.06L13.06 12l4.72 4.72a.75.75 0 1 1-1.06 1.06L12 13.06l-4.72 4.72a.75.75 0 0 1-1.06-1.06L10.94 12 6.22 7.28Z" />
+            </svg>
+          </button>
+        </div>
+        <nav className="flex flex-col gap-1 p-4">
+          <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-gray-400">Menu</p>
+          {NAV_LINKS.map((l) => (
+            <a
+              key={l.href}
+              href={l.href}
+              onClick={() => setMenuOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+            >
+              {l.label}
+            </a>
+          ))}
+        </nav>
+      </aside>
+
       {/* Hero */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-16 sm:pt-24 pb-16 text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 dark:bg-brand-500/10 px-3 py-1 text-xs font-medium text-brand-600 dark:text-brand-400 mb-6">
+      <section id="top" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-24 pb-16 text-center scroll-mt-20">
+        <span className="inline-flex items-center gap-1.5 rounded-full text-balance bg-brand-50 dark:bg-brand-500/10 px-3 py-1 text-xs font-medium text-brand-600 dark:text-brand-400 mb-6">
           Everything on Meta. No separate websites. No multiple panels.
         </span>
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-gray-900 dark:text-white leading-tight">
+        <h1 className="text-[2.1rem] sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-gray-900 dark:text-white leading-tight">
           Sell on Messenger.<br className="hidden sm:block" /> Grow your business.
         </h1>
         <p className="mt-6 text-base sm:text-lg text-gray-500 dark:text-gray-400 max-w-2xl mx-auto">
           One platform. One place. Your customers message, our AI handles the sale. You focus on what matters — growing your business. No websites. No dashboards scattered everywhere. Just {APP_NAME}.
         </p>
-        <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <div className="mt-9 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-xs sm:max-w-none mx-auto">
           <Link
             to="/login"
-            className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-600 transition-colors shadow-lg shadow-brand-500/25"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-600 transition-colors shadow-lg shadow-brand-500/25"
           >
             Get Started
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -268,7 +331,7 @@ export default function Home() {
           </Link>
           <a
             href="#how-it-works"
-            className="inline-flex items-center gap-2 rounded-xl border border-gray-300 dark:border-gray-700 px-6 py-3 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-white dark:hover:bg-gray-800 transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 dark:border-gray-700 px-6 py-3 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-white dark:hover:bg-gray-800 transition-colors"
           >
             See how it works
           </a>
@@ -276,7 +339,7 @@ export default function Home() {
       </section>
 
       {/* Feature grid */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+      <section id="features" className="scroll-mt-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
             One platform. Everything you need.
@@ -300,7 +363,7 @@ export default function Home() {
       </section>
 
       {/* How it works */}
-      <section id="how-it-works" className="bg-white dark:bg-gray-900/40 border-y border-gray-200 dark:border-gray-800">
+      <section id="how-it-works" className="scroll-mt-20 bg-white dark:bg-gray-900/40 border-y border-gray-200 dark:border-gray-800">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
@@ -328,7 +391,7 @@ export default function Home() {
       <PricingSection />
 
       {/* Why Nuronixis */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+      <section id="why" className="scroll-mt-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
             Why {APP_NAME}?
@@ -374,7 +437,7 @@ export default function Home() {
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               to="/login"
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-gray-900 hover:bg-gray-100 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-600 transition-colors shadow-lg shadow-brand-500/25"
             >
               Join now. It takes 5 minutes.
             </Link>
@@ -383,7 +446,7 @@ export default function Home() {
       </section>
 
       {/* Contact / Messenger Section */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+      <section id="contact" className="scroll-mt-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <div className="text-center max-w-2xl mx-auto">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
             Have Questions?
@@ -417,19 +480,19 @@ export default function Home() {
             </span>
           </div>
           <div className="flex flex-col sm:flex-row items-center gap-4 text-xs text-gray-400 dark:text-gray-500">
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 whitespace-nowrap">
               <Link to="/privacy-policy" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
                 Privacy Policy
               </Link>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="hidden sm:inline">·</span>
               <Link to="/terms-of-service" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
                 Terms of Service
               </Link>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="hidden sm:inline">·</span>
               <Link to="/data-deletion" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
                 Data Deletion
               </Link>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="hidden sm:inline">·</span>
               <a
                 href={SUPPORT_PAGE_URL}
                 target="_blank"
