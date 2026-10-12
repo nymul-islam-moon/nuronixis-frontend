@@ -143,7 +143,7 @@ export default function PageSubscription() {
                 <Metric 
                   label="Product Slots" 
                   value={`${fmtN(sub.product_slots_remaining)} / ${fmtN(sub.product_slots_purchased)}`}
-                  sub={`${fmtN(sub.product_slots_used)} active catalog items`} 
+                  sub={`${fmtN(sub.product_slots_used)} used by your products · remaining / total`} 
                 />
                 <Metric 
                   label="Server Expiry" 
