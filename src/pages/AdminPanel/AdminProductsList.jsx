@@ -101,7 +101,7 @@ export default function AdminProductsList() {
               {pagesLoading ? (
                 <div className="text-gray-500">Loading...</div>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1 lg:max-h-none lg:overflow-visible lg:pr-0">
                   {pages?.items?.map((page) => (
                     <button
                       key={page.id}
