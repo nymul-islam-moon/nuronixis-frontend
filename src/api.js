@@ -1392,3 +1392,23 @@ export async function deleteSiteLogo() {
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to remove logo.");
   return data.data;
 }
+
+// ── Legal pages (Privacy Policy, Terms of Service) ─────────────────────────
+// Content is written in Admin → Settings → Legal Pages and stored as
+// sanitised HTML. `null` means it hasn't been published yet.
+export async function fetchLegalPage(doc) {
+  const res = await fetch(`${BASE}/api/site/legal/${doc}`);
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load page.");
+  return data.data;
+}
+
+export async function saveLegalPage(doc, html) {
+  const res = await adminFetch(`${BASE}/api/admin/site/legal/${doc}`, {
+    method: "PUT",
+    body: JSON.stringify({ html }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || data.detail || "Failed to save.");
+  return data.data;
+}
