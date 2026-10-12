@@ -284,6 +284,7 @@ export default function AdminProductsList() {
             { label: "Category", value: viewProduct.category },
             { label: "Price", value: viewProduct.price != null ? `${viewProduct.price} BDT` : null },
             { label: "Stock", value: viewProduct.stock },
+            { label: "Selling", value: viewProduct.sale_status === "hold" ? "On hold (hidden from customers)" : "Continue" },
             { label: "Description", value: viewProduct.description && <span className="whitespace-pre-wrap">{viewProduct.description}</span> },
             { label: "AI cost (USD)", value: `$${Number(viewProduct.cost_usd || 0).toFixed(4)}` },
             { label: "AI cost (BDT)", value: `৳${Number(viewProduct.cost_bdt || 0).toFixed(0)}` },

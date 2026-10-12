@@ -1271,15 +1271,16 @@ export async function fetchBusinessTypes() {
   return data.data;
 }
 
-// PAGE OWNER: Availability / weight patches on a live product
-export async function updateProductAvailability(productId, availabilityState) {
-  const res = await fetch(`${BASE}/api/page/products/${productId}/availability`, {
+// PAGE OWNER: Selling switch — "continue" (sold normally) or "hold" (hidden
+// from the bot until continued; existing orders untouched).
+export async function updateProductSelling(productId, saleStatus) {
+  const res = await fetch(`${BASE}/api/page/products/${productId}/selling`, {
     method: "PATCH",
     headers: authHeaders(),
-    body: JSON.stringify({ availability_state: availabilityState }),
+    body: JSON.stringify({ sale_status: saleStatus }),
   });
   const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to update availability.");
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to update selling.");
   return data.data;
 }
 

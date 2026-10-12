@@ -9,12 +9,17 @@ import { StatusBadge } from "../../components/Badge";
 import { usePageOwnerAuth } from "../../hooks/usePageOwnerAuth";
 import { usePageProducts, useDeletePageProduct, useUpdatePageProduct } from "../../hooks/usePageProducts";
 import { PRODUCT_REVIEW_STATUS_MAP } from "../../constants/statusMaps";
-import { updateProductAvailability, fetchMySubscription } from "../../api";
+import { updateProductSelling, fetchMySubscription } from "../../api";
 
-const AVAILABILITY_OPTIONS = [
-  { value: "in_stock", label: "In stock" },
-  { value: "out_of_stock", label: "Out of stock" },
-  { value: "discontinued", label: "Discontinued" },
+const SELLING_OPTIONS = [
+  { value: "continue", label: "Continue" },
+  { value: "hold", label: "Hold" },
+];
+
+const SELLING_FILTERS = [
+  { key: "all", label: "All" },
+  { key: "continue", label: "Selling" },
+  { key: "hold", label: "On hold" },
 ];
 
 const PAGE_SIZE = 20;
@@ -61,7 +66,7 @@ function StockBadge({ stock }) {
   if (stock === 0) {
     return (
       <span className="inline-flex items-center text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800/50">
-        Out of Stock
+        0 • Stock out
       </span>
     );
   }
@@ -89,6 +94,9 @@ export default function PageProducts() {
   const updateProduct = useUpdatePageProduct();
 
   const [search, setSearch] = useState("");
+  const [sellingFilter, setSellingFilter] = useState("all");
+  const [holdTarget, setHoldTarget] = useState(null);
+  const [holding, setHolding] = useState(false);
   const [page, setPage] = useState(1);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -112,10 +120,14 @@ export default function PageProducts() {
 
   const handleEditSave = async () => {
     if (!editTarget) return;
+    if (editForm.stock === "" || editForm.stock === null || Number(editForm.stock) < 0 || !Number.isInteger(Number(editForm.stock))) {
+      setEditError("Quantity is required — a whole number, 0 or more.");
+      return;
+    }
     const patch = {};
     if (editForm.price !== "" && editForm.price !== null) patch.price = Number(editForm.price);
     if (editForm.discount_price !== "" && editForm.discount_price !== null) patch.discount_price = Number(editForm.discount_price);
-    if (editForm.stock !== "" && editForm.stock !== null) patch.stock = Number(editForm.stock);
+    patch.stock = Number(editForm.stock);
     if (editForm.post_link && editForm.post_link.trim()) patch.post_link = editForm.post_link.trim();
 
     const effectivePrice = patch.price ?? editTarget.price;
@@ -130,7 +142,9 @@ export default function PageProducts() {
     try {
       const result = await updateProduct(editTarget.id, patch);
       const promoted = result?.data?.promoted_preorders ?? 0;
-      const suffix = promoted > 0 ? ` ${promoted} pending order(s) promoted to review.` : "";
+      const notified = result?.data?.notified_customers ?? 0;
+      const suffix = (promoted > 0 ? ` ${promoted} pending order(s) promoted to review.` : "")
+        + (notified > 0 ? ` ${notified} waiting customer(s) told it's back in stock.` : "");
       setEditTarget(null);
       setActionMsg({ type: "success", text: `✅ Updated "${editTarget.product_name}".${suffix}` });
       invalidate();
@@ -141,15 +155,15 @@ export default function PageProducts() {
     }
   };
 
-  const handleAvailabilityChange = async (product, newState) => {
+  const applySelling = async (product, saleStatus) => {
     try {
-      const result = await updateProductAvailability(product.id, newState);
+      const result = await updateProductSelling(product.id, saleStatus);
       const notified = result?.notified_customers ?? 0;
       setActionMsg({
         type: "success",
-        text: notified > 0
-          ? `✅ Availability updated. ${notified} waiting customer(s) notified.`
-          : `✅ Availability set to "${newState.replace("_", " ")}".`,
+        text: saleStatus === "hold"
+          ? `⏸️ "${product.product_name}" is on hold — customers and the bot won't see it.`
+          : `✅ "${product.product_name}" is selling again.${notified > 0 ? ` ${notified} waiting customer(s) notified.` : ""}`,
       });
       invalidate();
     } catch (err) {
@@ -157,15 +171,35 @@ export default function PageProducts() {
     }
   };
 
+  // Hold asks first (it hides the product from customers); Continue applies directly.
+  const handleSellingChange = (product, saleStatus) => {
+    if (saleStatus === (product.sale_status || "continue")) return;
+    if (saleStatus === "hold") setHoldTarget(product);
+    else applySelling(product, saleStatus);
+  };
+
+  const handleHoldConfirm = async () => {
+    if (!holdTarget) return;
+    setHolding(true);
+    await applySelling(holdTarget, "hold");
+    setHolding(false);
+    setHoldTarget(null);
+  };
+
+  const isHeld = (p) => (p.sale_status || "continue") === "hold";
   const filtered = products.filter((p) => {
     const q = search.toLowerCase();
-    return !q || p.product_name?.toLowerCase().includes(q) || p.category?.toLowerCase().includes(q);
+    const matchesSearch = !q || p.product_name?.toLowerCase().includes(q) || p.category?.toLowerCase().includes(q);
+    const matchesSelling = sellingFilter === "all" || (sellingFilter === "hold" ? isHeld(p) : !isHeld(p));
+    return matchesSearch && matchesSelling;
   });
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const counts = {
     total: products.length,
     live: products.filter((p) => p.review_status === "live").length,
+    continue: products.filter((p) => !isHeld(p)).length,
+    hold: products.filter(isHeld).length,
   };
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -235,9 +269,10 @@ export default function PageProducts() {
         )}
 
         {/* Stat Cards */}
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
           <StatCard label="Total Products" value={counts.total} dot="bg-indigo-500" loading={loading} icon="📦" />
           <StatCard label="Live Products" value={counts.live} dot="bg-emerald-500" loading={loading} icon="🚀" />
+          <StatCard label="On Hold" value={counts.hold} dot="bg-amber-500" loading={loading} icon="⏸️" />
         </div>
 
         {/* Products Table Container */}
@@ -251,6 +286,22 @@ export default function PageProducts() {
                 </span>
               )}
             </h3>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="inline-flex rounded-2xl bg-slate-100 dark:bg-slate-800/80 p-1">
+              {SELLING_FILTERS.map((f) => (
+                <button
+                  key={f.key}
+                  onClick={() => { setSellingFilter(f.key); setPage(1); }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    sellingFilter === f.key
+                      ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
+                      : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                  }`}
+                >
+                  {f.label} <span className="ml-0.5 opacity-60">{f.key === "all" ? counts.total : counts[f.key]}</span>
+                </button>
+              ))}
+            </div>
             <div className="relative w-full sm:w-72">
               <span className="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-slate-400">
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -266,13 +317,14 @@ export default function PageProducts() {
                 className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all placeholder:text-slate-400"
               />
             </div>
+            </div>
           </div>
 
           <div className="overflow-x-auto rounded-b-3xl">
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800">
-                  {["Product", "Price", "Stock", "Availability", "Status", "Actions"].map((h) => (
+                  {["Product", "Price", "Stock", "Selling", "Status", "Actions"].map((h) => (
                     <th key={h} className="px-6 py-3">
                       <p className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{h}</p>
                     </th>
@@ -285,12 +337,16 @@ export default function PageProducts() {
                 ) : filtered.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-6 py-12 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
-                      {search ? `No products match "${search}".` : 'No products found. Click "Upload Product" to get started.'}
+                      {search
+                        ? `No products match "${search}".`
+                        : sellingFilter === "hold"
+                        ? "No products on hold."
+                        : 'No products found. Click "Upload Product" to get started.'}
                     </td>
                   </tr>
                 ) : (
                   paginated.map((product) => (
-                    <tr key={product.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
+                    <tr key={product.id} className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors ${isHeld(product) ? "bg-amber-50/40 dark:bg-amber-950/10" : ""}`}>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
                           <div className="shrink-0 w-9 h-9 rounded-2xl bg-brand-50 dark:bg-brand-500/10 border border-brand-200/50 dark:border-brand-500/20 flex items-center justify-center text-brand-600 dark:text-brand-400">
@@ -298,7 +354,14 @@ export default function PageProducts() {
                               <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125V4.875c0-.621-.504-1.125-1.125-1.125H2.25c-.621 0-1.125.504-1.125 1.125v1.625c0 .621.504 1.125 1.125 1.125Z" />
                             </svg>
                           </div>
-                          <p className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-xs">{product.product_name}</p>
+                          <div className="min-w-0">
+                            <p className={`text-xs font-bold truncate max-w-xs ${isHeld(product) ? "text-slate-500 dark:text-slate-400" : "text-slate-900 dark:text-white"}`}>{product.product_name}</p>
+                            {isHeld(product) && (
+                              <span className="mt-0.5 inline-flex items-center rounded-full bg-amber-100 dark:bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                                On hold
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </td>
                       <td className="px-6 py-4">
@@ -311,11 +374,16 @@ export default function PageProducts() {
                       </td>
                       <td className="px-6 py-4">
                         <select
-                          value={product.availability_state || "in_stock"}
-                          onChange={(e) => handleAvailabilityChange(product, e.target.value)}
-                          className="text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/80 px-2 py-1.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                          value={product.sale_status || "continue"}
+                          onChange={(e) => handleSellingChange(product, e.target.value)}
+                          title="Hold hides the product from customers and the bot until you continue it"
+                          className={`text-xs font-bold rounded-xl border px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-500/30 ${
+                            isHeld(product)
+                              ? "border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300"
+                              : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-slate-900 dark:text-white"
+                          }`}
                         >
-                          {AVAILABILITY_OPTIONS.map((opt) => (
+                          {SELLING_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>{opt.label}</option>
                           ))}
                         </select>
@@ -366,6 +434,15 @@ export default function PageProducts() {
 
             <div className="flex items-center gap-2">
               <ProductStatusBadge status={selectedProduct.review_status} />
+              {isHeld(selectedProduct) ? (
+                <span className="inline-flex items-center rounded-full bg-amber-100 dark:bg-amber-500/15 px-2.5 py-0.5 text-xs font-extrabold text-amber-700 dark:text-amber-300">
+                  ⏸️ On hold — hidden from customers
+                </span>
+              ) : (
+                <span className="inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-0.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                  Selling
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
@@ -472,6 +549,31 @@ export default function PageProducts() {
         </div>
       )}
 
+      {/* Hold Confirmation Modal */}
+      <ConfirmModal
+        isOpen={!!holdTarget}
+        onClose={() => { if (!holding) setHoldTarget(null); }}
+        onConfirm={handleHoldConfirm}
+        loading={holding}
+        tone="warning"
+        title="Put product on hold"
+        subtitle="You can continue selling it any time"
+        confirmText="Put on hold"
+        loadingText="Saving…"
+        message={holdTarget && (
+          <>
+            <strong className="text-slate-900 dark:text-white font-bold">{holdTarget.product_name}</strong> will be hidden from
+            customers and the bot (search, name, post link and cart) until you set it back to Continue. It keeps its slot and
+            AI data, so continuing costs nothing. Existing orders are not affected.
+            {holdTarget.pending_order_qty > 0 && (
+              <span className="mt-2 block font-bold text-amber-700 dark:text-amber-300">
+                {holdTarget.pending_order_qty} unit(s) are on pending pre-orders — those orders stay and still need to be fulfilled.
+              </span>
+            )}
+          </>
+        )}
+      />
+
       {/* Delete Confirmation Modal */}
       <ConfirmModal
         isOpen={!!deleteTarget}
@@ -540,11 +642,12 @@ export default function PageProducts() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Stock (units)</label>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Quantity (units) <span className="text-rose-500">*</span></label>
                 <input autoComplete="off"
                   type="number"
                   min="0"
                   step="1"
+                  required
                   value={editForm.stock}
                   onChange={(e) => setEditForm({ ...editForm, stock: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
