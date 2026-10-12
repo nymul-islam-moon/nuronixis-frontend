@@ -384,6 +384,25 @@ export default function PageDetails() {
                       <span className="text-slate-600 dark:text-slate-400">Meta Page ID</span>
                       <span className="font-mono text-xs text-slate-900 dark:text-white">{page.meta_page_id || "—"}</span>
                     </div>
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-slate-600 dark:text-slate-400 shrink-0">Business</span>
+                      {page.meta_business ? (
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span className="text-xs font-semibold text-slate-900 dark:text-white truncate" title={`Business ID ${page.meta_business.id}`}>
+                            {page.meta_business.name || page.meta_business.id}
+                          </span>
+                          <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            page.meta_business.verification_status === "verified"
+                              ? "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400"
+                              : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                          }`}>
+                            {page.meta_business.verification_status === "verified" ? "Verified" : (page.meta_business.verification_status || "unknown").replace(/_/g, " ")}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-500 dark:text-slate-400">Not owned by a Business Portfolio</span>
+                      )}
+                    </div>
                     {page.page_url && (
                       <div className="flex items-center justify-between gap-4">
                         <span className="text-slate-600 dark:text-slate-400 shrink-0">Page URL</span>
