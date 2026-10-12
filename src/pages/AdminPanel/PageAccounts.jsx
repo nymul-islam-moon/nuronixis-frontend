@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
+import ViewModal, { ViewButton } from "../../components/ViewModal";
 import {
   fetchPages,
   fetchPageAccount, fetchPagePurchases, fetchPageCostSummary,
@@ -59,6 +60,8 @@ export default function PageAccounts() {
   const [pageId, setPageId] = useState("");
   const [assignOpen, setAssignOpen] = useState(false);
   const [actionError, setActionError] = useState(null);
+  const [viewPurchase, setViewPurchase] = useState(null);
+  const [viewFailed, setViewFailed] = useState(null);
 
   const pagesQ = useQuery({ queryKey: ["pages"], queryFn: fetchPages });
   const pages = pagesQ.data?.items ?? [];
@@ -233,7 +236,7 @@ export default function PageAccounts() {
                 <table className="min-w-full">
                   <thead>
                     <tr className="border-b border-gray-100 dark:border-gray-800">
-                      {["When", "SKU Type", "Amount", "Method", "Granted", "Ref", "Invoice"].map((h) => (
+                      {["When", "SKU Type", "Amount", ""].map((h) => (
                         <th key={h} className="px-5 py-3 sm:px-6 text-left">
                           <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
                         </th>
@@ -242,21 +245,15 @@ export default function PageAccounts() {
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                     {purchases.length === 0 && (
-                      <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-gray-400">No purchases yet.</td></tr>
+                      <tr><td colSpan={4} className="px-5 py-10 text-center text-sm text-gray-400">No purchases yet.</td></tr>
                     )}
                     {purchases.map((p) => (
                       <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02]">
                         <td className="px-5 py-3 sm:px-6 text-sm text-gray-700 dark:text-gray-300">{fmtDate(p.created_at)}</td>
                         <td className="px-5 py-3 sm:px-6 text-sm text-gray-700 dark:text-gray-300 capitalize">{p.sku_type.replaceAll("_", " ")}</td>
                         <td className="px-5 py-3 sm:px-6 text-sm font-medium text-gray-800 dark:text-white/90">{fmtPrice(p.amount_paid_cents)}</td>
-                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-500 dark:text-gray-400 capitalize">{p.payment_method}</td>
-                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-500 dark:text-gray-400">
-                          {p.granted_server_days > 0 && `${p.granted_server_days} days`}
-                          {p.granted_product_slots > 0 && `${p.granted_product_slots} slots`}
-                          {p.granted_messages > 0 && `${fmtN(p.granted_messages)} msgs`}
-                        </td>
-                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-400 font-mono">{p.payment_ref || "—"}</td>
-                        <td className="px-5 py-3 sm:px-6 text-sm">
+                        <td className="px-5 py-3 sm:px-6 text-sm text-right whitespace-nowrap space-x-3">
+                          <ViewButton onClick={() => setViewPurchase(p)} />
                           <button
                             onClick={async () => {
                               setActionError(null);
@@ -304,7 +301,7 @@ export default function PageAccounts() {
                 <table className="min-w-full">
                   <thead>
                     <tr className="border-b border-gray-100 dark:border-gray-800">
-                      {["When", "Product", "Stage", "Reason", ""].map((h) => (
+                      {["When", "Product", "Stage", ""].map((h) => (
                         <th key={h} className="px-5 py-3 sm:px-6 text-left">
                           <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
                         </th>
@@ -313,7 +310,7 @@ export default function PageAccounts() {
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                     {failedProducts.length === 0 && (
-                      <tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-gray-400">
+                      <tr><td colSpan={4} className="px-5 py-10 text-center text-sm text-gray-400">
                         No failed rows for this page. Every product uploaded so far made it through.
                       </td></tr>
                     )}
@@ -322,15 +319,14 @@ export default function PageAccounts() {
                         <td className="px-5 py-3 sm:px-6 text-sm text-gray-500 dark:text-gray-400">{fmtDate(fp.created_at)}</td>
                         <td className="px-5 py-3 sm:px-6 text-sm text-gray-800 dark:text-white/90">
                           {fp.product_name || <span className="italic text-gray-400">(no name)</span>}
-                          {fp.category && <span className="block text-xs text-gray-500 dark:text-gray-400">{fp.category}</span>}
                         </td>
                         <td className="px-5 py-3 sm:px-6 text-sm">
                           <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400 capitalize">
                             {fp.stage}
                           </span>
                         </td>
-                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-600 dark:text-gray-400 max-w-md truncate" title={fp.reason}>{fp.reason}</td>
-                        <td className="px-5 py-3 sm:px-6 text-right">
+                        <td className="px-5 py-3 sm:px-6 text-right whitespace-nowrap space-x-3">
+                          <ViewButton onClick={() => setViewFailed(fp)} />
                           <button
                             onClick={() => handleDeleteFailed(fp.id)}
                             className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
@@ -365,6 +361,34 @@ export default function PageAccounts() {
         confirmText="Delete All"
         message={`Delete all ${failedTotal} failed product row(s) for this page?`}
       />
+      {viewPurchase && (
+        <ViewModal
+          title={viewPurchase.sku_type.replaceAll("_", " ")}
+          subtitle={viewPurchase.id}
+          onClose={() => setViewPurchase(null)}
+          fields={[
+            { label: "When", value: fmtDate(viewPurchase.created_at) },
+            { label: "Amount", value: fmtPrice(viewPurchase.amount_paid_cents) },
+            { label: "Method", value: <span className="capitalize">{viewPurchase.payment_method}</span> },
+            { label: "Server days", value: viewPurchase.granted_server_days > 0 ? `${viewPurchase.granted_server_days} days` : null },
+            { label: "Product slots", value: viewPurchase.granted_product_slots > 0 ? viewPurchase.granted_product_slots : null },
+            { label: "Messages", value: viewPurchase.granted_messages > 0 ? fmtN(viewPurchase.granted_messages) : null },
+            { label: "Payment ref", value: viewPurchase.payment_ref && <span className="font-mono">{viewPurchase.payment_ref}</span> },
+          ]}
+        />
+      )}
+      {viewFailed && (
+        <ViewModal
+          title={viewFailed.product_name || "(no name)"}
+          onClose={() => setViewFailed(null)}
+          fields={[
+            { label: "When", value: fmtDate(viewFailed.created_at) },
+            { label: "Category", value: viewFailed.category },
+            { label: "Stage", value: <span className="capitalize">{viewFailed.stage}</span> },
+            { label: "Reason", value: <span className="whitespace-pre-wrap">{viewFailed.reason}</span> },
+          ]}
+        />
+      )}
     </Layout>
   );
 }

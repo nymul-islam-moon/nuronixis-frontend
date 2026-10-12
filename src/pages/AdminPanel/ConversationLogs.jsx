@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
+import { ViewButton } from "../../components/ViewModal";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { useConfirmAction } from "../../hooks/useConfirmAction";
 import { ConfirmModal } from "../../components/Modal";
@@ -90,7 +91,9 @@ function ConversationView({ pageId, psid, onBack }) {
 
       <div className="mb-4">
         <p className="text-xs font-mono text-slate-500 dark:text-slate-400">PSID: {psid}</p>
-        <p className="text-xs text-slate-400 dark:text-slate-500">{turns.length} turn(s)</p>
+        <p className="text-xs text-slate-400 dark:text-slate-500">
+          {turns.length} turn(s) · {entries.filter((e) => e.dir === "in").length} message(s) · {entries.filter((e) => e.dir === "out").length} reply(ies)
+        </p>
       </div>
 
       {isLoading ? (
@@ -315,7 +318,6 @@ export default function ConversationLogs() {
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Customer (PSID)</th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Messages</th>
-                  <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Replies</th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Last Activity</th>
                   <th className="px-4 py-3 text-right text-xs font-bold text-slate-600 dark:text-slate-400">Actions</th>
                 </tr>
@@ -341,9 +343,9 @@ export default function ConversationLogs() {
                       </button>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">{item.message_count}</td>
-                    <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">{item.reply_count}</td>
                     <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{fmtTs(item.last_activity)}</td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right whitespace-nowrap space-x-3">
+                      <ViewButton onClick={() => setSelectedPsid(item.psid)} />
                       <button
                         onClick={() => logDelete.open(item.psid)}
                         className="text-xs font-bold text-red-500 hover:text-red-700 dark:hover:text-red-400 transition-colors"

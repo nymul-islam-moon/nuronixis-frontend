@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
+import ViewModal, { ViewButton } from "../../components/ViewModal";
 import {
   fetchAdaptiveOverview,
   fetchAdaptiveProducts,
@@ -81,7 +82,12 @@ function CacheCard({ stats }) {
   );
 }
 
+function fmtUpdated(iso) {
+  return iso ? new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
+}
+
 function ProductsTable({ items }) {
+  const [view, setView] = useState(null);
   if (!items || items.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-gray-200 dark:border-gray-800 p-10 text-center">
@@ -95,11 +101,9 @@ function ProductsTable({ items }) {
         <thead className="bg-gray-50 dark:bg-white/[0.02] text-left text-xs uppercase text-gray-400 dark:text-gray-500 tracking-wide">
           <tr>
             <th className="px-5 py-3">Product</th>
-            <th className="px-5 py-3">Tier</th>
             <th className="px-5 py-3">Status</th>
-            <th className="px-5 py-3">Vectors</th>
-            <th className="px-5 py-3">Notes</th>
             <th className="px-5 py-3">Updated</th>
+            <th className="px-5 py-3"></th>
           </tr>
         </thead>
         <tbody>
@@ -109,19 +113,29 @@ function ProductsTable({ items }) {
                 <div className="font-medium text-gray-800 dark:text-white/90">{p.product_name}</div>
                 {p.category && <div className="text-xs text-gray-400 dark:text-gray-500">{p.category}</div>}
               </td>
-              <td className="px-5 py-3"><Chip label={p.normalization_tier || "unclassified"} palette={TIER_COLORS} /></td>
               <td className="px-5 py-3"><Chip label={p.normalization_status || "unprocessed"} palette={STATUS_COLORS} /></td>
-              <td className="px-5 py-3 text-xs font-mono text-gray-600 dark:text-gray-400">
-                {p.has_identity_vec ? "id" : "—"} · {p.has_semantic_vec ? "sem" : "—"} · {p.has_full_vec ? "full" : "—"}
-              </td>
-              <td className="px-5 py-3 text-xs text-gray-500 dark:text-gray-400">{p.notes_count}</td>
-              <td className="px-5 py-3 text-xs text-gray-500 dark:text-gray-400">
-                {p.updated_at ? new Date(p.updated_at).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}
-              </td>
+              <td className="px-5 py-3 text-xs text-gray-500 dark:text-gray-400">{fmtUpdated(p.updated_at)}</td>
+              <td className="px-5 py-3 text-right"><ViewButton onClick={() => setView(p)} /></td>
             </tr>
           ))}
         </tbody>
       </table>
+      {view && (
+        <ViewModal
+          title={view.product_name}
+          onClose={() => setView(null)}
+          fields={[
+            { label: "Category", value: view.category },
+            { label: "Tier", value: <Chip label={view.normalization_tier || "unclassified"} palette={TIER_COLORS} /> },
+            { label: "Status", value: <Chip label={view.normalization_status || "unprocessed"} palette={STATUS_COLORS} /> },
+            { label: "Identity vector", value: view.has_identity_vec ? "Yes" : "No" },
+            { label: "Semantic vector", value: view.has_semantic_vec ? "Yes" : "No" },
+            { label: "Full vector", value: view.has_full_vec ? "Yes" : "No" },
+            { label: "Notes", value: view.notes_count },
+            { label: "Updated", value: fmtUpdated(view.updated_at) },
+          ]}
+        />
+      )}
     </div>
   );
 }

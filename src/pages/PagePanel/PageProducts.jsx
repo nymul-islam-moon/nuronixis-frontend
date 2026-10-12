@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
+import { ViewButton } from "../../components/ViewModal";
 import Pagination from "../../components/Pagination";
 import { ConfirmModal } from "../../components/Modal";
 import { StatusBadge } from "../../components/Badge";
@@ -271,7 +272,7 @@ export default function PageProducts() {
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800">
-                  {["Product", "Category", "Price", "Stock", "Pending", "Availability", "Sold", "Status", "Actions"].map((h) => (
+                  {["Product", "Price", "Stock", "Availability", "Status", "Actions"].map((h) => (
                     <th key={h} className="px-6 py-3">
                       <p className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{h}</p>
                     </th>
@@ -280,10 +281,10 @@ export default function PageProducts() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {loading ? (
-                  <SkeletonRows cols={9} rows={5} />
+                  <SkeletonRows cols={6} rows={5} />
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-6 py-12 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
+                    <td colSpan={6} className="px-6 py-12 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
                       {search ? `No products match "${search}".` : 'No products found. Click "Upload Product" to get started.'}
                     </td>
                   </tr>
@@ -301,24 +302,12 @@ export default function PageProducts() {
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{product.category || "—"}</span>
-                      </td>
-                      <td className="px-6 py-4">
                         <span className="text-xs font-extrabold text-slate-900 dark:text-white">
                           {product.price != null ? `৳${parseFloat(product.price).toFixed(0)}` : "—"}
                         </span>
                       </td>
                       <td className="px-6 py-4">
                         <StockBadge stock={product.stock} />
-                      </td>
-                      <td className="px-6 py-4">
-                        {product.pending_order_qty > 0 ? (
-                          <span className="inline-flex items-center px-2 py-1 rounded-lg text-xs font-extrabold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/50">
-                            {product.pending_order_qty}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold">—</span>
-                        )}
                       </td>
                       <td className="px-6 py-4">
                         <select
@@ -332,19 +321,11 @@ export default function PageProducts() {
                         </select>
                       </td>
                       <td className="px-6 py-4">
-                        <span className="text-xs font-extrabold text-slate-900 dark:text-white">{product.sold_count ?? 0}</span>
-                      </td>
-                      <td className="px-6 py-4">
                         <ProductStatusBadge status={product.review_status} />
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-1.5">
-                          <button
-                            onClick={() => setSelectedProduct(product)}
-                            className="px-3 py-1.5 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/50 rounded-xl hover:bg-sky-100 text-xs font-extrabold transition-all"
-                          >
-                            View
-                          </button>
+                          <ViewButton onClick={() => setSelectedProduct(product)} />
                           <button
                             onClick={() => openEdit(product)}
                             className="px-3 py-1.5 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50 rounded-xl hover:bg-amber-100 text-xs font-extrabold transition-all"
@@ -427,6 +408,14 @@ export default function PageProducts() {
                     Pending: {selectedProduct.pending_order_qty} · Refill {selectedProduct.next_refill_qty} to fulfill the next order.
                   </p>
                 )}
+              </div>
+              <div className="bg-slate-50 dark:bg-slate-950/50 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                <p className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">Pending Orders</p>
+                <p className="font-bold text-slate-900 dark:text-white">{selectedProduct.pending_order_qty || 0}</p>
+              </div>
+              <div className="bg-slate-50 dark:bg-slate-950/50 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                <p className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">Sold</p>
+                <p className="font-bold text-slate-900 dark:text-white">{selectedProduct.sold_count ?? 0}</p>
               </div>
             </div>
 

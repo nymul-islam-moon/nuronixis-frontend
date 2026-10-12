@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
+import ViewModal, { ViewButton } from "../../components/ViewModal";
 import {
   fetchAllPageSubscriptions,
   sweepSubscriptionLifecycle,
@@ -39,6 +40,7 @@ export default function AdminSubscriptions() {
   const [filter, setFilter] = useState("all");
   const [assignPageId, setAssignPageId] = useState(null);
   const [assignPageName, setAssignPageName] = useState("");
+  const [view, setView] = useState(null);
   const [sweeping, setSweeping] = useState(false);
   const [sweepResult, setSweepResult] = useState(null);
   const [sweepError, setSweepError] = useState(null);
@@ -140,7 +142,7 @@ export default function AdminSubscriptions() {
             <table className="min-w-full">
               <thead>
                 <tr className="border-b border-gray-100 dark:border-gray-800">
-                  {["Page", "State", "BundlePack", "Messages", "Slots", "Server paid until", "Grace", ""].map((h) => (
+                  {["Page", "State", "Messages", "Server paid until", ""].map((h) => (
                     <th key={h} className="px-5 py-3 sm:px-6 text-left">
                       <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
                     </th>
@@ -149,10 +151,10 @@ export default function AdminSubscriptions() {
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {subsQ.isLoading && (
-                  <tr><td colSpan={8} className="px-5 py-10 text-center text-sm text-gray-400">Loading…</td></tr>
+                  <tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-gray-400">Loading…</td></tr>
                 )}
                 {!subsQ.isLoading && filtered.length === 0 && (
-                  <tr><td colSpan={8} className="px-5 py-10 text-center text-sm text-gray-400">
+                  <tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-gray-400">
                     No pages match this filter.
                   </td></tr>
                 )}
@@ -165,35 +167,14 @@ export default function AdminSubscriptions() {
                       <div className="text-xs text-gray-400 font-mono">{it.page_id.slice(0, 8)}</div>
                     </td>
                     <td className="px-5 py-3 sm:px-6 text-sm"><StateChip state={it.subscription_state} /></td>
-                    <td className="px-5 py-3 sm:px-6 text-sm">
-                      {it.bundle_pack_name ? (
-                        <>
-                          <div className="text-gray-700 dark:text-gray-300">{it.bundle_pack_name}</div>
-                          <div className="text-xs text-gray-400 font-mono">{it.bundle_pack_code}</div>
-                        </>
-                      ) : (
-                        <span className="text-gray-400">—</span>
-                      )}
-                    </td>
                     <td className="px-5 py-3 sm:px-6 text-sm text-gray-700 dark:text-gray-300">
                       {fmtN(it.messages_remaining)}
-                    </td>
-                    <td className="px-5 py-3 sm:px-6 text-sm text-gray-700 dark:text-gray-300">
-                      {fmtN(it.product_slots_remaining)} / {fmtN(it.product_slots_purchased)}
                     </td>
                     <td className="px-5 py-3 sm:px-6 text-sm text-gray-500 dark:text-gray-400">
                       {fmtDate(it.server_paid_until)}
                     </td>
-                    <td className="px-5 py-3 sm:px-6 text-sm">
-                      {it.subscription_state === "grace" && it.grace_days_remaining != null ? (
-                        <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400">
-                          {it.grace_days_remaining} day{it.grace_days_remaining === 1 ? "" : "s"} left
-                        </span>
-                      ) : (
-                        <span className="text-gray-400">—</span>
-                      )}
-                    </td>
-                    <td className="px-5 py-3 sm:px-6 text-right">
+                    <td className="px-5 py-3 sm:px-6 text-right whitespace-nowrap space-x-3">
+                      <ViewButton onClick={() => setView(it)} />
                       <button
                         onClick={() => {
                           setAssignPageId(it.page_id);
@@ -211,6 +192,23 @@ export default function AdminSubscriptions() {
           </div>
         </div>
       </div>
+
+      {view && (
+        <ViewModal
+          title={view.page_name || view.page_username || "(unnamed)"}
+          subtitle={view.page_id}
+          onClose={() => setView(null)}
+          fields={[
+            { label: "State", value: <StateChip state={view.subscription_state} /> },
+            { label: "Bundle pack", value: view.bundle_pack_name && `${view.bundle_pack_name} (${view.bundle_pack_code})` },
+            { label: "Messages left", value: fmtN(view.messages_remaining) },
+            { label: "Product slots", value: `${fmtN(view.product_slots_remaining)} / ${fmtN(view.product_slots_purchased)}` },
+            { label: "Server paid until", value: fmtDate(view.server_paid_until) },
+            { label: "Grace", value: view.subscription_state === "grace" && view.grace_days_remaining != null
+                ? `${view.grace_days_remaining} day${view.grace_days_remaining === 1 ? "" : "s"} left` : null },
+          ]}
+        />
+      )}
 
       {assignPageId && (
         <AssignSubscriptionModal

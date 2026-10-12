@@ -6,6 +6,7 @@ import { fetchPages, fetchAdminProducts, fetchProductCostSummary, bulkProductAct
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { useConfirmAction } from "../../hooks/useConfirmAction";
 import { ConfirmModal } from "../../components/Modal";
+import ViewModal, { ViewButton } from "../../components/ViewModal";
 
 export default function AdminProductsList() {
   const queryClient = useQueryClient();
@@ -13,6 +14,7 @@ export default function AdminProductsList() {
   const [selectedPageId, setSelectedPageId] = useState(null);
   const [offset, setOffset] = useState(0);
   const [selectedProducts, setSelectedProducts] = useState(new Set());
+  const [viewProduct, setViewProduct] = useState(null);
   const [actionMsg, setActionMsg] = useState({ type: "", text: "" });
   const limit = 20;
 
@@ -29,7 +31,7 @@ export default function AdminProductsList() {
     }
   }, [pages, selectedPageId]);
 
-  const { data: products, isLoading: productsLoading } = useQuery({
+  const { data: products, isLoading: productsLoading, isError: productsIsError, error: productsError } = useQuery({
     queryKey: ["admin-products", selectedPageId, offset],
     queryFn: () => selectedPageId ? fetchAdminProducts(selectedPageId, offset, limit) : null,
     enabled: !!selectedPageId
@@ -203,22 +205,24 @@ export default function AdminProductsList() {
                         />
                       </th>
                       <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Product</th>
-                      <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white">Category</th>
                       <th className="px-6 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">Price</th>
                       <th className="px-6 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">Stock</th>
-                      <th className="px-6 py-3 text-right text-sm font-semibold text-green-600 dark:text-green-400">Cost (USD)</th>
-                      <th className="px-6 py-3 text-right text-sm font-semibold text-green-600 dark:text-green-400">Cost (BDT)</th>
                       <th className="px-6 py-3 text-center text-sm font-semibold text-gray-900 dark:text-white">Status</th>
+                      <th className="px-6 py-3"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
                     {productsLoading ? (
                       <tr>
-                        <td colSpan="8" className="px-6 py-8 text-center text-gray-500">Loading...</td>
+                        <td colSpan="6" className="px-6 py-8 text-center text-gray-500">Loading...</td>
+                      </tr>
+                    ) : productsIsError ? (
+                      <tr>
+                        <td colSpan="6" className="px-6 py-8 text-center text-red-500">{productsError?.message || "Failed to load products."}</td>
                       </tr>
                     ) : products?.data?.length === 0 ? (
                       <tr>
-                        <td colSpan="8" className="px-6 py-8 text-center text-gray-500">No products yet</td>
+                        <td colSpan="6" className="px-6 py-8 text-center text-gray-500">No products yet</td>
                       </tr>
                     ) : (
                       products?.data?.map((product) => (
@@ -239,15 +243,8 @@ export default function AdminProductsList() {
                             />
                           </td>
                           <td className="px-6 py-4 text-sm font-medium text-gray-900 dark:text-white">{product.product_name}</td>
-                          <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">{product.category || "—"}</td>
                           <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 text-right">{product.price != null ? `${product.price} BDT` : "—"}</td>
                           <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 text-right">{product.stock ?? "—"}</td>
-                          <td className="px-6 py-4 text-sm font-medium text-green-600 dark:text-green-400 text-right">
-                            ${(product.cost_usd || 0).toFixed(4)}
-                          </td>
-                          <td className="px-6 py-4 text-sm font-medium text-green-600 dark:text-green-400 text-right">
-                            ৳{(product.cost_bdt || 0).toFixed(0)}
-                          </td>
                           <td className="px-6 py-4 text-center">
                             <span className={`text-xs px-2 py-1 rounded ${
                               product.normalization_status === "ok"
@@ -256,6 +253,9 @@ export default function AdminProductsList() {
                             }`}>
                               {product.normalization_status === "ok" ? "✓" : "⏳"}
                             </span>
+                          </td>
+                          <td className="px-6 py-4 text-right">
+                            <ViewButton onClick={() => setViewProduct(product)} />
                           </td>
                         </tr>
                       ))
@@ -274,6 +274,24 @@ export default function AdminProductsList() {
           </div>
         </div>
       </div>
+      {viewProduct && (
+        <ViewModal
+          title={viewProduct.product_name}
+          subtitle={`ID: ${viewProduct.id}`}
+          onClose={() => setViewProduct(null)}
+          fields={[
+            { label: "Category", value: viewProduct.category },
+            { label: "Price", value: viewProduct.price != null ? `${viewProduct.price} BDT` : null },
+            { label: "Stock", value: viewProduct.stock },
+            { label: "Description", value: viewProduct.description && <span className="whitespace-pre-wrap">{viewProduct.description}</span> },
+            { label: "AI cost (USD)", value: `$${Number(viewProduct.cost_usd || 0).toFixed(4)}` },
+            { label: "AI cost (BDT)", value: `৳${Number(viewProduct.cost_bdt || 0).toFixed(0)}` },
+            { label: "Status", value: viewProduct.normalization_status === "ok" ? "Processed" : "Processing" },
+            { label: "Created", value: viewProduct.created_at ? new Date(viewProduct.created_at).toLocaleString() : null },
+          ]}
+        />
+      )}
+
       <ConfirmModal
         {...bulkDelete.modalProps}
         title="Delete Products"

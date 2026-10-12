@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import Layout from "../../components/Layout";
+import { ViewButton } from "../../components/ViewModal";
 import { usePageAuthGuard } from "../../hooks/useAuthGuard";
 import {
   fetchAllOrders,
@@ -381,11 +382,7 @@ function SectionRow({ group, sec, busyId, onShow, onApprove, onDelete }) {
       </td>
       <td colSpan={2} className="px-4 py-3 text-right">
         <div className="flex items-center justify-end gap-1.5">
-          <button
-            onClick={() => onShow(sec)}
-            className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-extrabold transition-all">
-            Show
-          </button>
+          <ViewButton onClick={() => onShow(sec)} />
           {isPending && (
             <>
               <button
@@ -442,16 +439,6 @@ function GroupRow({ group, expanded, onToggle, onShow, onShowSection, onWrongPay
           <div className="text-xs font-bold text-slate-900 dark:text-white">{group.customer_name || "—"}</div>
           <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{group.customer_phone || ""}</div>
         </td>
-        <td className="px-4 py-4">
-          <div className="flex items-center gap-1.5">
-            {sections.map((s) => (
-              <span key={s.id}
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border uppercase tracking-wide ${SECTION_BADGE[s.section] || ""}`}>
-                {s.section}
-              </span>
-            ))}
-          </div>
-        </td>
         <td className="px-4 py-4 text-right text-xs font-extrabold text-slate-900 dark:text-white">
           {fmtCurrency(group.total_price)}
         </td>
@@ -474,11 +461,7 @@ function GroupRow({ group, expanded, onToggle, onShow, onShowSection, onWrongPay
         </td>
         <td className="px-4 py-4 text-right">
           <div className="flex items-center justify-end gap-1.5">
-            <button
-              onClick={onShow}
-              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-extrabold transition-all">
-              Show
-            </button>
+            <ViewButton onClick={onShow} />
             {hasCorrectable && (
               <button
                 onClick={onWrongPayment}
@@ -673,7 +656,6 @@ export default function PageOrders() {
                   <tr className="border-b border-slate-100 dark:border-slate-800">
                     <th className="pl-4 pr-2 py-3.5 text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Order</th>
                     <th className="px-4 py-3.5 text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Customer</th>
-                    <th className="px-4 py-3.5 text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sections</th>
                     <th className="px-4 py-3.5 text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">Total</th>
                     <th className="px-4 py-3.5 text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center">Meta Window</th>
                     <th className="px-4 py-3.5 text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Placed</th>

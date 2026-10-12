@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
+import ViewModal, { ViewButton } from "../../components/ViewModal";
 import { fetchAdminTtfv } from "../../api";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 
 export default function AdminTtfv() {
+  const [view, setView] = useState(null);
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["admin-ttfv"],
     queryFn: fetchAdminTtfv,
@@ -40,22 +43,20 @@ export default function AdminTtfv() {
                   <thead>
                     <tr className="border-b border-gray-100 text-left text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:text-gray-400">
                       <th className="px-4 py-3">Page</th>
-                      <th className="px-4 py-3">Registered</th>
-                      <th className="px-4 py-3">First product</th>
                       <th className="px-4 py-3">TTFV</th>
+                      <th className="px-4 py-3"></th>
                     </tr>
                   </thead>
                   <tbody>
                     {isLoading ? (
-                      <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-400">Loading…</td></tr>
+                      <tr><td colSpan={3} className="px-4 py-8 text-center text-gray-400">Loading…</td></tr>
                     ) : (data?.per_page ?? []).length === 0 ? (
-                      <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-400">No pages yet.</td></tr>
+                      <tr><td colSpan={3} className="px-4 py-8 text-center text-gray-400">No pages yet.</td></tr>
                     ) : data.per_page.map((r) => (
                       <tr key={r.page_id} className="border-b border-gray-100 last:border-0 dark:border-gray-800">
                         <td className="px-4 py-3 text-gray-800 dark:text-white/90">{r.page_display}</td>
-                        <td className="px-4 py-3 font-mono text-xs text-gray-500 dark:text-gray-400">{fmt(r.created_at)}</td>
-                        <td className="px-4 py-3 font-mono text-xs text-gray-500 dark:text-gray-400">{r.first_product_at ? fmt(r.first_product_at) : <span className="text-amber-600 dark:text-amber-400">still onboarding</span>}</td>
-                        <td className="px-4 py-3 text-gray-800 dark:text-white/90 font-medium">{r.ttfv_human || <span className="text-gray-400">—</span>}</td>
+                        <td className="px-4 py-3 text-gray-800 dark:text-white/90 font-medium">{r.ttfv_human || <span className="text-amber-600 dark:text-amber-400">still onboarding</span>}</td>
+                        <td className="px-4 py-3 text-right"><ViewButton onClick={() => setView(r)} /></td>
                       </tr>
                     ))}
                   </tbody>
@@ -65,6 +66,17 @@ export default function AdminTtfv() {
           </>
         )}
       </div>
+      {view && (
+        <ViewModal
+          title={view.page_display}
+          onClose={() => setView(null)}
+          fields={[
+            { label: "Registered", value: fmt(view.created_at) },
+            { label: "First product", value: view.first_product_at ? fmt(view.first_product_at) : "Still onboarding" },
+            { label: "TTFV", value: view.ttfv_human },
+          ]}
+        />
+      )}
     </Layout>
   );
 }

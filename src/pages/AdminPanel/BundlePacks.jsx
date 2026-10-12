@@ -1,4 +1,4 @@
-import CatalogPage, { fmtNumber } from "../../components/CatalogPage";
+import CatalogPage, { fmtNumber, fmtDate } from "../../components/CatalogPage";
 import { bundlePackApi, fetchPlanCostPreview, fetchMessageSuggestion, fetchServerConfig } from "../../api";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -51,21 +51,6 @@ const COLUMNS = [
     ) },
   { label: "Price",     render: (r) => <span className="text-sm font-medium text-gray-800 dark:text-white/90">৳{fmtNumber(r.price_bdt)}</span> },
   { label: "Duration",  render: (r) => <span className="text-sm text-gray-700 dark:text-gray-300">{r.duration_days} days</span> },
-  { label: "Products",  render: (r) => <span className="text-sm text-gray-700 dark:text-gray-300">up to {fmtNumber(r.max_products)}</span> },
-  { label: "Messages",  render: (r) => <span className="text-sm text-gray-700 dark:text-gray-300">{messageRange(r)}</span> },
-  { label: "Cost/msg",  render: (r) => <span className="text-sm text-gray-500 dark:text-gray-400">{costPerMsgRange(r)}</span> },
-  { label: "Visibility", render: (r) => r.is_active ? (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 dark:bg-green-500/10 px-2.5 py-1 text-xs font-medium text-green-700 dark:text-green-400">
-        🌍 Public (Home page)
-      </span>
-    ) : (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-gray-800 px-2.5 py-1 text-xs font-medium text-gray-600 dark:text-gray-400">
-        👁️ Hidden
-      </span>
-    ) },
-  { label: "Server Capacity", render: (r) => <CapacityBadge pack={r} /> },
-  { label: "Worker Slots", render: (r) => <WorkerSlotBadge pack={r} /> },
-  { label: "Total Worker Demand", render: (r) => <WorkerDemandBadge pack={r} /> },
   { label: "Profitability", render: (r) => <ProfitBadge pack={r} /> },
 ];
 
@@ -105,99 +90,6 @@ function ProfitBadge({ pack }) {
   return (
     <span title={title} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
       ✅ {pack.cost_margin_pct}% margin
-    </span>
-  );
-}
-
-// Phase 3 (server/subscription capacity link) — live status against the
-// current server config. Red when the plan can't be activated again right
-// now; the message names exactly what to do (update Server Settings).
-function CapacityBadge({ pack }) {
-  if (!pack.capacity_configured) {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-600 dark:text-amber-400">
-        ⚠️ No server configured
-      </span>
-    );
-  }
-  if (pack.capacity_activatable_now === null) {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-gray-50 dark:bg-gray-800 px-2.5 py-1 text-xs font-medium text-gray-500 dark:text-gray-400">
-        Messages-only — no limit
-      </span>
-    );
-  }
-  if (pack.capacity_blocked) {
-    return (
-      <span
-        title={pack.capacity_message || "Server limit reached"}
-        className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-600 dark:text-red-400"
-      >
-        🔴 Limit reached
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-      ✅ {fmtNumber(pack.capacity_activatable_now)} activatable now
-    </span>
-  );
-}
-
-// Worker-allocation redesign — sell-side ceiling only, never live dispatch.
-// floor(total_workers / worker_weight) pages of this tier can exist at once
-// in the worst case (everyone simultaneously maxed out); this badge shows
-// how full that ceiling is right now.
-function WorkerSlotBadge({ pack }) {
-  if (!pack.worker_room_configured) {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-600 dark:text-amber-400">
-        ⚠️ No worker room set
-      </span>
-    );
-  }
-  if (pack.worker_slots_blocked) {
-    return (
-      <span
-        title={pack.worker_slots_message || "Worker slot ceiling reached"}
-        className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-600 dark:text-red-400"
-      >
-        🔴 {fmtNumber(pack.worker_slots_used)}/{fmtNumber(pack.worker_page_slots)} full
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-      ✅ {fmtNumber(pack.worker_slots_used)}/{fmtNumber(pack.worker_page_slots)} used
-    </span>
-  );
-}
-
-// Global sell-side check — unlike Worker Slots (this tier alone), this is
-// the combined worker_weight already committed across EVERY plan tier plus
-// this one, vs. the server's total_workers. Two tiers can each look fine
-// individually while their combined worst-case demand doesn't fit.
-function WorkerDemandBadge({ pack }) {
-  if (pack.worker_demand_total == null) {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-600 dark:text-amber-400">
-        ⚠️ No worker room set
-      </span>
-    );
-  }
-  if (pack.worker_demand_blocked) {
-    return (
-      <span
-        title={pack.worker_demand_message || "Combined worker demand exceeds server total"}
-        className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-600 dark:text-red-400"
-      >
-        🔴 {fmtNumber(pack.worker_demand_projected)}/{fmtNumber(pack.worker_demand_total)} over
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-      ✅ {fmtNumber(pack.worker_demand_projected)}/{fmtNumber(pack.worker_demand_total)}
     </span>
   );
 }
@@ -412,7 +304,7 @@ function PackCalculator({ form, setFormValues }) {
   );
 }
 
-// ── "View Details" — full read-only breakdown for one saved plan.
+// ── "View" — full read-only breakdown for one saved plan.
 // Everything here is already computed server-side (plan_cost_service via
 // _with_capacity) and partly visible as small badges/tooltips in the table;
 // this is the same data laid out in full so nothing needs a hover to read.
@@ -467,9 +359,11 @@ function PackDetails(pack) {
           value={fmtNumber(pack.msg_per_skipped_product)}
           sub={`Full range: ${messageRange(pack)} messages`}
         />
+        <DetailRow label="Price / Message" value={costPerMsgRange(pack)} />
         <DetailRow label="Worker Weight" value={pack.worker_weight} />
         <DetailRow label="Display Order" value={pack.sort_order} />
         <DetailRow label="Status" value={pack.is_active ? "Active (visible to buyers)" : "Inactive (hidden)"} />
+        <DetailRow label="Created" value={fmtDate(pack.created_at)} />
       </Section>
 
       <Section title="Server Capacity">
