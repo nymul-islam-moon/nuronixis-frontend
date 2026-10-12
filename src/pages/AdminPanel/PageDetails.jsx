@@ -6,7 +6,7 @@ import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
 import TopupModal from "../../components/TopupModal";
 import { ConfirmModal } from "../../components/Modal";
 import {
-  fetchPage, connectPageMeta, disconnectPageMeta, adminResetPagePassword, fetchWebhookHealth,
+  fetchPage, disconnectPageMeta, adminResetPagePassword, fetchWebhookHealth,
   toggleConversationLog, toggleLlm, setDeletePermission, fetchPageCostSummary,
   fetchPageSubscriptionHistory, fetchServerConfig,
 } from "../../api";
@@ -74,19 +74,10 @@ export default function PageDetails() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  // Meta modal
-  const [isMetaModalOpen, setIsMetaModalOpen] = useState(false);
+  // Meta disconnect
   const [isDisconnectOpen, setIsDisconnectOpen] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [disconnectError, setDisconnectError] = useState("");
-  const [metaSubmitting, setMetaSubmitting] = useState(false);
-  const [metaError, setMetaError] = useState("");
-  const [metaFormData, setMetaFormData] = useState({
-    meta_page_access_token: "",
-    meta_app_id: "",
-    meta_app_secret: "",
-    meta_webhook_verify_token: "",
-  });
 
   // Meta status check
   const [metaStatus, setMetaStatus] = useState(null);
@@ -162,31 +153,6 @@ export default function PageDetails() {
   const productsCount = page.catalog?.products_count ?? 0;
 
   const canEnableLLM = page.is_meta_connected && subscriptionState === "active";
-
-  const openMetaModal = () => {
-    setMetaFormData({ meta_page_access_token: "", meta_app_id: "", meta_app_secret: "", meta_webhook_verify_token: "" });
-    setMetaError("");
-    setIsMetaModalOpen(true);
-  };
-
-  const handleConnectMeta = async () => {
-    if (!metaFormData.meta_page_access_token || !metaFormData.meta_app_id || !metaFormData.meta_app_secret || !metaFormData.meta_webhook_verify_token) {
-      setMetaError("All four fields are required.");
-      return;
-    }
-    setMetaSubmitting(true);
-    setMetaError("");
-    try {
-      await connectPageMeta(pageId, metaFormData);
-      setIsMetaModalOpen(false);
-      setMetaStatus(null);
-      refetch();
-    } catch (err) {
-      setMetaError(err.message || "Failed to connect Meta. Check credentials and try again.");
-    } finally {
-      setMetaSubmitting(false);
-    }
-  };
 
   const handleDisconnectMeta = async () => {
     setDisconnecting(true);
@@ -388,12 +354,6 @@ export default function PageDetails() {
                       {metaStatusLoading ? "Checking..." : "Check Status"}
                     </button>
                   )}
-                  <button
-                    onClick={openMetaModal}
-                    className="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-xl shadow-sm shadow-brand-600/20 transition-all"
-                  >
-                    {page.is_meta_connected ? "Update Credentials" : "Connect"}
-                  </button>
                   {page.is_meta_connected && (
                     <button
                       onClick={() => { setDisconnectError(""); setIsDisconnectOpen(true); }}
@@ -413,6 +373,11 @@ export default function PageDetails() {
                   <span className="text-slate-600 dark:text-slate-400">Status</span>
                   <MetaBadge connected={page.is_meta_connected} />
                 </div>
+                {!page.is_meta_connected && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    The page owner connects their Facebook Page from their own dashboard (Connect Facebook Page).
+                  </p>
+                )}
                 {page.is_meta_connected && (
                   <>
                     <div className="flex items-center justify-between">
@@ -806,72 +771,6 @@ export default function PageDetails() {
         )}
       </div>
 
-      {/* Connect / Update Meta Modal */}
-      {isMetaModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-              <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white">
-                  {page.is_meta_connected ? "Update Meta Credentials" : "Connect Meta"}
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{page.page_name || page.page_username}</p>
-              </div>
-              <button
-                onClick={() => setIsMetaModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            {metaError && (
-              <div className="rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-800 p-3 text-xs text-red-700 dark:text-red-400">
-                {metaError}
-              </div>
-            )}
-
-            <div className="space-y-4">
-              {[
-                { key: "meta_app_id", label: "App ID", type: "text", placeholder: "Your Meta App ID" },
-                { key: "meta_app_secret", label: "App Secret", type: "password", placeholder: "••••••••" },
-                { key: "meta_page_access_token", label: "Page Access Token", type: "password", placeholder: "Paste your Meta page access token" },
-                { key: "meta_webhook_verify_token", label: "Webhook Verify Token", type: "text", placeholder: "Your webhook verify token" },
-              ].map(({ key, label, type, placeholder }) => (
-                <div key={key} className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">{label}</label>
-                  <input
-                    autoComplete="off"
-                    type={type}
-                    value={metaFormData[key]}
-                    onChange={(e) => setMetaFormData((f) => ({ ...f, [key]: e.target.value }))}
-                    placeholder={placeholder}
-                    className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                  />
-                </div>
-              ))}
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-              <button
-                onClick={() => setIsMetaModalOpen(false)}
-                disabled={metaSubmitting}
-                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-2xl hover:bg-slate-200 transition-all disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConnectMeta}
-                disabled={metaSubmitting}
-                className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-brand-600/20 transition-all disabled:opacity-50"
-              >
-                {metaSubmitting ? "Saving..." : page.is_meta_connected ? "Update" : "Connect"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Reset Password Modal */}
       {isResetModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
@@ -958,7 +857,7 @@ export default function PageDetails() {
         title="Disconnect Meta?"
         subtitle="You can reconnect it later"
         confirmText={disconnecting ? "Disconnecting…" : "Disconnect"}
-        message={`The bot stops replying on ${page?.page_name || "this page"} right away. The page is unsubscribed from the webhook and its stored access token and app secret are erased. Products, orders and the subscription are kept; use Connect to link it again.`}
+        message={`The bot stops replying on ${page?.page_name || "this page"} right away. The page is unsubscribed from the webhook and its stored access token and app secret are erased. Products, orders and the subscription are kept; the page owner can connect it again from their dashboard.`}
       />
     </Layout>
   );
