@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
-import { ViewButton } from "../../components/ViewModal";
+import KebabMenu from "../../components/KebabMenu";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { useConfirmAction } from "../../hooks/useConfirmAction";
 import { ConfirmModal } from "../../components/Modal";
@@ -344,14 +344,12 @@ export default function ConversationLogs() {
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">{item.message_count}</td>
                     <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{fmtTs(item.last_activity)}</td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap space-x-3">
-                      <ViewButton onClick={() => setSelectedPsid(item.psid)} />
-                      <button
-                        onClick={() => logDelete.open(item.psid)}
-                        className="text-xs font-bold text-red-500 hover:text-red-700 dark:hover:text-red-400 transition-colors"
-                      >
-                        Delete
-                      </button>
+                    <td className="px-4 py-3 text-right">
+                      <KebabMenu items={[
+                        { label: "View", onClick: () => setSelectedPsid(item.psid) },
+                        "divider",
+                        { label: "Delete", onClick: () => logDelete.open(item.psid), danger: true },
+                      ]} />
                     </td>
                   </tr>
                 ))}

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchPages } from "../api";
 import Layout from "../components/Layout";
-import { ViewButton } from "../components/ViewModal";
+import KebabMenu from "../components/KebabMenu";
 import OnboardingTour from "../components/OnboardingTour";
 import MetaConnectionCard from "../components/MetaConnectionCard";
 import { ErrorAlert, InfoAlert, SuccessAlert } from "../components/Alert";
@@ -253,7 +253,7 @@ export default function Dashboard() {
                           )}
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <ViewButton onClick={() => navigate(`/admin/pages/${p.id}`)} />
+                          <KebabMenu items={[{ label: "View", onClick: () => navigate(`/admin/pages/${p.id}`) }]} />
                         </td>
                       </tr>
                     ))

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import Layout from "./Layout";
 import KebabMenu from "./KebabMenu";
-import { ViewButton } from "./ViewModal";
 import Pagination from "./Pagination";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 
@@ -248,7 +247,7 @@ export default function CatalogPage({
   emptyMessage,
   addLabel = "Add",
   formFooter,          // optional (form, setValues) => JSX — injected below form fields
-  rowDetails,          // optional (row) => JSX — adds a "View" button + read-only modal
+  rowDetails,          // optional (row) => JSX — adds "View" to the row menu + read-only modal
   minimal = false,     // small/rarely-changing lists — drop the repeated table-header
                         // title, status filter, sort dropdown, and search box
 }) {
@@ -429,14 +428,12 @@ export default function CatalogPage({
                       ))}
                       <td className="px-5 py-4 sm:px-6"><Badge active={row.is_active} /></td>
                       <td className="px-5 py-4 sm:px-6">
-                        <div className="flex items-center gap-2">
-                          {rowDetails && <ViewButton onClick={() => setDetailsRow(row)} />}
-                          <KebabMenu items={[
-                            { label: "Edit", onClick: () => setEditRow(row) },
-                            "divider",
-                            { label: "Delete", onClick: () => setDeleteRow(row), danger: true },
-                          ]} />
-                        </div>
+                        <KebabMenu items={[
+                          ...(rowDetails ? [{ label: "View", onClick: () => setDetailsRow(row) }] : []),
+                          { label: "Edit", onClick: () => setEditRow(row) },
+                          "divider",
+                          { label: "Delete", onClick: () => setDeleteRow(row), danger: true },
+                        ]} />
                       </td>
                     </tr>
                   ))

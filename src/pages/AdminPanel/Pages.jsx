@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout";
 import KebabMenu from "../../components/KebabMenu";
-import { ViewButton } from "../../components/ViewModal";
 import { ConfirmModal } from "../../components/Modal";
 import { ErrorAlert } from "../../components/Alert";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
@@ -170,14 +169,13 @@ export default function Pages() {
                         })()}
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <ViewButton onClick={() => navigate(`/admin/pages/${page.id}`)} />
-                          <KebabMenu
-                            items={[
-                              { label: "Delete", onClick: () => pageDelete.open(page), danger: true },
-                            ]}
-                          />
-                        </div>
+                        <KebabMenu
+                          items={[
+                            { label: "View", onClick: () => navigate(`/admin/pages/${page.id}`) },
+                            "divider",
+                            { label: "Delete", onClick: () => pageDelete.open(page), danger: true },
+                          ]}
+                        />
                       </td>
                     </tr>
                   ))}

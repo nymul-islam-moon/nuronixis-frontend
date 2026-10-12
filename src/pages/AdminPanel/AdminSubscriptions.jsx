@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
-import ViewModal, { ViewButton } from "../../components/ViewModal";
+import ViewModal from "../../components/ViewModal";
+import KebabMenu from "../../components/KebabMenu";
 import {
   fetchAllPageSubscriptions,
   sweepSubscriptionLifecycle,
@@ -173,17 +174,14 @@ export default function AdminSubscriptions() {
                     <td className="px-5 py-3 sm:px-6 text-sm text-gray-500 dark:text-gray-400">
                       {fmtDate(it.server_paid_until)}
                     </td>
-                    <td className="px-5 py-3 sm:px-6 text-right whitespace-nowrap space-x-3">
-                      <ViewButton onClick={() => setView(it)} />
-                      <button
-                        onClick={() => {
+                    <td className="px-5 py-3 sm:px-6 text-right">
+                      <KebabMenu items={[
+                        { label: "View", onClick: () => setView(it) },
+                        { label: "Assign / change plan", onClick: () => {
                           setAssignPageId(it.page_id);
                           setAssignPageName(it.page_name || it.page_username || "");
-                        }}
-                        className="text-xs font-medium text-brand-500 hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-300"
-                      >
-                        Assign / change plan
-                      </button>
+                        } },
+                      ]} />
                     </td>
                   </tr>
                 ))}
