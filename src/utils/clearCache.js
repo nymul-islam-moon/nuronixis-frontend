@@ -39,13 +39,13 @@ export function clearAuthState() {
 
 // N7 — full sign-out: revoke the refresh token server-side, drop every cached
 // query (so the next account to log in on this browser never sees this one's
-// data), clear stored credentials. Returns the login route to land on.
+// data), clear stored credentials. Returns the route to land on: the public
+// home page, for both the admin and the page-owner panel.
 export function logoutSession() {
-  const isAdmin = !!localStorage.getItem("admin_token");
   logoutRequest(localStorage.getItem("admin_refresh_token"));
   logoutRequest(localStorage.getItem("page_refresh_token"));
   queryClient.clear();
   clearAuthState();
-  return isAdmin ? "/auth/admin-secure-panel" : "/login";
+  return "/";
 }
 
