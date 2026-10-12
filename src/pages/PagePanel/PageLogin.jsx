@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { pageLogin, pageMe, getBusinessProfileStatus } from "../../api";
 import { useDarkMode } from "../../context/DarkModeContext";
 import { useLogin } from "../../hooks/useLogin";
@@ -193,17 +193,6 @@ export default function PageLogin() {
             </p>
           </form>
         </div>
-
-        {/* Footer Navigation Link */}
-        <p className="mt-6 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
-          Are you the platform administrator?{" "}
-          <Link
-            to="/login"
-            className="text-brand-600 dark:text-brand-400 font-bold hover:underline"
-          >
-            Admin Login
-          </Link>
-        </p>
       </div>
     </div>
   );
