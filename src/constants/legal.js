@@ -5,7 +5,7 @@ export const LEGAL_NAME = "Nuronixis (nuronixis.com)";
 export const WEBSITE_URL = "https://nuronixis.com";
 export const CONTACT_EMAIL = "nuronixis@gmail.com";
 export const CONTACT_ADDRESS = "Dhaka, Bangladesh";
-export const SUPPORT_PAGE_URL = "https://www.facebook.com/profile.php?id=61592116430990";
+export const SUPPORT_PAGE_URL = "https://www.facebook.com/profile.php?id=61595458403534";
 export const MESSAGE_RETENTION_DAYS = 7;
 export const ORDER_RETENTION_HOURS = 24;
 export const PHRASE_CACHE_DAYS = 90;

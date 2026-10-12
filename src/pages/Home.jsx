@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchPublicPlans } from "../api";
 import ThemeToggle from "../components/ThemeToggle";
 import BrandLogo from "../components/BrandLogo";
+import { SUPPORT_PAGE_URL } from "../constants/legal";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -392,7 +393,7 @@ export default function Home() {
           </p>
           <div className="mt-8">
             <a
-              href="https://www.facebook.com/profile.php?id=61592116430990"
+              href={SUPPORT_PAGE_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-8 py-4 text-sm font-bold text-white transition-colors shadow-lg hover:shadow-xl"
@@ -430,7 +431,7 @@ export default function Home() {
               </Link>
               <span aria-hidden="true">·</span>
               <a
-                href="https://www.facebook.com/profile.php?id=61592116430990"
+                href={SUPPORT_PAGE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline flex items-center gap-1"
