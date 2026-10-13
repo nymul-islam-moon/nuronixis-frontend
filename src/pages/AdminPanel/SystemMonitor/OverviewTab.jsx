@@ -8,7 +8,7 @@ const LABELS = {
   nginx: "Nginx", frontend: "Website", disk: "Disk", memory: "Memory", cpu: "CPU", containers: "Containers",
 };
 
-export default function OverviewTab() {
+export default function OverviewTab({ onOpenWorkers }) {
   const health = useQuery({ queryKey: ["ops_health"], queryFn: fetchOpsHealth, refetchInterval: 15_000 });
   const metrics = useQuery({ queryKey: ["ops_metrics"], queryFn: fetchOpsMetrics, refetchInterval: 15_000 });
   const version = useQuery({ queryKey: ["ops_version"], queryFn: fetchOpsVersion, refetchInterval: 60_000 });
@@ -37,6 +37,11 @@ export default function OverviewTab() {
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-slate-900 dark:text-white">{LABELS[c.name] || c.name}</p>
                     <p className={`text-xs font-medium break-words ${c.status === "ok" ? "text-slate-500 dark:text-slate-400" : s.text}`}>{c.detail}</p>
+                    {(c.name === "worker" || c.name === "queue") && onOpenWorkers && (
+                      <button onClick={onOpenWorkers} className="mt-1 text-xs font-bold text-brand-600 hover:underline dark:text-brand-400">
+                        Live view →
+                      </button>
+                    )}
                   </div>
                 </div>
               );
