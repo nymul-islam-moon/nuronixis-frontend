@@ -27,6 +27,7 @@ import AdminLlmStats from "./pages/AdminPanel/AdminLlmStats";
 import AdminTtfv from "./pages/AdminPanel/AdminTtfv";
 import AdminSettings from "./pages/AdminPanel/AdminSettings";
 import AdminLegalPages from "./pages/AdminPanel/AdminLegalPages";
+import SystemMonitor from "./pages/AdminPanel/SystemMonitor";
 import PageLogin from "./pages/PagePanel/PageLogin";
 import PageOrders from "./pages/PagePanel/PageOrders";
 import PageSubscription from "./pages/PagePanel/PageSubscription";
@@ -118,8 +119,18 @@ export default function App() {
       });
     };
     window.onerror = handler;
+    // Async errors (a failed await nobody caught) never reach onerror.
+    const onRejection = (event) => {
+      const reason = event.reason;
+      logError("[GLOBAL] Unhandled promise rejection", {
+        message: String(reason?.message || reason),
+        stack: reason?.stack,
+      });
+    };
+    window.addEventListener("unhandledrejection", onRejection);
     return () => {
       window.onerror = null;
+      window.removeEventListener("unhandledrejection", onRejection);
     };
   }, []);
 
@@ -168,6 +179,7 @@ export default function App() {
         <Route path="/admin/ttfv" element={<ProtectedRoute><AdminTtfv /></ProtectedRoute>} />
         <Route path="/admin/settings" element={<ProtectedRoute><AdminSettings /></ProtectedRoute>} />
         <Route path="/admin/legal" element={<ProtectedRoute><AdminLegalPages /></ProtectedRoute>} />
+        <Route path="/admin/system" element={<ProtectedRoute><SystemMonitor /></ProtectedRoute>} />
         {/* All /page/* routes — token validated once by PageAuthLayout */}
         <Route element={<PageAuthLayout />}>
           {/* Business info setup — open once authenticated (no business-gate here) */}
