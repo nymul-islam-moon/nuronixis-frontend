@@ -4,7 +4,7 @@
 // fields: [{ label, value }] — value can be text or JSX; null/""/undefined render as "—".
 export default function ViewModal({ title, subtitle, fields = [], onClose, children }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[100010] flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-900">
         <div className="flex items-start justify-between gap-4 border-b border-gray-100 px-6 py-5 dark:border-gray-800">

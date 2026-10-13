@@ -12,12 +12,12 @@ export function Modal({ isOpen, onClose, children, size = "sm" }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-[100010] flex items-center justify-center">
       <div
         className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className={`relative z-10 w-full ${sizeClasses[size]} mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl p-6`}>
+      <div className={`relative z-10 w-full ${sizeClasses[size]} mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl p-6 max-h-[90vh] overflow-y-auto`}>
         {children}
       </div>
     </div>
@@ -98,10 +98,10 @@ export function ConfirmModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[100010] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
       onClick={(e) => { if (e.target === e.currentTarget && !loading) onClose(); }}
     >
-      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-sm w-full p-6 space-y-5">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-6 space-y-5">
         <div className="flex items-center gap-3.5">
           <div className={`shrink-0 w-12 h-12 rounded-2xl border flex items-center justify-center ${t.icon}`}>
             {WARNING_ICON}
