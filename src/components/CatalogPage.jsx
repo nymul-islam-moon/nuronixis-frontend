@@ -162,7 +162,7 @@ function RowFormModal({ title, initial, fields, onClose, onSubmit, isCreate, for
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-[100010] flex items-center justify-center">
       <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative z-10 w-full max-w-lg mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
@@ -207,7 +207,7 @@ function DeleteModal({ label, onClose, onConfirm }) {
     try { await onConfirm(); } catch (err) { setError(err.message); setLoading(false); }
   }
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-[100010] flex items-center justify-center">
       <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative z-10 w-full max-w-sm mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl p-6">
         <div className="flex justify-center mb-4">
@@ -511,7 +511,7 @@ export default function CatalogPage({
 /* ── Read-only row details ── */
 function DetailsModal({ title, onClose, children }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-[100010] flex items-center justify-center">
       <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative z-10 w-full max-w-lg mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">

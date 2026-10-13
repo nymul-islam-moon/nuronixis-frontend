@@ -532,7 +532,7 @@ export default function AdminProductUploadReview() {
 
         {/* ── Detail modal ── */}
         {activeModal === "detail" && selectedUpload && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-black/50 backdrop-blur-sm">
             <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-sm w-full max-h-[85vh] overflow-y-auto mx-4 p-5 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>

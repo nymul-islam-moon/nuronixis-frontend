@@ -135,8 +135,8 @@ export default function AdminCustomers() {
       )}
 
       {confirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900">
+        <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-black/50">
+          <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto dark:border-gray-800 dark:bg-gray-900">
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
               {confirm.kind === "row" ? "Delete this customer?" : "Clear all customer data?"}
             </h3>
