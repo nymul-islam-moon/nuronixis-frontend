@@ -17,7 +17,8 @@ const FIELDS = [
   { name: "base_messages", label: "Base Messages",              type: "number",   required: true, hint: "Messages granted when all product slots are taken.", placeholder: "10000" },
   { name: "max_products",  label: "Max Products (slider max)",  type: "number",   required: true, hint: "Upper bound of the product slider on the purchase page.", placeholder: "100" },
   { name: "sort_order",    label: "Display Order",              type: "number",   hint: "Lower shows first on the purchase page.", placeholder: "1" },
-  { name: "is_active",     label: "Active (visible to buyers)", type: "toggle",   default: true },
+  { name: "is_active",     label: "Active",                     type: "toggle",   default: true, hint: "On: admin can assign this plan to pages. Off: it is hidden everywhere, including the Assign Subscription list." },
+  { name: "show_on_home",  label: "Show on home page",          type: "toggle",   default: true, hint: "On: listed in the public pricing section. Off: still assignable by admin (if Active) but not shown publicly." },
   { name: "description",   label: "Description",                type: "textarea" },
 ];
 
@@ -347,7 +348,8 @@ function PackDetails(pack) {
         />
         <DetailRow label="Price / Message" value={costPerMsgRange(pack)} />
         <DetailRow label="Display Order" value={pack.sort_order} />
-        <DetailRow label="Status" value={pack.is_active ? "Active (visible to buyers)" : "Inactive (hidden)"} />
+        <DetailRow label="Status" value={pack.is_active ? "Active (can be assigned)" : "Inactive (cannot be assigned)"} />
+        <DetailRow label="Home page" value={pack.is_active && pack.show_on_home ? "Shown" : pack.show_on_home ? "Hidden (plan is inactive)" : "Hidden"} />
         <DetailRow label="Created" value={fmtDate(pack.created_at)} />
       </Section>
 
