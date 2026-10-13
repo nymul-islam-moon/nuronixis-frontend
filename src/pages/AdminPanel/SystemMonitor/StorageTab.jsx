@@ -42,13 +42,16 @@ export default function StorageTab() {
 
   const { disk, breakdown: b, budget, cleanup, host_agent: agent, maintenance } = data;
   const docker = b.docker || {};
+  // Deep, clearly different hues — each validated (color-blind + normal vision
+  // + contrast) as a set, with its own lighter step for dark mode. Keep this
+  // order: re-ordering can put red next to green.
   const parts = [
-    { label: "Database", value: b.database_bytes || 0, className: "bg-sky-500" },
-    { label: "Media", value: b.media_bytes || 0, className: "bg-violet-500" },
-    { label: "System logs", value: b.system_logs_bytes || 0, className: "bg-amber-500" },
-    { label: "Page messages", value: b.page_messages_bytes || 0, className: "bg-teal-500" },
-    { label: "Docker images", value: docker.images?.size_bytes || 0, className: "bg-slate-500" },
-    { label: "Build cache", value: docker.build_cache?.size_bytes || 0, className: "bg-rose-400" },
+    { label: "Database", value: b.database_bytes || 0, className: "bg-[#ea580c] dark:bg-[#dc5f14]" },
+    { label: "Media", value: b.media_bytes || 0, className: "bg-[#7e22ce] dark:bg-[#8b5cf6]" },
+    { label: "System logs", value: b.system_logs_bytes || 0, className: "bg-[#15803d] dark:bg-[#16a34a]" },
+    { label: "Page messages", value: b.page_messages_bytes || 0, className: "bg-[#1d4ed8] dark:bg-[#3b82f6]" },
+    { label: "Docker images", value: docker.images?.size_bytes || 0, className: "bg-[#be123c] dark:bg-[#e8466a]" },
+    { label: "Build cache", value: docker.build_cache?.size_bytes || 0, className: "bg-[#b7791f] dark:bg-[#b8860b]" },
   ];
   const known = parts.reduce((s, p) => s + p.value, 0);
   const other = Math.max(0, disk.used - known);
