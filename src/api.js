@@ -270,7 +270,7 @@ async function _adminGet(path) {
 
 export const fetchPageAccount   = (pageId) => _adminGet(`/api/admin/pages/${pageId}/account`);
 
-// ── Admin: Server Settings (subscription/server capacity — read-only) ────
+// ── Admin: server config (System Monitor → Server & Capacity — read-only) ─
 // Server specs are .env-driven now (SERVER_NAME/SERVER_CORES/SERVER_SIZE_GB/
 // SERVER_PRICE_BDT/SERVER_DURATION_DAYS) — no save/PUT endpoint exists;
 // this is a live dashboard, not a form.
@@ -1420,7 +1420,7 @@ export async function deleteSiteLogo() {
 }
 
 // ── Legal pages (Privacy Policy, Terms of Service) ─────────────────────────
-// Content is written in Admin → Settings → Legal Pages and stored as
+// Content is written in Admin → Settings → Branding & Legal and stored as
 // sanitised HTML. `null` means it hasn't been published yet.
 export async function fetchLegalPage(doc) {
   const res = await fetch(`${BASE}/api/site/legal/${doc}`);

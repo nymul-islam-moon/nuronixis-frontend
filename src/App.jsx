@@ -25,7 +25,6 @@ import AdminProductsList from "./pages/AdminPanel/AdminProductsList";
 import AdminProfile from "./pages/AdminPanel/AdminProfile";
 import AdminLlmStats from "./pages/AdminPanel/AdminLlmStats";
 import AdminTtfv from "./pages/AdminPanel/AdminTtfv";
-import AdminSettings from "./pages/AdminPanel/AdminSettings";
 import AdminLegalPages from "./pages/AdminPanel/AdminLegalPages";
 import SystemMonitor from "./pages/AdminPanel/SystemMonitor";
 import PageLogin from "./pages/PagePanel/PageLogin";
@@ -177,7 +176,8 @@ export default function App() {
         <Route path="/admin/profile" element={<ProtectedRoute><AdminProfile /></ProtectedRoute>} />
         <Route path="/admin/llm-stats" element={<ProtectedRoute><AdminLlmStats /></ProtectedRoute>} />
         <Route path="/admin/ttfv" element={<ProtectedRoute><AdminTtfv /></ProtectedRoute>} />
-        <Route path="/admin/settings" element={<ProtectedRoute><AdminSettings /></ProtectedRoute>} />
+        {/* N60 — the old System Settings page: server info now lives in System Monitor */}
+        <Route path="/admin/settings" element={<Navigate to="/admin/system?tab=server" replace />} />
         <Route path="/admin/legal" element={<ProtectedRoute><AdminLegalPages /></ProtectedRoute>} />
         <Route path="/admin/system" element={<ProtectedRoute><SystemMonitor /></ProtectedRoute>} />
         {/* All /page/* routes — token validated once by PageAuthLayout */}

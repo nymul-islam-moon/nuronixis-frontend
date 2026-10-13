@@ -1,5 +1,5 @@
 // Shared facts used by the Data Deletion page. The Privacy Policy and Terms
-// are written in Admin → Settings → Legal Pages (stored in the database).
+// are written in Admin → Settings → Branding & Legal (stored in the database).
 // Keep MESSAGE_RETENTION_DAYS in sync with the backend's MESSAGE_RETENTION_DAYS.
 export const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 export const CONTACT_EMAIL = "nuronixis@gmail.com";

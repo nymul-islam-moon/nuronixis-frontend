@@ -8,11 +8,14 @@ import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { LEGAL_PROSE } from "../../components/LegalPage";
 import { fetchLegalPage, saveLegalPage } from "../../api";
 import { plainTextToHtml, sanitizeLegalHtml } from "../../utils/legalHtml";
+import BrandingSection from "./BrandingSection";
 
+const BRANDING = { key: "branding", title: "Logo & Branding" };
 const DOCS = [
   { key: "privacy", title: "Privacy Policy", path: "/privacy-policy" },
   { key: "terms", title: "Terms of Service", path: "/terms-of-service" },
 ];
+const TABS = [BRANDING, ...DOCS];
 
 function ToolbarButton({ onClick, active, disabled, title, children }) {
   return (
@@ -179,21 +182,23 @@ function LegalEditor({ doc }) {
 }
 
 export default function AdminLegalPages() {
-  const [active, setActive] = useState(DOCS[0].key);
+  const [active, setActive] = useState(BRANDING.key);
   const doc = DOCS.find((d) => d.key === active);
   return (
     <Layout>
       <div className="mx-auto max-w-5xl space-y-6 pb-12">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Legal Pages</h1>
+          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Branding &amp; Legal</h1>
           <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-            Paste or write the full text, then Save &amp; publish. Plain text: start a line with <code>## </code> for a heading
-            and <code>- </code> for a bullet. Text pasted from Google Docs or Word keeps its headings and lists; fonts and colours are
-            normalised to the site style.
+            {doc
+              ? <>Paste or write the full text, then Save &amp; publish. Plain text: start a line with <code>## </code> for a heading
+                and <code>- </code> for a bullet. Text pasted from Google Docs or Word keeps its headings and lists; fonts and colours are
+                normalised to the site style.</>
+              : "The website logo, and the Privacy Policy and Terms of Service shown on the public site."}
           </p>
         </div>
         <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800">
-          {DOCS.map((d) => (
+          {TABS.map((d) => (
             <button
               key={d.key}
               type="button"
@@ -208,7 +213,7 @@ export default function AdminLegalPages() {
             </button>
           ))}
         </div>
-        <LegalEditor key={doc.key} doc={doc} />
+        {doc ? <LegalEditor key={doc.key} doc={doc} /> : <BrandingSection />}
       </div>
     </Layout>
   );

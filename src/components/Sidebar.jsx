@@ -103,7 +103,7 @@ function DotsIcon({ collapsed }) {
 export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
   const { pathname } = useLocation();
   const [openSection, setOpenSection] = useState(
-    ["/admin/settings", "/admin/legal"].includes(pathname) ? "Settings" : null
+    ["/admin/legal"].includes(pathname) ? "Settings" : null
   );
 
   /* true = 90px icon-only on desktop, visible on mobile */
@@ -428,24 +428,12 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                       {isAdmin && (
                         <li>
                           <NavLink
-                            to="/admin/settings"
-                            className={({ isActive }) =>
-                              `menu-dropdown-item ${isActive ? "menu-dropdown-item-active" : "menu-dropdown-item-inactive"} w-full text-left`
-                            }
-                          >
-                            System Settings
-                          </NavLink>
-                        </li>
-                      )}
-                      {isAdmin && (
-                        <li>
-                          <NavLink
                             to="/admin/legal"
                             className={({ isActive }) =>
                               `menu-dropdown-item ${isActive ? "menu-dropdown-item-active" : "menu-dropdown-item-inactive"} w-full text-left`
                             }
                           >
-                            Legal Pages
+                            Branding &amp; Legal
                           </NavLink>
                         </li>
                       )}
