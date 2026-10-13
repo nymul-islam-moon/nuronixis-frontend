@@ -14,9 +14,6 @@ export default function AdminSettings() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["admin_server_config"],
     queryFn: fetchServerConfig,
-    // Live worker counts — keep this reasonably fresh without hammering
-    // the endpoint on every render.
-    refetchInterval: 15_000,
   });
   useAuthGuard(error);
 
@@ -44,7 +41,7 @@ export default function AdminSettings() {
             <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
               Set via SERVER_NAME / SERVER_CORES / SERVER_SIZE_GB / SERVER_PRICE_BDT /
               SERVER_DURATION_DAYS in .env, applied when the containers start. Every
-              subscription plan's product capacity, worker allocation, and real cost is
+              subscription plan's product capacity and real cost is
               computed from these values.
             </p>
           </div>
@@ -67,56 +64,6 @@ export default function AdminSettings() {
               <Stat label="Price" value={`৳${fmtNumber(data.server_price_bdt)}`} />
               <Stat label="Billing Period" value={`${fmtNumber(data.server_duration_days)} days`} />
             </div>
-          )}
-        </div>
-
-        {/* ── Worker pool (live) ── */}
-        <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 sm:p-8 shadow-sm space-y-5">
-          <div>
-            <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <span>⚙️</span> Worker Pool
-            </h3>
-            <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-              One shared pool for every page — jobs run first come, first served.
-              total_workers = floor(SERVER_CORES × 2 × 0.70), computed once when the
-              worker container starts — the rest of the cores are left for Postgres,
-              Redis, and the API process itself.
-            </p>
-          </div>
-
-          {isLoading ? (
-            <div className="h-16 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
-          ) : !data?.worker_room_configured ? (
-            <p className="text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 rounded-xl px-4 py-3">
-              ⚠️ SERVER_CORES not set in .env — the worker container is running on a
-              fallback size until this is set and the containers are restarted.
-            </p>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-                <Stat label="Cores" value={fmtNumber(data.server_cores)} />
-                <Stat label="Total Workers" value={fmtNumber(data.total_workers)} />
-                <Stat label="Busy Now" value={fmtNumber(data.busy_workers)} emphasis={data.busy_workers > 0 ? "warn" : undefined} />
-                <Stat
-                  label="Free Now"
-                  value={fmtNumber(data.free_workers)}
-                  emphasis={data.free_workers === 0 ? "danger" : "success"}
-                />
-                <Stat
-                  label="Queued"
-                  value={fmtNumber(data.queued_jobs)}
-                  emphasis={data.queued_jobs >= data.total_workers ? "danger" : undefined}
-                />
-              </div>
-              {data.queued_jobs >= data.total_workers && (
-                <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 rounded-xl px-4 py-2.5">
-                  ⚠️ All workers are busy — queued jobs ({fmtNumber(data.queued_jobs)}) meet or exceed
-                  total workers, so replies wait their turn. If this happens often, increase
-                  SERVER_CORES (a bigger server).
-                </p>
-              )}
-
-            </>
           )}
         </div>
 
