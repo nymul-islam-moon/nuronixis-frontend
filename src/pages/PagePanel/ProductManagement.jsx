@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   submitProductUpload,
   updateProductUpload,
@@ -41,6 +41,11 @@ export default function ProductManagement() {
   const [csvUploading, setCsvUploading] = useState(false);
   const [csvMsg, setCsvMsg] = useState({ type: "", text: "" });
   const [csvJobId, setCsvJobId] = useState(null);
+  // Rows the server rejected before queueing (with reasons) — kept in a ref
+  // too, because the job-progress callback below only sees values from when
+  // its effect started.
+  const [csvRejected, setCsvRejected] = useState({ count: 0, rows: [] });
+  const csvRejectedRef = useRef({ count: 0, rows: [] });
 
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
@@ -68,13 +73,25 @@ export default function ProductManagement() {
       (data) => {
         const ok2 = (data.final_status || data.status) === "completed";
         const created = data.processed_items ?? 0;
-        const failed = data.failed_items ?? 0;
-        setCsvMsg({
-          type: ok2 ? "success" : "error",
-          text: ok2
-            ? `✅ ${created} product(s) added${failed ? `, ${failed} failed` : ""}. Review them below and send for review when ready.`
-            : `❌ Import failed: ${data.error_message || "unknown error"}`,
-        });
+        const failed = (data.failed_items ?? 0) + csvRejectedRef.current.count;
+        if (!ok2) {
+          setCsvMsg({ type: "error", text: `❌ Import failed: ${data.error_message || "unknown error"}` });
+        } else if (created === 0) {
+          setCsvMsg({
+            type: "error",
+            text: `❌ No products were added${failed ? ` — ${failed} row(s) failed` : ""}. Check the required columns below and try again.`,
+          });
+        } else if (failed) {
+          setCsvMsg({
+            type: "warning",
+            text: `⚠️ ${created} product(s) added, ${failed} row(s) skipped. Review the added ones below and send for review when ready.`,
+          });
+        } else {
+          setCsvMsg({
+            type: "success",
+            text: `✅ ${created} product(s) added. Review them below and send for review when ready.`,
+          });
+        }
         setCsvUploading(false);
         setCsvJobId(null);
         setTimeout(() => refetchUploads(), 1000);
@@ -251,15 +268,24 @@ export default function ProductManagement() {
     e.target.value = "";
     setCsvUploading(true);
     setCsvMsg({ type: "", text: "" });
+    csvRejectedRef.current = { count: 0, rows: [] };
+    setCsvRejected(csvRejectedRef.current);
     try {
       const res = await uploadProductsCSV(file);
       const jobId = res?.data?.job_id;
       if (jobId) {
+        const parseErrors = res.data.parse_errors ?? [];
+        const rejectedRows = [
+          ...(res.data.rejected_rows ?? []),
+          ...parseErrors.map((e) => ({ row: e.row, product_name: null, reasons: [e.message] })),
+        ];
+        csvRejectedRef.current = { count: (res.data.rejected_count ?? 0) + parseErrors.length, rows: rejectedRows };
+        setCsvRejected(csvRejectedRef.current);
         setCsvJobId(jobId);
-        const parseErrors = res.data.parse_errors?.length ?? 0;
+        const skipped = csvRejectedRef.current.count;
         setCsvMsg({
-          type: "info",
-          text: `📥 Importing ${res.data.total_rows} row(s)…${parseErrors ? ` (${parseErrors} row(s) with parse errors will be skipped)` : ""}`,
+          type: skipped ? "warning" : "info",
+          text: `📥 Importing ${res.data.total_rows} row(s)…${skipped ? ` ${skipped} row(s) were rejected and will be skipped (reasons below).` : ""}`,
         });
       } else {
         setCsvUploading(false);
@@ -276,6 +302,7 @@ export default function ProductManagement() {
   const msgClass = (type) =>
     type === "success" ? "text-emerald-600 dark:text-emerald-400"
     : type === "error" ? "text-rose-600 dark:text-rose-400"
+    : type === "warning" ? "text-amber-600 dark:text-amber-400"
     : "text-blue-600 dark:text-blue-400";
 
   return (
@@ -535,6 +562,17 @@ export default function ProductManagement() {
           </label>
           {csvMsg.text && (
             <p className={`text-sm font-medium mt-3 ${msgClass(csvMsg.type)}`}>{csvMsg.text}</p>
+          )}
+          {csvRejected.rows.length > 0 && (
+            <ul data-testid="csv-rejected" className="mt-2 space-y-1 text-xs text-gray-600 dark:text-gray-400">
+              {csvRejected.rows.slice(0, 5).map((r) => (
+                <li key={r.row}>
+                  <span className="font-semibold">Row {r.row}</span>
+                  {r.product_name ? ` · ${r.product_name}` : ""}: {r.reasons.join("; ")}
+                </li>
+              ))}
+              {csvRejected.count > 5 && <li>…and {csvRejected.count - 5} more row(s).</li>}
+            </ul>
           )}
         </div>
 
