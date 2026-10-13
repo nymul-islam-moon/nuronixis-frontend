@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import PageAvatar from "../components/PageAvatar";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchPages } from "../api";
@@ -233,8 +234,11 @@ export default function Dashboard() {
                   ) : (
                     pages.map((p) => (
                       <tr key={p.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors">
-                        <td className="px-6 py-4 font-bold text-slate-900 dark:text-white truncate max-w-[180px]">
-                          {p.page_name}
+                        <td className="px-6 py-4 font-bold text-slate-900 dark:text-white truncate max-w-[220px]">
+                          <span className="flex items-center gap-3">
+                            <PageAvatar name={p.page_name} url={p.profile_picture_url} className="w-8 h-8 rounded-full" textClass="text-sm" />
+                            <span className="truncate">{p.page_name}</span>
+                          </span>
                         </td>
                         <td className="px-6 py-4">
                           <Badge active={p.is_active} />

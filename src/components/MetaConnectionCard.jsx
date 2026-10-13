@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PageAvatar from "./PageAvatar";
 import { getMetaOAuthStartUrl, disconnectMyMeta } from "../api";
 import { ConfirmModal } from "./Modal";
 import { useConfirmAction } from "../hooks/useConfirmAction";
@@ -40,7 +41,7 @@ export default function MetaConnectionCard({ me, onChanged }) {
       <>
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 text-sm flex items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-3 text-slate-700 dark:text-slate-300">
-            <span className="text-[#1877F2]"><FacebookIcon /></span>
+            <PageAvatar name={me.page_name} url={me.profile_picture_url} className="w-10 h-10 rounded-full ring-2 ring-[#1877F2]/30" />
             <p className="text-xs">
               Connected to <strong className="text-slate-900 dark:text-white">{me.page_name || "your Facebook Page"}</strong> via Facebook
             </p>
