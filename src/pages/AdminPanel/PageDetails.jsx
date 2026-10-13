@@ -679,18 +679,14 @@ export default function PageDetails() {
               </div>
             </div>
 
-            {/* Worker Allocation — live per-page panel. "Allocated" is the
-                plan's fair-share weight (a ceiling under contention, not a
-                fixed reservation — idle pages' workers flow to busy pages
-                automatically). "Currently working" is a real, live count. */}
+            {/* Workers — live per-page panel. One shared pool for every page
+                (no per-plan allocation); "currently working" is a live count. */}
             <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
               <h2 className="text-base font-black text-slate-900 dark:text-white mb-1">
-                Worker Allocation
+                Workers
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">
-                Allocated is this plan's fair-share weight, not a fixed reservation — when this
-                page is idle, its workers are used by other pages, and it can briefly use more
-                than its weight when the room has spare capacity.
+                All pages share one worker pool, first come first served — no per-plan allocation.
               </p>
               {!page.worker_panel?.room_configured ? (
                 <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 rounded-xl px-4 py-3">
@@ -700,10 +696,10 @@ export default function PageDetails() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
                     <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">
-                      Allocated
+                      Shared Pool
                     </p>
                     <p className="text-xl font-black text-slate-900 dark:text-white">
-                      {page.worker_panel?.allocated ?? "—"}
+                      {page.worker_panel?.total_workers ?? "—"}
                     </p>
                   </div>
                   <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
