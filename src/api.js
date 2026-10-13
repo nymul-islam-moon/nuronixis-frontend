@@ -363,6 +363,7 @@ export const fetchOpsHealth = () => _adminGet(`/api/ops/health`);
 export const fetchOpsMetrics = () => _adminGet(`/api/ops/metrics`);
 export const fetchOpsVersion = () => _adminGet(`/api/ops/version`);
 export const fetchOpsStorage = () => _adminGet(`/api/ops/storage`);
+export const fetchOpsWorkers = () => _adminGet(`/api/ops/workers`);
 export const fetchOpsErrors = ({ source = "", hours = 168 } = {}) =>
   _adminGet(`/api/ops/errors?${new URLSearchParams({ ...(source ? { source } : {}), hours })}`);
 export const fetchOpsError = (id) => _adminGet(`/api/ops/errors/${id}`);

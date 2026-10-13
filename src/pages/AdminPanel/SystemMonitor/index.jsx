@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 import Layout from "../../../components/Layout";
 import OverviewTab from "./OverviewTab";
+import WorkersTab from "./WorkersTab";
 import LogsTab from "./LogsTab";
 import ErrorsTab from "./ErrorsTab";
 import StorageTab from "./StorageTab";
@@ -11,6 +12,7 @@ import TokensTab from "./TokensTab";
 // to one tab can be shared.
 const TABS = [
   ["overview", "Overview"],
+  ["workers", "Workers"],
   ["logs", "Logs"],
   ["errors", "Errors"],
   ["storage", "Storage"],
@@ -50,7 +52,8 @@ export default function SystemMonitor() {
           ))}
         </div>
 
-        {tab === "overview" && <OverviewTab />}
+        {tab === "overview" && <OverviewTab onOpenWorkers={() => go("workers")} />}
+        {tab === "workers" && <WorkersTab />}
         {tab === "logs" && <LogsTab key={rid} initialRid={rid} />}
         {tab === "errors" && <ErrorsTab onShowLogs={(r) => go("logs", r ? { rid: r } : {})} />}
         {tab === "storage" && <StorageTab />}
