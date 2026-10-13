@@ -8,6 +8,7 @@ import KebabMenu from "../../../components/KebabMenu";
 import ViewModal from "../../../components/ViewModal";
 import { ConfirmModal } from "../../../components/Modal";
 import { ErrorAlert } from "../../../components/Alert";
+import { copyText } from "../../../utils/copyText";
 import { Card, Skeleton, btnGhost, btnPrimary, fmtAgo, fmtTime, inputCls } from "./ui";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -95,7 +96,7 @@ export default function TokensTab() {
                     <p className="font-mono text-slate-400">{t.token_prefix}…</p>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-slate-600 dark:text-slate-300">
-                    System{t.can_read_messages ? " + page messages" : ""}
+                    System{t.can_open_conversations ? " + conversations by code" : ""}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">
                     <span className={`rounded px-1.5 py-0.5 font-bold ${STATUS[t.status]}`}>{t.status}</span>
@@ -140,7 +141,7 @@ export default function TokensTab() {
           onClose={() => setAuditFor(null)}
           fields={[
             { label: "Status", value: auditFor.status },
-            { label: "Access", value: auditFor.can_read_messages ? "System + page messages" : "System only" },
+            { label: "Access", value: auditFor.can_open_conversations ? "System + conversations by code" : "System only" },
             { label: "Created", value: fmtTime(auditFor.created_at) },
             { label: "Expires", value: fmtTime(auditFor.expires_at) },
             { label: "Last used", value: auditFor.last_used_at ? `${fmtTime(auditFor.last_used_at)} from ${auditFor.last_used_ip || "?"}` : "never" },
@@ -182,7 +183,7 @@ export default function TokensTab() {
 function CreateTokenModal({ onClose, onCreated }) {
   const [name, setName] = useState("");
   const [days, setDays] = useState(30);
-  const [messages, setMessages] = useState(false);
+  const [conversations, setConversations] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
 
@@ -190,7 +191,7 @@ function CreateTokenModal({ onClose, onCreated }) {
     e.preventDefault();
     setBusy(true); setErr(null);
     try {
-      const res = await createOpsToken({ name: name.trim(), expires_in_days: days, can_read_messages: messages });
+      const res = await createOpsToken({ name: name.trim(), expires_in_days: days, can_open_conversations: conversations });
       onCreated(res.data.name, res.data.token);
     } catch (e2) {
       setErr(e2.message);
@@ -215,8 +216,11 @@ function CreateTokenModal({ onClose, onCreated }) {
           </select>
         </label>
         <label className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
-          <input type="checkbox" className="mt-0.5 rounded" checked={messages} onChange={(e) => setMessages(e.target.checked)} />
-          <span><span className="font-bold">Can read page messages</span> — customer conversations of pages with message logging on. Leave off unless needed.</span>
+          <input type="checkbox" className="mt-0.5 rounded" checked={conversations} onChange={(e) => setConversations(e.target.checked)} />
+          <span>
+            <span className="font-bold">Conversations by code</span> — the holder can open a single conversation when given its Conversation ID
+            (Pages → Conversation Logs → Copy ID). It cannot list or browse conversations, and phone numbers and payment ids are masked.
+          </span>
         </label>
         <ErrorAlert message={err} />
         <div className="flex justify-end gap-2">
@@ -231,7 +235,7 @@ function CreateTokenModal({ onClose, onCreated }) {
 function ShowOnce({ token }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    try { await navigator.clipboard.writeText(token); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ }
+    if (await copyText(token)) { setCopied(true); setTimeout(() => setCopied(false), 2000); }
   };
   return (
     <div className="space-y-3 pt-2">
