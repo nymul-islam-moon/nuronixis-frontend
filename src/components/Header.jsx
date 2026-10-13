@@ -4,6 +4,8 @@ import { useDarkMode } from "../context/DarkModeContext";
 import ThemeToggle from "./ThemeToggle";
 import { logoutSession } from "../utils/clearCache";
 import BrandLogo from "./BrandLogo";
+import PageAvatar from "./PageAvatar";
+import { usePageProfile } from "../hooks/usePageProfile";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -20,7 +22,8 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
 
   const adminName = localStorage.getItem("admin_name") || "Admin";
   const adminEmail = localStorage.getItem("admin_email") || "";
-  const pageName = localStorage.getItem("page_name") || "Page";
+  const profile = usePageProfile();
+  const pageName = profile.name || localStorage.getItem("page_name") || "Page";
   const pageUsername = localStorage.getItem("page_username") || "";
 
   const displayName = isPageOwner ? pageName : adminName;
@@ -201,7 +204,9 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
               className="flex items-center gap-2 text-gray-700 dark:text-gray-400"
               aria-label="User menu"
             >
-              <BrandLogo className="w-11 h-11 rounded-full ring-2 ring-brand-500/30" />
+              {isPageOwner
+                ? <PageAvatar name={profile.name || localStorage.getItem("page_name")} url={profile.pictureUrl} className="w-11 h-11 rounded-full ring-2 ring-brand-500/30" />
+                : <BrandLogo className="w-11 h-11 rounded-full ring-2 ring-brand-500/30" />}
               <span className="hidden text-sm font-medium sm:block">{displayName}</span>
               <svg
                 className={`stroke-gray-500 dark:stroke-gray-400 transition-transform ${userOpen ? "rotate-180" : ""}`}

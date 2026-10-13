@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PageAvatar from "../../components/PageAvatar";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout";
@@ -148,7 +149,10 @@ export default function Pages() {
                   {filteredPages.map((page) => (
                     <tr key={page.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
                       <td className="px-6 py-4 text-sm font-semibold text-slate-900 dark:text-white">
-                        {page.page_name || "Unnamed"}
+                        <span className="flex items-center gap-3">
+                          <PageAvatar name={page.page_name} url={page.profile_picture_url} className="w-8 h-8 rounded-full" textClass="text-sm" />
+                          {page.page_name || "Unnamed"}
+                        </span>
                       </td>
                       <td className="px-6 py-4">
                         <MetaBadge connected={page.is_meta_connected} />

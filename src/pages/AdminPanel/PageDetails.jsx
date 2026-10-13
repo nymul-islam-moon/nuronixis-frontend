@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PageAvatar from "../../components/PageAvatar";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
@@ -253,7 +254,10 @@ export default function PageDetails() {
               </svg>
               Back to Pages
             </button>
-            <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h1 className="flex items-center gap-4 text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+              {!isLoading && (
+                <PageAvatar name={page.page_name} url={page.profile_picture_url} className="w-14 h-14 rounded-2xl" textClass="text-2xl" />
+              )}
               {isLoading ? "Loading..." : page.page_name || "Unnamed Page"}
             </h1>
             {page.page_username && (
