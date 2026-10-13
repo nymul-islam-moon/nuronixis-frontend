@@ -77,12 +77,15 @@ export function Tile({ label, value, hint, tone }) {
 }
 
 export function Bar({ parts, total }) {
-  // parts: [{ label, value, className }]
+  // parts: [{ label, value, className }] — 2px gap between segments, and a
+  // minimum width for non-zero ones so a tiny slice (a 12 MB database on a
+  // 38 GB disk) is still visible.
   return (
-    <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+    <div className="flex h-4 w-full gap-0.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
       {parts.map((p) => (
         <div key={p.label} title={`${p.label}: ${fmtBytes(p.value)}`}
-          className={p.className} style={{ width: `${total ? Math.min(100, (p.value / total) * 100) : 0}%` }} />
+          className={p.className}
+          style={{ width: `${total ? Math.min(100, (p.value / total) * 100) : 0}%`, minWidth: p.value > 0 ? 6 : 0 }} />
       ))}
     </div>
   );
