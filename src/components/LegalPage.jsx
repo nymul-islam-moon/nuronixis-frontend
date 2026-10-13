@@ -11,7 +11,7 @@ export const LEGAL_PROSE =
   "prose prose-slate dark:prose-invert max-w-none prose-headings:font-bold prose-h2:text-xl prose-h2:mt-10 prose-h2:mb-4 prose-p:leading-relaxed prose-a:text-brand-600 dark:prose-a:text-brand-400";
 
 /** Public Privacy Policy / Terms page. Content comes only from the database
- *  (Admin → Settings → Legal Pages); nothing is hard-coded here. */
+ *  (Admin → Settings → Branding & Legal); nothing is hard-coded here. */
 export default function LegalPage({ doc, title }) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["legal_page", doc],

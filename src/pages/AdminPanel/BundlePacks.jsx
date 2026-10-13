@@ -209,7 +209,7 @@ function PackCalculator({ form, setFormValues }) {
 
       {!loading && preview && !preview.configured && (
         <p className="text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 rounded-lg px-3 py-2">
-          ⚠️ {preview.message || "Server not configured yet — set up Server Settings first for real numbers."}
+          ⚠️ {preview.message || "Server not configured yet — set the SERVER_* values in .env (see System Monitor → Server & Capacity) for real numbers."}
         </p>
       )}
 

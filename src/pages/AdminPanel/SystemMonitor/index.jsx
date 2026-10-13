@@ -5,13 +5,15 @@ import WorkersTab from "./WorkersTab";
 import LogsTab from "./LogsTab";
 import ErrorsTab from "./ErrorsTab";
 import StorageTab from "./StorageTab";
+import ServerTab from "./ServerTab";
 import TokensTab from "./TokensTab";
 
-// Admin → System Monitor (N50): health, logs, errors, storage + cleanup and
-// read-only access tokens. The tab lives in the URL (?tab=logs) so a link
+// Admin → System Monitor (N50): health, server & capacity, logs, errors,
+// storage + cleanup and read-only access tokens. The tab lives in the URL (?tab=logs) so a link
 // to one tab can be shared.
 const TABS = [
   ["overview", "Overview"],
+  ["server", "Server & Capacity"],
   ["workers", "Workers"],
   ["logs", "Logs"],
   ["errors", "Errors"],
@@ -53,6 +55,7 @@ export default function SystemMonitor() {
         </div>
 
         {tab === "overview" && <OverviewTab onOpenWorkers={() => go("workers")} />}
+        {tab === "server" && <ServerTab />}
         {tab === "workers" && <WorkersTab />}
         {tab === "logs" && <LogsTab key={rid} initialRid={rid} />}
         {tab === "errors" && <ErrorsTab onShowLogs={(r) => go("logs", r ? { rid: r } : {})} />}
