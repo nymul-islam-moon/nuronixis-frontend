@@ -58,6 +58,12 @@ const ENVELOPE_ICON = (active) => (
   </svg>
 );
 
+const PULSE_ICON = (active) => (
+  <svg className={active ? "text-brand-500 dark:text-brand-400" : "text-gray-500 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <path d="M3 12H7L10 4L14 20L17 12H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+  </svg>
+);
+
 const MENU_ITEMS = [
   {
     key: "Dashboard",
@@ -378,6 +384,26 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 <DotsIcon collapsed={collapsed} />
               </h3>
               <ul className="flex flex-col gap-1">
+                {/* N50 — System Monitor (admin only) */}
+                {isAdmin && (
+                  <li>
+                    <NavLink
+                      to="/admin/system"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {PULSE_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            System Monitor
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                )}
                 <li>
                   <button
                     onClick={() => setOpenSection((s) => (s === "Settings" ? null : "Settings"))}

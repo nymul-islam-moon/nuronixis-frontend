@@ -11,6 +11,12 @@ services:
     image: nuronixis-frontend:latest
     container_name: nuronixis-frontend
     restart: unless-stopped
+    # N50 — cap Docker's console log (default keeps it forever).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
       - "3001:80"
     networks:

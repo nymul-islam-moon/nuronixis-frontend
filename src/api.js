@@ -346,6 +346,43 @@ export async function sweepSubscriptionLifecycle() {
   return data.data;
 }
 
+// ── System Monitor (N50) ──────────────────────────────────────────────────
+// Read side (/api/ops/*) accepts the admin JWT; the same endpoints also
+// accept read-only access tokens (nxops_…) handed out from the Tokens tab.
+async function _adminSend(method, path, body) {
+  const url = `${BASE}${path}`;
+  const { res, data } = await _apiFetch(`${method} ${path}`, url, {
+    method, headers: authHeaders(), ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (!res.ok || !data?.success) throw new Error(data?.message || "Request failed.");
+  return data;
+}
+
+export const fetchOpsHealth = () => _adminGet(`/api/ops/health`);
+export const fetchOpsMetrics = () => _adminGet(`/api/ops/metrics`);
+export const fetchOpsVersion = () => _adminGet(`/api/ops/version`);
+export const fetchOpsStorage = () => _adminGet(`/api/ops/storage`);
+export const fetchOpsErrors = ({ source = "", hours = 168 } = {}) =>
+  _adminGet(`/api/ops/errors?${new URLSearchParams({ ...(source ? { source } : {}), hours })}`);
+export const fetchOpsError = (id) => _adminGet(`/api/ops/errors/${id}`);
+export const fetchOpsLogs = ({ source = "all", level = "", q = "", rid = "", sinceMinutes = 60, limit = 200 } = {}) => {
+  const params = new URLSearchParams({ source, since_minutes: sinceMinutes, limit });
+  if (level) params.set("level", level);
+  if (q) params.set("q", q);
+  if (rid) params.set("rid", rid);
+  return _adminGet(`/api/ops/logs?${params}`);
+};
+export const dismissOpsError = async (id) => (await _adminSend("DELETE", `/api/admin/ops/errors/${id}`)).data;
+export const startOpsCleanup = async () => _adminSend("POST", `/api/admin/ops/cleanup`);
+export const updateOpsSettings = async (payload) => _adminSend("PUT", `/api/admin/ops/settings`, payload);
+export const fetchOpsTokens = () => _adminGet(`/api/admin/ops/tokens`);
+export const createOpsToken = async (payload) => _adminSend("POST", `/api/admin/ops/tokens`, payload);
+export const regenerateOpsToken = async (id) => _adminSend("POST", `/api/admin/ops/tokens/${id}/regenerate`, {});
+export const revokeOpsToken = async (id) => _adminSend("POST", `/api/admin/ops/tokens/${id}/revoke`);
+export const deleteOpsToken = async (id) => _adminSend("DELETE", `/api/admin/ops/tokens/${id}`);
+export const fetchOpsTokenAccessLog = (id) => _adminGet(`/api/admin/ops/tokens/${id}/access-log`);
+
 // ── Mid-period top-up + subscription history ─────────────────────────────
 
 // Real cost for a proposed top-up, computed live from the same rates the
