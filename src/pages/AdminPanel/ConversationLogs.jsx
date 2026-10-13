@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
@@ -12,6 +12,7 @@ import {
   deleteConversationLog,
   deleteAllConversationLogs,
 } from "../../api";
+import { copyText } from "../../utils/copyText";
 
 function fmtTs(iso) {
   if (!iso) return "—";
@@ -49,7 +50,7 @@ function LlmCell({ used, costUsd, costBdt }) {
   return <span className="text-slate-300 dark:text-slate-600">—</span>;
 }
 
-function ConversationView({ pageId, psid, onBack }) {
+function ConversationView({ pageId, psid, code, onBack, onCopy }) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["conv_entries", pageId, psid],
     queryFn: () => fetchConversationEntries(pageId, psid),
@@ -91,6 +92,18 @@ function ConversationView({ pageId, psid, onBack }) {
 
       <div className="mb-4">
         <p className="text-xs font-mono text-slate-500 dark:text-slate-400">PSID: {psid}</p>
+        {code && (
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span>Conversation ID:</span>
+            <span data-testid="conv-code" className="font-mono font-bold text-slate-700 dark:text-slate-200">{code}</span>
+            <button
+              onClick={() => onCopy(code)}
+              className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition-all"
+            >
+              Copy ID
+            </button>
+          </p>
+        )}
         <p className="text-xs text-slate-400 dark:text-slate-500">
           {turns.length} turn(s) · {entries.filter((e) => e.dir === "in").length} message(s) · {entries.filter((e) => e.dir === "out").length} reply(ies)
         </p>
@@ -168,6 +181,15 @@ export default function ConversationLogs() {
   const [selectedPsid, setSelectedPsid] = useState(null);
   const [bulkConfirm, setBulkConfirm] = useState(false);
   const [selected, setSelected] = useState(new Set());
+  const [copiedNote, setCopiedNote] = useState("");
+  const copiedTimer = useRef(null);
+
+  async function copyConversationId(code) {
+    const ok = await copyText(code);
+    setCopiedNote(ok ? `Copied ${code}` : `Could not copy — select it manually: ${code}`);
+    clearTimeout(copiedTimer.current);
+    copiedTimer.current = setTimeout(() => setCopiedNote(""), 4000);
+  }
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["conv_logs", pageId],
@@ -247,6 +269,12 @@ export default function ConversationLogs() {
             <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
               Per-customer message history with LLM usage and cost tracking.
             </p>
+            <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+              Each customer has a <strong>Conversation ID</strong>. Give it to a System Monitor token holder (for example Claude) to let them read that one conversation, with phone numbers and payment ids masked.
+            </p>
+            {copiedNote && (
+              <p data-testid="copied-note" className="mt-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">✓ {copiedNote}</p>
+            )}
           </div>
           {!selectedPsid && items.length > 0 && (
             <div className="flex gap-2 shrink-0">
@@ -291,7 +319,9 @@ export default function ConversationLogs() {
           <ConversationView
             pageId={pageId}
             psid={selectedPsid}
+            code={items.find((i) => i.psid === selectedPsid)?.code}
             onBack={() => setSelectedPsid(null)}
+            onCopy={copyConversationId}
           />
         ) : isLoading ? (
           <div className="py-12 text-center text-sm text-slate-400">Loading logs...</div>
@@ -317,6 +347,7 @@ export default function ConversationLogs() {
                     />
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Customer (PSID)</th>
+                  <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Conversation ID</th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Messages</th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Last Activity</th>
                   <th className="px-4 py-3 text-right text-xs font-bold text-slate-600 dark:text-slate-400">Actions</th>
@@ -342,11 +373,13 @@ export default function ConversationLogs() {
                         {item.psid}
                       </button>
                     </td>
+                    <td className="px-4 py-3 font-mono text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">{item.code || "—"}</td>
                     <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">{item.message_count}</td>
                     <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{fmtTs(item.last_activity)}</td>
                     <td className="px-4 py-3 text-right">
                       <KebabMenu items={[
                         { label: "View", onClick: () => setSelectedPsid(item.psid) },
+                        { label: "Copy ID", onClick: () => copyConversationId(item.code), disabled: !item.code },
                         "divider",
                         { label: "Delete", onClick: () => logDelete.open(item.psid), danger: true },
                       ]} />
