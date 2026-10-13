@@ -104,7 +104,7 @@ function fmtN(n) {
 
 // Real, live plan data — pulled from the same BundlePacks the admin manages,
 // not hardcoded copy. Only marketing-safe fields are ever returned by the
-// public endpoint (no cost/profit internals, no worker_weight).
+// public endpoint (no cost/profit internals).
 function PricingSection() {
   const { data: plans, isLoading, isError } = useQuery({
     queryKey: ["public_plans"],
@@ -184,7 +184,7 @@ function PricingSection() {
                         Response Speed
                       </p>
                       <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-                        {p.worker_weight >= 2 ? "⚡ High priority — Instant replies" : p.worker_weight === 1 ? "🚀 Standard — Fast replies" : "💬 Shared — Steady replies"}
+                        ⚡ Instant AI replies, 24/7
                       </p>
                     </div>
                   </li>

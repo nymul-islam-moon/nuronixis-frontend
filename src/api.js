@@ -277,15 +277,14 @@ export const fetchPageAccount   = (pageId) => _adminGet(`/api/admin/pages/${page
 export const fetchServerConfig = () => _adminGet(`/api/admin/server-config`);
 
 // Live worst-case cost/profit preview for a bundle pack's in-progress form
-// values (message + product enrichment + storage + worker-share cost,
-// checked against price_bdt) — same math saved packs carry as cost_* fields.
-export const fetchPlanCostPreview = ({ priceBdt, durationDays, baseMessages, maxProducts, workerWeight }) =>
+// values (message + product enrichment + storage, checked against
+// price_bdt) — same math saved packs carry as cost_* fields.
+export const fetchPlanCostPreview = ({ priceBdt, durationDays, baseMessages, maxProducts }) =>
   _adminGet(
     `/api/admin/bundle-packs/cost-preview?price_bdt=${encodeURIComponent(priceBdt)}` +
     `&duration_days=${encodeURIComponent(durationDays)}` +
     `&base_messages=${encodeURIComponent(baseMessages)}` +
-    `&max_products=${encodeURIComponent(maxProducts)}` +
-    `&worker_weight=${encodeURIComponent(workerWeight)}`
+    `&max_products=${encodeURIComponent(maxProducts)}`
   );
 
 // Suggest base_messages from the admin's own estimate of daily customer

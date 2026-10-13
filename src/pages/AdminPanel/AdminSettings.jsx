@@ -77,6 +77,7 @@ export default function AdminSettings() {
               <span>⚙️</span> Worker Pool
             </h3>
             <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+              One shared pool for every page — jobs run first come, first served.
               total_workers = floor(SERVER_CORES × 2 × 0.70), computed once when the
               worker container starts — the rest of the cores are left for Postgres,
               Redis, and the API process itself.
@@ -109,31 +110,12 @@ export default function AdminSettings() {
               </div>
               {data.queued_jobs >= data.total_workers && (
                 <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 rounded-xl px-4 py-2.5">
-                  ⚠️ Room is contended — queued jobs ({fmtNumber(data.queued_jobs)}) meet or exceed
-                  total workers. Weighted-fair enqueue is now favoring higher-priority plan tiers for
-                  new customer messages.
+                  ⚠️ All workers are busy — queued jobs ({fmtNumber(data.queued_jobs)}) meet or exceed
+                  total workers, so replies wait their turn. If this happens often, increase
+                  SERVER_CORES (a bigger server).
                 </p>
               )}
 
-              <div className="pt-4 mt-1 border-t border-slate-100 dark:border-slate-800">
-                <p className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-3">
-                  Sell-side commitment (subscriptions, not live activity)
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                  <Stat label="Committed" value={fmtNumber(data.workers_committed)} />
-                  <Stat
-                    label="Free to Sell"
-                    value={fmtNumber(data.workers_free_to_sell)}
-                    emphasis={data.workers_free_to_sell === 0 ? "danger" : "success"}
-                  />
-                  <Stat label="Total Workers" value={fmtNumber(data.total_workers)} />
-                </div>
-                <p className="mt-3 text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                  Sum of Worker Weight across every active subscription. New plan assignments are
-                  blocked once this reaches Total Workers, even if no jobs happen to be running right
-                  now — separate from Busy/Free above, which reflect live activity this instant.
-                </p>
-              </div>
             </>
           )}
         </div>

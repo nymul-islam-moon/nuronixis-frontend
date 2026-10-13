@@ -1,7 +1,6 @@
 import CatalogPage, { fmtNumber, fmtDate } from "../../components/CatalogPage";
-import { bundlePackApi, fetchPlanCostPreview, fetchMessageSuggestion, fetchServerConfig } from "../../api";
+import { bundlePackApi, fetchPlanCostPreview, fetchMessageSuggestion } from "../../api";
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
 
 // Phase 2 (subscription cost fix): per-unit costs are no longer hardcoded
 // guesses. They come live from /api/admin/server-config — cost_per_product_bdt
@@ -10,16 +9,13 @@ import { useQuery } from "@tanstack/react-query";
 // worst-case LLM cost for the bounded message pipeline (message_cost_
 // service.py). All three are real, bounded numbers, not guesses.
 
-// Worker Weight is capped at total_workers (server capacity) — a plan can't
-// need more workers than the server has, or it can never be assigned to a
-// page (server_capacity_service blocks assignment once page_slots hits 0).
-const buildFields = (totalWorkers) => [
+// Workers are one shared pool for every page (N49) — plans carry no worker setting.
+const FIELDS = [
   { name: "name",          label: "Display Name",               type: "text",     required: true, placeholder: "Starter" },
   { name: "price_bdt",     label: "Price (BDT)",                type: "number",   required: true, hint: "Whole BDT, no cents. Example: 6000 for ৳6,000.", placeholder: "6000" },
   { name: "duration_days", label: "Duration (days)",            type: "number",   required: true, hint: "Server access days granted by this package.", placeholder: "30" },
   { name: "base_messages", label: "Base Messages",              type: "number",   required: true, hint: "Messages granted when all product slots are taken.", placeholder: "10000" },
   { name: "max_products",  label: "Max Products (slider max)",  type: "number",   required: true, hint: "Upper bound of the product slider on the purchase page.", placeholder: "100" },
-  { name: "worker_weight", label: "Worker Weight",              type: "number",   required: true, hint: `Workers a page on this plan gets when busy (fair-share, not a fixed reservation). Higher = more pages fit fewer at once; lower = fewer pages max but each gets less priority under contention.${totalWorkers ? ` Max ${fmtNumber(totalWorkers)} (server's total workers).` : ""}`, placeholder: "1", default: 1, max: totalWorkers },
   { name: "sort_order",    label: "Display Order",              type: "number",   hint: "Lower shows first on the purchase page.", placeholder: "1" },
   { name: "is_active",     label: "Active (visible to buyers)", type: "toggle",   default: true },
   { name: "description",   label: "Description",                type: "textarea" },
@@ -54,10 +50,8 @@ const COLUMNS = [
   { label: "Profitability", render: (r) => <ProfitBadge pack={r} /> },
 ];
 
-// Combined worst-case cost/profit verdict (plan_cost_service) — the piece
-// that was missing entirely before: message + product enrichment + storage
-// + worker-share cost, checked against price_bdt. Worker-share cost in
-// particular can dominate a plan's total cost and was never shown anywhere.
+// Combined worst-case cost/profit verdict (plan_cost_service): message +
+// product enrichment + storage, checked against price_bdt.
 function ProfitBadge({ pack }) {
   if (!pack.cost_configured) {
     return (
@@ -69,7 +63,7 @@ function ProfitBadge({ pack }) {
   const title =
     `Worst-case cost: ৳${(pack.cost_total_bdt ?? 0).toFixed(2)} ` +
     `(msg ৳${(pack.cost_message_bdt ?? 0).toFixed(2)}, product ৳${(pack.cost_product_bdt ?? 0).toFixed(2)}, ` +
-    `storage ৳${(pack.cost_storage_bdt ?? 0).toFixed(4)}, worker ৳${(pack.cost_worker_bdt ?? 0).toFixed(2)}) ` +
+    `storage ৳${(pack.cost_storage_bdt ?? 0).toFixed(4)}) ` +
     `vs price ৳${fmtNumber(pack.price_bdt)} — profit ৳${(pack.cost_profit_bdt ?? 0).toFixed(2)} (${pack.cost_margin_pct ?? "—"}% margin).` +
     (pack.cost_message ? ` ${pack.cost_message}` : "");
 
@@ -96,10 +90,7 @@ function ProfitBadge({ pack }) {
 
 /* ── Real-time profit calculator ──
    Calls the backend's plan_cost_service directly (message + product
-   enrichment + storage + worker-share cost, worst-case) instead of
-   recomputing cost in JS — worker-share cost in particular can dominate a
-   plan's total cost (e.g. a high worker_weight claiming most of the server's
-   worker room) and has no equivalent client-side formula worth duplicating. */
+   enrichment + storage, worst-case) instead of recomputing cost in JS. */
 // Compact hint rendered right after the form fields (before the fuller
 // Profit Calculator below) — deliberately NOT automatic. The admin supplies
 // expected customers/day (only they can judge that, from the page's own
@@ -174,7 +165,6 @@ function PackCalculator({ form, setFormValues }) {
   const messages = parseInt(form.base_messages, 10) || 0;
   const price = parseInt(form.price_bdt, 10) || 0;
   const duration = parseInt(form.duration_days, 10) || 0;
-  const workerWeight = parseInt(form.worker_weight, 10) || 1;
 
   useEffect(() => {
     if (!products && !messages && !price && !duration) {
@@ -186,14 +176,14 @@ function PackCalculator({ form, setFormValues }) {
     const handle = setTimeout(() => {
       fetchPlanCostPreview({
         priceBdt: price, durationDays: duration, baseMessages: messages,
-        maxProducts: products, workerWeight,
+        maxProducts: products,
       })
         .then((data) => { if (!cancelled) setPreview(data); })
         .catch(() => { if (!cancelled) setPreview(null); })
         .finally(() => { if (!cancelled) setLoading(false); });
     }, 350); // debounce — avoid firing on every keystroke across 5 fields
     return () => { cancelled = true; clearTimeout(handle); };
-  }, [products, messages, price, duration, workerWeight]);
+  }, [products, messages, price, duration]);
 
   const totalCost = preview?.total_bdt ?? 0;
   const profit = preview?.profit_bdt ?? 0;
@@ -231,10 +221,6 @@ function PackCalculator({ form, setFormValues }) {
           <div className="flex justify-between text-gray-600 dark:text-gray-400">
             <span>{fmtNumber(messages)} messages (worst-case)</span>
             <span>৳{(preview.message_bdt ?? 0).toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between text-gray-600 dark:text-gray-400">
-            <span>Worker share (weight {workerWeight}, {duration} days)</span>
-            <span>৳{(preview.worker_bdt ?? 0).toFixed(2)}</span>
           </div>
           <div className="flex justify-between font-medium text-gray-700 dark:text-gray-300 border-t border-gray-200 dark:border-gray-600 pt-1.5 mt-1">
             <span>Total worst-case cost</span>
@@ -360,7 +346,6 @@ function PackDetails(pack) {
           sub={`Full range: ${messageRange(pack)} messages`}
         />
         <DetailRow label="Price / Message" value={costPerMsgRange(pack)} />
-        <DetailRow label="Worker Weight" value={pack.worker_weight} />
         <DetailRow label="Display Order" value={pack.sort_order} />
         <DetailRow label="Status" value={pack.is_active ? "Active (visible to buyers)" : "Inactive (hidden)"} />
         <DetailRow label="Created" value={fmtDate(pack.created_at)} />
@@ -374,16 +359,6 @@ function PackDetails(pack) {
             : "No server configured"}
           sub={pack.capacity_blocked ? pack.capacity_message : null}
         />
-        <DetailRow
-          label="Worker Slots"
-          value={pack.worker_room_configured ? `${fmtNumber(pack.worker_slots_used)}/${fmtNumber(pack.worker_page_slots)} used` : "No worker room set"}
-          sub={pack.worker_slots_blocked ? pack.worker_slots_message : null}
-        />
-        <DetailRow
-          label="Total Worker Demand (all plans)"
-          value={pack.worker_demand_total != null ? `${fmtNumber(pack.worker_demand_projected)}/${fmtNumber(pack.worker_demand_total)}` : "No worker room set"}
-          sub={pack.worker_demand_blocked ? pack.worker_demand_message : null}
-        />
       </Section>
 
       <Section title="Worst-Case Cost Breakdown">
@@ -392,7 +367,6 @@ function PackDetails(pack) {
             <DetailRow label="Messages" value={`৳${(pack.cost_message_bdt ?? 0).toFixed(2)}`} sub={`${fmtNumber(pack.base_messages)} × worst-case cost/message`} />
             <DetailRow label="Product Enrichment" value={`৳${(pack.cost_product_bdt ?? 0).toFixed(4)}`} sub={`${fmtNumber(pack.max_products)} × worst-case cost/product`} />
             <DetailRow label="Storage" value={`৳${(pack.cost_storage_bdt ?? 0).toFixed(4)}`} sub={`${pack.duration_days} days of disk`} />
-            <DetailRow label="Worker Share" value={`৳${(pack.cost_worker_bdt ?? 0).toFixed(2)}`} sub={`weight ${pack.worker_weight} of the server's worker room`} />
             <DetailRow label="Total Worst-Case Cost" value={<span className="font-semibold">৳{(pack.cost_total_bdt ?? 0).toFixed(2)}</span>} />
             <DetailRow label="Price" value={`৳${fmtNumber(pack.price_bdt)}`} />
             <DetailRow
@@ -419,48 +393,14 @@ function PackDetails(pack) {
   );
 }
 
-// Shown once above the plan list — the running "how many workers can I
-// still commit to a NEW subscription" number, so the admin sees the
-// ceiling before creating/assigning a plan, not only as a 409 afterward.
-function WorkerBudgetBanner({ serverConfig }) {
-  if (!serverConfig?.worker_room_configured) return null;
-  const free = serverConfig.workers_free_to_sell ?? 0;
-  const committed = serverConfig.workers_committed ?? 0;
-  const total = serverConfig.total_workers ?? 0;
-  const danger = free === 0;
-  return (
-    <div className={`mb-4 flex flex-wrap items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-medium ${
-      danger
-        ? "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400"
-        : "bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-300"
-    }`}>
-      <span>{danger ? "🔴" : "⚙️"}</span>
-      <span>
-        Worker budget: <strong>{fmtNumber(committed)}</strong> committed / <strong>{fmtNumber(total)}</strong> total
-        — <strong>{fmtNumber(free)}</strong> free to assign to a new subscription.
-      </span>
-      {danger && <span>No worker capacity left — free up a page or increase SERVER_CORES before assigning another plan.</span>}
-    </div>
-  );
-}
-
 export default function BundlePacks() {
-  const { data: serverConfig } = useQuery({
-    queryKey: ["admin_server_config"],
-    queryFn: fetchServerConfig,
-  });
-  // undefined (not 0) until loaded, so the field isn't clamped to 0 pre-fetch
-  const totalWorkers = serverConfig?.total_workers || undefined;
-
   return (
-    <>
-    <WorkerBudgetBanner serverConfig={serverConfig} />
     <CatalogPage
       title="Subscription Packages"
       minimal
       api={bundlePackApi}
       queryKey="bundle-packs"
-      fields={buildFields(totalWorkers)}
+      fields={FIELDS}
       columns={COLUMNS}
       rowLabel={(r) => r.name}
       emptyMessage='No packages yet. Click "Add" to create one.'
@@ -473,6 +413,5 @@ export default function BundlePacks() {
         </>
       )}
     />
-    </>
   );
 }
