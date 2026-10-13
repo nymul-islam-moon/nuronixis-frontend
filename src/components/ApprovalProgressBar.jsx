@@ -16,7 +16,6 @@ export default function ApprovalProgressBar({ pageId, pageName }) {
   const processed = jobsForPage.reduce((s, j) => s + (j.progress?.processed_items  ?? 0), 0);
   const failed    = jobsForPage.reduce((s, j) => s + (j.progress?.failed_items     ?? 0), 0);
   const done      = processed + failed;
-  const percent   = total > 0 ? Math.round((done / total) * 100) : 0;
   const items     = jobsForPage.flatMap((j) => j.progress?.items_progress ?? []);
   const earliestStart = Math.min(...jobsForPage.map((j) => j.startedAt));
   const errors    = jobsForPage.filter((j) => j.status === "failed" && j.error).map((j) => j.error);
@@ -27,6 +26,10 @@ export default function ApprovalProgressBar({ pageId, pageName }) {
     anyProcessing ? "processing" :
     anyFailed     ? "failed"     :
                     "completed";
+
+  // A job the backend reports as completed has handled every item: show it
+  // as complete even if the running counters briefly lag behind the status.
+  const percent = status === "completed" ? 100 : total > 0 ? Math.round((done / total) * 100) : 0;
 
   const isStalled = status === "processing" && Date.now() - earliestStart > STALL_MS;
   const isDone    = status === "completed" || status === "failed" || isStalled;
@@ -56,7 +59,7 @@ export default function ApprovalProgressBar({ pageId, pageName }) {
 
   const headline =
     status === "completed"
-      ? `Done — ${done - failed}/${total} enriched${failed > 0 ? `, ${failed} failed` : ""}${jobCountSuffix}`
+      ? `Done — ${total - failed}/${total} enriched${failed > 0 ? `, ${failed} failed` : ""}${jobCountSuffix}`
       : status === "failed"
       ? `Failed — ${errors[0] || "Unknown error"}${errors.length > 1 ? ` (+${errors.length - 1} more)` : ""}`
       : isStalled
