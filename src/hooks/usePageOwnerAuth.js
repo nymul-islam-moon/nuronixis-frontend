@@ -24,7 +24,7 @@ export function usePageOwnerAuth() {
 
       // No token = redirect to login
       if (!pageToken) {
-        navigate("/login", { replace: true });
+        navigate("/page/login", { replace: true });
         return;
       }
 
@@ -39,7 +39,7 @@ export function usePageOwnerAuth() {
           localStorage.removeItem("page_token");
           localStorage.removeItem("page_username");
           localStorage.removeItem("page_business_complete");
-          navigate("/login", { replace: true });
+          navigate("/page/login", { replace: true });
         }
       }
     };

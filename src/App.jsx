@@ -61,7 +61,7 @@ function PageAuthLayout() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (status === "checking") return <PageSpinner />;
-  if (status === "unauthorized") return <Navigate to="/login" replace />;
+  if (status === "unauthorized") return <Navigate to="/page/login" replace />;
   return <Outlet />;
 }
 
@@ -148,7 +148,9 @@ export default function App() {
         <Route path="/terms-condition" element={<TermsCondition />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/data-deletion" element={<DataDeletion />} />
-        <Route path="/login" element={<PageLogin />} />
+        <Route path="/page/login" element={<PageLogin />} />
+        {/* Old page-login URL — kept so bookmarks and shared links still work. */}
+        <Route path="/login" element={<Navigate to="/page/login" replace />} />
         <Route path="/auth/admin-secure-panel" element={<Login />} />
         <Route path="/admin/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/admin/pages" element={<ProtectedRoute><Pages /></ProtectedRoute>} />
@@ -188,7 +190,7 @@ export default function App() {
             ? <Navigate to="/admin/dashboard" replace />
             : localStorage.getItem("page_token")
               ? <Navigate to="/page/dashboard" replace />
-              : <Navigate to="/login" replace />
+              : <Navigate to="/page/login" replace />
         } />
       </Routes>
       </DarkModeProvider>

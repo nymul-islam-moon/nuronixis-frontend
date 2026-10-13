@@ -110,7 +110,7 @@ export default function Dashboard() {
     if (userRole !== "admin") return;
     const adminToken = localStorage.getItem("admin_token");
     if (!adminToken) {
-      navigate("/login", { replace: true });
+      navigate("/page/login", { replace: true });
     }
   }, [userRole, navigate]);
 
@@ -122,20 +122,20 @@ export default function Dashboard() {
 
   // Page-owner auth guard — inlined from usePageAuthGuard() rather than
   // calling that hook directly, since it unconditionally redirects to
-  // /login when page_token is absent (which is always true for an admin
+  // /page/login when page_token is absent (which is always true for an admin
   // session) — that redirect must only run for userRole === "page".
   const meQ = usePageMe();
   useEffect(() => {
     if (userRole !== "page") return;
     if (!localStorage.getItem("page_token")) {
-      navigate("/login", { replace: true });
+      navigate("/page/login", { replace: true });
       return;
     }
     if (meQ.error?.message === "UNAUTHORIZED") {
       localStorage.removeItem("page_token");
       localStorage.removeItem("page_username");
       localStorage.removeItem("page_business_complete");
-      navigate("/login", { replace: true });
+      navigate("/page/login", { replace: true });
     }
   }, [userRole, meQ.error, navigate]);
 

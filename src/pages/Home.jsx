@@ -218,7 +218,7 @@ function PricingSection() {
 
                 {/* CTA Button */}
                 <Link
-                  to="/login"
+                  to="/page/login"
                   className="mt-8 w-full inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 px-6 py-3 text-sm font-bold text-white hover:from-brand-600 hover:to-brand-700 transition-all duration-300 shadow-lg hover:shadow-xl active:scale-95"
                 >
                   Get Started
@@ -321,7 +321,7 @@ export default function Home() {
         </p>
         <div className="mt-9 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-xs sm:max-w-none mx-auto">
           <Link
-            to="/login"
+            to="/page/login"
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-600 transition-colors shadow-lg shadow-brand-500/25"
           >
             Get Started
@@ -436,7 +436,7 @@ export default function Home() {
           </p>
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
-              to="/login"
+              to="/page/login"
               className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-600 transition-colors shadow-lg shadow-brand-500/25"
             >
               Join now. It takes 5 minutes.
