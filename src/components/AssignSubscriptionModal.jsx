@@ -95,11 +95,17 @@ export default function AssignSubscriptionModal({ pageId, pageName, onClose, onS
               </div>
             )}
 
+            {packs.length === 0 && !error && (
+              <div data-testid="no-active-plans" className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+                No active plans yet. Create a plan, or switch an existing one to Active, in Admin → Plans.
+              </div>
+            )}
+
             <div>
               <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                 Bundle Pack<span className="text-red-500 ml-0.5">*</span>
               </label>
-              <select value={packCode} onChange={(e) => setPackCode(e.target.value)}
+              <select disabled={packs.length === 0} value={packCode} onChange={(e) => setPackCode(e.target.value)}
                 className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
                 {packs.map((p) => (
                   <option key={p.code} value={p.code} disabled={p.capacity_blocked}>

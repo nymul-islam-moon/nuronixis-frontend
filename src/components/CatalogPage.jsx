@@ -73,6 +73,7 @@ function FormField({ field, value, onChange, isCreate }) {
             {value ? "Yes" : "No"}
           </span>
         </div>
+        {field.hint && <p className="mt-1.5 text-xs text-gray-400 dark:text-gray-500">{field.hint}</p>}
       </div>
     );
   }
