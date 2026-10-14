@@ -315,7 +315,7 @@ function MessageGrants() {
   return (
     <Card
       title="Message grants"
-      subtitle="The second token: the exact conversations a Messages token may read, for a few hours. Create one in Admin → Pages → a page → Conversation Logs: open a customer, tick the conversations, then Create access for Claude. A grant works only together with a Messages access token, and ends with the shorter of the two."
+      subtitle="The second token: the exact conversations one Messages access token may read. It has no time of its own — it lasts as long as that token. Create one in Admin → Pages → a page → Conversation Logs: open a customer, tick the conversations, then Create access for Claude."
     >
       {isLoading ? <Skeleton rows={2} /> : error ? (
         <p className="text-sm text-rose-600">{error.message}</p>
@@ -327,6 +327,7 @@ function MessageGrants() {
             <thead>
               <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-left">
                 <th className={th}>Grant</th>
+                <th className={th}>Access token</th>
                 <th className={th}>Conversations</th>
                 <th className={th}>Status</th>
                 <th className={th}>Last used</th>
@@ -340,6 +341,7 @@ function MessageGrants() {
                     <p className="font-bold text-slate-800 dark:text-slate-200">{g.label || "Untitled grant"}</p>
                     <p className="font-mono text-slate-400">{g.token_prefix}…</p>
                   </td>
+                  <td className="whitespace-nowrap px-3 py-2 text-slate-600 dark:text-slate-300">{g.token_name || <span className="text-slate-400">token removed</span>}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-slate-600 dark:text-slate-300">{g.conversation_count}</td>
                   <td className="whitespace-nowrap px-3 py-2">
                     <span className={`rounded px-1.5 py-0.5 font-bold ${STATUS[g.status]}`}>{g.status}</span>

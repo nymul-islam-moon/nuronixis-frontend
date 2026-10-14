@@ -13,11 +13,12 @@ import {
   deleteConversationLog,
   deleteAllConversationLogs,
   createOpsGrant,
+  fetchOpsTokens,
 } from "../../api";
 import { copyText } from "../../utils/copyText";
+import { fmtLeft } from "./SystemMonitor/ui";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
-const HOUR_CHOICES = [1, 3, 6, 12, 24];
 const MAX_PICKED = 50;
 
 function fmtTs(iso) {
@@ -157,7 +158,10 @@ function ConversationView({ pageId, psid, onBack, picked, onToggle }) {
 
 function CreateGrantModal({ conversations, onClose, onDone }) {
   const [label, setLabel] = useState("");
-  const [hours, setHours] = useState(6);
+  const [tokenId, setTokenId] = useState("");
+  const tokens = useQuery({ queryKey: ["ops_tokens"], queryFn: fetchOpsTokens });
+  const choices = (tokens.data?.items || []).filter((t) => t.scope === "messages" && t.status === "active");
+  const chosen = choices.find((t) => t.id === tokenId) || choices[0];
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const [made, setMade] = useState(null);
@@ -167,7 +171,7 @@ function CreateGrantModal({ conversations, onClose, onDone }) {
     e.preventDefault();
     setBusy(true); setErr(null);
     try {
-      const res = await createOpsGrant({ label: label.trim() || null, expires_in_hours: hours, conversations });
+      const res = await createOpsGrant({ label: label.trim() || null, token_id: chosen.id, conversations });
       setMade(res.data);
       onDone();
     } catch (e2) {
@@ -184,7 +188,7 @@ function CreateGrantModal({ conversations, onClose, onDone }) {
     `  X-Conversation-Grant: ${made.token}`,
     `List the shared conversations:  GET /api/ops/messages`,
     `Read one (add ?logs=1 for its logs):  GET /api/ops/messages/{mid}?logs=1`,
-    `Access ends in ${hours} ${hours === 1 ? "hour" : "hours"}.`,
+    `Access ends when the Messages access token "${made.token_name}" ends (${made.expires_at}).`,
   ].join("\n") : "";
 
   async function copy(kind, text) {
@@ -204,7 +208,7 @@ function CreateGrantModal({ conversations, onClose, onDone }) {
             <button type="button" onClick={() => copy("token", made.token)} className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300">{copied === "token" ? "Copied" : "Copy"}</button>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Claude needs both tokens: this grant and a <strong>Messages</strong> access token (System Monitor → Access Tokens).
+            Claude needs both tokens: this grant and its Messages access token <strong>{made.token_name}</strong> (System Monitor → Access Tokens).
           </p>
           <pre data-testid="grant-instructions" className="whitespace-pre-wrap break-all rounded-xl bg-slate-950 px-3 py-2 font-mono text-[11px] text-slate-200">{instructions}</pre>
           <div className="flex justify-end gap-2">
@@ -221,16 +225,25 @@ function CreateGrantModal({ conversations, onClose, onDone }) {
             Label (optional)
             <input maxLength={100} className="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" placeholder="e.g. Delivery complaints" value={label} onChange={(e) => setLabel(e.target.value)} />
           </label>
-          <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
-            Expires after
-            <select className="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
-              {HOUR_CHOICES.map((h) => <option key={h} value={h}>{h} {h === 1 ? "hour" : "hours"}</option>)}
-            </select>
-          </label>
+          {tokens.isLoading ? (
+            <p className="text-xs text-slate-400">Loading access tokens…</p>
+          ) : choices.length === 0 ? (
+            <p data-testid="no-messages-token" className="rounded-xl bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-800 dark:text-amber-300">
+              There is no active Messages access token. Create one in System Monitor → Access Tokens (scope Messages), then come back.
+            </p>
+          ) : (
+            <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+              Messages access token
+              <select data-testid="grant-token" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={chosen.id} onChange={(e) => setTokenId(e.target.value)}>
+                {choices.map((t) => <option key={t.id} value={t.id}>{t.name} — {fmtLeft(t.expires_at)}</option>)}
+              </select>
+              <span className="mt-1 block text-[11px] font-normal text-slate-500 dark:text-slate-400">The access ends when this token does. No separate time to set.</span>
+            </label>
+          )}
           <ErrorAlert message={err} />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">Cancel</button>
-            <button type="submit" disabled={busy || conversations.length === 0} data-testid="grant-submit" className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold disabled:opacity-50">{busy ? "Creating…" : "Create access"}</button>
+            <button type="submit" disabled={busy || conversations.length === 0 || !chosen} data-testid="grant-submit" className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold disabled:opacity-50">{busy ? "Creating…" : "Create access"}</button>
           </div>
         </form>
       )}
