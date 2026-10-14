@@ -146,6 +146,15 @@ export async function fetchConversationEntries(pageId, psid, offset = 0, limit =
   return data.data;
 }
 
+export async function trimConversationLog(pageId, psid, body) {
+  const res = await adminFetch(`${BASE}/api/admin/pages/${pageId}/conversations/${psid}/delete`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete conversations.");
+  return data.data;
+}
+
 export async function deleteConversationLog(pageId, psid) {
   const res = await adminFetch(`${BASE}/api/admin/pages/${pageId}/conversations/${psid}`, { method: "DELETE" });
   const data = await res.json();

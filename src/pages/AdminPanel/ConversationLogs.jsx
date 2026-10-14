@@ -11,6 +11,7 @@ import {
   fetchConversationLogs,
   fetchConversationEntries,
   deleteConversationLog,
+  trimConversationLog,
   deleteAllConversationLogs,
   createOpsGrant,
   fetchOpsTokens,
@@ -57,7 +58,10 @@ function LlmCell({ used, costUsd, costBdt }) {
   return <span className="text-slate-300 dark:text-slate-600">—</span>;
 }
 
-function ConversationView({ pageId, psid, onBack, picked, onToggle }) {
+const KEEP_CHOICES = [5, 10, 20, 50];
+
+function ConversationView({ pageId, psid, onBack, picked, onToggle, onRemoved }) {
+  const queryClient = useQueryClient();
   const { data, isLoading, isError } = useQuery({
     queryKey: ["conv_entries", pageId, psid],
     queryFn: () => fetchConversationEntries(pageId, psid),
@@ -65,6 +69,21 @@ function ConversationView({ pageId, psid, onBack, picked, onToggle }) {
 
   const conversations = data?.conversations ?? [];
   const full = picked.size >= MAX_PICKED;
+  const [keep, setKeep] = useState(10);
+  const [note, setNote] = useState("");
+  const ticked = [...picked.values()].filter((c) => c.psid === psid).map((c) => c.mid);
+  const removable = conversations.length - keep;
+
+  // One confirmation for all three ways to delete: { mids } or { keep_last }
+  const trim = useConfirmAction(async (req) => {
+    const res = await trimConversationLog(pageId, psid, req.mids ? { mids: req.mids } : { keep_last: req.keep_last });
+    if (req.mids) onRemoved(req.mids);
+    else onRemoved(conversations.slice(0, Math.max(conversations.length - res.remaining_conversations, 0)).map((c) => c.mid).filter(Boolean));
+    setNote(`Deleted ${res.removed_conversations} conversation(s); ${res.remaining_conversations} left.`);
+    queryClient.invalidateQueries({ queryKey: ["conv_logs", pageId] });
+    await queryClient.invalidateQueries({ queryKey: ["conv_entries", pageId, psid] });
+    if (res.remaining_conversations === 0) onBack();
+  });
 
   return (
     <div>
@@ -81,8 +100,36 @@ function ConversationView({ pageId, psid, onBack, picked, onToggle }) {
       <div className="mb-4">
         <p className="text-xs font-mono text-slate-500 dark:text-slate-400">PSID: {psid}</p>
         <p className="text-xs text-slate-400 dark:text-slate-500">
-          {conversations.length} conversation(s). Tick the ones Claude may read.
+          {conversations.length} conversation(s). Tick the ones Claude may read — or delete the ones you do not need.
         </p>
+        {conversations.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              data-testid="delete-ticked"
+              disabled={ticked.length === 0}
+              onClick={() => trim.open({ mids: ticked })}
+              className="px-3 py-1.5 rounded-xl bg-red-100 hover:bg-red-200 dark:bg-red-500/20 dark:hover:bg-red-500/30 text-red-700 dark:text-red-400 text-xs font-bold transition-all disabled:opacity-40"
+            >
+              Delete ticked ({ticked.length})
+            </button>
+            <span className="text-xs text-slate-400">or</span>
+            <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              keep only the last
+              <select data-testid="keep-n" value={keep} onChange={(e) => setKeep(Number(e.target.value))} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs">
+                {KEEP_CHOICES.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+            <button
+              data-testid="keep-last"
+              disabled={removable <= 0}
+              onClick={() => trim.open({ keep_last: keep, count: removable })}
+              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-all disabled:opacity-40"
+            >
+              {removable > 0 ? `Delete older (${removable})` : "Nothing older to delete"}
+            </button>
+          </div>
+        )}
+        {note && <p data-testid="trim-note" className="mt-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">✓ {note}</p>}
       </div>
 
       {isLoading ? (
@@ -101,6 +148,7 @@ function ConversationView({ pageId, psid, onBack, picked, onToggle }) {
                 <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 w-1/3">Customer Message</th>
                 <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 w-1/3">Bot Response</th>
                 <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 whitespace-nowrap">AI / Cost</th>
+                <th className="px-4 py-3 w-10"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -143,6 +191,11 @@ function ConversationView({ pageId, psid, onBack, picked, onToggle }) {
                         <LlmCell used={outbound.used_llm} costUsd={outbound.cost_usd} costBdt={outbound.cost_bdt} />
                       ) : <span className="text-slate-300 dark:text-slate-600">—</span>}
                     </td>
+                    <td className="px-4 py-3 text-right">
+                      <KebabMenu items={[
+                        { label: "Delete", danger: true, disabled: noMid, onClick: () => trim.open({ mids: [conv.mid] }) },
+                      ]} />
+                    </td>
                   </tr>
                 );
               })}
@@ -150,6 +203,14 @@ function ConversationView({ pageId, psid, onBack, picked, onToggle }) {
           </table>
         </div>
       )}
+      <ConfirmModal
+        {...trim.modalProps}
+        title="Delete conversations"
+        confirmText="Delete"
+        message={trim.target?.mids
+          ? `Delete ${trim.target.mids.length} conversation(s) from this session? This cannot be undone.`
+          : `Delete the ${trim.target?.count ?? 0} oldest conversation(s) and keep the last ${trim.target?.keep_last}? This cannot be undone.`}
+      />
     </div>
   );
 }
@@ -398,6 +459,7 @@ export default function ConversationLogs() {
             onBack={() => setSelectedPsid(null)}
             picked={picked}
             onToggle={togglePick}
+            onRemoved={(mids) => setPicked((prev) => { const next = new Map(prev); mids.forEach((m) => next.delete(m)); return next; })}
           />
         ) : isLoading ? (
           <div className="py-12 text-center text-sm text-slate-400">Loading logs...</div>
