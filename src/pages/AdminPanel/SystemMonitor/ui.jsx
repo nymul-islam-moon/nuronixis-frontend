@@ -25,6 +25,15 @@ export function fmtAgo(iso) {
   return `${Math.round(s / 86400)}d ago`;
 }
 
+// "2h 10m left" / "45m left" / "ended" for an expiry timestamp.
+export function fmtLeft(iso) {
+  if (!iso) return "—";
+  const s = (new Date(iso).getTime() - Date.now()) / 1000;
+  if (s <= 0) return "ended";
+  const h = Math.floor(s / 3600), m = Math.ceil((s % 3600) / 60);
+  return h > 0 ? `${h}h ${m === 60 ? 59 : m}m left` : `${Math.max(1, m)}m left`;
+}
+
 export const STATUS_STYLE = {
   ok: { dot: "bg-emerald-500", text: "text-emerald-700 dark:text-emerald-400", badge: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400", label: "Healthy" },
   warn: { dot: "bg-amber-500", text: "text-amber-700 dark:text-amber-400", badge: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400", label: "Warning" },

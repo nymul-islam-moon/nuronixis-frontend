@@ -379,10 +379,16 @@ export const startOpsCleanup = async () => _adminSend("POST", `/api/admin/ops/cl
 export const updateOpsSettings = async (payload) => _adminSend("PUT", `/api/admin/ops/settings`, payload);
 export const fetchOpsTokens = () => _adminGet(`/api/admin/ops/tokens`);
 export const createOpsToken = async (payload) => _adminSend("POST", `/api/admin/ops/tokens`, payload);
-export const regenerateOpsToken = async (id) => _adminSend("POST", `/api/admin/ops/tokens/${id}/regenerate`, {});
+export const regenerateOpsToken = async (id, expiresInHours) =>
+  _adminSend("POST", `/api/admin/ops/tokens/${id}/regenerate`, expiresInHours ? { expires_in_hours: expiresInHours } : {});
 export const revokeOpsToken = async (id) => _adminSend("POST", `/api/admin/ops/tokens/${id}/revoke`);
 export const deleteOpsToken = async (id) => _adminSend("DELETE", `/api/admin/ops/tokens/${id}`);
 export const fetchOpsTokenAccessLog = (id) => _adminGet(`/api/admin/ops/tokens/${id}/access-log`);
+// The second token: which conversations a Messages access token may read.
+export const fetchOpsGrants = () => _adminGet(`/api/admin/ops/grants`);
+export const createOpsGrant = async (payload) => _adminSend("POST", `/api/admin/ops/grants`, payload);
+export const revokeOpsGrant = async (id) => _adminSend("POST", `/api/admin/ops/grants/${id}/revoke`);
+export const deleteOpsGrant = async (id) => _adminSend("DELETE", `/api/admin/ops/grants/${id}`);
 
 // ── Mid-period top-up + subscription history ─────────────────────────────
 
@@ -1128,11 +1134,7 @@ export function streamPageJobProgress(jobId, onUpdate, onComplete, onError) {
  * Internal function used by both direct polling and SSE fallback
  */
 function pollPageJobProgressInternal(jobId, onUpdate, onComplete, onError, intervalMs = 500, captureInterval = null) {
-  const token = localStorage.getItem("page_token");
-  const url = new URL(`${BASE}/api/page/jobs/${jobId}`);
-  if (token) {
-    url.searchParams.set("token", token);
-  }
+  const url = new URL(`${BASE}/api/page/jobs/${jobId}`);   // login token travels in the Authorization header
 
   logInfo(`[POLL PAGE] Starting polling`, { jobId, intervalMs });
 
@@ -1202,11 +1204,7 @@ export function streamAdminJobProgress(jobId, onUpdate, onComplete, onError) {
  * Internal function used by both direct polling and SSE fallback
  */
 function pollAdminJobProgressInternal(jobId, onUpdate, onComplete, onError, intervalMs = 500, captureInterval = null) {
-  const token = localStorage.getItem("admin_token");
-  const url = new URL(`${BASE}/api/admin/jobs/${jobId}`);
-  if (token) {
-    url.searchParams.set("token", token);
-  }
+  const url = new URL(`${BASE}/api/admin/jobs/${jobId}`);   // login token travels in the Authorization header
 
   logInfo("[POLL ADMIN] Starting polling", { jobId, intervalMs });
   console.log(`[POLL ADMIN] Starting polling every ${intervalMs}ms for job`, jobId);
