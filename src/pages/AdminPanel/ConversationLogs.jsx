@@ -1,18 +1,24 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import KebabMenu from "../../components/KebabMenu";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { useConfirmAction } from "../../hooks/useConfirmAction";
-import { ConfirmModal } from "../../components/Modal";
+import { ConfirmModal, Modal, ModalHeader } from "../../components/Modal";
+import { ErrorAlert } from "../../components/Alert";
 import {
   fetchConversationLogs,
   fetchConversationEntries,
   deleteConversationLog,
   deleteAllConversationLogs,
+  createOpsGrant,
 } from "../../api";
 import { copyText } from "../../utils/copyText";
+
+const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const HOUR_CHOICES = [1, 3, 6, 12, 24];
+const MAX_PICKED = 50;
 
 function fmtTs(iso) {
   if (!iso) return "—";
@@ -50,33 +56,14 @@ function LlmCell({ used, costUsd, costBdt }) {
   return <span className="text-slate-300 dark:text-slate-600">—</span>;
 }
 
-function ConversationView({ pageId, psid, code, onBack, onCopy }) {
+function ConversationView({ pageId, psid, onBack, picked, onToggle }) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["conv_entries", pageId, psid],
     queryFn: () => fetchConversationEntries(pageId, psid),
   });
 
-  const entries = data?.items ?? [];
-
-  // Pair "in" and "out" entries into turns
-  const turns = [];
-  let i = 0;
-  while (i < entries.length) {
-    const e = entries[i];
-    if (e.dir === "in") {
-      const next = entries[i + 1];
-      if (next && next.dir === "out") {
-        turns.push({ inbound: e, outbound: next });
-        i += 2;
-      } else {
-        turns.push({ inbound: e, outbound: null });
-        i += 1;
-      }
-    } else {
-      turns.push({ inbound: null, outbound: e });
-      i += 1;
-    }
-  }
+  const conversations = data?.conversations ?? [];
+  const full = picked.size >= MAX_PICKED;
 
   return (
     <div>
@@ -87,25 +74,13 @@ function ConversationView({ pageId, psid, code, onBack, onCopy }) {
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
         </svg>
-        All Conversations
+        All Sessions
       </button>
 
       <div className="mb-4">
         <p className="text-xs font-mono text-slate-500 dark:text-slate-400">PSID: {psid}</p>
-        {code && (
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span>Conversation ID:</span>
-            <span data-testid="conv-code" className="font-mono font-bold text-slate-700 dark:text-slate-200">{code}</span>
-            <button
-              onClick={() => onCopy(code)}
-              className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition-all"
-            >
-              Copy ID
-            </button>
-          </p>
-        )}
         <p className="text-xs text-slate-400 dark:text-slate-500">
-          {turns.length} turn(s) · {entries.filter((e) => e.dir === "in").length} message(s) · {entries.filter((e) => e.dir === "out").length} reply(ies)
+          {conversations.length} conversation(s). Tick the ones Claude may read.
         </p>
       </div>
 
@@ -113,64 +88,153 @@ function ConversationView({ pageId, psid, code, onBack, onCopy }) {
         <div className="py-8 text-center text-sm text-slate-400">Loading...</div>
       ) : isError ? (
         <div className="py-8 text-center text-sm text-red-500">Failed to load entries.</div>
-      ) : turns.length === 0 ? (
+      ) : conversations.length === 0 ? (
         <div className="py-8 text-center text-sm text-slate-400">No entries yet.</div>
       ) : (
         <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 overflow-hidden shadow-sm">
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
-                <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 w-1/4">Time</th>
+                <th className="px-4 py-3 w-10"></th>
+                <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400">Time</th>
                 <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 w-1/3">Customer Message</th>
                 <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 w-1/3">Bot Response</th>
                 <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-400 whitespace-nowrap">AI / Cost</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {turns.map((turn, idx) => (
-                <tr key={idx} className="align-top hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                  <td className="px-4 py-3 text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                    {fmtTs(turn.inbound?.ts || turn.outbound?.ts)}
-                  </td>
-                  <td className="px-4 py-3 text-slate-700 dark:text-slate-300 leading-relaxed">
-                    {turn.inbound ? (
-                      <span className="whitespace-pre-wrap">{turn.inbound.text}</span>
-                    ) : (
-                      <span className="text-slate-300 dark:text-slate-600">—</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-slate-700 dark:text-slate-300 leading-relaxed">
-                    {turn.outbound ? (
-                      <div className="space-y-1">
-                        <p className="whitespace-pre-wrap">{turn.outbound.text}</p>
-                        {turn.outbound.path && (
-                          <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-mono">
-                            {turn.outbound.path}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-slate-300 dark:text-slate-600">—</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    {turn.outbound ? (
-                      <LlmCell
-                        used={turn.outbound.used_llm}
-                        costUsd={turn.outbound.cost_usd}
-                        costBdt={turn.outbound.cost_bdt}
+              {conversations.map((conv, idx) => {
+                const inbound = conv.items.find((e) => e.dir === "in");
+                const outbound = [...conv.items].reverse().find((e) => e.dir === "out");
+                const isPicked = !!conv.mid && picked.has(conv.mid);
+                const noMid = !conv.mid;
+                const blocked = !isPicked && full;
+                return (
+                  <tr key={conv.mid || idx} data-testid="conv-row" className="align-top hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                    <td className="px-4 py-3">
+                      <input
+                        type="checkbox"
+                        autoComplete="off"
+                        data-testid="conv-pick"
+                        disabled={noMid || blocked}
+                        title={noMid ? "Older message without a Meta id — it cannot be shared" : blocked ? `At most ${MAX_PICKED} conversations per access` : "Share with Claude"}
+                        checked={isPicked}
+                        onChange={() => onToggle({ page_id: pageId, psid, mid: conv.mid })}
+                        className="rounded"
                       />
-                    ) : (
-                      <span className="text-slate-300 dark:text-slate-600">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="px-4 py-3 text-slate-500 dark:text-slate-400 whitespace-nowrap">{fmtTs(conv.ts)}</td>
+                    <td className="px-4 py-3 text-slate-700 dark:text-slate-300 leading-relaxed">
+                      {inbound ? <span className="whitespace-pre-wrap">{inbound.text}</span> : <span className="text-slate-300 dark:text-slate-600">—</span>}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700 dark:text-slate-300 leading-relaxed">
+                      {outbound ? (
+                        <div className="space-y-1">
+                          <p className="whitespace-pre-wrap">{outbound.text}</p>
+                          {outbound.path && (
+                            <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-mono">{outbound.path}</span>
+                          )}
+                        </div>
+                      ) : <span className="text-slate-300 dark:text-slate-600">—</span>}
+                    </td>
+                    <td className="px-4 py-3">
+                      {outbound ? (
+                        <LlmCell used={outbound.used_llm} costUsd={outbound.cost_usd} costBdt={outbound.cost_bdt} />
+                      ) : <span className="text-slate-300 dark:text-slate-600">—</span>}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
     </div>
+  );
+}
+
+// ── Second token: the conversations Claude may read ────────────────────────
+
+function CreateGrantModal({ conversations, onClose, onDone }) {
+  const [label, setLabel] = useState("");
+  const [hours, setHours] = useState(6);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const [made, setMade] = useState(null);
+  const [copied, setCopied] = useState("");
+
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true); setErr(null);
+    try {
+      const res = await createOpsGrant({ label: label.trim() || null, expires_in_hours: hours, conversations });
+      setMade(res.data);
+      onDone();
+    } catch (e2) {
+      setErr(e2.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const instructions = made ? [
+    `API: ${API}`,
+    `Headers on every call:`,
+    `  Authorization: Bearer <your Messages access token>`,
+    `  X-Conversation-Grant: ${made.token}`,
+    `List the shared conversations:  GET /api/ops/messages`,
+    `Read one (add ?logs=1 for its logs):  GET /api/ops/messages/{mid}?logs=1`,
+    `Access ends in ${hours} ${hours === 1 ? "hour" : "hours"}.`,
+  ].join("\n") : "";
+
+  async function copy(kind, text) {
+    if (await copyText(text)) { setCopied(kind); setTimeout(() => setCopied(""), 2000); }
+  }
+
+  return (
+    <Modal isOpen onClose={onClose} size="lg">
+      <ModalHeader title={made ? "Access created" : "Create access for Claude"} onClose={onClose} />
+      {made ? (
+        <div className="space-y-3">
+          <p className="rounded-xl bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-800 dark:text-amber-300">
+            Copy this conversation grant now — it is shown only once.
+          </p>
+          <div className="flex items-center gap-2">
+            <code data-testid="new-grant" className="flex-1 break-all rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 font-mono text-xs text-slate-800 dark:text-slate-200">{made.token}</code>
+            <button type="button" onClick={() => copy("token", made.token)} className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300">{copied === "token" ? "Copied" : "Copy"}</button>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Claude needs both tokens: this grant and a <strong>Messages</strong> access token (System Monitor → Access Tokens).
+          </p>
+          <pre data-testid="grant-instructions" className="whitespace-pre-wrap break-all rounded-xl bg-slate-950 px-3 py-2 font-mono text-[11px] text-slate-200">{instructions}</pre>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => copy("text", instructions)} className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300">{copied === "text" ? "Copied" : "Copy instructions"}</button>
+            <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold">Done</button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            Claude will be able to read <strong data-testid="grant-count">{conversations.length}</strong> conversation(s) — and nothing else.
+          </p>
+          <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+            Label (optional)
+            <input maxLength={100} className="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" placeholder="e.g. Delivery complaints" value={label} onChange={(e) => setLabel(e.target.value)} />
+          </label>
+          <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+            Expires after
+            <select className="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
+              {HOUR_CHOICES.map((h) => <option key={h} value={h}>{h} {h === 1 ? "hour" : "hours"}</option>)}
+            </select>
+          </label>
+          <ErrorAlert message={err} />
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">Cancel</button>
+            <button type="submit" disabled={busy || conversations.length === 0} data-testid="grant-submit" className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold disabled:opacity-50">{busy ? "Creating…" : "Create access"}</button>
+          </div>
+        </form>
+      )}
+    </Modal>
   );
 }
 
@@ -181,15 +245,17 @@ export default function ConversationLogs() {
   const [selectedPsid, setSelectedPsid] = useState(null);
   const [bulkConfirm, setBulkConfirm] = useState(false);
   const [selected, setSelected] = useState(new Set());
-  const [copiedNote, setCopiedNote] = useState("");
-  const copiedTimer = useRef(null);
+  // Conversations ticked for Claude, kept across customers: mid -> {page_id, psid, mid}
+  const [picked, setPicked] = useState(new Map());
+  const [granting, setGranting] = useState(false);
 
-  async function copyConversationId(code) {
-    const ok = await copyText(code);
-    setCopiedNote(ok ? `Copied ${code}` : `Could not copy — select it manually: ${code}`);
-    clearTimeout(copiedTimer.current);
-    copiedTimer.current = setTimeout(() => setCopiedNote(""), 4000);
-  }
+  const togglePick = (conv) => {
+    setPicked((prev) => {
+      const next = new Map(prev);
+      next.has(conv.mid) ? next.delete(conv.mid) : next.set(conv.mid, conv);
+      return next;
+    });
+  };
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["conv_logs", pageId],
@@ -267,14 +333,11 @@ export default function ConversationLogs() {
               Conversation Logs
             </h1>
             <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Per-customer message history with LLM usage and cost tracking.
+              Customer sessions with LLM usage and cost tracking.
             </p>
             <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-              Each customer has a <strong>Conversation ID</strong>. Give it to a System Monitor token holder (for example Claude) to let them read that one conversation, with phone numbers and payment ids masked.
+              A <strong>session</strong> is a customer's whole thread; a <strong>conversation</strong> is one exchange (their message and the bot's reply). Open a session, tick the conversations Claude may read, then choose <strong>Create access for Claude</strong>. Phone numbers and payment ids stay masked.
             </p>
-            {copiedNote && (
-              <p data-testid="copied-note" className="mt-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">✓ {copiedNote}</p>
-            )}
           </div>
           {!selectedPsid && items.length > 0 && (
             <div className="flex gap-2 shrink-0">
@@ -319,9 +382,9 @@ export default function ConversationLogs() {
           <ConversationView
             pageId={pageId}
             psid={selectedPsid}
-            code={items.find((i) => i.psid === selectedPsid)?.code}
             onBack={() => setSelectedPsid(null)}
-            onCopy={copyConversationId}
+            picked={picked}
+            onToggle={togglePick}
           />
         ) : isLoading ? (
           <div className="py-12 text-center text-sm text-slate-400">Loading logs...</div>
@@ -346,8 +409,7 @@ export default function ConversationLogs() {
                       className="rounded"
                     />
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Customer (PSID)</th>
-                  <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Conversation ID</th>
+                  <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Session (customer PSID)</th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Messages</th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 dark:text-slate-400">Last Activity</th>
                   <th className="px-4 py-3 text-right text-xs font-bold text-slate-600 dark:text-slate-400">Actions</th>
@@ -373,13 +435,11 @@ export default function ConversationLogs() {
                         {item.psid}
                       </button>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">{item.code || "—"}</td>
                     <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">{item.message_count}</td>
                     <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{fmtTs(item.last_activity)}</td>
                     <td className="px-4 py-3 text-right">
                       <KebabMenu items={[
                         { label: "View", onClick: () => setSelectedPsid(item.psid) },
-                        { label: "Copy ID", onClick: () => copyConversationId(item.code), disabled: !item.code },
                         "divider",
                         { label: "Delete", onClick: () => logDelete.open(item.psid), danger: true },
                       ]} />
@@ -392,6 +452,20 @@ export default function ConversationLogs() {
         )}
       </div>
 
+      {picked.size > 0 && (
+        <div data-testid="pick-bar" className="fixed bottom-4 left-1/2 z-[100005] flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+          <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{picked.size} selected</span>
+          <button onClick={() => setPicked(new Map())} className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white">Clear</button>
+          <button onClick={() => setGranting(true)} data-testid="open-grant" className="rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-500">Create access for Claude</button>
+        </div>
+      )}
+      {granting && (
+        <CreateGrantModal
+          conversations={[...picked.values()]}
+          onClose={() => setGranting(false)}
+          onDone={() => setPicked(new Map())}
+        />
+      )}
       <ConfirmModal
         {...logDelete.modalProps}
         title="Delete Conversation Log"
