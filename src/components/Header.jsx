@@ -77,11 +77,6 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
             )}
           </button>
 
-          {/* Mobile logo */}
-          <a href="/" className="lg:hidden flex items-center gap-2">
-            <BrandLogo className="w-8 h-8 rounded-full" />
-          </a>
-
           {/* Mobile three-dot menu button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
