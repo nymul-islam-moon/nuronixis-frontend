@@ -265,7 +265,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
       <Layout>
         <div className="max-w-4xl mx-auto pb-12">
           {/* Header Banner */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-8 text-white shadow-2xl mb-8">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 sm:p-8 text-white shadow-2xl mb-8">
             <div className="absolute -right-10 -top-10 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl pointer-events-none" />
             <div className="relative z-10 max-w-2xl">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/20 px-3 py-1 text-xs font-semibold text-brand-300 border border-brand-500/30 mb-3">
@@ -347,14 +347,14 @@ export default function BusinessProfileForm({ isRequired = false }) {
                         key={type.key}
                         type="button"
                         onClick={() => toggleBusinessType(type.key)}
-                        className={`group relative flex items-center gap-2.5 px-4 py-3 rounded-2xl border text-sm font-semibold transition-all duration-200 text-left ${
+                        className={`group relative flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-4 py-3 rounded-2xl border text-[13px] sm:text-sm font-semibold transition-all duration-200 text-left ${
                           selected
                             ? "border-brand-500/80 bg-brand-500/10 text-brand-700 dark:text-brand-300 ring-2 ring-brand-500/20 shadow-sm"
                             : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-white dark:hover:bg-slate-800/60"
                         }`}
                       >
                         <span className="text-lg leading-none transition-transform group-hover:scale-110">{type.emoji}</span>
-                        <span className="truncate">{type.label_en}</span>
+                        <span className="min-w-0 text-left leading-tight [overflow-wrap:anywhere]">{type.label_en}</span>
                         {selected && (
                           <span className="ml-auto flex-shrink-0 p-1 rounded-full bg-brand-500 text-white">
                             <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
@@ -509,7 +509,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                       setAreaOverride({ ...areaOverride, area: e.target.value })
                     }
                     placeholder="Area name (e.g., Outside Dhaka)"
-                    className="flex-1 h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all"
+                    className="w-full sm:flex-1 h-11 shrink-0 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all"
                   />
                   <div className="flex gap-2.5">
                     <input autoComplete="off"

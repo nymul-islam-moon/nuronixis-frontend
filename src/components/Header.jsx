@@ -15,7 +15,6 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
   const [notifying, setNotifying] = useState(true);
   const [notifOpen, setNotifOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isAdmin = !!localStorage.getItem("admin_token");
   const isPageOwner = !!localStorage.getItem("page_token");
@@ -36,14 +35,14 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
 
   return (
     <header className="sticky top-0 z-[99999] flex w-full border-gray-200 bg-white lg:border-b dark:border-gray-800 dark:bg-gray-900">
-      <div className="flex grow flex-col items-center justify-between lg:flex-row lg:px-6">
+      <div className="flex grow flex-row items-center justify-between lg:px-6">
 
         {/* ── Top row (mobile) / Left side (desktop) ── */}
-        <div className="flex w-full items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 sm:gap-4 lg:justify-normal lg:border-b-0 lg:px-0 lg:py-4 dark:border-gray-800">
+        <div className="flex items-center gap-2 px-3 py-3 sm:gap-4 lg:w-full lg:justify-normal lg:px-0 lg:py-4">
 
           {/* Hamburger button */}
           <button
-            onClick={() => { setSidebarToggle(!sidebarToggle); setMobileMenuOpen(false); }}
+            onClick={() => { setSidebarToggle(!sidebarToggle); }}
             className={[
               "flex h-10 w-10 items-center justify-center rounded-lg border-gray-200",
               "text-gray-500 lg:h-11 lg:w-11 lg:border dark:border-gray-800 dark:text-gray-400",
@@ -77,23 +76,6 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
             )}
           </button>
 
-          {/* Mobile three-dot menu button */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className={[
-              "flex h-10 w-10 items-center justify-center rounded-lg text-gray-700",
-              "hover:bg-gray-100 lg:hidden dark:text-gray-400 dark:hover:bg-gray-800",
-              mobileMenuOpen ? "bg-gray-100 dark:bg-gray-800" : "",
-            ].join(" ")}
-            aria-label="Menu"
-          >
-            <svg className="fill-current" width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <path fillRule="evenodd" clipRule="evenodd"
-                d="M5.99902 10.4951C6.82745 10.4951 7.49902 11.1667 7.49902 11.9951V12.0051C7.49902 12.8335 6.82745 13.5051 5.99902 13.5051C5.1706 13.5051 4.49902 12.8335 4.49902 12.0051V11.9951C4.49902 11.1667 5.1706 10.4951 5.99902 10.4951ZM17.999 10.4951C18.8275 10.4951 19.499 11.1667 19.499 11.9951V12.0051C19.499 12.8335 18.8275 13.5051 17.999 13.5051C17.1706 13.5051 16.499 12.8335 16.499 12.0051V11.9951C16.499 11.1667 17.1706 10.4951 17.999 10.4951ZM13.499 11.9951C13.499 11.1667 12.8275 10.4951 11.999 10.4951C11.1706 10.4951 10.499 11.1667 10.499 11.9951V12.0051C10.499 12.8335 11.1706 13.5051 11.999 13.5051C12.8275 13.5051 13.499 12.8335 13.499 12.0051V11.9951Z"
-              />
-            </svg>
-          </button>
-
           {/* Desktop search bar */}
           <div className="hidden lg:block">
             <div className="relative">
@@ -118,17 +100,14 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
         </div>
 
         {/* ── Right side actions ── */}
-        <div className={[
-          "w-full items-center justify-between gap-4 px-5 py-4 lg:flex lg:justify-end lg:px-0 lg:shadow-none",
-          mobileMenuOpen ? "flex" : "hidden",
-        ].join(" ")}>
+        <div className="flex items-center justify-end gap-1 px-3 py-3 lg:w-full lg:gap-4 lg:px-0 lg:py-0">
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
 
             {/* Dark mode toggle */}
             <button
               onClick={toggleDark}
-              className="relative flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
+              className="relative flex h-10 w-10 items-center justify-center rounded-full border lg:h-11 lg:w-11 border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
               aria-label="Toggle dark mode"
             >
               {/* Sun icon — shown in dark mode */}
@@ -154,7 +133,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
             <div className="relative">
               <button
                 onClick={() => { setNotifOpen(!notifOpen); setNotifying(false); }}
-                className="relative flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
+                className="relative flex h-10 w-10 items-center justify-center rounded-full border lg:h-11 lg:w-11 border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
                 aria-label="Notifications"
               >
                 {notifying && (
@@ -196,12 +175,12 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
           <div className="relative">
             <button
               onClick={() => setUserOpen(!userOpen)}
-              className="flex items-center gap-2 text-gray-700 dark:text-gray-400"
+              className="flex items-center gap-1 text-gray-700 sm:gap-2 dark:text-gray-400"
               aria-label="User menu"
             >
               {isPageOwner
-                ? <PageAvatar name={profile.name || localStorage.getItem("page_name")} url={profile.pictureUrl} className="w-11 h-11 rounded-full ring-2 ring-brand-500/30" />
-                : <BrandLogo className="w-11 h-11 rounded-full ring-2 ring-brand-500/30" />}
+                ? <PageAvatar name={profile.name || localStorage.getItem("page_name")} url={profile.pictureUrl} className="w-10 h-10 lg:w-11 lg:h-11 rounded-full ring-2 ring-brand-500/30" />
+                : <BrandLogo className="w-10 h-10 lg:w-11 lg:h-11 rounded-full ring-2 ring-brand-500/30" />}
               <span className="hidden text-sm font-medium sm:block">{displayName}</span>
               <svg
                 className={`stroke-gray-500 dark:stroke-gray-400 transition-transform ${userOpen ? "rotate-180" : ""}`}

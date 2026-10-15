@@ -26,13 +26,13 @@ const PAGE_SIZE = 20;
 
 function StatCard({ label, value, dot, loading, icon }) {
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm transition-all hover:shadow-md">
+    <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-3 sm:p-6 shadow-sm transition-all hover:shadow-md">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</p>
-        {icon && <span className="text-xl opacity-80">{icon}</span>}
+        <p className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-tight">{label}</p>
+        {icon && <span className="hidden sm:inline text-xl opacity-80">{icon}</span>}
       </div>
       <div className="mt-3 flex items-baseline justify-between">
-        <p className="text-3xl font-black text-slate-900 dark:text-white">
+        <p className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
           {loading ? (
             <span className="inline-block w-16 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
           ) : (
@@ -223,14 +223,14 @@ export default function PageProducts() {
     <Layout>
       <div className="max-w-7xl mx-auto space-y-8 pb-12">
         {/* Page Hero Header */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-8 text-white shadow-2xl">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 sm:p-8 text-white shadow-2xl">
           <div className="absolute -right-10 -top-10 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl pointer-events-none" />
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/20 px-3.5 py-1 text-xs font-semibold text-brand-300 border border-brand-500/30 mb-3">
                 Catalog Inventory
               </span>
-              <h1 className="text-3xl font-black tracking-tight text-white flex items-center gap-2">
+              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white flex items-center gap-2">
                 My Products
               </h1>
               <p className="mt-2 text-sm text-slate-300 max-w-xl leading-relaxed">
@@ -269,7 +269,7 @@ export default function PageProducts() {
         )}
 
         {/* Stat Cards */}
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-5">
           <StatCard label="Total Products" value={counts.total} dot="bg-indigo-500" loading={loading} icon="📦" />
           <StatCard label="Live Products" value={counts.live} dot="bg-emerald-500" loading={loading} icon="🚀" />
           <StatCard label="On Hold" value={counts.hold} dot="bg-amber-500" loading={loading} icon="⏸️" />

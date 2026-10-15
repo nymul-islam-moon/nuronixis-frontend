@@ -307,7 +307,7 @@ export default function ProductManagement() {
 
   return (
     <Layout>
-      <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
+      <div className="max-w-5xl mx-auto sm:px-4 sm:py-8 space-y-6 sm:space-y-8">
 
         {/* Plan slot bar */}
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-5">
