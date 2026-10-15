@@ -161,7 +161,7 @@ export default function Login() {
             </div>
 
             <div className="space-y-2">
-              <h3 className="text-3xl font-black tracking-tight text-white">{APP_NAME}</h3>
+              <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-white">{APP_NAME}</h3>
               <p className="text-xs font-semibold text-slate-400 leading-relaxed">
                 Automate your Messenger storefront with intelligent ordering, 24-hour Meta window tracking, and real-time commerce sync.
               </p>

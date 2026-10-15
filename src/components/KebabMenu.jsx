@@ -42,7 +42,7 @@ export default function KebabMenu({ items }) {
       <button
         ref={btnRef}
         onClick={toggle}
-        className="flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:text-gray-200 dark:hover:bg-white/5 transition-colors"
+        className="flex items-center justify-center w-10 h-10 sm:w-8 sm:h-8 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:text-gray-200 dark:hover:bg-white/5 transition-colors"
         title="Actions"
       >
         <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">

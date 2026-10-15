@@ -75,14 +75,14 @@ export default function ProductsList() {
     <Layout>
       <div className="max-w-7xl mx-auto space-y-8 pb-12">
         {/* Header Hero Banner */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-8 text-white shadow-2xl">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 sm:p-8 text-white shadow-2xl">
           <div className="absolute -right-10 -top-10 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl pointer-events-none" />
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/20 px-3.5 py-1 text-xs font-semibold text-brand-300 border border-brand-500/30 mb-3">
                 Store Inventory
               </span>
-              <h1 className="text-3xl font-black tracking-tight text-white flex items-center gap-2">
+              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white flex items-center gap-2">
                 Live Products
               </h1>
               <p className="mt-2 text-sm text-slate-300 max-w-xl leading-relaxed">

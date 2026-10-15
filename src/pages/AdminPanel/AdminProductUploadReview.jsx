@@ -129,9 +129,9 @@ function PageCombobox({ pages, uploadsByPage, jobs, value, onChange }) {
 // ── Stat card ────────────────────────────────────────────────────────────────
 function StatCard({ label, value, dot, loading, sub }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
-      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">{label}</p>
-      <p className="text-3xl font-bold text-gray-800 dark:text-white/90">
+    <div className="rounded-2xl border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-white/[0.03] sm:p-5 md:p-6">
+      <p className="text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 sm:mb-2 leading-tight">{label}</p>
+      <p className="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-white/90">
         {loading
           ? <span className="inline-block w-16 h-7 rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
           : value}
@@ -339,7 +339,7 @@ export default function AdminProductUploadReview() {
         </div>
 
         {/* ── Stat cards ── */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
           <StatCard
             label="Awaiting Review"
             value={isLoading ? null : summaryStats.totalPending}
@@ -381,7 +381,7 @@ export default function AdminProductUploadReview() {
                 <button
                   onClick={handleApproveAll}
                   disabled={actionInProgress}
-                  className="inline-flex items-center gap-2 rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-green-700 disabled:opacity-50 transition-colors whitespace-nowrap"
+                  className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-green-700 disabled:opacity-50 transition-colors text-left sm:whitespace-nowrap break-words"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />

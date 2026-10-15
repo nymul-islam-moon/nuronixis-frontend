@@ -254,9 +254,9 @@ export default function PageDetails() {
               </svg>
               Back to Pages
             </button>
-            <h1 className="flex items-center gap-4 text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h1 className="flex items-center gap-3 sm:gap-4 text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight break-words">
               {!isLoading && (
-                <PageAvatar name={page.page_name} url={page.profile_picture_url} className="w-14 h-14 rounded-2xl" textClass="text-2xl" />
+                <PageAvatar name={page.page_name} url={page.profile_picture_url} className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-2xl" textClass="text-2xl" />
               )}
               {isLoading ? "Loading..." : page.page_name || "Unnamed Page"}
             </h1>
@@ -266,20 +266,20 @@ export default function PageDetails() {
           </div>
 
           {!isLoading && !isError && (
-            <div className="flex flex-col gap-2 shrink-0 items-end">
+            <div className="flex w-full flex-col gap-2 shrink-0 sm:w-auto sm:items-end">
               <button
                 onClick={() => navigate(`/admin/pages/${pageId}/conversations`)}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold rounded-2xl shadow-sm shadow-brand-600/20 transition-all"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 sm:py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold rounded-2xl shadow-sm shadow-brand-600/20 transition-all"
               >
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
                 </svg>
                 Conversations
               </button>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3 sm:flex">
                 <button
                   onClick={() => setIsAssignSubOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl transition-all"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl transition-all"
                 >
                   <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -289,7 +289,7 @@ export default function PageDetails() {
                 <button
                   onClick={() => setIsTopupOpen(true)}
                   disabled={!bundle}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-xs font-bold rounded-xl transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-xs font-bold rounded-xl transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                   title={!bundle ? "Assign a subscription first" : "Add messages or product slots to the current plan"}
                 >
                   <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -299,7 +299,7 @@ export default function PageDetails() {
                 </button>
                 <button
                   onClick={() => { setResetResult(null); setIsResetModalOpen(true); }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 text-red-700 dark:text-red-400 text-xs font-bold rounded-xl transition-all"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-1.5 bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 text-red-700 dark:text-red-400 text-xs font-bold rounded-xl transition-all"
                 >
                   <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
@@ -341,12 +341,12 @@ export default function PageDetails() {
                 label="Days Left"
                 value={serverDaysLeft !== null ? `${serverDaysLeft}d` : "—"}
               />
-              <StatBox label="Member Since" value={fmtDate(page.created_at)} />
+              <div className="col-span-2 lg:col-span-1"><StatBox label="Member Since" value={fmtDate(page.created_at)} /></div>
             </div>
 
             {/* Meta Connection */}
-            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-5">
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-6 shadow-sm">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center justify-between mb-5">
                 <h2 className="text-base font-black text-slate-900 dark:text-white">Meta Connection</h2>
                 <div className="flex gap-2">
                   {page.is_meta_connected && (
@@ -478,7 +478,7 @@ export default function PageDetails() {
             </div>
 
             {/* Subscription */}
-            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-6 shadow-sm">
               <h2 className="text-base font-black text-slate-900 dark:text-white mb-5">Subscription</h2>
 
               <div className="space-y-3 text-sm">
@@ -685,7 +685,7 @@ export default function PageDetails() {
 
             {/* Workers — live per-page panel. One shared pool for every page
                 (no per-plan allocation); "currently working" is a live count. */}
-            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-6 shadow-sm">
               <h2 className="text-base font-black text-slate-900 dark:text-white mb-1">
                 Workers
               </h2>
@@ -720,7 +720,7 @@ export default function PageDetails() {
 
             {/* Lifetime Subscription Purchase History — every plan this
                 page has ever bought, not just the current period. */}
-            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-6 shadow-sm">
               <h2 className="text-base font-black text-slate-900 dark:text-white mb-5">
                 Subscription Purchase History
               </h2>
@@ -733,7 +733,7 @@ export default function PageDetails() {
             </div>
 
             {/* Conversation Logging */}
-            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-6 shadow-sm">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <h2 className="text-base font-black text-slate-900 dark:text-white">Conversation Logging</h2>
@@ -760,7 +760,7 @@ export default function PageDetails() {
             </div>
 
             {/* Product Delete Button */}
-            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-6 shadow-sm">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <h2 className="text-base font-black text-slate-900 dark:text-white">Product Delete Button</h2>

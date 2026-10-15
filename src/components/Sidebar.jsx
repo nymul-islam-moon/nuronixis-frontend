@@ -5,58 +5,24 @@ import BrandLogo from "./BrandLogo";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
-/* ── Popular, recognizable icons for better UX ── */
-const HOME_ICON = (active) => (
-  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <path fillRule="evenodd" clipRule="evenodd" d="M2 12L12 3L22 12V20C22 20.5304 21.7893 21.0391 21.4142 21.4142C21.0391 21.7893 20.5304 22 20 22H4C3.46957 22 2.96086 21.7893 2.58579 21.4142C2.21071 21.0391 2 20.5304 2 20V12Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    <path d="M9 22V12H15V22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+/* ── One outline icon set (24px, 1.5 stroke) — one distinct icon per menu item ── */
+const strokeIcon = (...paths) => (active) => (
+  <svg
+    className={active ? "text-brand-500 dark:text-brand-400" : "text-gray-500 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300"}
+    width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+  >
+    {paths.map((d, i) => <path key={i} d={d} />)}
   </svg>
 );
 
-const DOCUMENT_ICON = (active) => (
-  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    <path d="M14 2V8H20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-  </svg>
-);
-
-const CHECK_ICON = (active) => (
-  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-  </svg>
-);
-
-const BOX_ICON = (active) => (
-  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <path d="M21 16.5V8.25C21.0003 7.85257 20.8656 7.46694 20.6146 7.15505L12.3646 1.1363C12.154 0.981 11.8972 0.981 11.6866 1.1363L3.4366 7.15505C3.18563 7.46694 3.05066 7.85257 3.051 8.25V16.5C3.051 17.2956 3.36614 18.0587 3.93104 18.6237C4.49595 19.1886 5.25916 19.5037 6.055 19.5037H17.945C18.7408 19.5037 19.504 19.1886 20.0689 18.6237C20.6339 18.0587 20.949 17.2956 20.949 16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    <path d="M3.5 8.5L12 14.25L20.5 8.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    <path d="M12 21V14.25" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-  </svg>
-);
-
-const SHOPPING_ICON = (active) => (
-  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <path d="M9 2C8.44772 2 8 2.44772 8 3C8 3.55228 8.44772 4 9 4H10.0899C10.3877 4 10.6654 4.1527 10.8299 4.404L11 4.65V4.65L12.5399 7H19C20.6569 7 22 8.34315 22 10V18C22 19.6569 20.6569 21 19 21H5C3.34315 21 2 19.6569 2 18V9C2 8.44772 2.44772 8 3 8H8.16978C8.399 8 8.61595 7.89325 8.75 7.70711L10.0899 5.607" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    <circle cx="9" cy="17" r="1" fill="currentColor"/>
-    <circle cx="17" cy="17" r="1" fill="currentColor"/>
-  </svg>
-);
-
-const BUILDING_ICON = (active) => (
-  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <path d="M3 21H21V3H13V9H11V3H3V21Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    <path d="M9 9H15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    <path d="M9 13H15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    <path d="M9 17H15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-  </svg>
-);
-
-const ENVELOPE_ICON = (active) => (
-  <svg className={active ? "fill-brand-500 dark:fill-brand-400" : "fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <path d="M4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    <path d="M22 6L12 13L2 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-  </svg>
-);
+const GRID_ICON = strokeIcon("M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z");
+const STOREFRONT_ICON = strokeIcon("M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 002.25 1.016c.896 0 1.7-.393 2.25-1.016a3.001 3.001 0 003.75.614m-16.5 0a3.004 3.004 0 01-.621-4.72L4.318 3.44A1.5 1.5 0 015.378 3h13.243a1.5 1.5 0 011.06.44l1.19 1.189a3 3 0 01-.621 4.72m-13.5 8.65h3.75a.75.75 0 00.75-.75V13.5a.75.75 0 00-.75-.75H6.75a.75.75 0 00-.75.75v3.75c0 .415.336.75.75.75z");
+const REVIEW_ICON = strokeIcon("M11.35 3.836c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m8.9-4.414c.376.023.75.05 1.124.08 1.131.094 1.976 1.057 1.976 2.192V16.5A2.25 2.25 0 0118 18.75h-2.25m-7.5-10.5H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V18.75m-7.5-10.5h6.375c.621 0 1.125.504 1.125 1.125v9.375m-8.25-3l1.5 1.5 3-3.75");
+const PACKAGE_ICON = strokeIcon("M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9");
+const USERS_ICON = strokeIcon("M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z");
+const BAG_ICON = strokeIcon("M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z");
+const CART_ICON = strokeIcon("M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z");
+const CARD_ICON = strokeIcon("M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z");
 
 const PULSE_ICON = (active) => (
   <svg className={active ? "text-brand-500 dark:text-brand-400" : "text-gray-500 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -68,7 +34,7 @@ const MENU_ITEMS = [
   {
     key: "Dashboard",
     to: "/admin/dashboard",
-    icon: HOME_ICON,
+    icon: GRID_ICON,
   },
 ];
 
@@ -154,11 +120,11 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
           {/* Close (mobile drawer) */}
           <button
             onClick={() => setSidebarToggle(false)}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5 lg:hidden"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-100 active:bg-gray-200 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-white/5 lg:hidden"
             aria-label="Close sidebar"
           >
-            <svg className="fill-current" width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path fillRule="evenodd" clipRule="evenodd" d="M6.21967 7.28131C5.92678 6.98841 5.92678 6.51354 6.21967 6.22065C6.51256 5.92775 6.98744 5.92775 7.28033 6.22065L11.999 10.9393L16.7176 6.22078C17.0105 5.92789 17.4854 5.92788 17.7782 6.22078C18.0711 6.51367 18.0711 6.98855 17.7782 7.28144L13.0597 12L17.7782 16.7186C18.0711 17.0115 18.0711 17.4863 17.7782 17.7792C17.4854 18.0721 17.0105 18.0721 16.7176 17.7792L11.999 13.0607L7.28033 17.7794C6.98744 18.0722 6.51256 18.0722 6.21967 17.7794C5.92678 17.4865 5.92678 17.0116 6.21967 16.7187L10.9384 12L6.21967 7.28131Z" />
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
@@ -210,7 +176,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                     >
                       {({ isActive }) => (
                         <>
-                          {SHOPPING_ICON(isActive)}
+                          {BAG_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Products
                           </span>
@@ -227,7 +193,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                     >
                       {({ isActive }) => (
                         <>
-                          {BUILDING_ICON(isActive)}
+                          {STOREFRONT_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Business Info
                           </span>
@@ -244,7 +210,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                     >
                       {({ isActive }) => (
                         <>
-                          {SHOPPING_ICON(isActive)}
+                          {CART_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Orders
                           </span>
@@ -261,7 +227,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                     >
                       {({ isActive }) => (
                         <>
-                          {ENVELOPE_ICON(isActive)}
+                          {CARD_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Subscription
                           </span>
@@ -290,7 +256,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                     >
                       {({ isActive }) => (
                         <>
-                          {DOCUMENT_ICON(isActive)}
+                          {STOREFRONT_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Manage Pages
                           </span>
@@ -319,7 +285,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                     >
                       {({ isActive }) => (
                         <>
-                          {CHECK_ICON(isActive)}
+                          {REVIEW_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Product Review
                           </span>
@@ -348,7 +314,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                     >
                       {({ isActive }) => (
                         <>
-                          {ENVELOPE_ICON(isActive)}
+                          {PACKAGE_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Subscription Packages
                           </span>
@@ -365,7 +331,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                     >
                       {({ isActive }) => (
                         <>
-                          {ENVELOPE_ICON(isActive)}
+                          {USERS_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Customers
                           </span>

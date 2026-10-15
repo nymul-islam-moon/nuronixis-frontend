@@ -1,11 +1,13 @@
 import { useState } from "react";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
+import { useMobileTables } from "../hooks/useMobileTables";
 
 export default function Layout({ children }) {
   // false = sidebar full-width on desktop, hidden on mobile (default)
   // true  = sidebar collapsed to 90px on desktop, visible on mobile
   const [sidebarToggle, setSidebarToggle] = useState(false);
+  useMobileTables();
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-gray-900">

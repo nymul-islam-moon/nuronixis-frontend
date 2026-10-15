@@ -38,12 +38,12 @@ export default function SystemMonitor() {
           </p>
         </div>
 
-        <div className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-1">
+        <div className="flex flex-wrap gap-1 sm:flex-nowrap sm:overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-1">
           {TABS.map(([key, label]) => (
             <button
               key={key}
               onClick={() => go(key)}
-              className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-bold transition-colors ${
+              className={`whitespace-nowrap rounded-xl px-3 sm:px-4 py-2 text-sm font-bold transition-colors ${
                 tab === key
                   ? "bg-brand-500 text-white shadow-sm"
                   : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"

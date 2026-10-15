@@ -89,8 +89,8 @@ export default function AdminProductsList() {
 
   return (
     <Layout>
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-8">💰 Products & Costs</h1>
+      <div className="max-w-7xl mx-auto sm:px-4 sm:py-8">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-5 sm:mb-8">💰 Products & Costs</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Page Selector */}

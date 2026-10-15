@@ -19,9 +19,9 @@ function parsePriceToCents(v) { const n = parseFloat(v); return isNaN(n) ? 0 : M
 /* ── Small shared bits ── */
 function StatCard({ label, value, dot, loading }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
-      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">{label}</p>
-      <p className="text-3xl font-bold text-gray-800 dark:text-white/90">
+    <div className="rounded-2xl border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-white/[0.03] sm:p-5 md:p-6">
+      <p className="text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 sm:mb-2 leading-tight">{label}</p>
+      <p className="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-white/90">
         {loading
           ? <span className="inline-block w-12 h-7 rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
           : value ?? 0}
@@ -343,7 +343,7 @@ export default function CatalogPage({
         </div>
 
         {/* Stat cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
           <StatCard label="Total" value={loading ? null : pagination.count} dot="bg-orange-400" loading={loading} />
           <StatCard label="Active" value={loading ? null : rows.filter((r) => r.is_active).length} dot="bg-green-500" loading={loading} />
           <StatCard label="Inactive" value={loading ? null : rows.filter((r) => !r.is_active).length} dot="bg-gray-400" loading={loading} />

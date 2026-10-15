@@ -31,7 +31,7 @@ export default function AdminProfile() {
 
         <div className="space-y-6">
           {/* Header Card — Avatar + Name + Quick Meta */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-8 text-white shadow-xl">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 sm:p-8 text-white shadow-xl">
             <div className="absolute -right-12 -top-12 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl pointer-events-none" />
             
             <div className="relative z-10 flex flex-col items-center gap-6 sm:flex-row sm:items-center">

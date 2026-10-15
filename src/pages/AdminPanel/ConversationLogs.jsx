@@ -528,10 +528,10 @@ export default function ConversationLogs() {
       </div>
 
       {picked.size > 0 && (
-        <div data-testid="pick-bar" className="fixed bottom-4 left-1/2 z-[100005] flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+        <div data-testid="pick-bar" className="fixed bottom-4 left-1/2 z-[100005] flex w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
           <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{picked.size} selected</span>
           <button onClick={() => setPicked(new Map())} className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white">Clear</button>
-          <button onClick={() => setGranting(true)} data-testid="open-grant" className="rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-500">Create access for Claude</button>
+          <button onClick={() => setGranting(true)} data-testid="open-grant" className="whitespace-nowrap rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-500">Create access for Claude</button>
         </div>
       )}
       {granting && (

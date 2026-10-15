@@ -18,6 +18,7 @@ export default function LogsTab({ initialRid = "" }) {
   const [applied, setApplied] = useState({ q: "", rid: initialRid });
   const [live, setLive] = useState(false);
   const [view, setView] = useState(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);   // phones: filters start collapsed
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: ["ops_logs", source, level, sinceMinutes, applied.q, applied.rid],
@@ -43,7 +44,11 @@ export default function LogsTab({ initialRid = "" }) {
         </div>
       }
     >
-      <form onSubmit={apply} className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-6">
+      <button type="button" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen}
+        className={btnGhost + " mb-3 w-full justify-center sm:hidden"}>
+        {filtersOpen ? "Hide filters" : "Filters"}{(level || applied.q || applied.rid || source !== "all") && !filtersOpen ? " (active)" : ""}
+      </button>
+      <form onSubmit={apply} className={`mb-4 ${filtersOpen ? "grid" : "hidden"} grid-cols-2 gap-2 sm:grid lg:grid-cols-6`}>
         <select aria-label="Source" className={inputCls} value={source} onChange={(e) => setSource(e.target.value)}>
           {SOURCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
@@ -53,9 +58,9 @@ export default function LogsTab({ initialRid = "" }) {
         <select aria-label="Time window" className={inputCls} value={sinceMinutes} onChange={(e) => setSinceMinutes(Number(e.target.value))}>
           {WINDOWS.map(([v, l]) => <option key={v} value={v}>Last {l}</option>)}
         </select>
-        <input className={inputCls} placeholder="Search text…" value={qInput} onChange={(e) => setQInput(e.target.value)} />
-        <input className={inputCls} placeholder="Request / trace id" value={ridInput} onChange={(e) => setRidInput(e.target.value)} />
-        <button type="submit" className={btnGhost + " justify-center"}>Apply</button>
+        <input className={inputCls + " col-span-2 sm:col-span-1"} placeholder="Search text…" value={qInput} onChange={(e) => setQInput(e.target.value)} />
+        <input className={inputCls + " col-span-2 sm:col-span-1"} placeholder="Request / trace id" value={ridInput} onChange={(e) => setRidInput(e.target.value)} />
+        <button type="submit" className={btnGhost + " col-span-2 justify-center sm:col-span-1"}>Apply</button>
       </form>
 
       {isLoading ? <Skeleton rows={6} /> : error ? (

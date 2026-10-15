@@ -564,14 +564,14 @@ export default function PageOrders() {
   return (
     <Layout>
       <div className="max-w-7xl mx-auto space-y-8 pb-12">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-8 text-white shadow-2xl">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 sm:p-8 text-white shadow-2xl">
           <div className="absolute -right-10 -top-10 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl pointer-events-none" />
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3.5 py-1 text-xs font-semibold text-amber-300 border border-amber-500/30 mb-3">
                 Grouped Orders View
               </span>
-              <h1 className="text-3xl font-black tracking-tight text-white">Orders</h1>
+              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">Orders</h1>
               <p className="mt-2 text-sm text-slate-300 max-w-xl leading-relaxed">
                 One row per customer checkout. Expand to see the normal and preorder sections underneath.
               </p>

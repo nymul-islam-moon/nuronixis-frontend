@@ -102,4 +102,50 @@
   }
 }
 
+/* ── Phones: comfortable tap targets ── */
+@media (max-width: 639px) {
+  input[type="checkbox"], input[type="radio"] { width: 1.25rem; height: 1.25rem; }
+  main button:not([class*="rounded-full"]):not([class*="h-"]) { min-height: 2.5rem; }
+}
+
+/* ── Phones (<640px): tables become stacked cards ──
+   useMobileTables() (called once in Layout) tags every table with .m-cards and
+   copies each header's text onto its cells as data-label. A row then reads as
+   a card: [select box] name [⋮ actions], followed by one "LABEL  value" line
+   per remaining column. Opt out with data-cards="off" on the <table>. */
+@media (max-width: 639px) {
+  table.m-cards, table.m-cards tbody { display: block; width: 100%; }
+  table.m-cards thead { display: none; }
+  table.m-cards tr {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem;
+    padding: 0.75rem 1rem; border-bottom: 1px solid rgb(243 244 246);
+  }
+  .dark table.m-cards tr { border-bottom-color: rgb(31 41 55); }
+  table.m-cards tr:last-child { border-bottom: 0; }
+  table.m-cards td {
+    display: grid !important; grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr); column-gap: 0.75rem;
+    flex: 0 0 100%; align-items: baseline;
+    padding: 0.1rem 0 !important; border: 0; white-space: normal !important; word-break: break-word; text-align: left !important;
+    position: static !important; box-shadow: none !important; background: transparent !important; font-size: 0.8125rem;
+  }
+  table.m-cards td > * { grid-column: 2; min-width: 0; }
+  table.m-cards td .truncate, table.m-cards td [class*="whitespace-nowrap"] { white-space: normal !important; overflow: visible; text-overflow: clip; }
+  table.m-cards td [class*="max-w-"] { max-width: none !important; }
+  table.m-cards td::before {
+    content: attr(data-label); grid-column: 1;
+    font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: rgb(107 114 128);
+  }
+  table.m-cards td[data-label=""]::before { display: none; }
+  table.m-cards td.m-lead  { order: -3; flex: 0 0 auto; display: flex !important; }
+  table.m-cards td.m-first { order: -2; flex: 1 1 0; min-width: 0; font-weight: 700; font-size: 0.9375rem; display: block !important; text-align: left !important; }
+  table.m-cards td.m-first::before { display: none; }
+  table.m-cards td.m-end   { order: -1; flex: 0 0 auto; display: flex !important; }
+  table.m-cards td.m-span  { flex: 0 0 100%; display: block !important; }
+  table.m-cards td.m-span::before { display: none; }
+  table.m-cards td.m-empty { display: none !important; }
+  table.m-cards tr.m-hidden { display: none; }
+  .m-more { padding: 0.75rem 1rem; }
+}
+
 html { scroll-behavior: smooth; }

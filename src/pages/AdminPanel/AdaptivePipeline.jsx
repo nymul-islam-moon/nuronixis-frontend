@@ -185,7 +185,7 @@ export default function AdaptivePipeline() {
 
   return (
     <Layout>
-      <div className="p-4 md:p-6 space-y-6">
+      <div className="md:p-6 space-y-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <h1 className="text-2xl font-semibold text-gray-800 dark:text-white/90">Adaptive Pipeline</h1>
