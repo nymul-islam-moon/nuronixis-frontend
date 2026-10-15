@@ -52,11 +52,11 @@ export async function fetchPublicPlans() {
   return data.data;
 }
 
-export async function adminLogin(email, password) {
+export async function adminLogin(email, password, turnstile_token = null) {
   const res = await safeFetch(`${BASE}/api/auth/admin/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, turnstile_token }),
   });
   let data;
   try {
@@ -364,7 +364,7 @@ async function _adminSend(method, path, body) {
     method, headers: authHeaders(), ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
-  if (!res.ok || !data?.success) throw new Error(data?.message || "Request failed.");
+  if (!res.ok || !data?.success) throw new Error(data?.errors?.[0]?.message || data?.message || "Request failed.");
   return data;
 }
 
@@ -395,6 +395,19 @@ export const deleteOpsToken = async (id) => _adminSend("DELETE", `/api/admin/ops
 export const fetchOpsTokenAccessLog = (id) => _adminGet(`/api/admin/ops/tokens/${id}/access-log`);
 // The second token: which conversations a Messages access token may read.
 export const fetchOpsGrants = () => _adminGet(`/api/admin/ops/grants`);
+
+// ── N68 Security: blocked IPs, allowlist, security log ──
+export const fetchSecurityOverview = () => _adminGet(`/api/admin/security`);
+export const fetchBlockedIps = () => _adminGet(`/api/admin/security/blocked`);
+export const blockIp = async (ip, note) => _adminSend("POST", `/api/admin/security/blocked`, { ip, note: note || null });
+export const unblockIp = async (ip) => _adminSend("DELETE", `/api/admin/security/blocked/${encodeURIComponent(ip)}`);
+export const fetchAllowedIps = () => _adminGet(`/api/admin/security/allowlist`);
+export const allowIp = async (ip, note) => _adminSend("POST", `/api/admin/security/allowlist`, { ip, note: note || null });
+export const disallowIp = async (ip) => _adminSend("DELETE", `/api/admin/security/allowlist/${encodeURIComponent(ip)}`);
+export const fetchSecurityEvents = (limit = 100, kind = "") =>
+  _adminGet(`/api/admin/security/events?limit=${limit}${kind ? `&kind=${encodeURIComponent(kind)}` : ""}`);
+export const updateSecuritySettings = async (maxFailedLogins) =>
+  _adminSend("PUT", `/api/admin/security/settings`, { max_failed_logins: maxFailedLogins });
 export const createOpsGrant = async (payload) => _adminSend("POST", `/api/admin/ops/grants`, payload);
 export const revokeOpsGrant = async (id) => _adminSend("POST", `/api/admin/ops/grants/${id}/revoke`);
 export const deleteOpsGrant = async (id) => _adminSend("DELETE", `/api/admin/ops/grants/${id}`);
@@ -514,11 +527,11 @@ export const downloadMyInvoicePdf = (purchaseId) =>
   );
 
 // ── Page-owner: login, profile, my account, my costs ────────────────────
-export async function pageLogin(page_username, page_password) {
+export async function pageLogin(page_username, page_password, turnstile_token = null) {
   const res = await safeFetch(`${BASE}/api/auth/page/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ page_username, page_password }),
+    body: JSON.stringify({ page_username, page_password, turnstile_token }),
   });
   let data;
   try {

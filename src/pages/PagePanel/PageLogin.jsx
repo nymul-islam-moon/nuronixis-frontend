@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { pageLogin, pageMe, getBusinessProfileStatus } from "../../api";
 import { useDarkMode } from "../../context/DarkModeContext";
 import { useLogin } from "../../hooks/useLogin";
 import { PasswordToggle } from "../../components/PasswordToggle";
 import BrandLogo from "../../components/BrandLogo";
+import Turnstile, { TURNSTILE_SITE_KEY } from "../../components/Turnstile";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -32,8 +33,13 @@ export default function PageLogin() {
     }
   };
 
+  // N68: Cloudflare Turnstile token (single use — reset after every attempt)
+  const [humanToken, setHumanToken] = useState(null);
+  const humanCheck = useRef(null);
+  const needsHuman = Boolean(TURNSTILE_SITE_KEY) && !humanToken;
+
   const { loading, error, handleSubmit: performLogin } = useLogin({
-    loginFn: (creds) => pageLogin(creds.username, creds.password),
+    loginFn: (creds) => pageLogin(creds.username, creds.password, humanToken),
     fetchUserFn: pageMe,
     tokenKey: "page_token",
     refreshTokenKey: "page_refresh_token",
@@ -50,6 +56,7 @@ export default function PageLogin() {
   async function handleSubmit(e) {
     e.preventDefault();
     const success = await performLogin({ username, password });
+    humanCheck.current?.reset();
     if (success) {
       setUsername("");
       setPassword("");
@@ -155,9 +162,10 @@ export default function PageLogin() {
               </div>
             </div>
 
+            <Turnstile ref={humanCheck} onToken={setHumanToken} />
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || needsHuman}
               className="w-full py-3 px-4 mt-2 bg-brand-600 hover:bg-brand-500 active:scale-[0.98] text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {loading ? (
