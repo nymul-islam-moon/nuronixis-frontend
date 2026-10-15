@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { adminLogin, fetchAdminMe } from "../../api";
 import { useDarkMode } from "../../context/DarkModeContext";
 import { useLogin } from "../../hooks/useLogin";
 import { PasswordToggle } from "../../components/PasswordToggle";
 import BrandLogo from "../../components/BrandLogo";
+import Turnstile, { TURNSTILE_SITE_KEY } from "../../components/Turnstile";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -13,8 +14,13 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
+  // N68: Cloudflare Turnstile token (single use — reset after every attempt)
+  const [humanToken, setHumanToken] = useState(null);
+  const humanCheck = useRef(null);
+  const needsHuman = Boolean(TURNSTILE_SITE_KEY) && !humanToken;
+
   const { loading, error, handleSubmit: performLogin } = useLogin({
-    loginFn: (creds) => adminLogin(creds.email, creds.password),
+    loginFn: (creds) => adminLogin(creds.email, creds.password, humanToken),
     fetchUserFn: fetchAdminMe,
     tokenKey: "admin_token",
     refreshTokenKey: "admin_refresh_token",
@@ -25,6 +31,7 @@ export default function Login() {
   async function handleSubmit(e) {
     e.preventDefault();
     const success = await performLogin({ email, password });
+    humanCheck.current?.reset();
     if (success) {
       setEmail("");
       setPassword("");
@@ -117,9 +124,10 @@ export default function Login() {
               )}
 
               {/* Submit Button */}
+              <Turnstile ref={humanCheck} onToken={setHumanToken} />
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || needsHuman}
                 className="w-full py-3 px-4 bg-brand-600 hover:bg-brand-500 active:scale-[0.98] text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {loading ? (
