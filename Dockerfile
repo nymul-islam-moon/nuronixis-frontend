@@ -8,11 +8,8 @@ COPY . .
 # not runtime env vars — set them in docker-compose.yml's build.args.
 ARG VITE_API_URL
 ARG VITE_APP_NAME
-# N68: Cloudflare Turnstile site key (public; empty = no human check on the login pages)
-ARG VITE_TURNSTILE_SITE_KEY
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_APP_NAME=$VITE_APP_NAME
-ENV VITE_TURNSTILE_SITE_KEY=$VITE_TURNSTILE_SITE_KEY
 RUN npm run build
 
 # Stage 2 — serve with nginx
