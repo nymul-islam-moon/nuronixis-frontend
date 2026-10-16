@@ -1,0 +1,151 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-gray-50 text-gray-900 antialiased dark:bg-gray-900 dark:text-gray-100;
+  }
+}
+
+@layer components {
+  /* ── Sidebar menu item ── */
+  .menu-item {
+    @apply relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150;
+  }
+  .menu-item-active {
+    @apply bg-brand-50 text-brand-500 dark:bg-brand-500/10 dark:text-brand-400;
+  }
+  .menu-item-inactive {
+    @apply text-gray-700 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-gray-300;
+  }
+  .menu-item-icon-active {
+    @apply fill-brand-500 dark:fill-brand-400;
+  }
+  .menu-item-icon-inactive {
+    @apply fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300;
+  }
+  .menu-item-text {
+    @apply truncate;
+  }
+  .menu-item-arrow {
+    @apply absolute right-2.5 top-1/2 -translate-y-1/2 stroke-current transition-transform duration-200;
+  }
+  .menu-item-arrow-active {
+    @apply rotate-180 stroke-brand-500 dark:stroke-brand-400;
+  }
+  .menu-item-arrow-inactive {
+    @apply stroke-gray-500 group-hover:stroke-gray-700 dark:stroke-gray-400 dark:group-hover:stroke-gray-300;
+  }
+
+  /* ── Sidebar dropdown items ── */
+  .menu-dropdown {
+    @apply flex flex-col gap-1 mt-2 pl-9;
+  }
+  .menu-dropdown-item {
+    @apply relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150;
+  }
+  .menu-dropdown-item-active {
+    @apply bg-brand-50 text-brand-500 dark:bg-brand-500/10 dark:text-brand-400;
+  }
+  .menu-dropdown-item-inactive {
+    @apply text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5;
+  }
+
+  /* ── Sidebar group titles ── */
+  .menu-group-title {
+    @apply block;
+  }
+  .menu-group-icon {
+    @apply mx-auto fill-current;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+/* ── Sidebar hover-expand when collapsed ── */
+.sidebar:hover { width: 290px; }
+.sidebar:hover .logo       { display: flex  !important; }
+.sidebar:hover .logo-icon  { display: none  !important; }
+.sidebar:hover .sidebar-header { justify-content: space-between !important; }
+.sidebar:hover .menu-group-title { display: block !important; }
+.sidebar:hover .menu-group-icon  { display: none  !important; }
+.sidebar:hover .menu-item-text   { display: inline !important; }
+.sidebar:hover .menu-item-arrow  { display: block !important; }
+.sidebar:hover .menu-dropdown    { display: flex  !important; }
+
+/* ── Tables on small screens ──
+   Tables live in overflow-x-auto cards. Below lg, keep each cell on one line
+   so columns never squeeze into each other (the card scrolls sideways
+   instead), and pin the row-actions (⋮) column to the right edge so it's
+   always reachable. Cells that must wrap (message bodies, long reasons) use
+   an inner element with its own whitespace-* class, which wins. */
+@media (max-width: 1023px) {
+  table th,
+  table td {
+    white-space: nowrap;
+  }
+  table:has(button[title="Actions"]) tr > th:last-child,
+  table:has(button[title="Actions"]) tr > td:has(button[title="Actions"]) {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background-color: #fff;
+    box-shadow: -8px 0 8px -8px rgb(0 0 0 / 0.15);
+  }
+  .dark table:has(button[title="Actions"]) tr > th:last-child,
+  .dark table:has(button[title="Actions"]) tr > td:has(button[title="Actions"]) {
+    background-color: rgb(17 24 39);
+  }
+}
+
+/* ── Phones: comfortable tap targets ── */
+@media (max-width: 639px) {
+  input[type="checkbox"], input[type="radio"] { width: 1.25rem; height: 1.25rem; }
+  main button:not([class*="rounded-full"]):not([class*="h-"]) { min-height: 2.5rem; }
+}
+
+/* ── Phones (<640px): tables become stacked cards ──
+   useMobileTables() (called once in Layout) tags every table with .m-cards and
+   copies each header's text onto its cells as data-label. A row then reads as
+   a card: [select box] name [⋮ actions], followed by one "LABEL  value" line
+   per remaining column. Opt out with data-cards="off" on the <table>. */
+@media (max-width: 639px) {
+  table.m-cards, table.m-cards tbody { display: block; width: 100%; }
+  table.m-cards thead { display: none; }
+  table.m-cards tr {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem;
+    padding: 0.75rem 1rem; border-bottom: 1px solid rgb(243 244 246);
+  }
+  .dark table.m-cards tr { border-bottom-color: rgb(31 41 55); }
+  table.m-cards tr:last-child { border-bottom: 0; }
+  table.m-cards td {
+    display: grid !important; grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr); column-gap: 0.75rem;
+    flex: 0 0 100%; align-items: baseline;
+    padding: 0.1rem 0 !important; border: 0; white-space: normal !important; word-break: break-word; text-align: left !important;
+    position: static !important; box-shadow: none !important; background: transparent !important; font-size: 0.8125rem;
+  }
+  table.m-cards td > * { grid-column: 2; min-width: 0; }
+  table.m-cards td .truncate, table.m-cards td [class*="whitespace-nowrap"] { white-space: normal !important; overflow: visible; text-overflow: clip; }
+  table.m-cards td [class*="max-w-"] { max-width: none !important; }
+  table.m-cards td::before {
+    content: attr(data-label); grid-column: 1;
+    font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: rgb(107 114 128);
+  }
+  table.m-cards td[data-label=""]::before { display: none; }
+  table.m-cards td.m-lead  { order: -3; flex: 0 0 auto; display: flex !important; }
+  table.m-cards td.m-first { order: -2; flex: 1 1 0; min-width: 0; font-weight: 700; font-size: 0.9375rem; display: block !important; text-align: left !important; }
+  table.m-cards td.m-first::before { display: none; }
+  table.m-cards td.m-end   { order: -1; flex: 0 0 auto; display: flex !important; }
+  table.m-cards td.m-span  { flex: 0 0 100%; display: block !important; }
+  table.m-cards td.m-span::before { display: none; }
+  table.m-cards td.m-empty { display: none !important; }
+  table.m-cards tr.m-hidden { display: none; }
+  .m-more { padding: 0.75rem 1rem; }
+}
+
+html { scroll-behavior: smooth; }
