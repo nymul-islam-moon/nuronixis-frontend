@@ -34,10 +34,11 @@ import BusinessProfileForm from "./pages/PagePanel/BusinessProfileForm";
 import ProductManagement from "./pages/PagePanel/ProductManagement";
 import PageProducts from "./pages/PagePanel/PageProducts";
 import MetaSelectPage from "./pages/PagePanel/MetaSelectPage";
+import AdminAccessGuard from "./components/AdminAccessGuard";
 
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem("admin_token");
-  return token ? children : <Navigate to="/auth/admin-secure-panel" replace />;
+  return <AdminAccessGuard>{token ? children : <Navigate to="/auth/admin-secure-panel" replace />}</AdminAccessGuard>;
 }
 
 // Validates the page token against the backend on every entry into /page/* routes.
@@ -161,7 +162,7 @@ export default function App() {
         <Route path="/page/login" element={<PageLogin />} />
         {/* Old page-login URL — kept so bookmarks and shared links still work. */}
         <Route path="/login" element={<Navigate to="/page/login" replace />} />
-        <Route path="/auth/admin-secure-panel" element={<Login />} />
+        <Route path="/auth/admin-secure-panel" element={<AdminAccessGuard><Login /></AdminAccessGuard>} />
         <Route path="/admin/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/admin/pages" element={<ProtectedRoute><Pages /></ProtectedRoute>} />
         <Route path="/admin/pages/:pageId" element={<ProtectedRoute><PageDetails /></ProtectedRoute>} />
