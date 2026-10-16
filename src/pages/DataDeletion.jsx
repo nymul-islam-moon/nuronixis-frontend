@@ -3,15 +3,11 @@ import { Link, useSearchParams } from "react-router-dom";
 import { getDataDeletionStatus } from "../api";
 import ThemeToggle from "../components/ThemeToggle";
 import {
-  APP_NAME, SUPPORT_PAGE_URL, CONTACT_EMAIL, MESSAGE_RETENTION_DAYS, ERASE_COMMAND_EN, ERASE_COMMAND_BN,
+  APP_NAME, SUPPORT_PAGE_URL, CONTACT_EMAIL, MESSAGE_RETENTION_DAYS,
 } from "../constants/legal";
 import BrandLogo from "../components/BrandLogo";
 
 const EFFECTIVE_DATE = "October 7, 2026";
-
-const code = (text) => (
-  <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-sm text-gray-900 dark:bg-gray-800 dark:text-white">{text}</code>
-);
 
 const supportLink = (
   <a href={SUPPORT_PAGE_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-600 hover:underline dark:text-brand-400">
@@ -21,17 +17,17 @@ const supportLink = (
 
 const SECTIONS = [
   {
-    title: "1. Delete your data from Messenger (instant)",
+    title: "1. Ask us to delete your data",
     body: [
-      <>If you are a customer who messaged a Facebook Page that uses {APP_NAME}, open the conversation with that Page in Messenger and send exactly: {code(ERASE_COMMAND_EN)} (or in Bangla: {code(ERASE_COMMAND_BN)}).</>,
-      "Everything stored about you for that Page is deleted immediately and you receive a confirmation message in the same conversation. If you have messaged more than one Page, send the message to each Page separately.",
+      <>If you are a customer who messaged a Facebook Page that uses {APP_NAME}, email {CONTACT_EMAIL} or send a message to the {supportLink} with the name of the Page you messaged and your order code or phone number. We complete the deletion within 30 days and confirm it to you.</>,
+      "You can also ask the Page you ordered from; Page owners can forward deletion requests to us.",
     ],
   },
   {
     title: "2. What gets deleted",
     body: [
       "Your orders with that Page (including any stock reserved for an unconfirmed order), your saved name, phone number and delivery address, the record of your conversation, any back-in-stock requests, and any diagnostic conversation log.",
-      `Page Owners connect their Page through Facebook Login for Business. Removing ${APP_NAME} in Facebook Settings → Business Integrations automatically disconnects the Page and requests deletion of the stored connection data (the Page access token and the link to your Facebook account). Customers who message a Page are not Facebook Login users; they delete their data with the ${ERASE_COMMAND_EN} command above.`,
+      `${APP_NAME} does not own your Messenger conversation. The messages themselves stay in the Page's Messenger inbox, which only the Page and you can manage. Page Owners connect their Page through Facebook Login for Business. Removing ${APP_NAME} in Facebook Settings → Business Integrations automatically disconnects the Page and requests deletion of the stored connection data (the Page access token and the link to your Facebook account).`,
     ],
   },
   {
@@ -42,14 +38,7 @@ const SECTIONS = [
     ],
   },
   {
-    title: "4. Other ways to ask",
-    body: [
-      <>If you cannot use Messenger, email {CONTACT_EMAIL} or send a message to the {supportLink} with the name of the Page you ordered from and your order code or phone number. We complete the deletion within 30 days and confirm it to you.</>,
-      "You can also ask the Page you ordered from; Page owners can forward deletion requests to us.",
-    ],
-  },
-  {
-    title: "5. Page owners",
+    title: "4. Page owners",
     body: [
       `A Page owner can ask for their whole ${APP_NAME} account and all associated data (products, orders, business profile, customer data) to be deleted by emailing ${CONTACT_EMAIL}.`,
     ],
