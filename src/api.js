@@ -52,11 +52,11 @@ export async function fetchPublicPlans() {
   return data.data;
 }
 
-export async function adminLogin(email, password) {
+export async function adminLogin(email, password, turnstile_token = null) {
   const res = await safeFetch(`${BASE}/api/auth/admin/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, turnstile_token }),
   });
   let data;
   try {
@@ -514,11 +514,11 @@ export const downloadMyInvoicePdf = (purchaseId) =>
   );
 
 // ── Page-owner: login, profile, my account, my costs ────────────────────
-export async function pageLogin(page_username, page_password) {
+export async function pageLogin(page_username, page_password, turnstile_token = null) {
   const res = await safeFetch(`${BASE}/api/auth/page/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ page_username, page_password }),
+    body: JSON.stringify({ page_username, page_password, turnstile_token }),
   });
   let data;
   try {
