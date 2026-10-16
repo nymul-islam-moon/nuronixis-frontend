@@ -396,18 +396,23 @@ export const fetchOpsTokenAccessLog = (id) => _adminGet(`/api/admin/ops/tokens/$
 // The second token: which conversations a Messages access token may read.
 export const fetchOpsGrants = () => _adminGet(`/api/admin/ops/grants`);
 
-// ── N68 Security: blocked IPs, allowlist, security log ──
+// ── N69 Security: admin IP list + lock, login waits, security log ──
 export const fetchSecurityOverview = () => _adminGet(`/api/admin/security`);
-export const fetchBlockedIps = () => _adminGet(`/api/admin/security/blocked`);
-export const blockIp = async (ip, note) => _adminSend("POST", `/api/admin/security/blocked`, { ip, note: note || null });
-export const unblockIp = async (ip) => _adminSend("DELETE", `/api/admin/security/blocked/${encodeURIComponent(ip)}`);
 export const fetchAllowedIps = () => _adminGet(`/api/admin/security/allowlist`);
-export const allowIp = async (ip, note) => _adminSend("POST", `/api/admin/security/allowlist`, { ip, note: note || null });
+export const allowIp = async (ip, note, hours) =>
+  _adminSend("POST", `/api/admin/security/allowlist`, { ip, note: note || null, hours: hours || null });
 export const disallowIp = async (ip) => _adminSend("DELETE", `/api/admin/security/allowlist/${encodeURIComponent(ip)}`);
 export const fetchSecurityEvents = (limit = 100, kind = "") =>
   _adminGet(`/api/admin/security/events?limit=${limit}${kind ? `&kind=${encodeURIComponent(kind)}` : ""}`);
-export const updateSecuritySettings = async (maxFailedLogins) =>
-  _adminSend("PUT", `/api/admin/security/settings`, { max_failed_logins: maxFailedLogins });
+export const updateSecuritySettings = async (settings) => _adminSend("PUT", `/api/admin/security/settings`, settings);
+
+// Public: may this visitor see the admin pages? { locked, allowed }
+export async function fetchAdminAccess() {
+  const res = await safeFetch(`${BASE}/api/security/admin-access`);
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Request failed.");
+  return data.data;
+}
 export const createOpsGrant = async (payload) => _adminSend("POST", `/api/admin/ops/grants`, payload);
 export const revokeOpsGrant = async (id) => _adminSend("POST", `/api/admin/ops/grants/${id}/revoke`);
 export const deleteOpsGrant = async (id) => _adminSend("DELETE", `/api/admin/ops/grants/${id}`);
