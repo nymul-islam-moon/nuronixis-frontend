@@ -52,11 +52,11 @@ export async function fetchPublicPlans() {
   return data.data;
 }
 
-export async function adminLogin(email, password, turnstile_token = null) {
+export async function adminLogin(email, password) {
   const res = await safeFetch(`${BASE}/api/auth/admin/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password, turnstile_token }),
+    body: JSON.stringify({ email, password }),
   });
   let data;
   try {
@@ -395,24 +395,6 @@ export const deleteOpsToken = async (id) => _adminSend("DELETE", `/api/admin/ops
 export const fetchOpsTokenAccessLog = (id) => _adminGet(`/api/admin/ops/tokens/${id}/access-log`);
 // The second token: which conversations a Messages access token may read.
 export const fetchOpsGrants = () => _adminGet(`/api/admin/ops/grants`);
-
-// ── N69 Security: admin IP list + lock, login waits, security log ──
-export const fetchSecurityOverview = () => _adminGet(`/api/admin/security`);
-export const fetchAllowedIps = () => _adminGet(`/api/admin/security/allowlist`);
-export const allowIp = async (ip, note, hours) =>
-  _adminSend("POST", `/api/admin/security/allowlist`, { ip, note: note || null, hours: hours || null });
-export const disallowIp = async (ip) => _adminSend("DELETE", `/api/admin/security/allowlist/${encodeURIComponent(ip)}`);
-export const fetchSecurityEvents = (limit = 100, kind = "") =>
-  _adminGet(`/api/admin/security/events?limit=${limit}${kind ? `&kind=${encodeURIComponent(kind)}` : ""}`);
-export const updateSecuritySettings = async (settings) => _adminSend("PUT", `/api/admin/security/settings`, settings);
-
-// Public: may this visitor see the admin pages? { locked, allowed }
-export async function fetchAdminAccess() {
-  const res = await safeFetch(`${BASE}/api/security/admin-access`);
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Request failed.");
-  return data.data;
-}
 export const createOpsGrant = async (payload) => _adminSend("POST", `/api/admin/ops/grants`, payload);
 export const revokeOpsGrant = async (id) => _adminSend("POST", `/api/admin/ops/grants/${id}/revoke`);
 export const deleteOpsGrant = async (id) => _adminSend("DELETE", `/api/admin/ops/grants/${id}`);
@@ -532,11 +514,11 @@ export const downloadMyInvoicePdf = (purchaseId) =>
   );
 
 // ── Page-owner: login, profile, my account, my costs ────────────────────
-export async function pageLogin(page_username, page_password, turnstile_token = null) {
+export async function pageLogin(page_username, page_password) {
   const res = await safeFetch(`${BASE}/api/auth/page/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ page_username, page_password, turnstile_token }),
+    body: JSON.stringify({ page_username, page_password }),
   });
   let data;
   try {

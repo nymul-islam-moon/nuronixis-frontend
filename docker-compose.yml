@@ -8,8 +8,6 @@ services:
         # different backend.
         VITE_API_URL: https://api.nuronixis.com
         VITE_APP_NAME: Nuronixis
-        # N68: set TURNSTILE_SITE_KEY in this folder's .env (Cloudflare → Turnstile → site key)
-        VITE_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
     image: nuronixis-frontend:latest
     container_name: nuronixis-frontend
     restart: unless-stopped
