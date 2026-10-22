@@ -76,6 +76,15 @@
 .sidebar:hover .menu-item-text   { display: inline !important; }
 .sidebar:hover .menu-item-arrow  { display: block !important; }
 .sidebar:hover .menu-dropdown    { display: flex  !important; }
+/* The collapsed rail centres each item (lg:justify-center lg:px-0). When the
+   rail expands on hover, put them back on the left like the normal sidebar. */
+@media (min-width: 1024px) {
+  .sidebar:hover .menu-item {
+    justify-content: flex-start !important;
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+}
 
 /* ── Tables on small screens ──
    Tables live in overflow-x-auto cards. Below lg, keep each cell on one line
