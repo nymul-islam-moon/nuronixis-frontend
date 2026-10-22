@@ -103,7 +103,8 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
         <div
           className={[
             "sidebar-header flex items-center gap-2 pt-5 pb-5 lg:pt-8 lg:pb-7 px-5 border-b border-gray-200 dark:border-gray-800",
-            collapsed ? "lg:justify-center" : "justify-between",
+            "justify-between",
+            collapsed ? "lg:justify-center" : "",
           ].join(" ")}
         >
           {/* Full logo */}
