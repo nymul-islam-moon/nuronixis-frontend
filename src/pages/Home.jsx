@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchPublicPlans } from "../api";
 import ThemeToggle from "../components/ThemeToggle";
 import BrandLogo from "../components/BrandLogo";
+import CompanyBlock from "../components/CompanyBlock";
 import { SUPPORT_PAGE_URL } from "../constants/legal";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
@@ -467,6 +468,7 @@ export default function Home() {
               Message us on Messenger
             </a>
           </div>
+          <CompanyBlock className="mt-8" />
         </div>
       </section>
 
@@ -479,6 +481,7 @@ export default function Home() {
               © {new Date().getFullYear()} {APP_NAME}. All rights reserved.
             </span>
           </div>
+          <CompanyBlock className="text-xs" align="end" />
           <div className="flex flex-col sm:flex-row items-center gap-4 text-xs text-gray-400 dark:text-gray-500">
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 whitespace-nowrap">
               <Link to="/privacy-policy" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">

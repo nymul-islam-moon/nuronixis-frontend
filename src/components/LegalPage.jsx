@@ -4,14 +4,15 @@ import { fetchLegalPage } from "../api";
 import { sanitizeLegalHtml } from "../utils/legalHtml";
 import ThemeToggle from "./ThemeToggle";
 import BrandLogo from "./BrandLogo";
+import CompanyBlock from "./CompanyBlock";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
 export const LEGAL_PROSE =
   "prose prose-slate dark:prose-invert max-w-none prose-headings:font-bold prose-h2:text-xl prose-h2:mt-10 prose-h2:mb-4 prose-p:leading-relaxed prose-a:text-brand-600 dark:prose-a:text-brand-400";
 
-/** Public Privacy Policy / Terms page. Content comes only from the database
- *  (Admin → Settings → Branding & Legal); nothing is hard-coded here. */
+/** Public Privacy Policy / Terms page. The text comes from the server: the admin's own
+ *  text, or the built-in text that carries the company details. Nothing is hard-coded here. */
 export default function LegalPage({ doc, title }) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["legal_page", doc],
@@ -65,6 +66,7 @@ export default function LegalPage({ doc, title }) {
             <BrandLogo className="w-8 h-8 rounded-full shadow-sm" />
             <span className="text-sm text-gray-500 dark:text-gray-400">© {new Date().getFullYear()} {APP_NAME}. All rights reserved.</span>
           </div>
+          <CompanyBlock className="text-xs" align="end" />
           <div className="flex items-center gap-4 text-xs text-gray-400 dark:text-gray-500">
             <Link to="/privacy-policy" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">Privacy Policy</Link>
             <span aria-hidden="true">·</span>
