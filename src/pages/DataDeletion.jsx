@@ -7,43 +7,48 @@ import BrandLogo from "../components/BrandLogo";
 import CompanyBlock from "../components/CompanyBlock";
 import { useBranding } from "../hooks/useBranding";
 
-const EFFECTIVE_DATE = "October 7, 2026";
+const EFFECTIVE_DATE = "October 23, 2026";
 
-// The email is the company's (Admin → Settings → Company details). Until one is
-// filled in, requests go through the Facebook Page.
+// Written for Page owners: they are the only people who use and sign in to the app.
+// Deletion works per Page. The email is the company's (Admin → Settings → Company
+// details); until one is filled in, requests go through the Facebook Page.
 function buildSections(company) {
-  const supportLink = (
-    <a href={company.support_url} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-600 hover:underline dark:text-brand-400">
-      {APP_NAME} Facebook Page
-    </a>
-  );
-  const emailPart = company.email ? <>email <a href={`mailto:${company.email}`} className="font-medium text-brand-600 hover:underline dark:text-brand-400">{company.email}</a> or </> : null;
+  const link = "font-medium text-brand-600 hover:underline dark:text-brand-400";
+  const contact = company.email
+    ? <>email <a href={`mailto:${company.email}`} className={link}>{company.email}</a></>
+    : <>send a message to the <a href={company.support_url} target="_blank" rel="noopener noreferrer" className={link}>{APP_NAME} Facebook Page</a></>;
   return [
     {
-      title: "1. Ask us to delete your data",
+      title: "1. Who this page is for",
       body: [
-        <>If you are a customer who messaged a Facebook Page that uses {APP_NAME}, {emailPart}send a message to the {supportLink} with the name of the Page you messaged and your order code or phone number. We complete the deletion within 30 days and confirm it to you.</>,
-        "You can also ask the Page you ordered from; Page owners can forward deletion requests to us.",
+        `${APP_NAME} is used by businesses that connect their Facebook Page to it with Facebook Login for Business (Page owners). This page explains how a Page owner can remove ${APP_NAME} and delete their Page's data.`,
+        `People who send messages to a Page do not use or sign in to ${APP_NAME}. If you messaged a Page, please contact that Page.`,
       ],
     },
     {
-      title: "2. What gets deleted",
+      title: `2. Remove ${APP_NAME} from Facebook`,
       body: [
-        "Your orders with that Page (including any stock reserved for an unconfirmed order), your saved name, phone number and delivery address, the record of your conversation, any back-in-stock requests, and any diagnostic conversation log.",
-        `${APP_NAME} does not own your Messenger conversation. The messages themselves stay in the Page's Messenger inbox, which only the Page and you can manage. Page Owners connect their Page through Facebook Login for Business. Removing ${APP_NAME} in Facebook Settings → Business Integrations automatically disconnects the Page and requests deletion of the stored connection data (the Page access token and the link to your Facebook account).`,
+        <>In Facebook, go to Settings &amp; privacy → Settings → Business Integrations, find {APP_NAME} and select Remove. We disconnect your Page at once and delete the Facebook connection data we hold: the Page access token, the link to your Facebook account and your Facebook business details.</>,
+        "If you send a deletion request through Facebook, you receive a confirmation code. Open this page with that code to see the status of your request.",
       ],
     },
     {
-      title: "3. Data that is deleted automatically",
+      title: "3. Delete your Page's data",
       body: [
-        `The text of your messages is kept for at most ${MESSAGE_RETENTION_DAYS} days after your last message so the assistant can follow the conversation, and is then deleted automatically. Order records are deleted automatically 24 hours after the order is placed. Saved checkout details are kept until you or the Page ask for them to be deleted. This is described in our Privacy Policy.`,
-        "You do not need to ask for this to happen.",
+        <>To delete your Page and all of its data from {APP_NAME}, {contact} with the name of your Page. We delete it within 30 days and confirm it to you.</>,
+        "This deletes everything we hold for the Page: the Page connection, your products, your business profile and settings, orders, and the conversation and checkout records stored for the Page.",
       ],
     },
     {
-      title: "4. Page owners",
+      title: "4. Messenger conversations",
       body: [
-        <>A Page owner can ask for their whole {APP_NAME} account and all associated data (products, orders, business profile, customer data) to be deleted: {company.email ? <>email <a href={`mailto:${company.email}`} className="font-medium text-brand-600 hover:underline dark:text-brand-400">{company.email}</a></> : <>message the {supportLink}</>}. When a Page is deleted, all of its data is deleted.</>,
+        `Messages sent to your Page stay in your Page's Messenger inbox. ${APP_NAME} does not own or control that inbox and cannot delete messages from it. You manage them with Meta's own tools, such as Meta Business Suite.`,
+      ],
+    },
+    {
+      title: "5. Data deleted automatically",
+      body: [
+        `Even without a request, the text of messages is kept for at most ${MESSAGE_RETENTION_DAYS} days after the last message so the assistant can follow the conversation, and order records are deleted 24 hours after the order is placed. This is described in our Privacy Policy.`,
       ],
     },
   ];
@@ -104,7 +109,7 @@ export default function DataDeletion() {
             Data Deletion
           </h1>
           <p className="mt-4 text-base text-gray-500 dark:text-gray-400">
-            How to delete the data {APP_NAME} holds about you · Updated {EFFECTIVE_DATE}
+            For Page owners: how to remove {APP_NAME} and delete your Page’s data · Updated {EFFECTIVE_DATE}
           </p>
         </div>
 
