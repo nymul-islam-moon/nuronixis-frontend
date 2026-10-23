@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { askTester, deleteTesterData, fetchTesterPages } from "../../../api";
+import { askTester, deleteTesterData, fetchTesterPages, setTesterOrdersAllowed } from "../../../api";
 import { useAuthGuard } from "../../../hooks/useAuthGuard";
 import { ConfirmModal } from "../../../components/Modal";
 import { ErrorAlert } from "../../../components/Alert";
@@ -25,6 +25,8 @@ export default function TesterTab() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteMsg, setDeleteMsg] = useState(null);
+  const [ordersAllowed, setOrdersAllowed] = useState(false);
+  const [ordersBusy, setOrdersBusy] = useState(false);
 
   const pages = useQuery({
     queryKey: ["tester_pages", search],
@@ -90,7 +92,7 @@ export default function TesterTab() {
               <ul className="divide-y divide-slate-100 dark:divide-slate-800 rounded-2xl border border-slate-100 dark:border-slate-800">
                 {pages.data.items.map((p) => (
                   <li key={p.id}>
-                    <button className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800" onClick={() => { setPage(p); newConversation(); }}>
+                    <button className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800" onClick={() => { setPage(p); setOrdersAllowed(!!p.orders_allowed); newConversation(); }}>
                       <span className="font-bold text-slate-800 dark:text-slate-200">{p.name}</span>
                       <span className="text-xs text-slate-500">{p.live_products} live products</span>
                     </button>
@@ -105,7 +107,29 @@ export default function TesterTab() {
               <p className="text-sm text-slate-700 dark:text-slate-300">
                 Testing <span className="font-black">{page.name}</span> <span className="text-xs text-slate-500">({page.live_products} live products)</span>
               </p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
+                  <input
+                    data-testid="tester-orders-allowed"
+                    type="checkbox"
+                    checked={ordersAllowed}
+                    disabled={ordersBusy}
+                    onChange={async (e) => {
+                      const next = e.target.checked;
+                      setOrdersBusy(true);
+                      setErr(null);
+                      try {
+                        const res = await setTesterOrdersAllowed(page.id, next);
+                        setOrdersAllowed(!!res.orders_allowed);
+                      } catch (ex) {
+                        setErr(ex.message);
+                      } finally {
+                        setOrdersBusy(false);
+                      }
+                    }}
+                  />
+                  Allow test orders on this page
+                </label>
                 <button className={btnGhost} onClick={newConversation}>New conversation</button>
                 <button className={btnGhost} onClick={() => { setPage(null); newConversation(); }}>Change page</button>
               </div>
