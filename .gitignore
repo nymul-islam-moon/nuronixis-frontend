@@ -4,3 +4,6 @@ package-lock.json
 /dist
 *.local
 .env
+
+deploy.log
+.deploy_failed_commit
