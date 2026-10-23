@@ -9,7 +9,7 @@ import ServerTab from "./ServerTab";
 import TokensTab from "./TokensTab";
 
 // Admin → System Monitor (N50): health, server & capacity, logs, errors,
-// storage + cleanup and read-only access tokens. The tab lives in the URL (?tab=logs) so a link
+// storage + cleanup and Bot Tester access tokens. The tab lives in the URL (?tab=logs) so a link
 // to one tab can be shared.
 const TABS = [
   ["overview", "Overview"],
