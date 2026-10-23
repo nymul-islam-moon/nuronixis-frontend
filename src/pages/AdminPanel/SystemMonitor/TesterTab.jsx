@@ -72,7 +72,7 @@ export default function TesterTab() {
   return (
     <div className="space-y-6">
       <Card
-        title="Bot Tester"
+        title="Ask the bot"
         subtitle="Ask the bot a question as a test customer on any page. It uses that page's real products and the real bot logic, but nothing is sent to Meta, no order is created and no real customer is touched. Test conversations are deleted after 24 hours."
         action={<button className={btnGhost} onClick={() => { setDeleteMsg(null); setConfirmDelete(true); }}>Delete all test data</button>}
       >
