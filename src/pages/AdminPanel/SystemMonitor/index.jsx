@@ -7,6 +7,7 @@ import ErrorsTab from "./ErrorsTab";
 import StorageTab from "./StorageTab";
 import ServerTab from "./ServerTab";
 import TokensTab from "./TokensTab";
+import TesterTab from "./TesterTab";
 
 // Admin → System Monitor (N50): health, server & capacity, logs, errors,
 // storage + cleanup and read-only access tokens. The tab lives in the URL (?tab=logs) so a link
@@ -19,6 +20,7 @@ const TABS = [
   ["errors", "Errors"],
   ["storage", "Storage"],
   ["tokens", "Access Tokens"],
+  ["tester", "Bot Tester"],
 ];
 
 export default function SystemMonitor() {
@@ -61,6 +63,7 @@ export default function SystemMonitor() {
         {tab === "errors" && <ErrorsTab onShowLogs={(r) => go("logs", r ? { rid: r } : {})} />}
         {tab === "storage" && <StorageTab />}
         {tab === "tokens" && <TokensTab />}
+        {tab === "tester" && <TesterTab />}
       </div>
     </Layout>
   );
