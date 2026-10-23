@@ -25,6 +25,7 @@ export default function RunsCard({ page }) {
   const [customers, setCustomers] = useState(20);
   const [concurrency, setConcurrency] = useState(10);
   const [ramp, setRamp] = useState(10);
+  const [scriptText, setScriptText] = useState("");
   const [plan, setPlan] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
@@ -38,7 +39,11 @@ export default function RunsCard({ page }) {
   const items = runs.data?.items || [];
   const refresh = () => qc.invalidateQueries({ queryKey: ["tester_runs", page.id] });
 
-  const body = () => ({ page_id: page.id, customers: Number(customers), concurrency: Number(concurrency), ramp_seconds: Number(ramp) });
+  const scriptLines = scriptText.split("\n").map((l) => l.trim()).filter(Boolean);
+  const body = () => ({
+    page_id: page.id, customers: Number(customers), concurrency: Number(concurrency), ramp_seconds: Number(ramp),
+    ...(scriptLines.length ? { script: scriptLines } : {}),
+  });
 
   async function check() {
     setBusy(true); setErr(null);
@@ -71,6 +76,15 @@ export default function RunsCard({ page }) {
           <button className={`${btnGhost} w-full justify-center`} onClick={check} disabled={busy}>Check price</button>
         </div>
       </div>
+
+      <label className="mt-3 block text-xs font-bold text-slate-600 dark:text-slate-300">
+        What each customer says (optional, one message per line, up to 10)
+        <textarea
+          rows={3} data-testid="load-script" className={`${inputCls} mt-1 w-full font-normal`}
+          placeholder={"Leave empty for the default: hi, a product question, an add-to-cart line, cart, delivery.\nUse {product} for a random product name and {cart} for \"Name (1)\"."}
+          value={scriptText} onChange={(e) => { setScriptText(e.target.value); setPlan(null); }}
+        />
+      </label>
 
       {plan && (
         <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200" data-testid="load-plan">
@@ -155,13 +169,14 @@ function ReportModal({ run, onClose, onChanged }) {
           <div>
             <p className="mb-1 text-xs font-black uppercase tracking-wide text-slate-500">AI price by model</p>
             <table className="w-full text-xs">
-              <thead><tr className="text-left text-slate-400"><th>Model</th><th>Calls</th><th>Tokens in / out</th><th className="text-right">Cost</th></tr></thead>
+              <thead><tr className="text-left text-slate-400"><th>Model</th><th>Calls</th><th>Tokens in / out</th><th>Per call</th><th className="text-right">Cost</th></tr></thead>
               <tbody>
                 {Object.entries(s.cost.by_model).map(([m, v]) => (
                   <tr key={m} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="py-1 font-bold text-slate-700 dark:text-slate-300">{m}</td>
                     <td>{v.calls}</td>
                     <td>{v.prompt_tokens.toLocaleString()} / {v.completion_tokens.toLocaleString()}</td>
+                    <td>{usd(v.avg_cost_per_call_usd)}</td>
                     <td className="text-right">{usd(v.cost_usd)}</td>
                   </tr>
                 ))}
