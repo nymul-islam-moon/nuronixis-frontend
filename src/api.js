@@ -393,6 +393,10 @@ export const regenerateOpsToken = async (id, expiresInHours) =>
 export const revokeOpsToken = async (id) => _adminSend("POST", `/api/admin/ops/tokens/${id}/revoke`);
 export const deleteOpsToken = async (id) => _adminSend("DELETE", `/api/admin/ops/tokens/${id}`);
 export const fetchOpsTokenAccessLog = (id) => _adminGet(`/api/admin/ops/tokens/${id}/access-log`);
+// Bot Tester: run one message as a test customer (nothing is sent to Meta).
+export const fetchTesterPages = (q = "") => _adminGet(`/api/ops/tester/pages?${new URLSearchParams({ q, limit: 10 })}`);
+export const askTester = async (payload) => (await _adminSend("POST", `/api/ops/tester/ask`, payload)).data;
+export const deleteTesterData = async () => (await _adminSend("DELETE", `/api/ops/tester/data`)).data;
 // The second token: which conversations a Messages access token may read.
 export const fetchOpsGrants = () => _adminGet(`/api/admin/ops/grants`);
 export const createOpsGrant = async (payload) => _adminSend("POST", `/api/admin/ops/grants`, payload);
