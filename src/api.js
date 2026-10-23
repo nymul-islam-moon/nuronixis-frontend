@@ -396,6 +396,7 @@ export const fetchOpsTokenAccessLog = (id) => _adminGet(`/api/admin/ops/tokens/$
 // Bot Tester: run one message as a test customer (nothing is sent to Meta).
 export const fetchTesterPages = (q = "") => _adminGet(`/api/ops/tester/pages?${new URLSearchParams({ q, limit: 10 })}`);
 export const askTester = async (payload) => (await _adminSend("POST", `/api/ops/tester/ask`, payload)).data;
+export const setTesterOrdersAllowed = async (pageId, allowed) => (await _adminSend("PUT", `/api/ops/tester/pages/${pageId}/orders`, { allowed })).data;
 export const deleteTesterData = async () => (await _adminSend("DELETE", `/api/ops/tester/data`)).data;
 
 // ── Mid-period top-up + subscription history ─────────────────────────────
