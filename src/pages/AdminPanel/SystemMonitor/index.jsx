@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import Layout from "../../../components/Layout";
 import OverviewTab from "./OverviewTab";
 import WorkersTab from "./WorkersTab";
@@ -7,7 +7,6 @@ import ErrorsTab from "./ErrorsTab";
 import StorageTab from "./StorageTab";
 import ServerTab from "./ServerTab";
 import TokensTab from "./TokensTab";
-import TesterTab from "./TesterTab";
 
 // Admin → System Monitor (N50): health, server & capacity, logs, errors,
 // storage + cleanup and read-only access tokens. The tab lives in the URL (?tab=logs) so a link
@@ -20,11 +19,12 @@ const TABS = [
   ["errors", "Errors"],
   ["storage", "Storage"],
   ["tokens", "Access Tokens"],
-  ["tester", "Bot Tester"],
 ];
 
 export default function SystemMonitor() {
   const [params, setParams] = useSearchParams();
+  // The Bot Tester used to be a tab here; old links go to its own page.
+  if (params.get("tab") === "tester") return <Navigate to="/admin/tester" replace />;
   const tab = TABS.some(([k]) => k === params.get("tab")) ? params.get("tab") : "overview";
   const rid = params.get("rid") || "";
 
@@ -63,7 +63,6 @@ export default function SystemMonitor() {
         {tab === "errors" && <ErrorsTab onShowLogs={(r) => go("logs", r ? { rid: r } : {})} />}
         {tab === "storage" && <StorageTab />}
         {tab === "tokens" && <TokensTab />}
-        {tab === "tester" && <TesterTab />}
       </div>
     </Layout>
   );
