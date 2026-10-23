@@ -342,6 +342,29 @@ export const fetchOpsTokenAccessLog = (id) => _adminGet(`/api/admin/ops/tokens/$
 export const fetchTesterPages = (q = "") => _adminGet(`/api/ops/tester/pages?${new URLSearchParams({ q, limit: 10 })}`);
 export const askTester = async (payload) => (await _adminSend("POST", `/api/ops/tester/ask`, payload)).data;
 export const setTesterOrdersAllowed = async (pageId, allowed) => (await _adminSend("PUT", `/api/ops/tester/pages/${pageId}/orders`, { allowed })).data;
+// Test Lab: saved runs, load test, one-time log download.
+export const fetchTesterRuns = (pageId) =>
+  _adminGet(`/api/ops/tester/runs?${new URLSearchParams({ ...(pageId ? { page_id: pageId } : {}), limit: 20 })}`);
+export const fetchTesterRun = (id) => _adminGet(`/api/ops/tester/runs/${id}`);
+export const stopTesterRun = async (id) => (await _adminSend("POST", `/api/ops/tester/runs/${id}/stop`)).data;
+export const planTesterLoad = async (payload) => (await _adminSend("POST", `/api/ops/tester/load`, { ...payload, confirm: false })).data;
+export const startTesterLoad = async (payload) => (await _adminSend("POST", `/api/ops/tester/load`, { ...payload, confirm: true })).data;
+// The log can be downloaded ONCE; the server deletes it right after sending.
+export async function downloadTesterRunLog(id) {
+  const res = await fetch(`${BASE}/api/admin/ops/test-runs/${id}/log`, { headers: authHeaders() });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (res.status === 410) throw new Error("This log was already downloaded or has expired (logs are kept 1 hour).");
+  if (!res.ok) throw new Error("Could not download the log.");
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `test-run-${id}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
 export const deleteTesterData = async () => (await _adminSend("DELETE", `/api/ops/tester/data`)).data;
 
 // ── Mid-period top-up + subscription history ─────────────────────────────
