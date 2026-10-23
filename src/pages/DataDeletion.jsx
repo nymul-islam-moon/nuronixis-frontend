@@ -2,48 +2,52 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getDataDeletionStatus } from "../api";
 import ThemeToggle from "../components/ThemeToggle";
-import {
-  APP_NAME, SUPPORT_PAGE_URL, CONTACT_EMAIL, MESSAGE_RETENTION_DAYS,
-} from "../constants/legal";
+import { APP_NAME, MESSAGE_RETENTION_DAYS } from "../constants/legal";
 import BrandLogo from "../components/BrandLogo";
+import CompanyBlock from "../components/CompanyBlock";
+import { useBranding } from "../hooks/useBranding";
 
 const EFFECTIVE_DATE = "October 7, 2026";
 
-const supportLink = (
-  <a href={SUPPORT_PAGE_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-600 hover:underline dark:text-brand-400">
-    {APP_NAME} Facebook Page
-  </a>
-);
-
-const SECTIONS = [
-  {
-    title: "1. Ask us to delete your data",
-    body: [
-      <>If you are a customer who messaged a Facebook Page that uses {APP_NAME}, email {CONTACT_EMAIL} or send a message to the {supportLink} with the name of the Page you messaged and your order code or phone number. We complete the deletion within 30 days and confirm it to you.</>,
-      "You can also ask the Page you ordered from; Page owners can forward deletion requests to us.",
-    ],
-  },
-  {
-    title: "2. What gets deleted",
-    body: [
-      "Your orders with that Page (including any stock reserved for an unconfirmed order), your saved name, phone number and delivery address, the record of your conversation, any back-in-stock requests, and any diagnostic conversation log.",
-      `${APP_NAME} does not own your Messenger conversation. The messages themselves stay in the Page's Messenger inbox, which only the Page and you can manage. Page Owners connect their Page through Facebook Login for Business. Removing ${APP_NAME} in Facebook Settings → Business Integrations automatically disconnects the Page and requests deletion of the stored connection data (the Page access token and the link to your Facebook account).`,
-    ],
-  },
-  {
-    title: "3. Data that is deleted automatically",
-    body: [
-      `The text of your messages is kept for at most ${MESSAGE_RETENTION_DAYS} days after your last message so the assistant can follow the conversation, and is then deleted automatically. Order data is deleted on the fixed schedule described in our Privacy Policy.`,
-      "You do not need to ask for this to happen.",
-    ],
-  },
-  {
-    title: "4. Page owners",
-    body: [
-      `A Page owner can ask for their whole ${APP_NAME} account and all associated data (products, orders, business profile, customer data) to be deleted by emailing ${CONTACT_EMAIL}.`,
-    ],
-  },
-];
+// The email is the company's (Admin → Settings → Company details). Until one is
+// filled in, requests go through the Facebook Page.
+function buildSections(company) {
+  const supportLink = (
+    <a href={company.support_url} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-600 hover:underline dark:text-brand-400">
+      {APP_NAME} Facebook Page
+    </a>
+  );
+  const emailPart = company.email ? <>email <a href={`mailto:${company.email}`} className="font-medium text-brand-600 hover:underline dark:text-brand-400">{company.email}</a> or </> : null;
+  return [
+    {
+      title: "1. Ask us to delete your data",
+      body: [
+        <>If you are a customer who messaged a Facebook Page that uses {APP_NAME}, {emailPart}send a message to the {supportLink} with the name of the Page you messaged and your order code or phone number. We complete the deletion within 30 days and confirm it to you.</>,
+        "You can also ask the Page you ordered from; Page owners can forward deletion requests to us.",
+      ],
+    },
+    {
+      title: "2. What gets deleted",
+      body: [
+        "Your orders with that Page (including any stock reserved for an unconfirmed order), your saved name, phone number and delivery address, the record of your conversation, any back-in-stock requests, and any diagnostic conversation log.",
+        `${APP_NAME} does not own your Messenger conversation. The messages themselves stay in the Page's Messenger inbox, which only the Page and you can manage. Page Owners connect their Page through Facebook Login for Business. Removing ${APP_NAME} in Facebook Settings → Business Integrations automatically disconnects the Page and requests deletion of the stored connection data (the Page access token and the link to your Facebook account).`,
+      ],
+    },
+    {
+      title: "3. Data that is deleted automatically",
+      body: [
+        `The text of your messages is kept for at most ${MESSAGE_RETENTION_DAYS} days after your last message so the assistant can follow the conversation, and is then deleted automatically. Order records are deleted automatically 24 hours after the order is placed. Saved checkout details are kept until you or the Page ask for them to be deleted. This is described in our Privacy Policy.`,
+        "You do not need to ask for this to happen.",
+      ],
+    },
+    {
+      title: "4. Page owners",
+      body: [
+        <>A Page owner can ask for their whole {APP_NAME} account and all associated data (products, orders, business profile, customer data) to be deleted: {company.email ? <>email <a href={`mailto:${company.email}`} className="font-medium text-brand-600 hover:underline dark:text-brand-400">{company.email}</a></> : <>message the {supportLink}</>}. When a Page is deleted, all of its data is deleted.</>,
+      ],
+    },
+  ];
+}
 
 // Meta sends users here with ?code=<confirmation code> after a deletion request.
 function DeletionRequestStatus() {
@@ -70,6 +74,8 @@ function DeletionRequestStatus() {
 }
 
 export default function DataDeletion() {
+  const { company } = useBranding();
+  const SECTIONS = buildSections(company);
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
       {/* Header */}
@@ -133,6 +139,7 @@ export default function DataDeletion() {
               © {new Date().getFullYear()} {APP_NAME}. All rights reserved.
             </span>
           </div>
+          <CompanyBlock className="text-xs" align="end" />
           <div className="flex items-center gap-4 text-xs text-gray-400 dark:text-gray-500">
             <Link to="/privacy-policy" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
               Privacy Policy
