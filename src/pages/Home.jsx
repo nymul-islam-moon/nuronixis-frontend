@@ -5,6 +5,7 @@ import { fetchPublicPlans } from "../api";
 import ThemeToggle from "../components/ThemeToggle";
 import BrandLogo from "../components/BrandLogo";
 import CompanyBlock from "../components/CompanyBlock";
+import HomeFooter from "../components/HomeFooter";
 import { SUPPORT_PAGE_URL } from "../constants/legal";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
@@ -473,41 +474,7 @@ export default function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-gray-200 dark:border-gray-800">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <BrandLogo className="w-8 h-8 rounded-full shadow-sm" />
-            <span className="text-sm text-gray-500 dark:text-gray-400">
-              © {new Date().getFullYear()} {APP_NAME}. All rights reserved.
-            </span>
-          </div>
-          <CompanyBlock className="text-xs" align="end" />
-          <div className="flex flex-col sm:flex-row items-center gap-4 text-xs text-gray-400 dark:text-gray-500">
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 whitespace-nowrap">
-              <Link to="/privacy-policy" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
-                Privacy Policy
-              </Link>
-              <span aria-hidden="true" className="hidden sm:inline">·</span>
-              <Link to="/terms-of-service" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
-                Terms of Service
-              </Link>
-              <span aria-hidden="true" className="hidden sm:inline">·</span>
-              <Link to="/data-deletion" className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline">
-                Data Deletion
-              </Link>
-              <span aria-hidden="true" className="hidden sm:inline">·</span>
-              <a
-                href={SUPPORT_PAGE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-gray-600 dark:hover:text-gray-300 hover:underline flex items-center gap-1"
-              >
-                💬 Contact
-              </a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <HomeFooter navLinks={NAV_LINKS} />
     </div>
   );
 }
