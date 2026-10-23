@@ -30,6 +30,7 @@ import SystemMonitor from "./pages/AdminPanel/SystemMonitor";
 import BotTester from "./pages/AdminPanel/BotTester";
 import PageLogin from "./pages/PagePanel/PageLogin";
 import PageOrders from "./pages/PagePanel/PageOrders";
+import FlaggedCustomers from "./pages/PagePanel/FlaggedCustomers";
 import PageSubscription from "./pages/PagePanel/PageSubscription";
 import BusinessProfileForm from "./pages/PagePanel/BusinessProfileForm";
 import ProductManagement from "./pages/PagePanel/ProductManagement";
@@ -193,6 +194,7 @@ export default function App() {
           <Route element={<PageBusinessLayout />}>
             <Route path="/page/dashboard" element={<Dashboard />} />
             <Route path="/page/orders" element={<PageOrders />} />
+            <Route path="/page/flagged" element={<FlaggedCustomers />} />
             <Route path="/page/subscription" element={<PageSubscription />} />
             <Route path="/page/business-info/edit" element={<BusinessProfileForm isRequired={false} />} />
             <Route path="/page/products" element={<PageProducts />} />
