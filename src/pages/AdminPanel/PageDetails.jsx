@@ -8,7 +8,7 @@ import TopupModal from "../../components/TopupModal";
 import { ConfirmModal } from "../../components/Modal";
 import {
   fetchPage, disconnectPageMeta, adminResetPagePassword, fetchWebhookHealth,
-  toggleConversationLog, toggleLlm, setDeletePermission, fetchPageCostSummary,
+  toggleLlm, setDeletePermission, fetchPageCostSummary,
   fetchPageSubscriptionHistory, fetchServerConfig,
 } from "../../api";
 import SubscriptionHistory from "../../components/SubscriptionHistory";
@@ -94,8 +94,6 @@ export default function PageDetails() {
   const [isAssignSubOpen, setIsAssignSubOpen] = useState(false);
   const [isTopupOpen, setIsTopupOpen] = useState(false);
 
-  // Conversation log toggle
-  const [convLogToggling, setConvLogToggling] = useState(false);
   const [llmToggling, setLlmToggling] = useState(false);
 
   // Delete-button permission toggle
@@ -198,19 +196,6 @@ export default function PageDetails() {
     }
   };
 
-  const handleToggleConvLog = async () => {
-    setActionError(null);
-    setConvLogToggling(true);
-    try {
-      await toggleConversationLog(pageId);
-      refetch();
-    } catch (err) {
-      setActionError("Failed to toggle conversation logging: " + (err.message || "Unknown error"));
-    } finally {
-      setConvLogToggling(false);
-    }
-  };
-
   const handleToggleLlm = async () => {
     setActionError(null);
     setLlmToggling(true);
@@ -267,15 +252,6 @@ export default function PageDetails() {
 
           {!isLoading && !isError && (
             <div className="flex w-full flex-col gap-2 shrink-0 sm:w-auto sm:items-end">
-              <button
-                onClick={() => navigate(`/admin/pages/${pageId}/conversations`)}
-                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 sm:py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold rounded-2xl shadow-sm shadow-brand-600/20 transition-all"
-              >
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-                </svg>
-                Conversations
-              </button>
               <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3 sm:flex">
                 <button
                   onClick={() => setIsAssignSubOpen(true)}
@@ -730,33 +706,6 @@ export default function PageDetails() {
                 isError={historyError}
                 emptyLabel="This page hasn't bought a subscription yet."
               />
-            </div>
-
-            {/* Conversation Logging */}
-            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-6 shadow-sm">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-base font-black text-slate-900 dark:text-white">Conversation Logging</h2>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    {page.conversation_log_enabled
-                      ? "Active — all inbound and outbound messages are being recorded."
-                      : "Inactive — enable to start recording customer conversations."}
-                  </p>
-                </div>
-                <button
-                  onClick={handleToggleConvLog}
-                  disabled={convLogToggling}
-                  className="relative shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={page.conversation_log_enabled ? "Disable logging" : "Enable logging"}
-                >
-                  <div className={`block h-7 w-14 rounded-full transition-colors duration-200 ${
-                    page.conversation_log_enabled ? "bg-brand-500" : "bg-slate-200 dark:bg-slate-700"
-                  }`} />
-                  <div className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${
-                    page.conversation_log_enabled ? "translate-x-7" : "translate-x-0"
-                  }`} />
-                </button>
-              </div>
             </div>
 
             {/* Product Delete Button */}

@@ -14,7 +14,6 @@ import DataDeletion from "./pages/DataDeletion";
 import Login from "./pages/AdminPanel/Login";
 import Pages from "./pages/AdminPanel/Pages";
 import PageDetails from "./pages/AdminPanel/PageDetails";
-import ConversationLogs from "./pages/AdminPanel/ConversationLogs";
 import BundlePacks from "./pages/AdminPanel/BundlePacks";
 import PageAccounts from "./pages/AdminPanel/PageAccounts";
 import AdminSubscriptions from "./pages/AdminPanel/AdminSubscriptions";
@@ -166,7 +165,6 @@ export default function App() {
         <Route path="/admin/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/admin/pages" element={<ProtectedRoute><Pages /></ProtectedRoute>} />
         <Route path="/admin/pages/:pageId" element={<ProtectedRoute><PageDetails /></ProtectedRoute>} />
-        <Route path="/admin/pages/:pageId/conversations" element={<ProtectedRoute><ConversationLogs /></ProtectedRoute>} />
         <Route path="/admin/packages" element={<ProtectedRoute><BundlePacks /></ProtectedRoute>} />
         <Route path="/admin/page-accounts" element={<ProtectedRoute><PageAccounts /></ProtectedRoute>} />
         <Route path="/admin/subscriptions" element={<ProtectedRoute><AdminSubscriptions /></ProtectedRoute>} />

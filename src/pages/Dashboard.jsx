@@ -369,28 +369,6 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* Message-logging transparency notice — conversation_log_enabled
-              is off by default platform-wide and never silently on; this
-              is the one place the page owner is told, whenever it's true
-              for their page (admin-toggled, usually for debugging a
-              specific issue). Informational, not an error/warning color. */}
-          {meQ.isSuccess && meQ.data && meQ.data.conversation_log_enabled && (
-            <div className="rounded-2xl border border-blue-200 dark:border-blue-900/50 bg-blue-50/90 dark:bg-blue-950/40 p-4 text-sm text-blue-800 dark:text-blue-300 flex items-start gap-3.5 shadow-sm">
-              <svg className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-              </svg>
-              <div>
-                <p className="font-bold text-blue-900 dark:text-blue-200">Message Logging Is On</p>
-                <p className="mt-0.5 text-xs text-blue-700 dark:text-blue-300/80">
-                  Conversation logging is currently enabled for this page — inbound and outbound
-                  customer messages are being recorded. This is off by default and was turned on
-                  by your administrator. Contact them if you have questions or want it turned off.
-                </p>
-              </div>
-            </div>
-          )}
-
           {/* Section Analytics */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <SectionCard
