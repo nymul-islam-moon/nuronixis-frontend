@@ -4,6 +4,7 @@ import { askTester, deleteTesterData, fetchTesterPages, setTesterOrdersAllowed }
 import { useAuthGuard } from "../../../hooks/useAuthGuard";
 import { ConfirmModal } from "../../../components/Modal";
 import { ErrorAlert } from "../../../components/Alert";
+import RunsCard from "./RunsCard";
 import { Card, btnGhost, btnPrimary, inputCls } from "./ui";
 
 // Admin → System Monitor → Bot Tester. Pick a page, type a message as a test
@@ -75,7 +76,7 @@ export default function TesterTab() {
     <div className="space-y-6">
       <Card
         title="Ask the bot"
-        subtitle="Ask the bot a question as a test customer on any page. It uses that page's real products and the real bot logic, but nothing is sent to Meta, no order is created and no real customer is touched. Test conversations are deleted after 24 hours."
+        subtitle="Ask the bot a question as a test customer on a page. It uses that page's real products and the real bot logic, but nothing is sent to Meta and no real customer is touched. Orders are created only if you switch on test orders for the page. Test conversations are deleted after 24 hours."
         action={<button className={btnGhost} onClick={() => { setDeleteMsg(null); setConfirmDelete(true); }}>Delete all test data</button>}
       >
         {deleteMsg && <p className="mb-3 text-xs font-bold text-slate-600 dark:text-slate-300">{deleteMsg}</p>}
@@ -148,6 +149,8 @@ export default function TesterTab() {
           </div>
         )}
       </Card>
+
+      {page && <RunsCard page={page} />}
 
       <ConfirmModal
         isOpen={confirmDelete}

@@ -408,7 +408,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                         <>
                           {TESTER_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            Bot Tester
+                            Test Lab
                           </span>
                         </>
                       )}
