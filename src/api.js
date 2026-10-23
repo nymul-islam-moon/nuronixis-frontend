@@ -356,8 +356,8 @@ export async function sweepSubscriptionLifecycle() {
 }
 
 // ── System Monitor (N50) ──────────────────────────────────────────────────
-// Read side (/api/ops/*) accepts the admin JWT; the same endpoints also
-// accept read-only access tokens (nxops_…) handed out from the Tokens tab.
+// The System Monitor (/api/ops/*) needs the admin JWT. Access tokens (nxops_…)
+// from the Tokens tab are for the Bot Tester only (/api/ops/tester/*).
 async function _adminSend(method, path, body) {
   const url = `${BASE}${path}`;
   const { res, data } = await _apiFetch(`${method} ${path}`, url, {
@@ -397,11 +397,6 @@ export const fetchOpsTokenAccessLog = (id) => _adminGet(`/api/admin/ops/tokens/$
 export const fetchTesterPages = (q = "") => _adminGet(`/api/ops/tester/pages?${new URLSearchParams({ q, limit: 10 })}`);
 export const askTester = async (payload) => (await _adminSend("POST", `/api/ops/tester/ask`, payload)).data;
 export const deleteTesterData = async () => (await _adminSend("DELETE", `/api/ops/tester/data`)).data;
-// The second token: which conversations a Messages access token may read.
-export const fetchOpsGrants = () => _adminGet(`/api/admin/ops/grants`);
-export const createOpsGrant = async (payload) => _adminSend("POST", `/api/admin/ops/grants`, payload);
-export const revokeOpsGrant = async (id) => _adminSend("POST", `/api/admin/ops/grants/${id}/revoke`);
-export const deleteOpsGrant = async (id) => _adminSend("DELETE", `/api/admin/ops/grants/${id}`);
 
 // ── Mid-period top-up + subscription history ─────────────────────────────
 
