@@ -20,6 +20,7 @@ export default function TesterTab() {
   const [message, setMessage] = useState("");
   const [turns, setTurns] = useState([]);
   const [conversationId, setConversationId] = useState(newConversationId);
+  const [engine, setEngine] = useState("");   // "" = server setting, "ai" = new AI engine, "classic" = current
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -39,7 +40,10 @@ export default function TesterTab() {
     if (!text || !page) return;
     setBusy(true); setErr(null);
     try {
-      const res = await askTester({ page_id: page.id, message: text, conversation_id: conversationId });
+      const res = await askTester({
+        page_id: page.id, message: text, conversation_id: conversationId,
+        ...(engine ? { engine } : {}),
+      });
       setTurns((t) => [...t, { text, ...res }]);
       setMessage("");
     } catch (e2) {
@@ -105,7 +109,20 @@ export default function TesterTab() {
               <p className="text-sm text-slate-700 dark:text-slate-300">
                 Testing <span className="font-black">{page.name}</span> <span className="text-xs text-slate-500">({page.live_products} live products)</span>
               </p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
+                  Bot engine
+                  <select
+                    data-testid="tester-engine"
+                    className={inputCls}
+                    value={engine}
+                    onChange={(e) => { setEngine(e.target.value); newConversation(); }}
+                  >
+                    <option value="">Server setting</option>
+                    <option value="ai">New AI engine</option>
+                    <option value="classic">Current engine</option>
+                  </select>
+                </label>
                 <button className={btnGhost} onClick={newConversation}>New conversation</button>
                 <button className={btnGhost} onClick={() => { setPage(null); newConversation(); }}>Change page</button>
               </div>
@@ -151,7 +168,7 @@ function Turn({ turn }) {
       {turn.error && <p className="text-xs font-bold text-rose-600">{turn.error}</p>}
       <details className="text-xs">
         <summary className="cursor-pointer font-bold text-slate-500">
-          What the bot did · {(turn.trace || []).length} steps · ${Number(turn.cost_usd || 0).toFixed(4)}
+          What the bot did · {turn.engine ? `${turn.engine === "ai" ? "new AI" : "current"} engine · ` : ""}{(turn.trace || []).length} steps · ${Number(turn.cost_usd || 0).toFixed(4)}
         </summary>
         <ol className="mt-2 space-y-1.5">
           {(turn.trace || []).map((s, i) => {
