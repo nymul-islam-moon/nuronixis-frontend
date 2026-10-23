@@ -20,7 +20,7 @@ const STATUS = {
   expired: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",
   revoked: "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
 };
-const SCOPE_LABEL = { system: "System", messages: "Messages" };
+const SCOPE_LABEL = { system: "System", messages: "Messages", tester: "Tester" };
 const th = "px-3 py-2 font-bold text-slate-600 dark:text-slate-400";
 
 export default function TokensTab() {
@@ -84,7 +84,7 @@ function AccessTokens() {
   return (
     <Card
       title="Access tokens"
-      subtitle="The first token: it says what Claude (or a teammate) may open and for how many hours. System lets it read health, logs, errors and storage on its own. Messages opens nothing by itself — it needs a conversation grant, made from Conversation Logs, that names the exact conversations. Nothing here can change anything, clean up or log in to the admin panel."
+      subtitle="The first token: it says what Claude (or a teammate) may open and for how many hours. System lets it read health, logs, errors and storage on its own. Messages opens nothing by itself — it needs a conversation grant, made from Conversation Logs, that names the exact conversations. Tester lets Claude ask the bot a question as a test customer (nothing goes to Meta, no real customer is touched). Nothing here can clean up or log in to the admin panel."
       action={<button className={btnPrimary} onClick={() => setCreating(true)}>+ New token</button>}
     >
       {isLoading ? <Skeleton rows={3} /> : error ? (
@@ -113,6 +113,9 @@ function AccessTokens() {
                   <td className="whitespace-nowrap px-3 py-2 text-slate-600 dark:text-slate-300">
                     <span data-testid="token-scope">{SCOPE_LABEL[t.scope] || t.scope}</span>
                     <span className="block text-slate-400">{t.ttl_hours} h token</span>
+                    {t.scope === "tester" && t.max_calls != null && (
+                      <span className="block text-slate-400">{t.calls_used} of {t.max_calls} calls</span>
+                    )}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">
                     <span className={`rounded px-1.5 py-0.5 font-bold ${STATUS[t.status]}`}>{t.status}</span>
@@ -157,7 +160,8 @@ function AccessTokens() {
           onClose={() => setAuditFor(null)}
           fields={[
             { label: "Status", value: auditFor.status },
-            { label: "Scope", value: auditFor.scope === "messages" ? "Messages (needs a conversation grant)" : "System" },
+            { label: "Scope", value: auditFor.scope === "messages" ? "Messages (needs a conversation grant)" : auditFor.scope === "tester" ? "Tester (Bot Tester only)" : "System" },
+            ...(auditFor.scope === "tester" ? [{ label: "Calls", value: auditFor.max_calls != null ? `${auditFor.calls_used} of ${auditFor.max_calls} used` : `${auditFor.calls_used} used (no limit)` }] : []),
             { label: "Lifetime", value: `${auditFor.ttl_hours} hours` },
             { label: "Created", value: fmtTime(auditFor.created_at) },
             { label: "Expires", value: `${fmtTime(auditFor.expires_at)} (${fmtLeft(auditFor.expires_at)})` },
@@ -203,6 +207,7 @@ function CreateTokenModal({ onClose, onCreated }) {
   const [name, setName] = useState("");
   const [scope, setScope] = useState("system");
   const [hours, setHours] = useState(6);
+  const [maxCalls, setMaxCalls] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
 
@@ -210,7 +215,10 @@ function CreateTokenModal({ onClose, onCreated }) {
     e.preventDefault();
     setBusy(true); setErr(null);
     try {
-      const res = await createOpsToken({ name: name.trim(), scope, expires_in_hours: hours });
+      const res = await createOpsToken({
+        name: name.trim(), scope, expires_in_hours: hours,
+        ...(scope === "tester" && maxCalls ? { max_calls: Number(maxCalls) } : {}),
+      });
       onCreated(res.data);
     } catch (e2) {
       setErr(e2.message);
@@ -237,7 +245,15 @@ function CreateTokenModal({ onClose, onCreated }) {
           <p className="text-xs font-bold text-slate-600 dark:text-slate-300">What is it for?</p>
           {radio("system", "System", "health, logs, errors, storage. This token alone is enough.")}
           {radio("messages", "Messages", "customer conversations. It opens nothing until you give a conversation grant (made from Conversation Logs). Need both? Create two tokens.")}
+          {radio("tester", "Tester", "ask the bot a question as a test customer on any page. Nothing is sent to Meta and no real customer is touched. Opens nothing else.")}
         </div>
+        {scope === "tester" && (
+          <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+            Call limit (optional)
+            <input type="number" min={1} max={1000} className={`${inputCls} mt-1 w-full`} placeholder="e.g. 30 — leave empty for no limit"
+              value={maxCalls} onChange={(e) => setMaxCalls(e.target.value)} />
+          </label>
+        )}
         <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
           Expires after
           <select className={`${inputCls} mt-1 w-full`} value={hours} onChange={(e) => setHours(Number(e.target.value))}>
@@ -268,7 +284,14 @@ function ShowOnce({ token, scope }) {
         <code data-testid="new-token" className="flex-1 break-all rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 font-mono text-xs text-slate-800 dark:text-slate-200">{token}</code>
         <button className={btnGhost} onClick={copy}>{copied ? "Copied" : "Copy"}</button>
       </div>
-      {scope === "messages" ? (
+      {scope === "tester" ? (
+        <div>
+          <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">Give this token to Claude with the page and the message to test</p>
+          <code className="block break-all rounded-xl bg-slate-950 px-3 py-2 font-mono text-[11px] text-slate-200">
+            curl -H "Authorization: Bearer {token}" {API}/api/ops/tester/pages?q=
+          </code>
+        </div>
+      ) : scope === "messages" ? (
         <p className="rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
           This is a <strong>Messages</strong> token: it opens nothing by itself. Open Conversation Logs, tick the conversations
           to share and choose <strong>Create access for Claude</strong> to get the second token (the conversation grant).
