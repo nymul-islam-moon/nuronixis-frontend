@@ -1406,7 +1406,19 @@ export async function fetchSiteBranding() {
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load branding.");
   const logo = data.data?.logo_url;
-  return { logoUrl: logo ? `${BASE}${logo}` : null };
+  return { logoUrl: logo ? `${BASE}${logo}` : null, company: data.data?.company ?? null };
+}
+
+// Company details shown on the website (Admin → Settings → Company details).
+// Only the fields sent are changed; an empty string clears one.
+export async function saveSiteCompany(values) {
+  const res = await adminFetch(`${BASE}/api/admin/site/company`, { method: "PUT", body: JSON.stringify(values) });
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    const first = data.errors?.[0]?.message || (Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail);
+    throw new Error(first || data.message || "Failed to save company details.");
+  }
+  return data.data;
 }
 
 export async function uploadSiteLogo(file) {
@@ -1426,12 +1438,20 @@ export async function deleteSiteLogo() {
 }
 
 // ── Legal pages (Privacy Policy, Terms of Service) ─────────────────────────
-// Content is written in Admin → Settings → Branding & Legal and stored as
-// sanitised HTML. `null` means it hasn't been published yet.
+// Until the admin saves their own text, the built-in text is returned
+// (`is_default: true`); it carries the company details from Settings.
 export async function fetchLegalPage(doc) {
   const res = await fetch(`${BASE}/api/site/legal/${doc}`);
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load page.");
+  return data.data;
+}
+
+// Forget the admin's own text so the built-in Privacy Policy / Terms show again.
+export async function resetLegalPage(doc) {
+  const res = await adminFetch(`${BASE}/api/admin/site/legal/${doc}`, { method: "DELETE" });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || data.detail || "Failed to restore the built-in text.");
   return data.data;
 }
 
