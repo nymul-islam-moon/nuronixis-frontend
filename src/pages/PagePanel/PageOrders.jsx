@@ -7,7 +7,9 @@ import {
   approveOrder,
   deleteOrder,
   markPaymentCorrection,
+  flagCustomer,
 } from "../../api";
+import FlagCustomerModal from "../../components/FlagCustomerModal";
 
 // An order (group) is in a tab when any of its sections has that status — the
 // same rule the server uses for ?status=.
@@ -287,7 +289,7 @@ function InfoCard({ title, children }) {
   );
 }
 
-function OrderDetail({ group, busyId, onBack, onApprove, onDelete, onWrongPayment }) {
+function OrderDetail({ group, busyId, onBack, onApprove, onDelete, onWrongPayment, onFlag }) {
   const windowClosed = fmtWindow(group.messaging_window_remaining_seconds)?.tone === "closed";
   const correctable = (group.sections || []).some(
     (s) => s.status === "awaiting_admin_review" || s.status === "awaiting_payment_correction",
@@ -340,6 +342,15 @@ function OrderDetail({ group, busyId, onBack, onApprove, onDelete, onWrongPaymen
             <dt className="text-slate-500 dark:text-slate-400">Paid from</dt>
             <dd className="font-mono font-bold text-slate-900 dark:text-white">{group.payment_phone || "—"}</dd>
           </dl>
+          <button
+            type="button"
+            data-testid="flag-customer"
+            onClick={onFlag}
+            title="Stop automatic replies to this customer for some days"
+            className="mt-3 mr-2 h-9 rounded-xl border border-rose-200 px-3 text-[11px] font-extrabold text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40"
+          >
+            Flag customer (fake orders)
+          </button>
           {correctable && (
             <button
               type="button"
@@ -390,6 +401,7 @@ export default function PageOrders() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [wrongPaymentTarget, setWrongPaymentTarget] = useState(null);
+  const [flagTarget, setFlagTarget] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [banner, setBanner] = useState(null);
   const isDesktop = useIsDesktop();
@@ -483,6 +495,7 @@ export default function PageOrders() {
     onApprove,
     onDelete: (sec) => setDeleteTarget({ group: shown, section: sec }),
     onWrongPayment: () => setWrongPaymentTarget(shown),
+    onFlag: () => setFlagTarget(shown),
   };
 
   return (
@@ -606,6 +619,16 @@ export default function PageOrders() {
           onConfirm={() => onDeleteConfirmed(deleteTarget.section.id)}
         />
       )}
+      <FlagCustomerModal
+        isOpen={!!flagTarget}
+        customerName={flagTarget?.customer_name}
+        onClose={() => setFlagTarget(null)}
+        onConfirm={async ({ days, note }) => {
+          // Any section of the order identifies the customer; the server copies the details from it.
+          await flagCustomer({ orderId: flagTarget.sections[0].id, days, note });
+          setBanner({ type: "success", text: `Customer flagged for ${days} day${days === 1 ? "" : "s"}. The bot will not reply to them. See Flagged customers.` });
+        }}
+      />
       {wrongPaymentTarget && (
         <ConfirmActionModal
           title="Ask customer to resubmit payment?"

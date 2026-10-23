@@ -1341,6 +1341,24 @@ export async function fetchAllOrders(statusFilter = "all") {
   return data.data?.groups || [];
 }
 
+// PAGE OWNER: flag customers who keep placing fake orders. A flag silences the bot for that
+// customer on this Page for the chosen days; nothing is shared with other Pages.
+async function flagsFetch(path, options = {}) {
+  const res = await fetch(`${BASE}/api/page/flags${path}`, { ...options, headers: { ...authHeaders(), "Content-Type": "application/json", ...(options.headers || {}) } });
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    const first = Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail;
+    throw new Error(data.message || first || "Request failed.");
+  }
+  return data;
+}
+
+export const fetchFlags = async () => (await flagsFetch("")).data;
+export const fetchFlagSuggestions = async () => (await flagsFetch("/suggestions")).data;
+export const flagCustomer = async ({ orderId, psid, days, note }) =>
+  flagsFetch("", { method: "POST", body: JSON.stringify({ order_id: orderId || null, psid: psid || null, days, note: note || null }) });
+export const unflagCustomer = async (id) => flagsFetch(`/${id}`, { method: "DELETE" });
+
 // PAGE OWNER: View products (NO costs)
 export async function fetchPageProducts(offset = 0, limit = 20) {
   const url = new URL(`${BASE}/api/page/products`);
