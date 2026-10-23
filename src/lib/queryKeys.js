@@ -25,7 +25,6 @@ export const QK = {
   ADMIN_PAGE:        (pageId) => ["admin-page", pageId],
   ADMIN_UPLOADS:     ["admin-uploads"],
   ADMIN_SUBSCRIPTIONS: ["admin-subscriptions"],
-  ADMIN_LLM_STATS:   ["admin-llm-stats"],
   ADMIN_TTFV:        ["admin-ttfv"],
   ADMIN_ACTIVITY:    (params) => ["admin-activity", params],
   ADMIN_JOBS:        (pageId) => ["admin-jobs", pageId],
