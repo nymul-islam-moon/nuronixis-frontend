@@ -8,17 +8,15 @@ import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { LEGAL_PROSE } from "../../components/LegalPage";
 import { fetchLegalPage, saveLegalPage, resetLegalPage } from "../../api";
 import { plainTextToHtml, sanitizeLegalHtml } from "../../utils/legalHtml";
-import BrandingSection from "./BrandingSection";
 import CompanySection from "./CompanySection";
 import { ConfirmModal } from "../../components/Modal";
 
-const BRANDING = { key: "branding", title: "Logo & Branding" };
 const COMPANY = { key: "company", title: "Company details" };
 const DOCS = [
   { key: "privacy", title: "Privacy Policy", path: "/privacy-policy" },
   { key: "terms", title: "Terms of Service", path: "/terms-of-service" },
 ];
-const TABS = [BRANDING, COMPANY, ...DOCS];
+const TABS = [COMPANY, ...DOCS];
 
 function ToolbarButton({ onClick, active, disabled, title, children }) {
   return (
@@ -224,7 +222,7 @@ function LegalEditor({ doc }) {
 }
 
 export default function AdminLegalPages() {
-  const [active, setActive] = useState(BRANDING.key);
+  const [active, setActive] = useState(COMPANY.key);
   const doc = DOCS.find((d) => d.key === active);
   return (
     <Layout>
@@ -257,7 +255,7 @@ export default function AdminLegalPages() {
             </button>
           ))}
         </div>
-        {doc ? <LegalEditor key={doc.key} doc={doc} /> : active === COMPANY.key ? <CompanySection /> : <BrandingSection />}
+        {doc ? <LegalEditor key={doc.key} doc={doc} /> : <CompanySection />}
       </div>
     </Layout>
   );

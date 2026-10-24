@@ -1,18 +1,17 @@
-import { useEffect } from "react";
-import { useBranding } from "../hooks/useBranding";
+import { useState } from "react";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
 /**
- * The site logo from Admin → Settings → Branding. Callers pass size and
- * rounding via className (e.g. "w-10 h-10 rounded-full"). The image is never
- * cropped (object-contain). Until a logo is uploaded, the first letter of the
- * app name is shown on the brand gradient in the same box.
+ * The site logo: the static file public/logo.png (served as /logo.png). Callers pass size and
+ * rounding via className (e.g. "w-10 h-10 rounded-full"). The image is never cropped
+ * (object-contain). While the file is missing, the first letter of the app name is shown on the
+ * brand gradient in the same box.
  */
 export default function BrandLogo({ className = "w-10 h-10 rounded-full", alt = APP_NAME }) {
-  const { logoUrl } = useBranding();
-  if (logoUrl) {
-    return <img src={logoUrl} alt={alt} className={`${className} object-contain bg-white`} />;
+  const [missing, setMissing] = useState(false);
+  if (!missing) {
+    return <img src="/logo.png" alt={alt} onError={() => setMissing(true)} className={`${className} object-contain bg-white`} />;
   }
   return (
     <span role="img" aria-label={alt}
@@ -23,22 +22,4 @@ export default function BrandLogo({ className = "w-10 h-10 rounded-full", alt = 
       </svg>
     </span>
   );
-}
-
-/** Points the browser tab icon at the uploaded logo. Renders nothing. */
-export function BrandFavicon() {
-  const { logoUrl } = useBranding();
-  useEffect(() => {
-    if (!logoUrl) return;
-    for (const rel of ["icon", "apple-touch-icon"]) {
-      let link = document.querySelector(`link[rel="${rel}"]`);
-      if (!link) {
-        link = document.createElement("link");
-        link.rel = rel;
-        document.head.appendChild(link);
-      }
-      link.href = logoUrl;
-    }
-  }, [logoUrl]);
-  return null;
 }
