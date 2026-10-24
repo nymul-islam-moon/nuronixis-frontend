@@ -80,7 +80,7 @@ function AccessTokens() {
   return (
     <Card
       title="Access tokens"
-      subtitle="A token is bound to one page and lives for a few hours. QA lets Claude test the bot and read the admin panel and that page's panel; Tester lets it test the bot only. Neither can change real customers, passwords, billing or Meta settings."
+      subtitle="Gives Claude full access to test the project on one page: the bot, the admin panel and that page's panel. It stops working when its hours run out. Real customers, passwords, billing and Meta settings cannot be changed."
       action={<button className={btnPrimary} onClick={() => setCreating(true)}>+ New token</button>}
     >
       {isLoading ? <Skeleton rows={3} /> : error ? (
@@ -93,7 +93,7 @@ function AccessTokens() {
             <thead>
               <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-left">
                 <th className={th}>Name</th>
-                <th className={th}>Scope</th>
+                <th className={th}>Lifetime</th>
                 <th className={th}>Status</th>
                 <th className={th}>Last used</th>
                 <th className="px-3 py-2 w-10" />
@@ -108,11 +108,7 @@ function AccessTokens() {
                     <p className="text-slate-500 dark:text-slate-400" data-testid="token-page-name">{t.page_name ? `Page: ${t.page_name}` : "Any page (old token)"}</p>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-slate-600 dark:text-slate-300">
-                    <span data-testid="token-scope">{t.scope === "qa" ? "QA" : "Tester"}</span>
-                    <span className="block text-slate-400">{t.ttl_hours} h token</span>
-                    <span className="block text-slate-400">
-                      {t.calls_used} calls
-                    </span>
+                                        <span className="block text-slate-400">{t.ttl_hours} h token</span>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">
                     <span className={`rounded px-1.5 py-0.5 font-bold ${STATUS[t.status]}`}>{t.status}</span>
@@ -157,10 +153,8 @@ function AccessTokens() {
           onClose={() => setAuditFor(null)}
           fields={[
             { label: "Status", value: auditFor.status },
-            { label: "Scope", value: auditFor.scope === "qa" ? "QA (bot tests + panels, test data only)" : "Tester (bot tests only)" },
             { label: "Page", value: auditFor.page_name || "Any page (old token)" },
-            { label: "Calls", value: `${auditFor.calls_used}` },
-            { label: "Lifetime", value: `${auditFor.ttl_hours} hours` },
+                        { label: "Lifetime", value: `${auditFor.ttl_hours} hours` },
             { label: "Created", value: fmtTime(auditFor.created_at) },
             { label: "Expires", value: `${fmtTime(auditFor.expires_at)} (${fmtLeft(auditFor.expires_at)})` },
             { label: "Last used", value: auditFor.last_used_at ? `${fmtTime(auditFor.last_used_at)} from ${auditFor.last_used_ip || "?"}` : "never" },
@@ -205,7 +199,6 @@ function CreateTokenModal({ onClose, onCreated }) {
   const [name, setName] = useState("");
   const [hours, setHours] = useState(6);
   const [pageId, setPageId] = useState("");
-  const [scope, setScope] = useState("qa");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const pagesQ = useQuery({ queryKey: ["token_pages"], queryFn: fetchTokenPages });
@@ -216,7 +209,7 @@ function CreateTokenModal({ onClose, onCreated }) {
     setBusy(true); setErr(null);
     try {
       const res = await createOpsToken({
-        name: name.trim(), scope, expires_in_hours: hours, page_id: pageId,
+        name: name.trim(), scope: "qa", expires_in_hours: hours, page_id: pageId,
       });
       onCreated(res.data);
     } catch (e2) {
@@ -240,20 +233,6 @@ function CreateTokenModal({ onClose, onCreated }) {
             {pageChoices.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </label>
-        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
-          Access
-          <select data-testid="token-scope-select" className={`${inputCls} mt-1 w-full`} value={scope} onChange={(e) => setScope(e.target.value)}>
-            <option value="qa">QA — bot tests + admin panel and this page's panel</option>
-            <option value="tester">Tester — bot tests only</option>
-          </select>
-        </label>
-        <p className="rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-          {scope === "qa" ? (
-            <><strong>QA token</strong> — lets Claude ask the bot questions, run load tests and read the admin panel and the chosen page's panel. It can change test customers' orders and flags only; real customers, passwords, billing and Meta settings stay untouched.</>
-          ) : (
-            <><strong>Tester token</strong> — lets Claude ask the bot questions and run load tests as test customers on the chosen page only. It opens nothing else.</>
-          )}
-        </p>
         <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
           Expires after
           <select className={`${inputCls} mt-1 w-full`} value={hours} onChange={(e) => setHours(Number(e.target.value))}>
