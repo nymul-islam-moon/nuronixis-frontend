@@ -1360,14 +1360,12 @@ export async function fetchProductCostSummary(pageId) {
 }
 
 // ── Website branding (Admin → Settings → Branding) ──────────────────────
-// Public: every page reads the logo from here. logo_url is a backend path
-// (/media/site/branding/...), made absolute against the API host.
+// Public: company details shown on the website (the logo is the static /logo.png).
 export async function fetchSiteBranding() {
   const res = await fetch(`${BASE}/api/site/branding`);
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load branding.");
-  const logo = data.data?.logo_url;
-  return { logoUrl: logo ? `${BASE}${logo}` : null, company: data.data?.company ?? null };
+  return { company: data.data?.company ?? null };
 }
 
 // Company details shown on the website (Admin → Settings → Company details).
@@ -1379,22 +1377,6 @@ export async function saveSiteCompany(values) {
     const first = data.errors?.[0]?.message || (Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail);
     throw new Error(first || data.message || "Failed to save company details.");
   }
-  return data.data;
-}
-
-export async function uploadSiteLogo(file) {
-  const body = new FormData();
-  body.append("file", file);
-  const res = await adminFetch(`${BASE}/api/admin/site/branding/logo`, { method: "POST", body });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to upload logo.");
-  return data.data;
-}
-
-export async function deleteSiteLogo() {
-  const res = await adminFetch(`${BASE}/api/admin/site/branding/logo`, { method: "DELETE" });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to remove logo.");
   return data.data;
 }
 
