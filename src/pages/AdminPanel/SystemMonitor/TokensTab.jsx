@@ -81,7 +81,7 @@ function AccessTokens() {
   return (
     <Card
       title="Access tokens"
-      subtitle="Tokens for the Test Lab. A token is bound to one page and lets Claude ask the bot questions and run load tests as a test customer on that page only, for a few hours, optionally for a limited number of calls. Nothing goes to Meta and no real customer is touched. A token can do nothing else: it cannot read logs or errors and cannot log in to the admin panel. Share server errors and logs with Claude directly."
+      subtitle="Tokens for live testing. A token is bound to one page and lets Claude ask the bot questions and run load tests as a test customer on that page only, for a few hours, optionally for a limited number of calls. Nothing goes to Meta and no real customer is touched. A token can do nothing else: it cannot read logs or errors and cannot log in to the admin panel. Share server errors and logs with Claude directly."
       action={<button className={btnPrimary} onClick={() => setCreating(true)}>+ New token</button>}
     >
       {isLoading ? <Skeleton rows={3} /> : error ? (
@@ -158,7 +158,7 @@ function AccessTokens() {
           onClose={() => setAuditFor(null)}
           fields={[
             { label: "Status", value: auditFor.status },
-            { label: "Scope", value: "Tester (Test Lab only)" },
+            { label: "Scope", value: "Tester (live testing only)" },
             { label: "Page", value: auditFor.page_name || "Any page (old token)" },
             { label: "Calls", value: auditFor.max_calls != null ? `${auditFor.calls_used} of ${auditFor.max_calls} used` : `${auditFor.calls_used} used (no limit)` },
             { label: "Lifetime", value: `${auditFor.ttl_hours} hours` },
