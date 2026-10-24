@@ -338,8 +338,8 @@ export const regenerateOpsToken = async (id, expiresInHours) =>
 export const revokeOpsToken = async (id) => _adminSend("POST", `/api/admin/ops/tokens/${id}/revoke`);
 export const deleteOpsToken = async (id) => _adminSend("DELETE", `/api/admin/ops/tokens/${id}`);
 export const fetchOpsTokenAccessLog = (id) => _adminGet(`/api/admin/ops/tokens/${id}/access-log`);
-// Pages a tester token can be bound to.
-export const fetchTesterPages = (q = "") => _adminGet(`/api/ops/tester/pages?${new URLSearchParams({ q, limit: 10 })}`);
+// Pages an access token can be bound to.
+export const fetchTokenPages = () => _adminGet("/api/ops/tester/pages?limit=25");
 
 // ── Mid-period top-up + subscription history ─────────────────────────────
 
