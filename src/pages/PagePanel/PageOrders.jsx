@@ -342,15 +342,17 @@ function OrderDetail({ group, busyId, onBack, onApprove, onDelete, onWrongPaymen
             <dt className="text-slate-500 dark:text-slate-400">Paid from</dt>
             <dd className="font-mono font-bold text-slate-900 dark:text-white">{group.payment_phone || "—"}</dd>
           </dl>
-          <button
-            type="button"
-            data-testid="flag-customer"
-            onClick={onFlag}
-            title="Stop automatic replies to this customer for some days"
-            className="mt-3 mr-2 h-9 rounded-xl border border-rose-200 px-3 text-[11px] font-extrabold text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40"
-          >
-            Flag customer (fake orders)
-          </button>
+          {correctable && (
+            <button
+              type="button"
+              data-testid="flag-customer"
+              onClick={onFlag}
+              title="Stop automatic replies to this customer for some days"
+              className="mt-3 mr-2 h-9 rounded-xl border border-rose-200 px-3 text-[11px] font-extrabold text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40"
+            >
+              Flag customer (fake orders)
+            </button>
+          )}
           {correctable && (
             <button
               type="button"
