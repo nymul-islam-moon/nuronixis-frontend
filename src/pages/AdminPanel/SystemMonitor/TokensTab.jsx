@@ -109,7 +109,7 @@ function AccessTokens() {
                     <p className="text-slate-500 dark:text-slate-400" data-testid="token-page-name">{t.page_name ? `Page: ${t.page_name}` : "Any page (old token)"}</p>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-slate-600 dark:text-slate-300">
-                    <span data-testid="token-scope">Tester</span>
+                    <span data-testid="token-scope">{t.scope === "qa" ? "QA" : "Tester"}</span>
                     <span className="block text-slate-400">{t.ttl_hours} h token</span>
                     <span className="block text-slate-400">
                       {t.max_calls != null ? `${t.calls_used} of ${t.max_calls} calls` : `${t.calls_used} calls · no limit`}
@@ -158,7 +158,7 @@ function AccessTokens() {
           onClose={() => setAuditFor(null)}
           fields={[
             { label: "Status", value: auditFor.status },
-            { label: "Scope", value: "Tester (live testing only)" },
+            { label: "Scope", value: auditFor.scope === "qa" ? "QA (bot tests + panels, test data only)" : "Tester (bot tests only)" },
             { label: "Page", value: auditFor.page_name || "Any page (old token)" },
             { label: "Calls", value: auditFor.max_calls != null ? `${auditFor.calls_used} of ${auditFor.max_calls} used` : `${auditFor.calls_used} used (no limit)` },
             { label: "Lifetime", value: `${auditFor.ttl_hours} hours` },
@@ -208,6 +208,7 @@ function CreateTokenModal({ onClose, onCreated }) {
   const [maxCalls, setMaxCalls] = useState("");
   const [term, setTerm] = useState("");
   const [pageId, setPageId] = useState("");
+  const [scope, setScope] = useState("qa");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const pagesQ = useQuery({ queryKey: ["token_pages", term], queryFn: () => fetchTesterPages(term) });
@@ -218,7 +219,7 @@ function CreateTokenModal({ onClose, onCreated }) {
     setBusy(true); setErr(null);
     try {
       const res = await createOpsToken({
-        name: name.trim(), scope: "tester", expires_in_hours: hours, page_id: pageId,
+        name: name.trim(), scope, expires_in_hours: hours, page_id: pageId,
         ...(maxCalls ? { max_calls: Number(maxCalls) } : {}),
       });
       onCreated(res.data);
@@ -246,8 +247,19 @@ function CreateTokenModal({ onClose, onCreated }) {
             {pageChoices.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </div>
+        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+          Access
+          <select data-testid="token-scope-select" className={`${inputCls} mt-1 w-full`} value={scope} onChange={(e) => setScope(e.target.value)}>
+            <option value="qa">QA — bot tests + admin panel and this page's panel</option>
+            <option value="tester">Tester — bot tests only</option>
+          </select>
+        </label>
         <p className="rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-          <strong>Tester token</strong> — lets Claude ask the bot questions and run load tests as test customers on the chosen page only. Nothing is sent to Meta and no real customer is touched. It opens nothing else.
+          {scope === "qa" ? (
+            <><strong>QA token</strong> — lets Claude ask the bot questions, run load tests and read the admin panel and the chosen page's panel. It can change test customers' orders and flags only; real customers, passwords, billing and Meta settings stay untouched.</>
+          ) : (
+            <><strong>Tester token</strong> — lets Claude ask the bot questions and run load tests as test customers on the chosen page only. It opens nothing else.</>
+          )}
         </p>
         <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
           Call limit (optional)
