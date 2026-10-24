@@ -31,13 +31,6 @@ const PULSE_ICON = (active) => (
   </svg>
 );
 
-const TESTER_ICON = (active) => (
-  <svg className={active ? "text-brand-500 dark:text-brand-400" : "text-gray-500 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300"} width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <path d="M9 3h6M10 3v6.2L5.6 17.4A2 2 0 007.4 20h9.2a2 2 0 001.8-2.6L14 9.2V3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    <path d="M8 14h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-  </svg>
-);
-
 const MENU_ITEMS = [
   {
     key: "Dashboard",
@@ -390,25 +383,6 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                           {PULSE_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             System Monitor
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
-                )}
-                {isAdmin && (
-                  <li>
-                    <NavLink
-                      to="/admin/tester"
-                      className={({ isActive }) =>
-                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {TESTER_ICON(isActive)}
-                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            Test Lab
                           </span>
                         </>
                       )}

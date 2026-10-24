@@ -1,4 +1,4 @@
-import { Navigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import Layout from "../../../components/Layout";
 import OverviewTab from "./OverviewTab";
 import WorkersTab from "./WorkersTab";
@@ -23,8 +23,6 @@ const TABS = [
 
 export default function SystemMonitor() {
   const [params, setParams] = useSearchParams();
-  // The Bot Tester used to be a tab here; old links go to its own page.
-  if (params.get("tab") === "tester") return <Navigate to="/admin/tester" replace />;
   const tab = TABS.some(([k]) => k === params.get("tab")) ? params.get("tab") : "overview";
   const rid = params.get("rid") || "";
 
