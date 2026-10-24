@@ -5,5 +5,3 @@ package-lock.json
 *.local
 .env
 
-deploy.log
-.deploy_failed_commit
