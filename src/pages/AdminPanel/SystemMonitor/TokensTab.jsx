@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  createOpsToken, deleteOpsToken, fetchOpsTokenAccessLog, fetchOpsTokens, fetchTesterPages, regenerateOpsToken, revokeOpsToken,
+  createOpsToken, deleteOpsToken, fetchOpsTokenAccessLog, fetchOpsTokens, fetchTokenPages, regenerateOpsToken, revokeOpsToken,
 } from "../../../api";
 import { useAuthGuard } from "../../../hooks/useAuthGuard";
 import KebabMenu from "../../../components/KebabMenu";
@@ -11,7 +11,6 @@ import { ErrorAlert } from "../../../components/Alert";
 import { copyText } from "../../../utils/copyText";
 import { Card, Skeleton, btnGhost, btnPrimary, fmtAgo, fmtLeft, fmtTime, inputCls } from "./ui";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 export const HOUR_CHOICES = [1, 3, 6, 12, 24];
 
 const STATUS = {
@@ -29,7 +28,7 @@ export default function TokensTab() {
   );
 }
 
-// ── Bot Tester access tokens: until when (hours) and how many calls ────────
+// ── Access tokens: one page, a few hours ───────────────────────────────────
 
 function AccessTokens() {
   const qc = useQueryClient();
@@ -81,7 +80,7 @@ function AccessTokens() {
   return (
     <Card
       title="Access tokens"
-      subtitle="Tokens for live testing. A token is bound to one page and lets Claude ask the bot questions and run load tests as a test customer on that page only, for a few hours, optionally for a limited number of calls. Nothing goes to Meta and no real customer is touched. A token can do nothing else: it cannot read logs or errors and cannot log in to the admin panel. Share server errors and logs with Claude directly."
+      subtitle="A token is bound to one page and lives for a few hours. QA lets Claude test the bot and read the admin panel and that page's panel; Tester lets it test the bot only. Neither can change real customers, passwords, billing or Meta settings."
       action={<button className={btnPrimary} onClick={() => setCreating(true)}>+ New token</button>}
     >
       {isLoading ? <Skeleton rows={3} /> : error ? (
@@ -112,7 +111,7 @@ function AccessTokens() {
                     <span data-testid="token-scope">{t.scope === "qa" ? "QA" : "Tester"}</span>
                     <span className="block text-slate-400">{t.ttl_hours} h token</span>
                     <span className="block text-slate-400">
-                      {t.max_calls != null ? `${t.calls_used} of ${t.max_calls} calls` : `${t.calls_used} calls · no limit`}
+                      {t.calls_used} calls
                     </span>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">
@@ -160,7 +159,7 @@ function AccessTokens() {
             { label: "Status", value: auditFor.status },
             { label: "Scope", value: auditFor.scope === "qa" ? "QA (bot tests + panels, test data only)" : "Tester (bot tests only)" },
             { label: "Page", value: auditFor.page_name || "Any page (old token)" },
-            { label: "Calls", value: auditFor.max_calls != null ? `${auditFor.calls_used} of ${auditFor.max_calls} used` : `${auditFor.calls_used} used (no limit)` },
+            { label: "Calls", value: `${auditFor.calls_used}` },
             { label: "Lifetime", value: `${auditFor.ttl_hours} hours` },
             { label: "Created", value: fmtTime(auditFor.created_at) },
             { label: "Expires", value: `${fmtTime(auditFor.expires_at)} (${fmtLeft(auditFor.expires_at)})` },
@@ -205,13 +204,11 @@ function AccessTokens() {
 function CreateTokenModal({ onClose, onCreated }) {
   const [name, setName] = useState("");
   const [hours, setHours] = useState(6);
-  const [maxCalls, setMaxCalls] = useState("");
-  const [term, setTerm] = useState("");
   const [pageId, setPageId] = useState("");
   const [scope, setScope] = useState("qa");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
-  const pagesQ = useQuery({ queryKey: ["token_pages", term], queryFn: () => fetchTesterPages(term) });
+  const pagesQ = useQuery({ queryKey: ["token_pages"], queryFn: fetchTokenPages });
   const pageChoices = pagesQ.data?.items || [];
 
   async function submit(e) {
@@ -220,7 +217,6 @@ function CreateTokenModal({ onClose, onCreated }) {
     try {
       const res = await createOpsToken({
         name: name.trim(), scope, expires_in_hours: hours, page_id: pageId,
-        ...(maxCalls ? { max_calls: Number(maxCalls) } : {}),
       });
       onCreated(res.data);
     } catch (e2) {
@@ -237,16 +233,13 @@ function CreateTokenModal({ onClose, onCreated }) {
           Name
           <input autoFocus required maxLength={100} className={`${inputCls} mt-1 w-full`} placeholder="e.g. Claude" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
-        <div className="space-y-2">
-          <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
-            Page this token may test
-            <input className={`${inputCls} mt-1 w-full`} placeholder="Search by page name" value={term} onChange={(e) => setTerm(e.target.value)} />
-          </label>
-          <select required data-testid="token-page" className={`${inputCls} w-full`} value={pageId} onChange={(e) => setPageId(e.target.value)}>
+        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+          Page
+          <select required data-testid="token-page" className={`${inputCls} mt-1 w-full`} value={pageId} onChange={(e) => setPageId(e.target.value)}>
             <option value="">{pagesQ.isLoading ? "Loading…" : "Choose a page"}</option>
             {pageChoices.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-        </div>
+        </label>
         <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
           Access
           <select data-testid="token-scope-select" className={`${inputCls} mt-1 w-full`} value={scope} onChange={(e) => setScope(e.target.value)}>
@@ -261,11 +254,6 @@ function CreateTokenModal({ onClose, onCreated }) {
             <><strong>Tester token</strong> — lets Claude ask the bot questions and run load tests as test customers on the chosen page only. It opens nothing else.</>
           )}
         </p>
-        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
-          Call limit (optional)
-          <input type="number" min={1} max={1000} className={`${inputCls} mt-1 w-full`} placeholder="e.g. 30 — leave empty for no limit"
-            value={maxCalls} onChange={(e) => setMaxCalls(e.target.value)} />
-        </label>
         <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
           Expires after
           <select className={`${inputCls} mt-1 w-full`} value={hours} onChange={(e) => setHours(Number(e.target.value))}>
@@ -295,12 +283,6 @@ function ShowOnce({ token }) {
       <div className="flex items-center gap-2">
         <code data-testid="new-token" className="flex-1 break-all rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 font-mono text-xs text-slate-800 dark:text-slate-200">{token}</code>
         <button className={btnGhost} onClick={copy}>{copied ? "Copied" : "Copy"}</button>
-      </div>
-      <div>
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">Give this token to Claude with the page and the message to test</p>
-        <code className="block break-all rounded-xl bg-slate-950 px-3 py-2 font-mono text-[11px] text-slate-200">
-          curl -H "Authorization: Bearer {token}" {API}/api/ops/tester/pages?q=
-        </code>
       </div>
     </div>
   );
