@@ -25,7 +25,6 @@ import AdminProfile from "./pages/AdminPanel/AdminProfile";
 import AdminTtfv from "./pages/AdminPanel/AdminTtfv";
 import AdminLegalPages from "./pages/AdminPanel/AdminLegalPages";
 import SystemMonitor from "./pages/AdminPanel/SystemMonitor";
-import BotTester from "./pages/AdminPanel/BotTester";
 import PageLogin from "./pages/PagePanel/PageLogin";
 import PageOrders from "./pages/PagePanel/PageOrders";
 import FlaggedCustomers from "./pages/PagePanel/FlaggedCustomers";
@@ -178,7 +177,6 @@ export default function App() {
         <Route path="/admin/settings" element={<Navigate to="/admin/system?tab=server" replace />} />
         <Route path="/admin/legal" element={<ProtectedRoute><AdminLegalPages /></ProtectedRoute>} />
         <Route path="/admin/system" element={<ProtectedRoute><SystemMonitor /></ProtectedRoute>} />
-        <Route path="/admin/tester" element={<ProtectedRoute><BotTester /></ProtectedRoute>} />
         {/* All /page/* routes — token validated once by PageAuthLayout */}
         <Route element={<PageAuthLayout />}>
           {/* Business info setup — open once authenticated (no business-gate here) */}
