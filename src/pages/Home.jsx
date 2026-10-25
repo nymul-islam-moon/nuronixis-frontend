@@ -86,16 +86,6 @@ const STEPS = [
   },
 ];
 
-function FeatureIcon({ children }) {
-  return (
-    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-brand-500/20 to-indigo-500/20 ring-1 ring-brand-500/20 flex items-center justify-center text-brand-600 dark:text-brand-300 shrink-0">
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        {children}
-      </svg>
-    </div>
-  );
-}
-
 function fmtBdt(n) {
   return `৳${(n ?? 0).toLocaleString("en-BD")}`;
 }
@@ -117,112 +107,37 @@ function PricingSection() {
   if (isLoading || isError || !plans || plans.length === 0) {
     return null; // no plans configured yet, or the request failed — don't show a broken section
   }
-
   return (
-    <section id="pricing" className="scroll-mt-20">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-            Simple pricing. No surprises.
-          </h2>
-          <p className="mt-3 text-sm sm:text-base text-gray-500 dark:text-gray-400">
-            Fixed monthly price. Server, AI, unlimited messages, and everything you need to sell. Pick a plan and go.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
+    <section id="pricing" className="scroll-mt-20 border-y-2 border-[var(--ink)]">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+        <p className="nx-tag">04 — Pricing</p>
+        <h2 className="mt-3 text-3xl sm:text-5xl font-black tracking-tight">Simple pricing. <span className="nx-mark">No surprises.</span></h2>
+        <p className="mt-4 max-w-2xl text-base text-[var(--muted)]">
+          Fixed monthly price. Server, AI, unlimited messages, and everything you need to sell. Pick a plan and go.
+        </p>
+        <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
           {plans.map((p) => (
-            <div
-              key={p.code}
-              className="glass glass-hover group relative rounded-3xl p-8 flex flex-col overflow-hidden"
-            >
-
-              <div className="relative z-10">
-                {/* Plan name */}
-                <h3 className="text-lg font-bold text-gray-900 dark:text-white tracking-tight">
-                  {p.name}
-                </h3>
-
-                {/* Price */}
-                <div className="mt-4 flex items-baseline gap-2">
-                  <span className="text-4xl font-black text-gray-900 dark:text-white">
-                    {fmtBdt(p.price_bdt)}
-                  </span>
-                  <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
-                    / {p.duration_days} days
-                  </span>
-                </div>
-
-                {/* Description */}
-                {p.description && (
-                  <p className="mt-3 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
-                    {p.description}
-                  </p>
-                )}
-
-                {/* Features list */}
-                <ul className="mt-7 space-y-4 flex-1">
-                  <li className="flex items-start gap-3">
-                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center mt-0.5">
-                      <span className="text-xs font-bold text-brand-600 dark:text-brand-400">✓</span>
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                        Message Capacity
-                      </p>
-                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-                        Up to {fmtN(p.base_messages)} messages per cycle
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center mt-0.5">
-                      <span className="text-xs font-bold text-brand-600 dark:text-brand-400">✓</span>
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                        Response Speed
-                      </p>
-                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-                        ⚡ Instant AI replies, 24/7
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center mt-0.5">
-                      <span className="text-xs font-bold text-brand-600 dark:text-brand-400">✓</span>
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                        Product Catalog
-                      </p>
-                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-                        Manage up to {fmtN(p.max_products)} products
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center mt-0.5">
-                      <span className="text-xs font-bold text-brand-600 dark:text-brand-400">✓</span>
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                        Server Access
-                      </p>
-                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-                        {p.duration_days} days of 24/7 automation
-                      </p>
-                    </div>
-                  </li>
-                </ul>
-
-                {/* CTA Button */}
-                <Link
-                  to="/page/login"
-                  className="brand-btn mt-8 w-full"
-                >
-                  Get Started
-                </Link>
+            <div key={p.code} className="nx-card flex flex-col p-7">
+              <h3 className="text-lg font-black">{p.name}</h3>
+              <div className="mt-4 flex items-baseline gap-2">
+                <span className="text-5xl font-black tracking-tight">{fmtBdt(p.price_bdt)}</span>
+                <span className="text-sm font-semibold text-[var(--muted)]">/ {p.duration_days} days</span>
               </div>
+              {p.description && <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">{p.description}</p>}
+              <ul className="mt-6 flex-1 space-y-3 border-t-2 border-dashed border-[var(--ink)]/30 pt-6 text-sm">
+                {[
+                  `Up to ${fmtN(p.base_messages)} messages per cycle`,
+                  "Instant AI replies, 24/7",
+                  `Manage up to ${fmtN(p.max_products)} products`,
+                  `${p.duration_days} days of 24/7 automation`,
+                ].map((t) => (
+                  <li key={t} className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 border-[var(--ink)] bg-[var(--spark)] text-[11px] font-black text-black">✓</span>
+                    <span className="font-semibold">{t}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link to="/page/login" className="nx-btn mt-8 w-full">Get started</Link>
             </div>
           ))}
         </div>
@@ -231,35 +146,83 @@ function PricingSection() {
   );
 }
 
+
+const MARQUEE = ["Bangla", "English", "Banglish", "bKash", "Nagad", "Cash on delivery", "Messenger", "24/7", "Orders to your dashboard", "You stay in control"];
+
+// A looping, CSS-only demo conversation: what the customer types, what the assistant does.
+function ChatDemo() {
+  const them = "nx-msg max-w-[82%] rounded-2xl rounded-bl-md border-2 border-[var(--ink)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold";
+  const me = "nx-msg ml-auto max-w-[82%] rounded-2xl rounded-br-md border-2 border-[var(--ink)] bg-[var(--signal)] px-4 py-2.5 text-sm font-semibold text-white";
+  return (
+    <div className="nx-card relative mx-auto w-full max-w-sm overflow-hidden p-0" aria-label="Demo conversation">
+      <div className="flex items-center gap-3 border-b-2 border-[var(--ink)] bg-[var(--spark)] px-4 py-3 text-black">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-black bg-white text-sm font-black">N</span>
+        <div className="leading-tight">
+          <p className="text-sm font-black">Your Page</p>
+          <p className="text-[11px] font-semibold opacity-70">Active now · replies instantly</p>
+        </div>
+        <span className="ml-auto rounded-full border-2 border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-wider">demo</span>
+      </div>
+      <div className="flex min-h-[26rem] flex-col gap-3 bg-[var(--paper)] p-4">
+        <div className={me} style={{ "--d": "0.4s" }}>bhai miniket chal ache?</div>
+        <div className={them} style={{ "--d": "1.6s" }}>
+          জি আছে! 🌾<br />
+          <span className="mt-1 block rounded-xl border-2 border-dashed border-[var(--ink)] p-2 text-xs">
+            Miniket Rice Premium 5kg<br /><b>৳370</b> <s className="opacity-50">৳390</s> · In stock ✅
+          </span>
+        </div>
+        <div className={me} style={{ "--d": "3s" }}>2 ta dao</div>
+        <div className={them} style={{ "--d": "4.2s" }}>কার্টে যোগ করতে লিখুন:<br /><b className="font-mono text-xs">Miniket Rice Premium 5kg (2)</b></div>
+        <div className={me} style={{ "--d": "5.6s" }}>Place Order</div>
+        <div className={them} style={{ "--d": "6.8s" }}>ফর্মটি পূরণ করে পাঠান 📝 Name, phone, address, payment…</div>
+        <div className={`${them} !border-[var(--ink)] !bg-[var(--spark)] !text-black`} style={{ "--d": "8.4s" }}>
+          ধন্যবাদ! 🙏 অর্ডার পেয়েছি ✅ <b>#4821 7392 05</b>
+        </div>
+        <div className="nx-msg nx-typing mt-auto text-[11px] font-semibold text-[var(--muted)]" style={{ "--d": "9.4s" }}>
+          Owner confirms the payment in the dashboard <span /><span /><span />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SectionHead({ tag, title, body }) {
+  return (
+    <div className="max-w-3xl">
+      <p className="nx-tag">{tag}</p>
+      <h2 className="mt-3 text-3xl sm:text-5xl font-black tracking-tight leading-[1.05]">{title}</h2>
+      {body && <p className="mt-4 text-base text-[var(--muted)]">{body}</p>}
+    </div>
+  );
+}
+
+const BENTO = ["lg:col-span-2", "", "", "lg:col-span-2", "", "lg:col-span-2"];
+
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="home-bg relative min-h-screen overflow-x-hidden">
-      <div className="relative">
+    <div className="nx min-h-screen overflow-x-hidden font-sans">
       {/* Header — section links on desktop; a sidebar drawer on phones. */}
-      <header className="glass sticky top-0 z-30 border-x-0 border-t-0 shadow-sm">
+      <header className="sticky top-0 z-30 border-b-2 border-[var(--ink)] bg-[var(--paper)]/95 backdrop-blur-sm">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
           <a href="#top" className="flex items-center gap-3">
-            <BrandLogo className="w-10 h-10 rounded-full shadow-sm" />
-            <span className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">{APP_NAME}</span>
+            <BrandLogo className="h-10 w-10 rounded-xl border-2 border-[var(--ink)]" />
+            <span className="text-xl font-black tracking-tight">{APP_NAME}</span>
           </a>
           <nav className="hidden md:flex items-center gap-1">
             {NAV_LINKS.map((l) => (
-              <a
-                key={l.href}
-                href={l.href}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-white/70 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
-              >
+              <a key={l.href} href={l.href} className="rounded-lg px-3 py-2 text-sm font-bold hover:bg-[var(--spark)] hover:text-black transition-colors">
                 {l.label}
               </a>
             ))}
           </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <Link to="/page/login" className="nx-btn hidden sm:inline-flex !py-2">Get started</Link>
             <button
               onClick={() => setMenuOpen(true)}
-              className="glass md:hidden flex h-10 w-10 items-center justify-center rounded-lg text-gray-600 dark:text-gray-300"
+              className="md:hidden flex h-10 w-10 items-center justify-center rounded-lg border-2 border-[var(--ink)]"
               aria-label="Open menu"
             >
               <svg className="fill-current" width="22" height="22" viewBox="0 0 24 24">
@@ -271,210 +234,155 @@ export default function Home() {
       </header>
 
       {/* Phone sidebar drawer */}
-      {menuOpen && (
-        <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm md:hidden" onClick={() => setMenuOpen(false)} />
-      )}
+      {menuOpen && <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={() => setMenuOpen(false)} />}
       <aside
-        className={`fixed left-0 top-0 z-50 glass flex h-full w-[280px] max-w-[85vw] flex-col !bg-white/80 transition-transform duration-300 ease-in-out dark:!bg-gray-900/80 md:hidden ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={`nx fixed left-0 top-0 z-50 flex h-full w-[280px] max-w-[85vw] flex-col border-r-2 border-[var(--ink)] transition-transform duration-300 ease-in-out md:hidden ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}
         aria-hidden={!menuOpen}
       >
-        <div className="flex items-center justify-between border-b border-white/60 px-5 py-4 dark:border-white/10">
+        <div className="flex items-center justify-between border-b-2 border-[var(--ink)] px-5 py-4">
           <div className="flex items-center gap-2">
-            <BrandLogo className="w-9 h-9 rounded-full" />
-            <span className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">{APP_NAME}</span>
+            <BrandLogo className="h-9 w-9 rounded-xl border-2 border-[var(--ink)]" />
+            <span className="text-lg font-black tracking-tight">{APP_NAME}</span>
           </div>
-          <button
-            onClick={() => setMenuOpen(false)}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5"
-            aria-label="Close menu"
-          >
-            <svg className="fill-current" width="20" height="20" viewBox="0 0 24 24">
+          <button onClick={() => setMenuOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg border-2 border-[var(--ink)]" aria-label="Close menu">
+            <svg className="fill-current" width="18" height="18" viewBox="0 0 24 24">
               <path fillRule="evenodd" clipRule="evenodd" d="M6.22 7.28a.75.75 0 0 1 1.06-1.06L12 10.94l4.72-4.72a.75.75 0 1 1 1.06 1.06L13.06 12l4.72 4.72a.75.75 0 1 1-1.06 1.06L12 13.06l-4.72 4.72a.75.75 0 0 1-1.06-1.06L10.94 12 6.22 7.28Z" />
             </svg>
           </button>
         </div>
         <nav className="flex flex-col gap-1 p-4">
-          <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-gray-400">Menu</p>
           {NAV_LINKS.map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              onClick={() => setMenuOpen(false)}
-              className="rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-white/70 dark:text-gray-300 dark:hover:bg-white/10"
-            >
+            <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-3 text-base font-bold hover:bg-[var(--spark)] hover:text-black">
               {l.label}
             </a>
           ))}
+          <Link to="/page/login" className="nx-btn mt-4">Get started</Link>
         </nav>
       </aside>
 
       {/* Hero */}
-      <section id="top" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-24 pb-16 text-center scroll-mt-20">
-        <span className="glass inline-flex items-center gap-1.5 rounded-full text-balance px-4 py-1.5 text-xs font-medium text-brand-700 dark:text-brand-300 mb-6">
-          Everything on Meta. No separate websites. No multiple panels.
-        </span>
-        <h1 className="text-[2.1rem] sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-gray-900 dark:text-white leading-tight">
-          Sell on Messenger.<br className="hidden sm:block" />{" "}
-          <span className="bg-gradient-to-r from-brand-500 via-indigo-500 to-fuchsia-500 bg-clip-text text-transparent">Grow your business.</span>
-        </h1>
-        <p className="mt-6 text-base sm:text-lg text-gray-500 dark:text-gray-400 max-w-2xl mx-auto">
-          One platform. One place. Your customers message, our AI handles the sale. You focus on what matters — growing your business. No websites. No dashboards scattered everywhere. Just {APP_NAME}.
-        </p>
-        <div className="mt-9 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-xs sm:max-w-none mx-auto">
-          <Link
-            to="/page/login"
-            className="brand-btn"
-          >
-            Get Started
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-            </svg>
-          </Link>
-          <a
-            href="#how-it-works"
-            className="glass-btn"
-          >
-            See how it works
-          </a>
+      <section id="top" className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-16 lg:grid-cols-[1.15fr_0.85fr] scroll-mt-20">
+        <div>
+          <p className="nx-tag">AI sales assistant · for Facebook Pages</p>
+          <h1 className="mt-5 text-[2.6rem] sm:text-6xl lg:text-7xl font-black leading-[0.98] tracking-tight">
+            Your Page gets a <span className="nx-mark">sales brain.</span>
+          </h1>
+          <p className="mt-7 max-w-xl text-lg text-[var(--muted)]">
+            Customers message in Bangla, English or Banglish. {APP_NAME} finds the product, answers, takes the order on Messenger — and you just confirm the payment. No website. No scattered panels.
+          </p>
+          <div className="mt-9 flex flex-col sm:flex-row gap-4">
+            <Link to="/page/login" className="nx-btn">
+              Get started
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+            </Link>
+            <a href="#how-it-works" className="nx-btn nx-btn-ghost">See how it works</a>
+          </div>
+          <p className="mt-6 text-sm font-semibold text-[var(--muted)]">Everything on Meta · AI never touches your money · you confirm every order.</p>
         </div>
+        <ChatDemo />
       </section>
 
-      {/* Feature grid */}
-      <section id="features" className="scroll-mt-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-            One platform. Everything you need.
-          </h2>
-          <p className="mt-3 text-sm sm:text-base text-gray-500 dark:text-gray-400">
-            No separate e-commerce websites. No multiple panels to manage. Sell on Meta. Keep it simple.
-          </p>
+      {/* Scrolling strip */}
+      <div className="overflow-hidden border-y-2 border-[var(--ink)] bg-[var(--block)] py-3 text-[var(--block-fg)]" aria-hidden="true">
+        <div className="nx-marquee">
+          {[...MARQUEE, ...MARQUEE].map((w, i) => (
+            <span key={i} className="mx-6 flex items-center gap-6 whitespace-nowrap text-lg font-black uppercase tracking-wide">
+              {w}<span className="text-[var(--spark)]">✦</span>
+            </span>
+          ))}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {FEATURES.map((f) => (
-            <div
-              key={f.title}
-              className="glass glass-hover rounded-2xl p-6"
-            >
-              <FeatureIcon>{f.icon}</FeatureIcon>
-              <h3 className="mt-4 text-sm font-semibold text-gray-900 dark:text-white">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-gray-500 dark:text-gray-400">{f.body}</p>
+      </div>
+
+      {/* Feature bento */}
+      <section id="features" className="scroll-mt-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+        <SectionHead tag="01 — Features" title={<>One platform. <span className="nx-mark">Everything</span> you need.</>}
+          body="No separate e-commerce websites. No multiple panels to manage. Sell on Meta. Keep it simple." />
+        <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((f, i) => (
+            <div key={f.title} className={`nx-card p-6 ${BENTO[i] || ""}`}>
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-[var(--ink)] bg-[var(--spark)] text-black">
+                <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">{f.icon}</svg>
+              </div>
+              <h3 className="mt-5 text-lg font-black leading-tight">{f.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">{f.body}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* How it works */}
-      <section id="how-it-works" className="scroll-mt-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-              From connection to first sale
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-gray-500 dark:text-gray-400">
-              Get up and selling in minutes, not months. Four simple steps.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {STEPS.map((s) => (
-              <div key={s.n} className="glass glass-hover relative rounded-2xl p-6">
-                <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-brand-500 to-indigo-600 text-white text-sm font-bold flex items-center justify-center shadow-lg shadow-brand-500/30">
-                  {s.n}
-                </div>
-                <h3 className="mt-4 text-sm font-semibold text-gray-900 dark:text-white">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-gray-500 dark:text-gray-400">{s.body}</p>
-              </div>
+      {/* How it works — a connected trail of nodes */}
+      <section id="how-it-works" className="scroll-mt-20 border-y-2 border-[var(--ink)] bg-[var(--card)]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+          <SectionHead tag="02 — How it works" title={<>From connection to <span className="nx-mark">first sale.</span></>}
+            body="Get up and selling in minutes, not months. Four simple steps." />
+          <ol className="relative mt-14 space-y-10 border-l-[3px] border-dashed border-[var(--ink)] pl-8 sm:pl-12">
+            {STEPS.map((st) => (
+              <li key={st.n} className="relative">
+                <span className="absolute -left-[3.15rem] sm:-left-[4.1rem] top-0 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[var(--ink)] bg-[var(--spark)] text-lg font-black text-black shadow-[3px_3px_0_var(--ink)]">
+                  {st.n}
+                </span>
+                <h3 className="text-xl sm:text-2xl font-black">{st.title}</h3>
+                <p className="mt-2 max-w-2xl text-base leading-relaxed text-[var(--muted)]">{st.body}</p>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </section>
 
       {/* Pricing */}
       <PricingSection />
 
-      {/* Why Nuronixis */}
-      <section id="why" className="scroll-mt-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-            Why {APP_NAME}?
-          </h2>
-          <p className="mt-3 text-sm sm:text-base text-gray-500 dark:text-gray-400">
-            The name says it all. Like a brain controls your entire body automatically, {APP_NAME} controls your entire business from one place.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-          <div className="glass glass-hover rounded-2xl p-6">
-            <div className="text-4xl mb-4">🧠</div>
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">One Brain (Dashboard)</h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Your dashboard is the brain. Everything flows through it. Orders, inventory, customers, growth — all visible in one place.
-            </p>
-          </div>
-          <div className="glass glass-hover rounded-2xl p-6">
-            <div className="text-4xl mb-4">⚡</div>
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">Automatic Neurons (AI)</h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Like neurons firing automatically, our AI handles customer messages, product searches, and order collection 24/7 without you.
-            </p>
-          </div>
-          <div className="glass glass-hover rounded-2xl p-6">
-            <div className="text-4xl mb-4">💪</div>
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">Full Body (Business)</h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Sales, customer service, order management, growth — your entire business operates automatically, like a healthy nervous system.
-            </p>
-          </div>
+      {/* Why */}
+      <section id="why" className="scroll-mt-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+        <SectionHead tag="03 — The name" title={<>Why <span className="nx-mark">{APP_NAME}?</span></>}
+          body={`Like a brain controls your whole body automatically, ${APP_NAME} controls your whole business from one place.`} />
+        <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
+          {[
+            ["01", "One brain", "Your dashboard is the brain. Orders, inventory, customers, growth — all visible in one place."],
+            ["02", "Automatic neurons", "Our AI handles customer messages, product searches and order collection 24/7, without you."],
+            ["03", "A whole body", "Sales, customer service, order management, growth — your business runs like a healthy nervous system."],
+          ].map(([n, t, b]) => (
+            <div key={n} className="nx-card p-7">
+              <span className="font-mono text-6xl font-black leading-none text-transparent [-webkit-text-stroke:2px_var(--ink)]">{n}</span>
+              <h3 className="mt-5 text-xl font-black">{t}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">{b}</p>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* Trust / control strip */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-        <div className="glass relative overflow-hidden rounded-3xl px-6 sm:px-12 py-12 sm:py-14 text-center">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-            Built for your growth, not our profit
+      {/* Call to action */}
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
+        <div className="relative overflow-hidden rounded-[1.75rem] border-2 border-[var(--ink)] bg-[var(--block)] px-6 py-14 text-center text-[var(--block-fg)] shadow-[8px_8px_0_var(--spark)] sm:px-12">
+          <h2 className="mx-auto max-w-3xl text-3xl sm:text-5xl font-black leading-[1.05] tracking-tight">
+            Built for your growth, <span className="text-[var(--spark)]">not our profit.</span>
           </h2>
-          <p className="mt-4 text-sm sm:text-base text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            We automate the repetitive work so you can focus on what really matters — understanding your customers, improving products, and growing your business. Every sale, every decision stays in your control.
+          <p className="mx-auto mt-5 max-w-2xl text-base opacity-80">
+            We automate the repetitive work so you can focus on your customers and products. Every sale, every decision stays in your control.
           </p>
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              to="/page/login"
-              className="brand-btn"
-            >
-              Join now. It takes 5 minutes.
-            </Link>
-          </div>
+          <Link to="/page/login" className="nx-btn mt-8 !border-[var(--block-fg)] !shadow-[4px_4px_0_var(--block-fg)]">Join now. It takes 5 minutes.</Link>
         </div>
       </section>
 
-      {/* Contact / Messenger Section */}
-      <section id="contact" className="scroll-mt-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-        <div className="text-center max-w-2xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-            Have Questions?
-          </h2>
-          <p className="mt-3 text-sm sm:text-base text-gray-500 dark:text-gray-400">
-            Want to join {APP_NAME}? Have a question about pricing or features? Reach out to us directly on Messenger.
-          </p>
-          <div className="mt-8">
-            <a
-              href={SUPPORT_PAGE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="brand-btn px-8 py-4"
-            >
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z" />
-              </svg>
-              Message us on Messenger
-            </a>
+      {/* Contact */}
+      <section id="contact" className="scroll-mt-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pb-20">
+        <div className="nx-card flex flex-col items-start gap-6 p-8 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="nx-tag">05 — Contact</p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-black">Have questions?</h2>
+            <p className="mt-2 max-w-xl text-sm text-[var(--muted)]">
+              Want to join {APP_NAME}? Ask about pricing or features — message us directly on Messenger.
+            </p>
+            <CompanyBlock className="mt-4" />
           </div>
-          <CompanyBlock className="mt-8" />
+          <a href={SUPPORT_PAGE_URL} target="_blank" rel="noopener noreferrer" className="nx-btn shrink-0">
+            <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3Zm.9 11.2-2.3-2.4-4.4 2.4 4.9-5.1 2.3 2.4 4.3-2.4-4.8 5.1Z" /></svg>
+            Message us on Messenger
+          </a>
         </div>
       </section>
 
-      {/* Footer */}
       <HomeFooter navLinks={NAV_LINKS} />
-      </div>
     </div>
   );
 }
