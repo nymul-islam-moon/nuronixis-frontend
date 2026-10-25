@@ -212,7 +212,7 @@ export default function Home() {
   }, [hash]);
 
   return (
-    <div className="nx min-h-screen overflow-x-hidden pb-24 font-sans lg:pb-0">
+    <div className="nx min-h-screen overflow-x-clip font-sans">
       {/* Header — section links on desktop; on phones a slim bar (the tabs are at the bottom). */}
       <header className="sticky top-0 z-30 border-b-2 border-[var(--ink)] bg-[var(--paper)]/95 backdrop-blur-sm">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
@@ -233,8 +233,6 @@ export default function Home() {
           </div>
         </div>
       </header>
-
-      <MobileTabs hasPricing={hasPricing} onHome />
 
       {/* Hero */}
       <section id="top" className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-16 lg:grid-cols-[1.15fr_0.85fr] scroll-mt-20">
@@ -359,6 +357,7 @@ export default function Home() {
       </section>
 
       <HomeFooter navLinks={NAV_LINKS} />
+      <MobileTabs hasPricing={hasPricing} onHome />
     </div>
   );
 }
