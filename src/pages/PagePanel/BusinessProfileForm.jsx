@@ -595,7 +595,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
                       Remember returning customers
                     </label>
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      After you approve an order, save the customer's name, phone and address so they don't retype them next time. Up to 1,000 customers; the oldest are removed first. You can remove them any time in Saved customers.
+                      When you approve an order, save the customer's name, phone and address so they don't retype them next time. Turn it off and nothing is saved.
                     </p>
                   </div>
                   <button
