@@ -16,7 +16,8 @@ const TABS = [
   { id: "contact", label: "Contact" },
 ];
 
-// Phones and tablets: a bottom tab bar in the thumb zone, the same on every public page.
+// Phones and tablets: a bottom tab bar in the thumb zone (sticky at the end of the page, so it stays
+// on screen while scrolling and sits below the footer at the very end, never over it), the same on every public page.
 // On the home page (`onHome`) it scrolls and highlights the section on screen; on the other
 // pages each tab is a link to that section of the home page.
 export default function MobileTabs({ hasPricing, onHome = false }) {
@@ -42,7 +43,7 @@ export default function MobileTabs({ hasPricing, onHome = false }) {
   return (
     <nav
       aria-label="Page sections"
-      className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t-2 border-[var(--ink)] bg-[var(--card)] px-2 pt-1.5 lg:hidden"
+      className="sticky bottom-0 z-30 flex gap-1 border-t-2 border-[var(--ink)] bg-[var(--card)] px-2 pt-1.5 lg:hidden"
       style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
     >
       {tabs.map((t) => {
