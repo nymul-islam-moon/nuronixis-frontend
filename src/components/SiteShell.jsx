@@ -1,7 +1,10 @@
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { fetchPublicPlans } from "../api";
 import ThemeToggle from "./ThemeToggle";
 import BrandLogo from "./BrandLogo";
 import HomeFooter from "./HomeFooter";
+import MobileTabs from "./MobileTabs";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -17,8 +20,9 @@ const HOME_LINKS = [
 /** Page frame for the public text pages (Privacy Policy, Terms, Data Deletion): the home page's
  *  "Messenger ink" header and footer around the page content. */
 export default function SiteShell({ children }) {
+  const { data: plans } = useQuery({ queryKey: ["public_plans"], queryFn: fetchPublicPlans, staleTime: 5 * 60_000 });
   return (
-    <div className="nx flex min-h-screen flex-col overflow-x-hidden font-sans">
+    <div className="nx flex min-h-screen flex-col overflow-x-hidden pb-24 font-sans lg:pb-0">
       <header className="sticky top-0 z-30 border-b-2 border-[var(--ink)] bg-[var(--paper)]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-3">
@@ -35,6 +39,7 @@ export default function SiteShell({ children }) {
       </header>
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">{children}</main>
       <HomeFooter navLinks={HOME_LINKS} />
+      <MobileTabs hasPricing={!!plans?.length} />
     </div>
   );
 }
