@@ -10,39 +10,41 @@
 
 @layer components {
   /* ── Glassmorphism (home page) ── */
-  /* Smooth page backdrop: plain radial gradients (no filter blur, so nothing can tile or clip). */
-  .home-bg {
-    background-color: #f4f6ff;
-    background-image:
-      radial-gradient(60rem 40rem at 8% -5%, rgba(70, 95, 255, 0.20), transparent 70%),
-      radial-gradient(50rem 36rem at 105% 30%, rgba(217, 70, 239, 0.14), transparent 70%),
-      radial-gradient(55rem 38rem at 25% 105%, rgba(34, 211, 238, 0.16), transparent 70%);
+  /* ── "Messenger ink" home page design ── */
+  .nx {
+    --paper: #f5f1e8; --ink: #0e1116; --card: #fffdf7; --muted: #5b6070;
+    --spark: #c6f432; --signal: #465fff; --coral: #ff6b4a;
+    --block: #0e1116; --block-fg: #f5f1e8;
+    background: var(--paper); color: var(--ink);
   }
-  .dark .home-bg {
-    background-color: #070b16;
-    background-image:
-      radial-gradient(60rem 40rem at 8% -5%, rgba(70, 95, 255, 0.22), transparent 70%),
-      radial-gradient(50rem 36rem at 105% 30%, rgba(217, 70, 239, 0.12), transparent 70%),
-      radial-gradient(55rem 38rem at 25% 105%, rgba(34, 211, 238, 0.10), transparent 70%);
+  .dark .nx { --paper: #0b0d12; --ink: #f1ede3; --card: #141821; --muted: #9aa0b4; --block: #1a2030; --block-fg: #f1ede3; }
+  .nx-card {
+    background: var(--card); border: 2px solid var(--ink); border-radius: 1.25rem;
+    box-shadow: 6px 6px 0 var(--ink); transition: transform .18s ease, box-shadow .18s ease;
   }
-  .glass {
-    @apply border border-white/70 bg-white/55 shadow-[0_8px_32px_rgba(70,95,255,0.08)] backdrop-blur-md
-      dark:border-white/10 dark:bg-white/[0.06] dark:shadow-[0_8px_32px_rgba(0,0,0,0.35)];
+  .nx-card:hover { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 var(--ink); }
+  .nx-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border: 2px solid var(--ink);
+    border-radius: .9rem; padding: .8rem 1.4rem; font-weight: 800; font-size: .9rem; color: #0e1116;
+    background: var(--spark); box-shadow: 4px 4px 0 var(--ink); transition: transform .15s ease, box-shadow .15s ease;
   }
-  .glass-hover {
-    @apply transition-all duration-300 hover:-translate-y-1 hover:bg-white/75 hover:shadow-[0_16px_40px_rgba(70,95,255,0.16)]
-      dark:hover:border-white/20 dark:hover:bg-white/10 dark:hover:shadow-[0_16px_40px_rgba(0,0,0,0.45)];
+  .nx-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+  .nx-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  .nx-btn-ghost { background: transparent; color: var(--ink); }
+  .nx-tag { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .nx-mark { background: var(--spark); color: #0e1116; padding: 0 .35em; display: inline-block; transform: rotate(-1.5deg); border-radius: .3rem; }
+  .nx-msg { opacity: 0; animation: nx-pop .5s cubic-bezier(.2,.9,.3,1.2) forwards; animation-delay: var(--d, 0s); }
+  @keyframes nx-pop { from { opacity: 0; transform: translateY(14px) scale(.95); } to { opacity: 1; transform: none; } }
+  .nx-marquee { display: flex; width: max-content; animation: nx-scroll 32s linear infinite; }
+  @keyframes nx-scroll { to { transform: translateX(-50%); } }
+  .nx-typing span { display: inline-block; width: 6px; height: 6px; margin: 0 2px; border-radius: 9999px; background: var(--muted); animation: nx-blink 1.2s infinite; }
+  .nx-typing span:nth-child(2) { animation-delay: .2s; } .nx-typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes nx-blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .nx-msg { opacity: 1; animation: none; } .nx-marquee, .nx-typing span { animation: none; }
+    .nx-card, .nx-btn { transition: none; }
   }
-  .glass-btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/70 bg-white/50 px-6 py-3 text-sm font-semibold
-      text-gray-800 shadow-sm backdrop-blur-md transition-all duration-300 hover:bg-white/80
-      dark:border-white/15 dark:bg-white/[0.07] dark:text-gray-100 dark:hover:bg-white/15;
-  }
-  .brand-btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-indigo-600 px-6 py-3 text-sm
-      font-semibold text-white shadow-lg shadow-brand-500/30 transition-all duration-300 hover:-translate-y-0.5
-      hover:shadow-xl hover:shadow-brand-500/40 active:translate-y-0;
-  }
+
   /* ── Sidebar menu item ── */
   .menu-item {
     @apply relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150;
