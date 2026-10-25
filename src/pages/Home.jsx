@@ -135,9 +135,6 @@ function PricingSection() {
               key={p.code}
               className="glass glass-hover group relative rounded-3xl p-8 flex flex-col overflow-hidden"
             >
-              {/* Gradient background blur effect */}
-              <div className="absolute -top-20 -right-20 w-40 h-40 bg-brand-500/20 rounded-full blur-3xl pointer-events-none group-hover:bg-brand-500/30 transition-colors" />
-              <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
 
               <div className="relative z-10">
                 {/* Plan name */}
@@ -238,14 +235,8 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-brand-25 to-indigo-100 dark:from-gray-950 dark:via-gray-900 dark:to-slate-950">
-      {/* Glass backdrop: soft colour orbs the frosted panels blur */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="absolute -top-40 -left-32 h-[28rem] w-[28rem] rounded-full bg-brand-500/25 blur-3xl dark:bg-brand-500/20" />
-        <div className="absolute top-1/3 -right-40 h-[30rem] w-[30rem] rounded-full bg-fuchsia-400/20 blur-3xl dark:bg-fuchsia-500/10" />
-        <div className="absolute -bottom-40 left-1/4 h-[26rem] w-[26rem] rounded-full bg-cyan-400/20 blur-3xl dark:bg-cyan-500/10" />
-      </div>
-      <div className="relative z-10">
+    <div className="home-bg relative min-h-screen overflow-x-hidden">
+      <div className="relative">
       {/* Header — section links on desktop; a sidebar drawer on phones. */}
       <header className="glass sticky top-0 z-30 border-x-0 border-t-0 shadow-sm">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
@@ -438,8 +429,6 @@ export default function Home() {
       {/* Trust / control strip */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <div className="glass relative overflow-hidden rounded-3xl px-6 sm:px-12 py-12 sm:py-14 text-center">
-          <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-brand-500/25 blur-3xl" />
-          <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-fuchsia-500/20 blur-3xl" />
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
             Built for your growth, not our profit
           </h2>
