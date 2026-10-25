@@ -49,7 +49,7 @@ export default function HomeFooter({ navLinks }) {
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-12">
           <div className="col-span-2 lg:col-span-4">
             <Link to="/" className="inline-flex items-center gap-3">
-              <BrandLogo className="h-10 w-10 rounded-xl border-2 border-[var(--block-fg)]" />
+              <BrandLogo className="h-10 w-14 text-[#8fa0ff]" />
               <span className="text-xl font-black tracking-tight">{company.product_name}</span>
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-relaxed opacity-70">

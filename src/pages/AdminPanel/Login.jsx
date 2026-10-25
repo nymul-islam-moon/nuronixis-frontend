@@ -50,7 +50,7 @@ export default function Login() {
             <div className="flex flex-col items-center text-center space-y-3">
               <div className="relative">
                 <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-brand-500 to-indigo-600 opacity-40 blur-lg" />
-                <BrandLogo className="relative w-20 h-20 rounded-2xl ring-2 ring-white/20 shadow-xl" />
+                <BrandLogo className="relative w-24 h-20 text-[#9aa8ff] drop-shadow-xl" />
               </div>
               <div>
                 <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -165,7 +165,7 @@ export default function Login() {
             {/* Logo Badge */}
             <div className="inline-block relative">
               <div className="absolute -inset-2 rounded-3xl bg-brand-500/30 blur-xl" />
-              <BrandLogo className="relative w-24 h-24 rounded-3xl ring-2 ring-white/20 shadow-2xl mx-auto" />
+              <BrandLogo className="relative w-28 h-24 mx-auto text-[#9aa8ff] drop-shadow-2xl" />
             </div>
 
             <div className="space-y-2">

@@ -207,7 +207,7 @@ export default function Home() {
       <header className="sticky top-0 z-30 border-b-2 border-[var(--ink)] bg-[var(--paper)]/95 backdrop-blur-sm">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
           <a href="#top" className="flex items-center gap-3">
-            <BrandLogo className="h-10 w-10 rounded-xl border-2 border-[var(--ink)]" />
+            <BrandLogo className="h-11 w-16" />
             <span className="text-xl font-black tracking-tight">{APP_NAME}</span>
           </a>
           <nav className="hidden md:flex items-center gap-1">
@@ -241,7 +241,7 @@ export default function Home() {
       >
         <div className="flex items-center justify-between border-b-2 border-[var(--ink)] px-5 py-4">
           <div className="flex items-center gap-2">
-            <BrandLogo className="h-9 w-9 rounded-xl border-2 border-[var(--ink)]" />
+            <BrandLogo className="h-9 w-12" />
             <span className="text-lg font-black tracking-tight">{APP_NAME}</span>
           </div>
           <button onClick={() => setMenuOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg border-2 border-[var(--ink)]" aria-label="Close menu">
