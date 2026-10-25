@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { getDataDeletionStatus } from "../api";
 import SiteShell, { PageTitle, TextCard } from "../components/SiteShell";
-import { APP_NAME, MESSAGE_RETENTION_DAYS } from "../constants/legal";
+import { APP_NAME, MESSAGE_MEMORY_HOURS } from "../constants/legal";
 import { useBranding } from "../hooks/useBranding";
 
-const EFFECTIVE_DATE = "October 23, 2026";
+const EFFECTIVE_DATE = "October 25, 2026";
 
 // Written for Page owners: they are the only people who use and sign in to the app.
 // Deletion works per Page. The email is the company's (Admin → Settings → Company
@@ -46,7 +46,7 @@ function buildSections(company) {
     {
       title: "5. Data deleted automatically",
       body: [
-        `Even without a request, the text of messages is kept for at most ${MESSAGE_RETENTION_DAYS} days after the last message so the assistant can follow the conversation, and order records are deleted 24 hours after the order is placed. This is described in our Privacy Policy.`,
+        `Even without a request, the last few messages of a conversation are kept in memory only (never in a database or on disk) for at most ${MESSAGE_MEMORY_HOURS} hours after the last message so the assistant can follow the conversation, and order records are deleted 24 hours after the order is placed. This is described in our Privacy Policy.`,
       ],
     },
   ];
