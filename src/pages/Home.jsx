@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchPublicPlans } from "../api";
 import ThemeToggle from "../components/ThemeToggle";
 import BrandLogo from "../components/BrandLogo";
 import CompanyBlock from "../components/CompanyBlock";
 import HomeFooter from "../components/HomeFooter";
+import MobileTabs from "../components/MobileTabs";
 import { SUPPORT_PAGE_URL } from "../constants/legal";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
@@ -186,69 +187,6 @@ function ChatDemo() {
   );
 }
 
-const TAB_ICONS = {
-  top: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
-  features: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
-  "how-it-works": "M5 5a2 2 0 100 .01M19 19a2 2 0 100 .01M7 5h6a4 4 0 010 8H9a4 4 0 000 8h8",
-  pricing: "M20 12l-8 8-9-9V4h7l10 8zM8 8h.01",
-  contact: "M4 5h16v11H9l-5 4z",
-};
-const TABS = [
-  { id: "top", label: "Home" },
-  { id: "features", label: "Features" },
-  { id: "how-it-works", label: "Steps" },
-  { id: "pricing", label: "Pricing" },
-  { id: "contact", label: "Contact" },
-];
-
-// Phones only: a bottom tab bar in the thumb zone. The tab of the section on screen is highlighted.
-function MobileTabs({ hasPricing }) {
-  const tabs = TABS.filter((t) => t.id !== "pricing" || hasPricing);
-  const [active, setActive] = useState("top");
-
-  useEffect(() => {
-    if (!("IntersectionObserver" in window)) return undefined;
-    const els = tabs.map((t) => document.getElementById(t.id)).filter(Boolean);
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [hasPricing]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const go = (id) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    setActive(id);
-  };
-
-  return (
-    <nav
-      aria-label="Page sections"
-      className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t-2 border-[var(--ink)] bg-[var(--card)] px-2 pt-1.5 lg:hidden"
-      style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
-    >
-      {tabs.map((t) => {
-        const on = active === t.id;
-        return (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => go(t.id)}
-            aria-current={on ? "true" : undefined}
-            className={`flex min-h-[3.5rem] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-extrabold transition-colors active:scale-95 ${on ? "bg-[var(--spark)] text-black" : "text-[var(--muted)]"}`}
-          >
-            <svg className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-              <path d={TAB_ICONS[t.id]} />
-            </svg>
-            {t.label}
-          </button>
-        );
-      })}
-    </nav>
-  );
-}
-
 function SectionHead({ tag, title, body }) {
   return (
     <div className="max-w-3xl">
@@ -264,6 +202,14 @@ const BENTO = ["lg:col-span-2", "", "", "lg:col-span-2", "", "lg:col-span-2"];
 export default function Home() {
   const { data: plans } = useQuery({ queryKey: ["public_plans"], queryFn: fetchPublicPlans, staleTime: 5 * 60_000 });
   const hasPricing = !!plans?.length;
+  const { hash } = useLocation();
+
+  // Arriving from another page with /#section (the shortcut bar or the footer): scroll to that section.
+  useEffect(() => {
+    if (!hash) return undefined;
+    const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+    return () => clearTimeout(t);
+  }, [hash]);
 
   return (
     <div className="nx min-h-screen overflow-x-hidden pb-24 font-sans lg:pb-0">
@@ -288,7 +234,7 @@ export default function Home() {
         </div>
       </header>
 
-      <MobileTabs hasPricing={hasPricing} />
+      <MobileTabs hasPricing={hasPricing} onHome />
 
       {/* Hero */}
       <section id="top" className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-16 lg:grid-cols-[1.15fr_0.85fr] scroll-mt-20">
