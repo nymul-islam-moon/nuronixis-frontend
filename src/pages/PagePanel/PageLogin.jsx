@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { pageLogin, pageMe, getBusinessProfileStatus } from "../../api";
 import { useDarkMode } from "../../context/DarkModeContext";
 import { useLogin } from "../../hooks/useLogin";
@@ -90,7 +90,7 @@ export default function PageLogin() {
           <div className="flex flex-col items-center text-center space-y-3">
             <div className="relative">
               <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-brand-500 to-indigo-600 opacity-40 blur-lg" />
-              <BrandLogo className="relative w-24 h-20 text-[#9aa8ff] drop-shadow-xl" />
+              <BrandLogo className="relative w-24 h-20 text-[#4a5ff5] dark:text-[#9aa8ff] drop-shadow-xl" />
             </div>
 
             <div className="space-y-1">
@@ -200,6 +200,18 @@ export default function PageLogin() {
               Forgot password? Contact your administrator for a reset.
             </p>
           </form>
+
+          {/* A visitor must never be stuck here: way back to the site and the public pages. */}
+          <div className="border-t border-slate-200 dark:border-slate-800 pt-5 text-center">
+            <Link to="/" className="inline-flex min-h-[2.75rem] items-center rounded-xl px-4 text-sm font-bold text-brand-600 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10">
+              ← Back to home
+            </Link>
+            <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+              <Link to="/privacy-policy" className="py-1.5 hover:underline">Privacy Policy</Link>
+              <Link to="/terms-of-service" className="py-1.5 hover:underline">Terms of Service</Link>
+              <Link to="/data-deletion" className="py-1.5 hover:underline">Data Deletion</Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

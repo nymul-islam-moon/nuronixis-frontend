@@ -8,6 +8,7 @@ import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import Placeholder from "./pages/Placeholder";
 import TermsCondition from "./pages/TermsCondition";
+import NotFound from "./pages/NotFound";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import DataDeletion from "./pages/DataDeletion";
 import Login from "./pages/AdminPanel/Login";
@@ -198,7 +199,7 @@ export default function App() {
             ? <Navigate to="/admin/dashboard" replace />
             : localStorage.getItem("page_token")
               ? <Navigate to="/page/dashboard" replace />
-              : <Navigate to="/page/login" replace />
+              : <NotFound />
         } />
       </Routes>
       </DarkModeProvider>
