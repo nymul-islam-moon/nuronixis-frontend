@@ -44,7 +44,7 @@ export default function HomeFooter({ navLinks }) {
   ].filter(Boolean);
 
   return (
-    <footer className="relative overflow-hidden border-t border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950" data-testid="home-footer">
+    <footer className="glass relative mt-8 overflow-hidden border-x-0 border-b-0 rounded-t-[2rem]" data-testid="home-footer">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-500/60 to-transparent" />
       <div aria-hidden="true" className="pointer-events-none absolute -top-32 left-1/2 h-64 w-[36rem] -translate-x-1/2 rounded-full bg-brand-500/10 blur-3xl dark:bg-brand-500/15" />
 
@@ -62,7 +62,7 @@ export default function HomeFooter({ navLinks }) {
               href={company.support_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand-500/25 transition-colors hover:bg-brand-600"
+              className="brand-btn mt-6 !px-4 !py-2.5"
             >
               <Icon name="messenger" />
               Message us on Messenger
@@ -89,7 +89,7 @@ export default function HomeFooter({ navLinks }) {
             <Column title="Contact">
               {contacts.map((c) => (
                 <li key={c.key} className="flex items-start gap-3" data-testid={`footer-${c.key}`}>
-                  <span className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
+                  <span className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-lg bg-white/60 text-brand-600 ring-1 ring-white/70 backdrop-blur dark:bg-white/10 dark:text-brand-300 dark:ring-white/10">
                     <Icon name={c.key} />
                   </span>
                   {c.href ? (
@@ -100,7 +100,7 @@ export default function HomeFooter({ navLinks }) {
                 </li>
               ))}
               <li className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
+                <span className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-lg bg-white/60 text-brand-600 ring-1 ring-white/70 backdrop-blur dark:bg-white/10 dark:text-brand-300 dark:ring-white/10">
                   <Icon name="messenger" />
                 </span>
                 <a href={company.support_url} target="_blank" rel="noopener noreferrer" className={`${linkCls} pt-1`}>
@@ -111,7 +111,7 @@ export default function HomeFooter({ navLinks }) {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-gray-200 pt-6 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400 sm:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/60 pt-6 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400 sm:flex-row">
           <p className="text-center sm:text-left">
             © {new Date().getFullYear()} {company.product_name}. All rights reserved.
             <span className="mx-2 hidden sm:inline" aria-hidden="true">·</span>
@@ -119,7 +119,7 @@ export default function HomeFooter({ navLinks }) {
               A product of <strong className="font-semibold text-gray-700 dark:text-gray-200">{company.name}</strong>
             </span>
           </p>
-          <a href="#top" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-white/5 dark:hover:text-white">
+          <a href="#top" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/70 hover:text-gray-900 dark:hover:bg-white/10 dark:hover:text-white">
             Back to top
             <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
