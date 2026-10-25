@@ -56,6 +56,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
     accepted_payment_methods: [],
     delivery_area_overrides: [],
     backorder_enabled: false,
+    remember_customers: true,
     backorder_extra_days: 7,
     business_types: [],
     address_field_config: DEFAULT_ADDRESS_FIELD_CONFIG,
@@ -89,6 +90,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
           accepted_payment_methods: d.accepted_payment_methods || [],
           delivery_area_overrides: d.delivery_area_overrides || [],
           backorder_enabled: !!d.backorder_enabled,
+          remember_customers: d.remember_customers !== false,
           backorder_extra_days: d.backorder_extra_days ?? 7,
           business_types: d.business_types || [],
           address_field_config: mergeAddressConfig(d.address_field_config),
@@ -243,6 +245,7 @@ export default function BusinessProfileForm({ isRequired = false }) {
             ? formData.delivery_area_overrides
             : undefined,
         backorder_enabled: !!formData.backorder_enabled,
+        remember_customers: !!formData.remember_customers,
         backorder_extra_days:
           formData.backorder_extra_days === "" ? 0 : parseInt(formData.backorder_extra_days),
         business_types: formData.business_types,
@@ -582,6 +585,33 @@ export default function BusinessProfileForm({ isRequired = false }) {
                     </p>
                   </div>
                 )}
+              </div>
+
+              {/* Remember returning customers */}
+              <div className="pt-6 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      Remember returning customers
+                    </label>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      After you approve an order, save the customer's name, phone and address so they don't retype them next time. Up to 1,000 customers; the oldest are removed first. You can remove them any time in Saved customers.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, remember_customers: !formData.remember_customers })}
+                    className="relative shrink-0"
+                    title={formData.remember_customers ? "Stop remembering customers" : "Remember customers"}
+                  >
+                    <div className={`block h-7 w-14 rounded-full transition-colors duration-200 ${
+                      formData.remember_customers ? "bg-brand-500" : "bg-slate-200 dark:bg-slate-700"
+                    }`} />
+                    <div className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${
+                      formData.remember_customers ? "translate-x-7" : "translate-x-0"
+                    }`} />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
