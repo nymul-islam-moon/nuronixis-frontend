@@ -45,6 +45,25 @@
     .nx-card, .nx-btn { transition: none; }
   }
 
+  /* Reading text of the public legal pages */
+  .nx-prose { color: var(--ink); font-size: 1rem; line-height: 1.8; overflow-wrap: anywhere; }
+  .nx-prose > :first-child, .nx-prose > section:first-child > h2 { margin-top: 0; }
+  .nx-prose h1, .nx-prose h2, .nx-prose h3 { font-weight: 900; line-height: 1.2; letter-spacing: -.01em; }
+  .nx-prose h2 { font-size: 1.5rem; margin: 2.5rem 0 1rem; padding-bottom: .35rem; border-bottom: 3px solid var(--spark); display: inline-block; max-width: 100%; }
+  .nx-prose h3 { font-size: 1.15rem; margin: 1.75rem 0 .6rem; }
+  .nx-prose p, .nx-prose li { color: var(--ink); opacity: .85; margin: .85rem 0; }
+  .nx-prose ul, .nx-prose ol { padding-left: 1.4rem; margin: .85rem 0; }
+  .nx-prose ul { list-style: square; } .nx-prose ol { list-style: decimal; }
+  .nx-prose li::marker { color: var(--signal); font-weight: 800; }
+  .nx-prose a { color: var(--signal); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .dark .nx-prose a, .dark .nx-prose li::marker { color: #8fa0ff; }
+  .nx-prose strong { font-weight: 800; opacity: 1; }
+  .nx-prose hr { border: 0; border-top: 2px dashed var(--ink); opacity: .3; margin: 2rem 0; }
+  .nx-prose blockquote { border-left: 4px solid var(--spark); padding-left: 1rem; font-style: italic; }
+  .nx-prose table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9rem; }
+  .nx-prose th, .nx-prose td { border: 2px solid var(--ink); padding: .45rem .55rem; text-align: left; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+  .nx-prose code { font-family: ui-monospace, Menlo, monospace; background: var(--paper); border: 1px solid var(--ink); border-radius: .3rem; padding: 0 .3rem; font-size: .9em; }
+
   /* ── Sidebar menu item ── */
   .menu-item {
     @apply relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150;
