@@ -10,8 +10,23 @@
 
 @layer components {
   /* ── Glassmorphism (home page) ── */
+  /* Smooth page backdrop: plain radial gradients (no filter blur, so nothing can tile or clip). */
+  .home-bg {
+    background-color: #f4f6ff;
+    background-image:
+      radial-gradient(60rem 40rem at 8% -5%, rgba(70, 95, 255, 0.20), transparent 70%),
+      radial-gradient(50rem 36rem at 105% 30%, rgba(217, 70, 239, 0.14), transparent 70%),
+      radial-gradient(55rem 38rem at 25% 105%, rgba(34, 211, 238, 0.16), transparent 70%);
+  }
+  .dark .home-bg {
+    background-color: #070b16;
+    background-image:
+      radial-gradient(60rem 40rem at 8% -5%, rgba(70, 95, 255, 0.22), transparent 70%),
+      radial-gradient(50rem 36rem at 105% 30%, rgba(217, 70, 239, 0.12), transparent 70%),
+      radial-gradient(55rem 38rem at 25% 105%, rgba(34, 211, 238, 0.10), transparent 70%);
+  }
   .glass {
-    @apply border border-white/70 bg-white/55 shadow-[0_8px_32px_rgba(70,95,255,0.08)] backdrop-blur-xl
+    @apply border border-white/70 bg-white/55 shadow-[0_8px_32px_rgba(70,95,255,0.08)] backdrop-blur-md
       dark:border-white/10 dark:bg-white/[0.06] dark:shadow-[0_8px_32px_rgba(0,0,0,0.35)];
   }
   .glass-hover {
@@ -20,7 +35,7 @@
   }
   .glass-btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/70 bg-white/50 px-6 py-3 text-sm font-semibold
-      text-gray-800 shadow-sm backdrop-blur-xl transition-all duration-300 hover:bg-white/80
+      text-gray-800 shadow-sm backdrop-blur-md transition-all duration-300 hover:bg-white/80
       dark:border-white/15 dark:bg-white/[0.07] dark:text-gray-100 dark:hover:bg-white/15;
   }
   .brand-btn {

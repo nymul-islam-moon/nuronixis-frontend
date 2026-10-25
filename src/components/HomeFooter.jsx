@@ -46,7 +46,6 @@ export default function HomeFooter({ navLinks }) {
   return (
     <footer className="glass relative mt-8 overflow-hidden border-x-0 border-b-0 rounded-t-[2rem]" data-testid="home-footer">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-500/60 to-transparent" />
-      <div aria-hidden="true" className="pointer-events-none absolute -top-32 left-1/2 h-64 w-[36rem] -translate-x-1/2 rounded-full bg-brand-500/10 blur-3xl dark:bg-brand-500/15" />
 
       <div className="relative mx-auto max-w-6xl px-4 pb-8 pt-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-12">
