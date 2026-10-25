@@ -225,8 +225,8 @@ function MobileTabs({ hasPricing }) {
   return (
     <nav
       aria-label="Page sections"
-      className="fixed inset-x-3 z-30 flex gap-1 rounded-2xl border-2 border-[var(--ink)] bg-[var(--card)] p-1.5 shadow-[4px_4px_0_var(--ink)] md:hidden"
-      style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+      className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t-2 border-[var(--ink)] bg-[var(--card)] px-2 pt-1.5 lg:hidden"
+      style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
     >
       {tabs.map((t) => {
         const on = active === t.id;
@@ -266,15 +266,15 @@ export default function Home() {
   const hasPricing = !!plans?.length;
 
   return (
-    <div className="nx min-h-screen overflow-x-hidden pb-28 font-sans md:pb-0">
+    <div className="nx min-h-screen overflow-x-hidden pb-24 font-sans lg:pb-0">
       {/* Header — section links on desktop; on phones a slim bar (the tabs are at the bottom). */}
       <header className="sticky top-0 z-30 border-b-2 border-[var(--ink)] bg-[var(--paper)]/95 backdrop-blur-sm">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
           <a href="#top" className="flex items-center gap-3">
             <BrandLogo className="h-10 w-14 sm:h-11 sm:w-16" />
-            <span className="text-lg sm:text-xl font-black tracking-tight">{APP_NAME}</span>
+            <span className="hidden min-[360px]:inline text-lg sm:text-xl font-black tracking-tight">{APP_NAME}</span>
           </a>
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1">
             {NAV_LINKS.map((l) => (
               <a key={l.href} href={l.href} className="rounded-lg px-3 py-2 text-sm font-bold hover:bg-[var(--spark)] hover:text-black transition-colors">
                 {l.label}
@@ -283,7 +283,7 @@ export default function Home() {
           </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Link to="/page/login" className="nx-btn whitespace-nowrap !px-3.5 !py-2 !text-[13px] md:!px-[1.4rem] md:!text-sm">Get started</Link>
+            <Link to="/page/login" className="nx-btn whitespace-nowrap !px-3.5 !py-2 !text-[13px] lg:!px-[1.4rem] lg:!text-sm">Get started</Link>
           </div>
         </div>
       </header>
