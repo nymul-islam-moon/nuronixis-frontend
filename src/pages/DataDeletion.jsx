@@ -5,7 +5,7 @@ import SiteShell, { PageTitle, TextCard } from "../components/SiteShell";
 import { APP_NAME, MESSAGE_MEMORY_HOURS } from "../constants/legal";
 import { useBranding } from "../hooks/useBranding";
 
-const EFFECTIVE_DATE = "October 25, 2026";
+const EFFECTIVE_DATE = "October 26, 2026";
 
 // Written for Page owners: they are the only people who use and sign in to the app.
 // Deletion works per Page. The email is the company's (Admin → Settings → Company
@@ -33,8 +33,9 @@ function buildSections(company) {
     {
       title: "3. Delete your Page's data",
       body: [
-        <>To delete your Page and all of its data from {APP_NAME}, {contact} with the name of your Page. We delete it within 30 days and confirm it to you.</>,
-        "This deletes everything we hold for the Page: the Page connection, your products, your business profile and settings, orders, and the conversation and checkout records stored for the Page.",
+        <>Sign in to {APP_NAME}, open <strong>Privacy &amp; data</strong> and choose <strong>Delete my account and all data</strong>. Enter your password and type your Page name to confirm. The deletion happens immediately and cannot be undone.</>,
+        <>If you cannot sign in, {contact} with the name of your Page instead. We delete it within 30 days and confirm it to you.</>,
+        "This deletes everything we hold for the Page: the Page connection, your products, your business profile and settings, subscription records, orders, saved customer details, and the conversation and checkout records stored for the Page. A paid period that is still running is lost and not refunded.",
       ],
     },
     {

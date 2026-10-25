@@ -647,6 +647,16 @@ export async function disconnectMyMeta() {
   return _pageJson(res, "Could not disconnect the Facebook Page.");
 }
 
+// Page owner deletes their own account and all of its data (password + Page name confirm it).
+export async function deleteMyAccount({ password, confirmName }) {
+  const res = await authedFetch(`${BASE}/api/page/me/delete-account`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password, confirm_name: confirmName }),
+  }, "page");
+  return _pageJson(res, "Could not delete the account.");
+}
+
 // Public: status of a Meta data-deletion request (shown on /data-deletion?code=).
 export async function getDataDeletionStatus(code) {
   const res = await fetch(`${BASE}/api/meta/data-deletion-status?code=${encodeURIComponent(code)}`);
