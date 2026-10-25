@@ -250,6 +250,30 @@ export const fetchMessageSuggestion = ({ customersPerDay, durationDays }) =>
     `&duration_days=${encodeURIComponent(durationDays)}`
   );
 
+// ── Admin: saved customer checkout info (autofill memory) ────────────────
+export const fetchAdminCustomers = (pageId = "all") =>
+  _adminGet(`/api/admin/customers?page_id=${encodeURIComponent(pageId)}`);
+
+export async function deleteAdminCustomer(customerId) {
+  const url = `${BASE}/api/admin/customers/${customerId}`;
+  const { res, data } = await _apiFetch(`DELETE ${url}`, url, {
+    method: "DELETE", headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete customer.");
+  return data.data;
+}
+
+export async function deleteAllCustomersForPage(pageId) {
+  const url = `${BASE}/api/admin/pages/${pageId}/customers`;
+  const { res, data } = await _apiFetch(`DELETE ${url}`, url, {
+    method: "DELETE", headers: authHeaders(),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to clear customers.");
+  return data.data;
+}
+
 export const fetchPagePurchases = (pageId, offset = 0, limit = 50) =>
   _adminGet(`/api/admin/pages/${pageId}/purchases?offset=${offset}&limit=${limit}`);
 export const fetchPageCostSummary = (pageId) => _adminGet(`/api/admin/pages/${pageId}/costs/summary`);
@@ -1277,21 +1301,6 @@ export const fetchFlagSuggestions = async () => (await flagsFetch("/suggestions"
 export const flagCustomer = async ({ orderId, psid, days, note }) =>
   flagsFetch("", { method: "POST", body: JSON.stringify({ order_id: orderId || null, psid: psid || null, days, note: note || null }) });
 export const unflagCustomer = async (id) => flagsFetch(`/${id}`, { method: "DELETE" });
-
-// PAGE OWNER: customers remembered for faster checkout (name, phone, address of approved orders)
-async function savedFetch(path = "", options = {}) {
-  const res = await fetch(`${BASE}/api/page/saved-customers${path}`, { ...options, headers: { ...authHeaders(), "Content-Type": "application/json", ...(options.headers || {}) } });
-  const data = await res.json();
-  if (!res.ok || !data.success) {
-    const first = Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail;
-    throw new Error(data.message || first || "Request failed.");
-  }
-  return data;
-}
-
-export const fetchSavedCustomers = async () => (await savedFetch()).data;
-export const deleteSavedCustomer = async (id) => savedFetch(`/${id}`, { method: "DELETE" });
-export const cleanUpSavedCustomers = async () => (await savedFetch("", { method: "DELETE" })).data;
 
 // PAGE OWNER: View products (NO costs)
 export async function fetchPageProducts(offset = 0, limit = 20) {
