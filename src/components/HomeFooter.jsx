@@ -24,13 +24,13 @@ function Icon({ name, className = "h-4 w-4" }) {
 function Column({ title, children }) {
   return (
     <div>
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-900 dark:text-white">{title}</h3>
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--spark)]">{title}</h3>
       <ul className="mt-4 space-y-3 text-sm">{children}</ul>
     </div>
   );
 }
 
-const linkCls = "text-gray-500 transition-colors hover:text-brand-600 dark:text-gray-400 dark:hover:text-brand-400";
+const linkCls = "opacity-75 transition-colors hover:text-[var(--spark)] hover:opacity-100";
 
 // Home page footer: brand, product anchors, legal pages and the company's contact
 // details (Admin → Settings → Company details; empty fields are hidden).
@@ -44,25 +44,18 @@ export default function HomeFooter({ navLinks }) {
   ].filter(Boolean);
 
   return (
-    <footer className="glass relative mt-8 overflow-hidden border-x-0 border-b-0 rounded-t-[2rem]" data-testid="home-footer">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-500/60 to-transparent" />
-
-      <div className="relative mx-auto max-w-6xl px-4 pb-8 pt-14 sm:px-6 lg:px-8">
+    <footer className="relative overflow-hidden border-t-2 border-[var(--ink)] bg-[var(--block)] text-[var(--block-fg)]" data-testid="home-footer">
+      <div className="mx-auto max-w-6xl px-4 pb-6 pt-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-12">
           <div className="col-span-2 lg:col-span-4">
             <Link to="/" className="inline-flex items-center gap-3">
-              <BrandLogo className="h-10 w-10 rounded-full shadow-sm" />
-              <span className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">{company.product_name}</span>
+              <BrandLogo className="h-10 w-10 rounded-xl border-2 border-[var(--block-fg)]" />
+              <span className="text-xl font-black tracking-tight">{company.product_name}</span>
             </Link>
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-gray-500 dark:text-gray-400">
+            <p className="mt-4 max-w-xs text-sm leading-relaxed opacity-70">
               The AI sales assistant for Facebook Pages. Your customers message, {company.product_name} answers, finds products and collects orders for you.
             </p>
-            <a
-              href={company.support_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="brand-btn mt-6 !px-4 !py-2.5"
-            >
+            <a href={company.support_url} target="_blank" rel="noopener noreferrer" className="nx-btn mt-6 !py-2.5 !border-[var(--block-fg)] !shadow-[3px_3px_0_var(--block-fg)]">
               <Icon name="messenger" />
               Message us on Messenger
             </a>
@@ -88,18 +81,18 @@ export default function HomeFooter({ navLinks }) {
             <Column title="Contact">
               {contacts.map((c) => (
                 <li key={c.key} className="flex items-start gap-3" data-testid={`footer-${c.key}`}>
-                  <span className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-lg bg-white/60 text-brand-600 ring-1 ring-white/70 backdrop-blur dark:bg-white/10 dark:text-brand-300 dark:ring-white/10">
+                  <span className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--spark)] text-black">
                     <Icon name={c.key} />
                   </span>
                   {c.href ? (
                     <a href={c.href} className={`${linkCls} break-all pt-1`} {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{c.label}</a>
                   ) : (
-                    <span className="pt-1 text-gray-500 dark:text-gray-400">{c.label}</span>
+                    <span className="pt-1 opacity-70">{c.label}</span>
                   )}
                 </li>
               ))}
               <li className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-lg bg-white/60 text-brand-600 ring-1 ring-white/70 backdrop-blur dark:bg-white/10 dark:text-brand-300 dark:ring-white/10">
+                <span className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--spark)] text-black">
                   <Icon name="messenger" />
                 </span>
                 <a href={company.support_url} target="_blank" rel="noopener noreferrer" className={`${linkCls} pt-1`}>
@@ -110,15 +103,19 @@ export default function HomeFooter({ navLinks }) {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/60 pt-6 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400 sm:flex-row">
+        <p aria-hidden="true" className="mt-14 select-none text-center text-[17vw] font-black leading-none tracking-tighter text-transparent [-webkit-text-stroke:2px_var(--block-fg)] opacity-25 sm:text-[11rem]">
+          {company.product_name}
+        </p>
+
+        <div className="mt-6 flex flex-col items-center justify-between gap-4 border-t-2 border-[var(--block-fg)]/20 pt-6 text-xs opacity-80 sm:flex-row">
           <p className="text-center sm:text-left">
             © {new Date().getFullYear()} {company.product_name}. All rights reserved.
             <span className="mx-2 hidden sm:inline" aria-hidden="true">·</span>
             <span className="block sm:inline" data-testid="footer-company">
-              A product of <strong className="font-semibold text-gray-700 dark:text-gray-200">{company.name}</strong>
+              A product of <strong className="font-bold">{company.name}</strong>
             </span>
           </p>
-          <a href="#top" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/70 hover:text-gray-900 dark:hover:bg-white/10 dark:hover:text-white">
+          <a href="#top" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition-colors hover:bg-[var(--spark)] hover:text-black">
             Back to top
             <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
