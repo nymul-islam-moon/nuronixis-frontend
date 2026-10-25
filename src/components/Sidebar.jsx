@@ -239,6 +239,23 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
+                      to="/page/saved-customers"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {USERS_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Saved customers
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
                       to="/page/subscription"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
@@ -336,23 +353,6 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                           {PACKAGE_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Subscription Packages
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
-                  <li>
-                    <NavLink
-                      to="/admin/customers"
-                      className={({ isActive }) =>
-                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {USERS_ICON(isActive)}
-                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            Customers
                           </span>
                         </>
                       )}

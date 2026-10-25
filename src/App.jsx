@@ -17,7 +17,6 @@ import PageDetails from "./pages/AdminPanel/PageDetails";
 import BundlePacks from "./pages/AdminPanel/BundlePacks";
 import PageAccounts from "./pages/AdminPanel/PageAccounts";
 import AdminSubscriptions from "./pages/AdminPanel/AdminSubscriptions";
-import AdminCustomers from "./pages/AdminPanel/AdminCustomers";
 import AdaptivePipeline from "./pages/AdminPanel/AdaptivePipeline";
 import AdminProductUploadReview from "./pages/AdminPanel/AdminProductUploadReview";
 import AdminProductsList from "./pages/AdminPanel/AdminProductsList";
@@ -28,6 +27,7 @@ import SystemMonitor from "./pages/AdminPanel/SystemMonitor";
 import PageLogin from "./pages/PagePanel/PageLogin";
 import PageOrders from "./pages/PagePanel/PageOrders";
 import FlaggedCustomers from "./pages/PagePanel/FlaggedCustomers";
+import SavedCustomers from "./pages/PagePanel/SavedCustomers";
 import PageSubscription from "./pages/PagePanel/PageSubscription";
 import BusinessProfileForm from "./pages/PagePanel/BusinessProfileForm";
 import ProductManagement from "./pages/PagePanel/ProductManagement";
@@ -166,7 +166,6 @@ export default function App() {
         <Route path="/admin/packages" element={<ProtectedRoute><BundlePacks /></ProtectedRoute>} />
         <Route path="/admin/page-accounts" element={<ProtectedRoute><PageAccounts /></ProtectedRoute>} />
         <Route path="/admin/subscriptions" element={<ProtectedRoute><AdminSubscriptions /></ProtectedRoute>} />
-        <Route path="/admin/customers" element={<ProtectedRoute><AdminCustomers /></ProtectedRoute>} />
         <Route path="/admin/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
         <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
         <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />
@@ -188,6 +187,7 @@ export default function App() {
             <Route path="/page/dashboard" element={<Dashboard />} />
             <Route path="/page/orders" element={<PageOrders />} />
             <Route path="/page/flagged" element={<FlaggedCustomers />} />
+            <Route path="/page/saved-customers" element={<SavedCustomers />} />
             <Route path="/page/subscription" element={<PageSubscription />} />
             <Route path="/page/business-info/edit" element={<BusinessProfileForm isRequired={false} />} />
             <Route path="/page/products" element={<PageProducts />} />
