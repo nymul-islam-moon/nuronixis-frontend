@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchPublicPlans } from "../api";
@@ -186,6 +186,69 @@ function ChatDemo() {
   );
 }
 
+const TAB_ICONS = {
+  top: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
+  features: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  "how-it-works": "M5 5a2 2 0 100 .01M19 19a2 2 0 100 .01M7 5h6a4 4 0 010 8H9a4 4 0 000 8h8",
+  pricing: "M20 12l-8 8-9-9V4h7l10 8zM8 8h.01",
+  contact: "M4 5h16v11H9l-5 4z",
+};
+const TABS = [
+  { id: "top", label: "Home" },
+  { id: "features", label: "Features" },
+  { id: "how-it-works", label: "Steps" },
+  { id: "pricing", label: "Pricing" },
+  { id: "contact", label: "Contact" },
+];
+
+// Phones only: a bottom tab bar in the thumb zone. The tab of the section on screen is highlighted.
+function MobileTabs({ hasPricing }) {
+  const tabs = TABS.filter((t) => t.id !== "pricing" || hasPricing);
+  const [active, setActive] = useState("top");
+
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) return undefined;
+    const els = tabs.map((t) => document.getElementById(t.id)).filter(Boolean);
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [hasPricing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const go = (id) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setActive(id);
+  };
+
+  return (
+    <nav
+      aria-label="Page sections"
+      className="fixed inset-x-3 z-30 flex gap-1 rounded-2xl border-2 border-[var(--ink)] bg-[var(--card)] p-1.5 shadow-[4px_4px_0_var(--ink)] md:hidden"
+      style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+    >
+      {tabs.map((t) => {
+        const on = active === t.id;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => go(t.id)}
+            aria-current={on ? "true" : undefined}
+            className={`flex min-h-[3.5rem] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-extrabold transition-colors active:scale-95 ${on ? "bg-[var(--spark)] text-black" : "text-[var(--muted)]"}`}
+          >
+            <svg className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d={TAB_ICONS[t.id]} />
+            </svg>
+            {t.label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
 function SectionHead({ tag, title, body }) {
   return (
     <div className="max-w-3xl">
@@ -199,16 +262,17 @@ function SectionHead({ tag, title, body }) {
 const BENTO = ["lg:col-span-2", "", "", "lg:col-span-2", "", "lg:col-span-2"];
 
 export default function Home() {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { data: plans } = useQuery({ queryKey: ["public_plans"], queryFn: fetchPublicPlans, staleTime: 5 * 60_000 });
+  const hasPricing = !!plans?.length;
 
   return (
-    <div className="nx min-h-screen overflow-x-hidden font-sans">
-      {/* Header — section links on desktop; a sidebar drawer on phones. */}
+    <div className="nx min-h-screen overflow-x-hidden pb-28 font-sans md:pb-0">
+      {/* Header — section links on desktop; on phones a slim bar (the tabs are at the bottom). */}
       <header className="sticky top-0 z-30 border-b-2 border-[var(--ink)] bg-[var(--paper)]/95 backdrop-blur-sm">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
           <a href="#top" className="flex items-center gap-3">
-            <BrandLogo className="h-11 w-16" />
-            <span className="text-xl font-black tracking-tight">{APP_NAME}</span>
+            <BrandLogo className="h-10 w-14 sm:h-11 sm:w-16" />
+            <span className="text-lg sm:text-xl font-black tracking-tight">{APP_NAME}</span>
           </a>
           <nav className="hidden md:flex items-center gap-1">
             {NAV_LINKS.map((l) => (
@@ -219,46 +283,12 @@ export default function Home() {
           </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Link to="/page/login" className="nx-btn hidden sm:inline-flex !py-2">Get started</Link>
-            <button
-              onClick={() => setMenuOpen(true)}
-              className="md:hidden flex h-10 w-10 items-center justify-center rounded-lg border-2 border-[var(--ink)]"
-              aria-label="Open menu"
-            >
-              <svg className="fill-current" width="22" height="22" viewBox="0 0 24 24">
-                <path fillRule="evenodd" clipRule="evenodd" d="M3.25 6C3.25 5.59 3.59 5.25 4 5.25h16a.75.75 0 0 1 0 1.5H4A.75.75 0 0 1 3.25 6Zm0 12c0-.41.34-.75.75-.75h16a.75.75 0 0 1 0 1.5H4a.75.75 0 0 1-.75-.75ZM4 11.25a.75.75 0 0 0 0 1.5h16a.75.75 0 0 0 0-1.5H4Z" />
-              </svg>
-            </button>
+            <Link to="/page/login" className="nx-btn whitespace-nowrap !px-3.5 !py-2 !text-[13px] md:!px-[1.4rem] md:!text-sm">Get started</Link>
           </div>
         </div>
       </header>
 
-      {/* Phone sidebar drawer */}
-      {menuOpen && <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={() => setMenuOpen(false)} />}
-      <aside
-        className={`nx fixed left-0 top-0 z-50 flex h-full w-[280px] max-w-[85vw] flex-col border-r-2 border-[var(--ink)] transition-transform duration-300 ease-in-out md:hidden ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}
-        aria-hidden={!menuOpen}
-      >
-        <div className="flex items-center justify-between border-b-2 border-[var(--ink)] px-5 py-4">
-          <div className="flex items-center gap-2">
-            <BrandLogo className="h-9 w-12" />
-            <span className="text-lg font-black tracking-tight">{APP_NAME}</span>
-          </div>
-          <button onClick={() => setMenuOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg border-2 border-[var(--ink)]" aria-label="Close menu">
-            <svg className="fill-current" width="18" height="18" viewBox="0 0 24 24">
-              <path fillRule="evenodd" clipRule="evenodd" d="M6.22 7.28a.75.75 0 0 1 1.06-1.06L12 10.94l4.72-4.72a.75.75 0 1 1 1.06 1.06L13.06 12l4.72 4.72a.75.75 0 1 1-1.06 1.06L12 13.06l-4.72 4.72a.75.75 0 0 1-1.06-1.06L10.94 12 6.22 7.28Z" />
-            </svg>
-          </button>
-        </div>
-        <nav className="flex flex-col gap-1 p-4">
-          {NAV_LINKS.map((l) => (
-            <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-3 text-base font-bold hover:bg-[var(--spark)] hover:text-black">
-              {l.label}
-            </a>
-          ))}
-          <Link to="/page/login" className="nx-btn mt-4">Get started</Link>
-        </nav>
-      </aside>
+      <MobileTabs hasPricing={hasPricing} />
 
       {/* Hero */}
       <section id="top" className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-16 lg:grid-cols-[1.15fr_0.85fr] scroll-mt-20">
@@ -315,10 +345,10 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
           <SectionHead tag="02 — How it works" title={<>From connection to <span className="nx-mark">first sale.</span></>}
             body="Get up and selling in minutes, not months. Four simple steps." />
-          <ol className="relative mt-14 space-y-10 border-l-[3px] border-dashed border-[var(--ink)] pl-8 sm:pl-12">
+          <ol className="relative ml-6 mt-14 space-y-10 border-l-[3px] border-dashed border-[var(--ink)] pl-8 sm:pl-12">
             {STEPS.map((st) => (
               <li key={st.n} className="relative">
-                <span className="absolute -left-[3.15rem] sm:-left-[4.1rem] top-0 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[var(--ink)] bg-[var(--spark)] text-lg font-black text-black shadow-[3px_3px_0_var(--ink)]">
+                <span className="absolute -left-[3.5rem] sm:-left-[4.5rem] top-0 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[var(--ink)] bg-[var(--spark)] text-lg font-black text-black shadow-[3px_3px_0_var(--ink)]">
                   {st.n}
                 </span>
                 <h3 className="text-xl sm:text-2xl font-black">{st.title}</h3>
