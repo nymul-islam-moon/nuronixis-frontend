@@ -1360,7 +1360,7 @@ export async function fetchProductCostSummary(pageId) {
 }
 
 // ── Website branding (Admin → Settings → Branding) ──────────────────────
-// Public: company details shown on the website (the logo is the static /logo.png).
+// Public: company details shown on the website (the logo is the static /logo.jpeg).
 export async function fetchSiteBranding() {
   const res = await fetch(`${BASE}/api/site/branding`);
   const data = await res.json();
