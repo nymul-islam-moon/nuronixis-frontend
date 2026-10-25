@@ -88,7 +88,7 @@ const STEPS = [
 
 function FeatureIcon({ children }) {
   return (
-    <div className="w-11 h-11 rounded-xl bg-brand-50 dark:bg-brand-500/10 flex items-center justify-center text-brand-500 dark:text-brand-400 shrink-0">
+    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-brand-500/20 to-indigo-500/20 ring-1 ring-brand-500/20 flex items-center justify-center text-brand-600 dark:text-brand-300 shrink-0">
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         {children}
       </svg>
@@ -119,7 +119,7 @@ function PricingSection() {
   }
 
   return (
-    <section id="pricing" className="scroll-mt-20 bg-white dark:bg-gray-900/40 border-y border-gray-200 dark:border-gray-800">
+    <section id="pricing" className="scroll-mt-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
@@ -133,7 +133,7 @@ function PricingSection() {
           {plans.map((p) => (
             <div
               key={p.code}
-              className="group relative rounded-3xl border border-white/20 dark:border-white/10 bg-white/40 dark:bg-white/5 backdrop-blur-xl p-8 flex flex-col overflow-hidden transition-all duration-300 hover:border-white/40 dark:hover:border-white/20 hover:bg-white/50 dark:hover:bg-white/10 shadow-xl dark:shadow-2xl hover:shadow-2xl dark:hover:shadow-3xl"
+              className="glass glass-hover group relative rounded-3xl p-8 flex flex-col overflow-hidden"
             >
               {/* Gradient background blur effect */}
               <div className="absolute -top-20 -right-20 w-40 h-40 bg-brand-500/20 rounded-full blur-3xl pointer-events-none group-hover:bg-brand-500/30 transition-colors" />
@@ -221,7 +221,7 @@ function PricingSection() {
                 {/* CTA Button */}
                 <Link
                   to="/page/login"
-                  className="mt-8 w-full inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 px-6 py-3 text-sm font-bold text-white hover:from-brand-600 hover:to-brand-700 transition-all duration-300 shadow-lg hover:shadow-xl active:scale-95"
+                  className="brand-btn mt-8 w-full"
                 >
                   Get Started
                 </Link>
@@ -238,9 +238,16 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-gray-50 dark:bg-gray-900">
+    <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-brand-25 to-indigo-100 dark:from-gray-950 dark:via-gray-900 dark:to-slate-950">
+      {/* Glass backdrop: soft colour orbs the frosted panels blur */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="absolute -top-40 -left-32 h-[28rem] w-[28rem] rounded-full bg-brand-500/25 blur-3xl dark:bg-brand-500/20" />
+        <div className="absolute top-1/3 -right-40 h-[30rem] w-[30rem] rounded-full bg-fuchsia-400/20 blur-3xl dark:bg-fuchsia-500/10" />
+        <div className="absolute -bottom-40 left-1/4 h-[26rem] w-[26rem] rounded-full bg-cyan-400/20 blur-3xl dark:bg-cyan-500/10" />
+      </div>
+      <div className="relative z-10">
       {/* Header — section links on desktop; a sidebar drawer on phones. */}
-      <header className="border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-900/70 backdrop-blur sticky top-0 z-30">
+      <header className="glass sticky top-0 z-30 border-x-0 border-t-0 shadow-sm">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
           <a href="#top" className="flex items-center gap-3">
             <BrandLogo className="w-10 h-10 rounded-full shadow-sm" />
@@ -251,7 +258,7 @@ export default function Home() {
               <a
                 key={l.href}
                 href={l.href}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-white transition-colors"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-white/70 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
               >
                 {l.label}
               </a>
@@ -261,7 +268,7 @@ export default function Home() {
             <ThemeToggle />
             <button
               onClick={() => setMenuOpen(true)}
-              className="md:hidden flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 text-gray-600 dark:border-gray-800 dark:text-gray-300"
+              className="glass md:hidden flex h-10 w-10 items-center justify-center rounded-lg text-gray-600 dark:text-gray-300"
               aria-label="Open menu"
             >
               <svg className="fill-current" width="22" height="22" viewBox="0 0 24 24">
@@ -274,13 +281,13 @@ export default function Home() {
 
       {/* Phone sidebar drawer */}
       {menuOpen && (
-        <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setMenuOpen(false)} />
+        <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm md:hidden" onClick={() => setMenuOpen(false)} />
       )}
       <aside
-        className={`fixed left-0 top-0 z-50 flex h-full w-[280px] max-w-[85vw] flex-col border-r border-gray-200 bg-white transition-transform duration-300 ease-in-out dark:border-gray-800 dark:bg-gray-900 md:hidden ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed left-0 top-0 z-50 glass flex h-full w-[280px] max-w-[85vw] flex-col !bg-white/80 transition-transform duration-300 ease-in-out dark:!bg-gray-900/80 md:hidden ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}
         aria-hidden={!menuOpen}
       >
-        <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+        <div className="flex items-center justify-between border-b border-white/60 px-5 py-4 dark:border-white/10">
           <div className="flex items-center gap-2">
             <BrandLogo className="w-9 h-9 rounded-full" />
             <span className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">{APP_NAME}</span>
@@ -302,7 +309,7 @@ export default function Home() {
               key={l.href}
               href={l.href}
               onClick={() => setMenuOpen(false)}
-              className="rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+              className="rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-white/70 dark:text-gray-300 dark:hover:bg-white/10"
             >
               {l.label}
             </a>
@@ -312,11 +319,12 @@ export default function Home() {
 
       {/* Hero */}
       <section id="top" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-24 pb-16 text-center scroll-mt-20">
-        <span className="inline-flex items-center gap-1.5 rounded-full text-balance bg-brand-50 dark:bg-brand-500/10 px-3 py-1 text-xs font-medium text-brand-600 dark:text-brand-400 mb-6">
+        <span className="glass inline-flex items-center gap-1.5 rounded-full text-balance px-4 py-1.5 text-xs font-medium text-brand-700 dark:text-brand-300 mb-6">
           Everything on Meta. No separate websites. No multiple panels.
         </span>
         <h1 className="text-[2.1rem] sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-gray-900 dark:text-white leading-tight">
-          Sell on Messenger.<br className="hidden sm:block" /> Grow your business.
+          Sell on Messenger.<br className="hidden sm:block" />{" "}
+          <span className="bg-gradient-to-r from-brand-500 via-indigo-500 to-fuchsia-500 bg-clip-text text-transparent">Grow your business.</span>
         </h1>
         <p className="mt-6 text-base sm:text-lg text-gray-500 dark:text-gray-400 max-w-2xl mx-auto">
           One platform. One place. Your customers message, our AI handles the sale. You focus on what matters — growing your business. No websites. No dashboards scattered everywhere. Just {APP_NAME}.
@@ -324,7 +332,7 @@ export default function Home() {
         <div className="mt-9 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-xs sm:max-w-none mx-auto">
           <Link
             to="/page/login"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-600 transition-colors shadow-lg shadow-brand-500/25"
+            className="brand-btn"
           >
             Get Started
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -333,7 +341,7 @@ export default function Home() {
           </Link>
           <a
             href="#how-it-works"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 dark:border-gray-700 px-6 py-3 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-white dark:hover:bg-gray-800 transition-colors"
+            className="glass-btn"
           >
             See how it works
           </a>
@@ -354,7 +362,7 @@ export default function Home() {
           {FEATURES.map((f) => (
             <div
               key={f.title}
-              className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/60 p-6 shadow-sm"
+              className="glass glass-hover rounded-2xl p-6"
             >
               <FeatureIcon>{f.icon}</FeatureIcon>
               <h3 className="mt-4 text-sm font-semibold text-gray-900 dark:text-white">{f.title}</h3>
@@ -365,7 +373,7 @@ export default function Home() {
       </section>
 
       {/* How it works */}
-      <section id="how-it-works" className="scroll-mt-20 bg-white dark:bg-gray-900/40 border-y border-gray-200 dark:border-gray-800">
+      <section id="how-it-works" className="scroll-mt-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
@@ -377,8 +385,8 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {STEPS.map((s) => (
-              <div key={s.n} className="relative">
-                <div className="w-9 h-9 rounded-lg bg-brand-500 text-white text-sm font-bold flex items-center justify-center">
+              <div key={s.n} className="glass glass-hover relative rounded-2xl p-6">
+                <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-brand-500 to-indigo-600 text-white text-sm font-bold flex items-center justify-center shadow-lg shadow-brand-500/30">
                   {s.n}
                 </div>
                 <h3 className="mt-4 text-sm font-semibold text-gray-900 dark:text-white">{s.title}</h3>
@@ -403,21 +411,21 @@ export default function Home() {
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-          <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/60 p-6">
+          <div className="glass glass-hover rounded-2xl p-6">
             <div className="text-4xl mb-4">🧠</div>
             <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">One Brain (Dashboard)</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400">
               Your dashboard is the brain. Everything flows through it. Orders, inventory, customers, growth — all visible in one place.
             </p>
           </div>
-          <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/60 p-6">
+          <div className="glass glass-hover rounded-2xl p-6">
             <div className="text-4xl mb-4">⚡</div>
             <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">Automatic Neurons (AI)</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400">
               Like neurons firing automatically, our AI handles customer messages, product searches, and order collection 24/7 without you.
             </p>
           </div>
-          <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/60 p-6">
+          <div className="glass glass-hover rounded-2xl p-6">
             <div className="text-4xl mb-4">💪</div>
             <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">Full Body (Business)</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400">
@@ -429,7 +437,9 @@ export default function Home() {
 
       {/* Trust / control strip */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-        <div className="rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 px-6 sm:px-12 py-12 sm:py-14 text-center shadow-lg dark:shadow-xl">
+        <div className="glass relative overflow-hidden rounded-3xl px-6 sm:px-12 py-12 sm:py-14 text-center">
+          <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-brand-500/25 blur-3xl" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-fuchsia-500/20 blur-3xl" />
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
             Built for your growth, not our profit
           </h2>
@@ -439,7 +449,7 @@ export default function Home() {
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               to="/page/login"
-              className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-600 transition-colors shadow-lg shadow-brand-500/25"
+              className="brand-btn"
             >
               Join now. It takes 5 minutes.
             </Link>
@@ -461,7 +471,7 @@ export default function Home() {
               href={SUPPORT_PAGE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-8 py-4 text-sm font-bold text-white transition-colors shadow-lg hover:shadow-xl"
+              className="brand-btn px-8 py-4"
             >
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z" />
@@ -475,6 +485,7 @@ export default function Home() {
 
       {/* Footer */}
       <HomeFooter navLinks={NAV_LINKS} />
+      </div>
     </div>
   );
 }
