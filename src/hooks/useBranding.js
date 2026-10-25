@@ -31,7 +31,7 @@ function writeCache(data) {
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data, at: Date.now() })); } catch { /* storage unavailable */ }
 }
 
-// Company details from Admin → Settings → Company details. The logo is the static /logo.png.
+// Company details from Admin → Settings → Company details. The logo is the static /logo.jpeg.
 export function useBranding() {
   const cached = readCache();
   const { data } = useQuery({
