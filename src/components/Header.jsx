@@ -179,8 +179,8 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
               aria-label="User menu"
             >
               {isPageOwner
-                ? <PageAvatar name={profile.name || localStorage.getItem("page_name")} url={profile.pictureUrl} className="w-10 h-10 lg:w-11 lg:h-11 rounded-full ring-2 ring-brand-500/30" />
-                : <BrandLogo className="w-10 h-10 lg:w-11 lg:h-11 rounded-full ring-2 ring-brand-500/30" />}
+                ? <PageAvatar name={profile.name || localStorage.getItem("page_name")} url={profile.pictureUrl} className="w-12 h-10 lg:w-14 lg:h-11" />
+                : <BrandLogo className="w-12 h-10 lg:w-14 lg:h-11" />}
               <span className="hidden text-sm font-medium sm:block">{displayName}</span>
               <svg
                 className={`stroke-gray-500 dark:stroke-gray-400 transition-transform ${userOpen ? "rotate-180" : ""}`}

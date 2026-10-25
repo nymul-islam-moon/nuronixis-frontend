@@ -110,13 +110,13 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
         >
           {/* Full logo */}
           <a href="/" className={`logo flex items-center gap-2 ${collapsed ? "lg:hidden" : ""}`}>
-            <BrandLogo className="flex-shrink-0 w-9 h-9 rounded-full" />
+            <BrandLogo className="flex-shrink-0 w-11 h-9" />
             <span className="text-xl font-bold text-gray-900 dark:text-white">{APP_NAME}</span>
           </a>
 
           {/* Icon-only logo (collapsed desktop) */}
           <a href="/" className={`logo-icon ${collapsed ? "lg:flex" : "hidden"} hidden items-center justify-center`}>
-            <BrandLogo className="w-9 h-9 rounded-full" />
+            <BrandLogo className="w-11 h-9" />
           </a>
 
           {/* Close (mobile drawer) */}

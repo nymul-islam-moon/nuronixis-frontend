@@ -90,7 +90,7 @@ export default function PageLogin() {
           <div className="flex flex-col items-center text-center space-y-3">
             <div className="relative">
               <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-brand-500 to-indigo-600 opacity-40 blur-lg" />
-              <BrandLogo className="relative w-20 h-20 rounded-2xl ring-2 ring-white/20 shadow-xl" />
+              <BrandLogo className="relative w-24 h-20 text-[#9aa8ff] drop-shadow-xl" />
             </div>
 
             <div className="space-y-1">
