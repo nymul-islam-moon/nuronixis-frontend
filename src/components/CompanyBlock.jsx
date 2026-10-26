@@ -1,6 +1,6 @@
 import { useBranding } from "../hooks/useBranding";
 
-/** "Nuronixis is a product of MAAZ NEURAL" and whichever contact details are filled in
+/** The business behind the product ("Nuronixis is a product of X", or just the name when they are the same) and whichever contact details are filled in
  *  (Admin → Settings → Company details). Empty fields are not shown. */
 const ALIGN = {
   center: { text: "text-center", row: "justify-center" },
@@ -10,11 +10,14 @@ const ALIGN = {
 export default function CompanyBlock({ className = "", align = "center" }) {
   const a = ALIGN[align];
   const { company } = useBranding();
+  const sameName = company.name.trim().toLowerCase() === company.product_name.trim().toLowerCase();
   const link = "hover:underline text-brand-600 dark:text-brand-400";
   return (
     <div className={`text-sm text-gray-500 dark:text-gray-400 ${a.text} ${className}`} data-testid="company-block">
       <p>
-        {company.product_name} is a product of <strong className="font-semibold text-gray-700 dark:text-gray-200">{company.name}</strong>.
+        {sameName ? null : <>{company.product_name} is a product of </>}
+        <strong className="font-semibold text-gray-700 dark:text-gray-200">{company.name}</strong>
+        {sameName ? "" : "."}
       </p>
       {company.address && <p data-testid="company-address">{company.address}</p>}
       <p className={`flex flex-wrap gap-x-4 ${a.row}`}>

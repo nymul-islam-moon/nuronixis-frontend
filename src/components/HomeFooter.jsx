@@ -112,7 +112,9 @@ export default function HomeFooter({ navLinks }) {
             © {new Date().getFullYear()} {company.product_name}. All rights reserved.
             <span className="mx-2 hidden sm:inline" aria-hidden="true">·</span>
             <span className="block sm:inline" data-testid="footer-company">
-              A product of <strong className="font-bold">{company.name}</strong>
+              {company.name.trim().toLowerCase() === company.product_name.trim().toLowerCase()
+                ? <>Dhaka, Bangladesh</>
+                : <>A product of <strong className="font-bold">{company.name}</strong></>}
             </span>
           </p>
           <a href="#top" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition-colors hover:bg-[var(--spark)] hover:text-black">
