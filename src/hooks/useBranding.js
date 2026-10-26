@@ -9,9 +9,9 @@ const CACHE_KEY = "nuronixis.site_branding.v1";
 // Used while loading or if the API is unreachable, so the site never shows a blank company.
 export const DEFAULT_COMPANY = {
   product_name: APP_NAME,
-  name: "MAAZ NEURAL",
-  website: "https://maazneural.com",
-  address: "",
+  name: "Nuronixis",
+  website: "https://nuronixis.com",
+  address: "H12, Road 1, Pallabi, Mirpur 12, Dhaka-1216, Bangladesh",
   phone: "",
   email: "",
   support_url: SUPPORT_PAGE_URL,
