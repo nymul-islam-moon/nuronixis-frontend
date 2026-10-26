@@ -162,7 +162,7 @@ function ChatDemo() {
           <p className="text-sm font-black">Your Page</p>
           <p className="text-[11px] font-semibold opacity-70">Active now · replies instantly</p>
         </div>
-        <span className="ml-auto rounded-full border-2 border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-wider">demo</span>
+        <span className="ml-auto rounded-full border-2 border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-wider">simplified demo</span>
       </div>
       <div className="flex min-h-[26rem] flex-col gap-3 bg-[var(--paper)] p-4">
         <div className={me} style={{ "--d": "0.4s" }}>bhai miniket chal ache?</div>
@@ -173,7 +173,7 @@ function ChatDemo() {
           </span>
         </div>
         <div className={me} style={{ "--d": "3s" }}>2 ta dao</div>
-        <div className={them} style={{ "--d": "4.2s" }}>কার্টে যোগ করতে লিখুন:<br /><b className="font-mono text-xs">Miniket Rice Premium 5kg (2)</b></div>
+        <div className={them} style={{ "--d": "4.2s" }}>কার্টে যোগ হয়েছে ✅<br /><span className="text-xs">Miniket Rice Premium 5kg × 2 · মোট ৳740</span></div>
         <div className={me} style={{ "--d": "5.6s" }}>Place Order</div>
         <div className={them} style={{ "--d": "6.8s" }}>ফর্মটি পূরণ করে পাঠান 📝 Name, phone, address, payment…</div>
         <div className={`${them} !border-[var(--ink)] !bg-[var(--spark)] !text-black`} style={{ "--d": "8.4s" }}>
