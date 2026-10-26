@@ -6,10 +6,10 @@ import { useBranding, BRANDING_QUERY_KEY, DEFAULT_COMPANY } from "../../hooks/us
 
 const FIELDS = [
   { key: "name", label: "Company name", hint: "Exactly as on the trade licence.", required: true },
-  { key: "website", label: "Website", hint: "e.g. https://maazneural.com", type: "url" },
+  { key: "website", label: "Website", hint: "e.g. https://nuronixis.com", type: "url" },
   { key: "address", label: "Address", hint: "Exactly as on the trade licence." },
   { key: "phone", label: "Phone", hint: "The number printed on the licence.", type: "tel" },
-  { key: "email", label: "Email", hint: "A domain email (e.g. info@maazneural.com).", type: "email" },
+  { key: "email", label: "Email", hint: "A domain email (e.g. info@nuronixis.com).", type: "email" },
   { key: "support_url", label: "Support page", hint: "Where customers can reach you until an email is set.", type: "url" },
 ];
 
@@ -54,7 +54,7 @@ export default function CompanySection() {
   return (
     <form onSubmit={onSave} className="space-y-4" data-testid="company-form">
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        {DEFAULT_COMPANY.product_name} is a product of this company. Leave a field empty to hide it. Keep these identical to your trade
+        This is the business behind {DEFAULT_COMPANY.product_name}, shown on the website and in the Privacy Policy and Terms. Leave a field empty to hide it. Keep these identical to your trade
         licence and website, because Meta compares them during business verification.
       </p>
       <SuccessAlert message={notice} />
