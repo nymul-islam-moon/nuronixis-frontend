@@ -113,7 +113,7 @@ export default function HomeFooter({ navLinks }) {
             <span className="mx-2 hidden sm:inline" aria-hidden="true">·</span>
             <span className="block sm:inline" data-testid="footer-company">
               {company.name.trim().toLowerCase() === company.product_name.trim().toLowerCase()
-                ? <>Dhaka, Bangladesh</>
+                ? <>{company.owner ? `Proprietor: ${company.owner} · ` : ""}Dhaka, Bangladesh</>
                 : <>A product of <strong className="font-bold">{company.name}</strong></>}
             </span>
           </p>
