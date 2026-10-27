@@ -657,6 +657,37 @@ export async function deleteMyAccount({ password, confirmName }) {
   return _pageJson(res, "Could not delete the account.");
 }
 
+// Page owner: request account deletion (the admin approves it), read its state, or cancel it.
+export async function getMyDeleteRequest() {
+  const res = await authedFetch(`${BASE}/api/page/me/delete-request`, {}, "page");
+  return _pageJson(res, "Could not load the deletion request.");
+}
+export async function requestMyDeletion() {
+  const res = await authedFetch(`${BASE}/api/page/me/delete-request`, { method: "POST" }, "page");
+  return _pageJson(res, "Could not send the deletion request.");
+}
+export async function cancelMyDeletion() {
+  const res = await authedFetch(`${BASE}/api/page/me/delete-request`, { method: "DELETE" }, "page");
+  return _pageJson(res, "Could not cancel the deletion request.");
+}
+
+// Admin: the owners' deletion requests, and the decision on each.
+export const fetchDeletionRequests = () => _adminGet("/api/admin/deletion-requests");
+async function _deletionDecision(id, action, body) {
+  const url = `${BASE}/api/admin/deletion-requests/${id}/${action}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || data.detail || "Request failed.");
+  return data.data;
+}
+export const approveDeletionRequest = (id) => _deletionDecision(id, "approve");
+export const rejectDeletionRequest = (id, note) => _deletionDecision(id, "reject", { note: note || null });
+
 // Public: status of a Meta data-deletion request (shown on /data-deletion?code=).
 export async function getDataDeletionStatus(code) {
   const res = await fetch(`${BASE}/api/meta/data-deletion-status?code=${encodeURIComponent(code)}`);
