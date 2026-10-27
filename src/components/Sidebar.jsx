@@ -32,6 +32,13 @@ const PULSE_ICON = (active) => (
   </svg>
 );
 
+const MANAGER_MENU = [
+  { key: "Pages", to: "/manager/pages", icon: STOREFRONT_ICON },
+  { key: "Subscription Packages", to: "/manager/packages", icon: PACKAGE_ICON },
+  { key: "My Requests", to: "/manager/requests", icon: SHIELD_ICON },
+  { key: "My Profile", to: "/manager/profile", icon: USERS_ICON },
+];
+
 const MENU_ITEMS = [
   {
     key: "Dashboard",
@@ -79,7 +86,8 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
 
   /* Detect user type from localStorage to show role-specific menu items */
   const isPageOwner = !!localStorage.getItem("page_token");
-  const isAdmin = !!localStorage.getItem("admin_token");
+  const isManager = !!localStorage.getItem("admin_token") && localStorage.getItem("admin_role") === "manager";
+  const isAdmin = !!localStorage.getItem("admin_token") && !isManager;
 
   return (
     <>
@@ -136,7 +144,31 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
         <div className="flex flex-col overflow-y-auto no-scrollbar duration-300 ease-linear">
           <nav className="px-4 py-4">
 
+            {/* Manager account: its own short menu */}
+            {isManager && (
+              <ul className="flex flex-col gap-1 mb-6">
+                {MANAGER_MENU.map((item) => (
+                  <li key={item.to}>
+                    <NavLink
+                      to={item.to}
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {item.icon(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>{item.key}</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            )}
+
             {/* Dashboard */}
+            {!isManager && (
             <ul className="flex flex-col gap-1 mb-6">
               {MENU_ITEMS.map((item) => {
                 const itemRoute = item.key === "Dashboard" && isPageOwner ? "/page/dashboard" : item.to;
@@ -161,6 +193,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 );
               })}
             </ul>
+            )}
 
             {/* Page Owners: Products & Business */}
             {isPageOwner && (
@@ -393,11 +426,46 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                       )}
                     </NavLink>
                   </li>
+                  <li>
+                    <NavLink
+                      to="/admin/managers"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {USERS_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Managers
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
+                      to="/admin/manager-requests"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {CARD_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Manager requests
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
                 </ul>
               </>
             )}
 
-            {/* Settings */}
+            {/* Settings (not for manager accounts) */}
+            {!isManager && (
             <div>
               <h3 className="mb-4 text-xs font-semibold uppercase leading-5 text-gray-400">
                 <span className={`menu-group-title ${collapsed ? "lg:hidden" : ""}`}>System</span>
@@ -472,6 +540,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 </li>
               </ul>
             </div>
+            )}
 
           </nav>
         </div>

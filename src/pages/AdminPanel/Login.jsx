@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { adminLogin, fetchAdminMe } from "../../api";
+import { useNavigate } from "react-router-dom";
+import { adminLogin, fetchAdminMe, managerMe } from "../../api";
 import { useDarkMode } from "../../context/DarkModeContext";
 import { useLogin } from "../../hooks/useLogin";
 import { PasswordToggle } from "../../components/PasswordToggle";
@@ -10,6 +11,7 @@ const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
 export default function Login() {
   const { dark, toggle: toggleDark } = useDarkMode();
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -20,12 +22,26 @@ export default function Login() {
   const needsHuman = Boolean(TURNSTILE_SITE_KEY) && !humanToken;
 
   const { loading, error, handleSubmit: performLogin } = useLogin({
-    loginFn: (creds) => adminLogin(creds.email, creds.password, humanToken),
+    loginFn: async (creds) => {
+      const tokens = await adminLogin(creds.email, creds.password, humanToken);
+      localStorage.setItem("admin_role", tokens.role || "super_admin");   // picks the admin or the manager screens
+      return tokens;
+    },
     fetchUserFn: fetchAdminMe,
     tokenKey: "admin_token",
     refreshTokenKey: "admin_refresh_token",
     storageKeys: { name: "admin_name", email: "admin_email" },
-    successRedirect: "/admin/dashboard",
+    successRedirect: localStorage.getItem("admin_role") === "manager" ? "/manager/pages" : "/admin/dashboard",
+    onPostLogin: async () => {
+      if (localStorage.getItem("admin_role") === "manager") {
+        try {   // the menu and the header show the manager's own name
+          const me = await managerMe();
+          localStorage.setItem("admin_name", me.full_name || "");
+          localStorage.setItem("admin_email", me.email || "");
+        } catch { /* the name just falls back to the default */ }
+      }
+      navigate(localStorage.getItem("admin_role") === "manager" ? "/manager/pages" : "/admin/dashboard", { replace: true });
+    },
   });
 
   async function handleSubmit(e) {

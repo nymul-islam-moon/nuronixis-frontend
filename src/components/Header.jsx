@@ -16,7 +16,8 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
 
-  const isAdmin = !!localStorage.getItem("admin_token");
+  const isManager = !!localStorage.getItem("admin_token") && localStorage.getItem("admin_role") === "manager";
+  const isAdmin = !!localStorage.getItem("admin_token") && !isManager;
   const isPageOwner = !!localStorage.getItem("page_token");
 
   const adminName = localStorage.getItem("admin_name") || "Admin";
@@ -27,7 +28,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
 
   const displayName = isPageOwner ? pageName : adminName;
   const displaySubtitle = isPageOwner ? pageUsername : adminEmail;
-  const dashboardLink = isPageOwner ? "/page/dashboard" : "/admin/dashboard";
+  const dashboardLink = isPageOwner ? "/page/dashboard" : isManager ? "/manager/pages" : "/admin/dashboard";
 
   function logout() {
     navigate(logoutSession(), { replace: true });
@@ -210,9 +211,9 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
                         Dashboard
                       </a>
                     </li>
-                    {isAdmin && (
+                    {(isAdmin || isManager) && (
                       <li>
-                        <a href="/admin/profile" className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5">
+                        <a href={isManager ? "/manager/profile" : "/admin/profile"} className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5">
                           <svg className="stroke-gray-500 group-hover:stroke-gray-700 dark:stroke-gray-400 dark:group-hover:stroke-gray-300" width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth={1.5}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                           </svg>
