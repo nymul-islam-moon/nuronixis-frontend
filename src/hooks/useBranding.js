@@ -10,7 +10,6 @@ const CACHE_KEY = "nuronixis.site_branding.v1";
 export const DEFAULT_COMPANY = {
   product_name: APP_NAME,
   name: "Nuronixis",
-  owner: "Nymul Islam Moon",
   website: "https://nuronixis.com",
   address: "H12, Road 1, Pallabi, Mirpur 12, Dhaka-1216, Bangladesh",
   phone: "",
