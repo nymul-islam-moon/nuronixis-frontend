@@ -72,7 +72,7 @@ export default function ManagerPageDetails() {
 
   function openModal(kind) {
     setError(null);
-    setForm({ payment_method: "bkash", payment_ref: "", amount_paid_bdt: "", note: "", bundle_pack_code: packs.data?.[0]?.code || "", selected_products: "", messages: "" });
+    setForm({ payment_method: "bkash", payment_ref: "", amount_paid_bdt: "", note: "", bundle_pack_code: packs.data?.[0]?.code || "", messages: "" });
     setModal(kind);
   }
   const chosen = (packs.data || []).find((x) => x.code === form.bundle_pack_code);
@@ -82,7 +82,7 @@ export default function ManagerPageDetails() {
     try {
       let data;
       if (modal === "subscription_assign") {
-        data = { bundle_pack_code: form.bundle_pack_code, selected_products: Number(form.selected_products), payment_method: form.payment_method, payment_ref: form.payment_ref, amount_paid_bdt: Number(form.amount_paid_bdt), note: form.note };
+        data = { bundle_pack_code: form.bundle_pack_code, payment_method: form.payment_method, payment_ref: form.payment_ref, amount_paid_bdt: Number(form.amount_paid_bdt), note: form.note };
       } else if (modal === "subscription_topup") {
         data = { messages: Number(form.messages), payment_method: form.payment_method, payment_ref: form.payment_ref, amount_paid_bdt: Number(form.amount_paid_bdt), note: form.note };
       } else {
@@ -228,9 +228,7 @@ export default function ManagerPageDetails() {
                   {(packs.data || []).map((x) => <option key={x.code} value={x.code}>{x.name} — ৳{x.price_bdt}, {x.duration_days} days</option>)}
                 </select>
               </Field>
-              <Field label="How many products" hint={chosen ? `Up to ${chosen.max_products} for this package.` : ""}>
-                <input type="number" min="0" max={chosen?.max_products} value={form.selected_products} onChange={(e) => setForm({ ...form, selected_products: e.target.value })} className={inputCls} data-testid="pack-products" />
-              </Field>
+              {chosen && <p className="text-xs font-medium text-slate-500 dark:text-slate-400">The Page gets all {chosen.max_products} products of this package and can use as many as it needs.</p>}
               <PaymentFields f={form} set={setForm} />
             </>
           )}

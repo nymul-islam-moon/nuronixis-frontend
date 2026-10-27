@@ -58,7 +58,7 @@ export const dateOnly = (iso) => (iso ? new Date(iso).toLocaleDateString(undefin
 // What a request is about, in one line (plan + amount + how it was paid).
 export function requestSummary(r) {
   const d = r.data || {};
-  if (r.kind === "subscription_assign") return `${d.bundle_pack_code} · ${d.selected_products} products · ৳${d.amount_paid_bdt} via ${d.payment_method}${d.payment_ref ? ` (${d.payment_ref})` : ""}`;
+  if (r.kind === "subscription_assign") return `${d.bundle_pack_code} · ৳${d.amount_paid_bdt} via ${d.payment_method}${d.payment_ref ? ` (${d.payment_ref})` : ""}`;
   if (r.kind === "subscription_topup") return `+${d.messages} messages · ৳${d.amount_paid_bdt} via ${d.payment_method}${d.payment_ref ? ` (${d.payment_ref})` : ""}`;
   return d.note || "";
 }
