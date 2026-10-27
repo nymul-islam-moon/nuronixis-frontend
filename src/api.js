@@ -730,6 +730,16 @@ export const approveDeletionRequest = (id) => _deletionDecision(id, "approve");
 export const rejectDeletionRequest = (id, note) => _deletionDecision(id, "reject", { note: note || null });
 
 // Public: status of a Meta data-deletion request (shown on /data-deletion?code=).
+export async function unlockMetaReview(password) {
+  const res = await fetch(`${BASE}/api/site/meta-review`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 429) throw new Error("Too many attempts. Please wait a few minutes.");
+  if (!res.ok || !data.success) throw new Error(res.status === 403 ? "Wrong password." : "This guide is not available.");
+  return data.data;
+}
+
 export async function getDataDeletionStatus(code) {
   const res = await fetch(`${BASE}/api/meta/data-deletion-status?code=${encodeURIComponent(code)}`);
   const data = await res.json();
