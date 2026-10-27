@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Layout from "../../components/Layout";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
+import PageAvatar from "../../components/PageAvatar";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { managerPage, managerPageProducts, managerPackages, managerRequests, managerSendRequest } from "../../api";
 import { card, inputCls, primaryBtn, ghostBtn, dangerBtn, Field, Modal, Badge, KIND_LABEL, dateOnly, requestSummary } from "./ui";
@@ -97,8 +98,13 @@ export default function ManagerPageDetails() {
       <div className="mx-auto max-w-5xl space-y-6 pb-12">
         <div>
           <Link to="/manager/pages" className="text-xs font-bold text-slate-500 hover:underline">← Back to Pages</Link>
-          <h1 className="mt-2 text-2xl font-black text-slate-900 dark:text-white tracking-tight">{p?.page_name || p?.page_username || "Page"}</h1>
-          <p className="font-mono text-xs text-slate-500">{p?.page_username}</p>
+          <div className="mt-3 flex items-center gap-4">
+            <PageAvatar name={p?.page_name || p?.page_username} url={p?.profile_picture_url} className="w-14 h-14 rounded-2xl" textClass="text-xl" />
+            <div className="min-w-0">
+              <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight truncate">{p?.page_name || p?.page_username || "Page"}</h1>
+              <p className="font-mono text-xs text-slate-500">{p?.page_username}</p>
+            </div>
+          </div>
         </div>
         <SuccessAlert message={notice} />
         <ErrorAlert message={page.error && page.error.message} />
