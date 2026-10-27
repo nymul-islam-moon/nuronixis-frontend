@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
+import PageAvatar from "../../components/PageAvatar";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { managerPages, managerRegisterPage } from "../../api";
 import { card, inputCls, primaryBtn, ghostBtn, Field, Modal, Badge } from "./ui";
@@ -74,7 +75,12 @@ export default function ManagerPages() {
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   {items.map((p) => (
                     <tr key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20" data-testid="page-row">
-                      <td className="px-4 py-3 text-sm font-semibold text-slate-900 dark:text-white">{p.page_name || "Not connected yet"}</td>
+                      <td className="px-4 py-3 text-sm font-semibold text-slate-900 dark:text-white">
+                        <span className="flex items-center gap-3">
+                          <PageAvatar name={p.page_name} url={p.profile_picture_url} className="w-8 h-8 rounded-full" textClass="text-sm" />
+                          {p.page_name || "Not connected yet"}
+                        </span>
+                      </td>
                       <td className="px-4 py-3 text-xs font-mono text-slate-600 dark:text-slate-400">{p.page_username}</td>
                       <td className="px-4 py-3"><Badge value={p.is_meta_connected ? "active" : "pending"} label={p.is_meta_connected ? "Connected" : "Pending"} /></td>
                       <td className="px-4 py-3"><Badge value={p.subscription_state} /></td>
