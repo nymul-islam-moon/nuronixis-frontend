@@ -11,6 +11,7 @@ import TermsCondition from "./pages/TermsCondition";
 import NotFound from "./pages/NotFound";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import DataDeletion from "./pages/DataDeletion";
+import MetaReview from "./pages/MetaReview";
 import Login from "./pages/AdminPanel/Login";
 import Pages from "./pages/AdminPanel/Pages";
 import PageDetails from "./pages/AdminPanel/PageDetails";
@@ -175,6 +176,7 @@ export default function App() {
         <Route path="/terms-condition" element={<TermsCondition />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/data-deletion" element={<DataDeletion />} />
+        <Route path="/meta-review" element={<MetaReview />} />
         <Route path="/page/login" element={<PageLogin />} />
         {/* Old page-login URL — kept so bookmarks and shared links still work. */}
         <Route path="/login" element={<Navigate to="/page/login" replace />} />
