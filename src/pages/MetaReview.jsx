@@ -16,7 +16,7 @@ const SECTIONS = [
     body: [
       "pages_show_list: after the Page owner signs in with Facebook, we list the Pages they manage so they can choose the one to connect.",
       "pages_manage_metadata: once a Page is chosen, we subscribe that Page to our webhook so we receive its Messenger messages. It is removed again when the owner disconnects.",
-      "pages_messaging: we reply to customers who message the connected Page (product answers, cart, order form, order confirmation). We only reply inside the messaging window the customer opened.",
+      "pages_messaging: we reply to customers who message the connected Page (product answers, cart, order form, order confirmation).",
       "business_management: we read which Business the connected Page belongs to and whether it is verified, and show it in the Meta Connection card.",
       "public_profile: the name and ID of the person who signs in, to tie the connection to their account.",
     ],
@@ -29,7 +29,7 @@ const SECTIONS = [
       "Step 3. Open your Page on Messenger from a different account and send “hi”. The assistant greets you. Ask about a product (for example “soybean oil ache?”) and it lists matching products with prices.",
       "Step 4. Add a product to the cart with the line the assistant gives you, then send “Place Order”. Fill in the form the assistant sends (name, phone, address, payment) and send it. You receive an order received message with an order number.",
       "Step 5. In the Page owner dashboard open Orders. The order is waiting for review. Approve it and the customer receives the confirmation message.",
-      "Step 6. In the Page details of the manager account (second login in the reviewer instructions) the Meta Connection card shows the connected Page, its Meta Page ID and its Business with the verification status. Press Check connection to run a live check; it shows Healthy when the Page is connected and the webhook subscription is active.",
+      "Step 6. In the Page details of the manager account (second login in the reviewer instructions) the Meta Connection card shows the connected Page, its Meta Page ID and its Business with the verification status. Press Check connection to run a live check; it shows Healthy when the Page is connected and its access token is valid.",
       "Step 7. Press Disconnect on the Page owner dashboard. The connection, its access token and the webhook subscription are removed and the dashboard shows Not connected.",
     ],
   },
