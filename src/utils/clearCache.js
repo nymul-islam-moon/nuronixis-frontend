@@ -30,6 +30,7 @@ export function clearAuthState() {
   localStorage.removeItem("admin_refresh_token");
   localStorage.removeItem("admin_name");
   localStorage.removeItem("admin_email");
+  localStorage.removeItem("admin_role");
   localStorage.removeItem("page_token");
   localStorage.removeItem("page_refresh_token");
   localStorage.removeItem("page_username");
