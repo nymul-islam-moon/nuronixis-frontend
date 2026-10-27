@@ -5,7 +5,7 @@ import Layout from "../../components/Layout";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import PageAvatar from "../../components/PageAvatar";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
-import { managerPage, managerPageProducts, managerPackages, managerRequests, managerSendRequest } from "../../api";
+import { managerPage, managerPageConnection, managerPageProducts, managerPackages, managerRequests, managerSendRequest } from "../../api";
 import { card, inputCls, primaryBtn, ghostBtn, dangerBtn, Field, Modal, Badge, KIND_LABEL, dateOnly, requestSummary } from "./ui";
 
 const METHODS = [["bkash", "bKash"], ["nagad", "Nagad"], ["rocket", "Rocket"], ["bank", "Bank transfer"], ["cash", "Cash"]];
@@ -55,6 +55,15 @@ export default function ManagerPageDetails() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [conn, setConn] = useState(null);          // result of the live connection check
+  const [checking, setChecking] = useState(false);
+
+  const checkConnection = async () => {
+    setChecking(true); setConn(null);
+    try { setConn((await managerPageConnection(pageId)).data); }
+    catch (e) { setConn({ status: "error", message: e.message || "Could not check the connection." }); }
+    finally { setChecking(false); }
+  };
 
   const p = page.data;
   const sub = p?.subscription;
@@ -122,6 +131,16 @@ export default function ManagerPageDetails() {
                     : <span className="text-xs font-medium text-slate-500">Not owned by a Business Portfolio</span>}
                 </Row>
               )}
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="button" onClick={checkConnection} disabled={checking} className={ghostBtn} data-testid="check-connection">
+                  {checking ? "Checking…" : "Check connection"}
+                </button>
+                {conn && (
+                  <span className={`text-xs font-bold ${conn.status === "healthy" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`} data-testid="connection-result">
+                    {conn.status === "healthy" ? "Healthy — " : ""}{conn.message}
+                  </span>
+                )}
+              </div>
               {!p.is_meta_connected && <p className="text-xs text-slate-500 dark:text-slate-400">The Page owner connects their Facebook Page from their own dashboard (Connect Facebook Page).</p>}
             </section>
 
