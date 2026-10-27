@@ -121,6 +121,19 @@ export async function toggleLlm(pageId) {
   return data.data;
 }
 
+// Protect a Page (the Meta reviewers' demo account) from deletion by its own owner.
+export async function setPageProtected(pageId, protectedOn) {
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/protected`, {
+    method: "PUT",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ protected: !!protectedOn }),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || data.detail || "Failed to change protection.");
+  return data.data;
+}
+
 export async function deletePage(pageId) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}`, {
     method: "DELETE",

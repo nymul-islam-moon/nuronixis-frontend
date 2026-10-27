@@ -8,7 +8,7 @@ import TopupModal from "../../components/TopupModal";
 import { ConfirmModal } from "../../components/Modal";
 import {
   fetchPage, disconnectPageMeta, adminResetPagePassword, fetchWebhookHealth,
-  toggleLlm, setDeletePermission, fetchPageCostSummary,
+  toggleLlm, setDeletePermission, setPageProtected, fetchPageCostSummary,
   fetchPageSubscriptionHistory, fetchServerConfig,
 } from "../../api";
 import SubscriptionHistory from "../../components/SubscriptionHistory";
@@ -98,6 +98,7 @@ export default function PageDetails() {
 
   // Delete-button permission toggle
   const [deletePermToggling, setDeletePermToggling] = useState(false);
+  const [protectToggling, setProtectToggling] = useState(false);
   const [actionError, setActionError] = useState(null);
 
   const { data: pageData, isLoading, isError, refetch } = useQuery({
@@ -193,6 +194,19 @@ export default function PageDetails() {
       setActionError("Failed to toggle delete permission: " + (err.message || "Unknown error"));
     } finally {
       setDeletePermToggling(false);
+    }
+  };
+
+  const handleToggleProtected = async () => {
+    setActionError(null);
+    setProtectToggling(true);
+    try {
+      await setPageProtected(pageId, !page.is_protected);
+      refetch();
+    } catch (err) {
+      setActionError("Failed to change protection: " + (err.message || "Unknown error"));
+    } finally {
+      setProtectToggling(false);
     }
   };
 
@@ -706,6 +720,34 @@ export default function PageDetails() {
                 isError={historyError}
                 emptyLabel="This page hasn't bought a subscription yet."
               />
+            </div>
+
+            {/* Protected account (Meta reviewers' demo Page) */}
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-6 shadow-sm">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-base font-black text-slate-900 dark:text-white">Protected account</h2>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {page.is_protected
+                      ? "On — the page owner cannot delete this account from the app (use it for the demo account Meta's reviewers log into)."
+                      : "Off — the page owner can delete their own account from Privacy & data."}
+                  </p>
+                </div>
+                <button
+                  onClick={handleToggleProtected}
+                  disabled={protectToggling}
+                  className="relative shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={page.is_protected ? "Remove protection" : "Protect this account"}
+                  data-testid="protect-toggle"
+                >
+                  <div className={`block h-7 w-14 rounded-full transition-colors duration-200 ${
+                    page.is_protected ? "bg-brand-500" : "bg-slate-200 dark:bg-slate-700"
+                  }`} />
+                  <div className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${
+                    page.is_protected ? "translate-x-7" : "translate-x-0"
+                  }`} />
+                </button>
+              </div>
             </div>
 
             {/* Product Delete Button */}
