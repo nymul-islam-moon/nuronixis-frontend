@@ -1,6 +1,6 @@
 import SiteShell, { PageTitle, TextCard } from "../components/SiteShell";
 import { APP_NAME, MESSAGE_MEMORY_HOURS } from "../constants/legal";
-import { REVIEW_MANAGER, REVIEW_PAGE, REVIEW_PLAN } from "../constants/metaReview";
+import { REVIEW_MANAGER, REVIEW_PAGE } from "../constants/metaReview";
 
 const SITE = "https://nuronixis.com";
 
@@ -27,61 +27,51 @@ const SECTIONS = [
   {
     title: "3. Sign-in details for the review",
     body: [
+      "Everything is already set up for you: a manager account and a Page owner account that has an active plan and 100 products. No Facebook Page is connected yet. You connect your own.",
+      <>Page owner account (sign in at <a href="/page/login">{SITE}/page/login</a>): username <strong>{REVIEW_PAGE.username}</strong>, password <strong>{REVIEW_PAGE.password}</strong>.</>,
       <>Manager account (sign in at <a href="/auth/admin-secure-panel">{SITE}/auth/admin-secure-panel</a>): email <strong>{REVIEW_MANAGER.email}</strong>, password <strong>{REVIEW_MANAGER.password}</strong>. Complete the human check on the sign-in screen first.</>,
-      <>Page owner account (sign in at <a href="/page/login">{SITE}/page/login</a>): username <strong>{REVIEW_PAGE.username}</strong>, password <strong>{REVIEW_PAGE.password}</strong>. You create this account yourself in Part A below.</>,
       "Using two browser windows side by side, one for the manager and one for the Page owner, makes the steps easier to follow.",
     ],
   },
   {
-    title: "4. Part A: the manager sets up a Page",
+    title: "4. Part A: look around as the Page owner",
     body: [
-      "A1. Sign in as the manager. You land on Pages. The list is empty.",
-      <>A2. Press <strong>Register Page</strong>. Enter the username <strong>{REVIEW_PAGE.username}</strong> and the password <strong>{REVIEW_PAGE.password}</strong>, then press Register. The Page appears in the list with the status Pending, because no Facebook Page is connected yet.</>,
-      "A3. Open the Page with View. The Meta Connection card says Not connected. The Subscription card says there is no plan.",
-      <>A4. In the Subscription card press <strong>Request a plan</strong>. Choose the package ({REVIEW_PLAN}), enter 100 for the number of products, fill in the payment fields with any sample values (for example bKash, transaction ID REVIEW001, amount 100) and press Send request.</>,
-      "A5. Our team approves plan requests. During the review we do this within a few minutes. Open My Requests to watch the request change from Pending to Approved, then reload the Page: the Subscription card shows the plan, the days left and the messages left.",
+      "A1. Sign in as the Page owner. The dashboard shows the Facebook connection as not connected.",
+      "A2. Open Products: the shop's products are listed with price and stock. Open Subscription: the plan is active, with its days and messages left.",
     ],
   },
   {
-    title: "5. Part B: the Page owner adds products",
+    title: "5. Part B: connect your Facebook Page",
     body: [
-      <>B1. In the second window open <a href="/page/login">{SITE}/page/login</a> and sign in with the Page owner username and password above. If the business form appears, fill in the shop name, a contact phone with 11 digits and the other required fields, and save.</>,
-      <>B2. Open <strong>Products</strong> and press <strong>Upload Product</strong>. Add a few products with a name, a post link (any web address), a price and a quantity, pressing <strong>Add Product</strong> for each. You can also import many at once with the CSV import on the same screen.</>,
-      <>B3. Press <strong>Send All Pending</strong>. The products move to In Review. Our team approves them within a few minutes; they then appear under Products as live, and the manager sees them in the Products table of the Page details.</>,
+      "B1. On the dashboard press Connect Facebook Page. Facebook shows the permission dialog listing the permissions in section 2.",
+      "B2. Continue and choose a Facebook Page that you manage. The dashboard then shows Connected with the Page name and photo.",
+      "B3. In the manager window open Pages and View the Page. The Meta Connection card shows Connected, the Meta Page ID, the Page photo and the Business the Page belongs to with its verification status. Press Check connection: it runs a live check and shows Healthy when the Page is connected and its access token is valid.",
     ],
   },
   {
-    title: "6. Part C: connect the Facebook Page",
+    title: "6. Part C: a customer orders on Messenger",
     body: [
-      "C1. On the Page owner dashboard press Connect Facebook Page. Facebook shows the permission dialog listing the permissions in section 2.",
-      "C2. Continue and choose a Facebook Page that you manage. The dashboard then shows Connected with the Page name and photo.",
-      "C3. In the manager window reload the Page details. The Meta Connection card shows Connected, the Meta Page ID, the Page photo and the Business the Page belongs to with its verification status. Press Check connection: it runs a live check and shows Healthy when the Page is connected and its access token is valid.",
+      "C1. From a different Facebook account open your Page on Messenger and send “hi”. The assistant greets you.",
+      "C2. Ask about a product from the Products list by name. The assistant answers with the product, its price and the stock.",
+      "C3. Add it to the cart with the line the assistant gives you, then send “Place Order”. Fill in the form the assistant sends (name, phone, address, payment) and send it. You receive an order received message with an order number.",
+      "C4. In the Page owner window open Orders. The order is waiting for review. Approve it and the customer receives the confirmation message in Messenger.",
     ],
   },
   {
-    title: "7. Part D: a customer orders on Messenger",
+    title: "7. Part D: disconnect",
     body: [
-      "D1. From a different Facebook account open your Page on Messenger and send “hi”. The assistant greets you.",
-      "D2. Ask about one of the products you added, by name. The assistant answers with the product, its price and the stock.",
-      "D3. Add it to the cart with the line the assistant gives you, then send “Place Order”. Fill in the form the assistant sends (name, phone, address, payment) and send it. You receive an order received message with an order number.",
-      "D4. In the Page owner window open Orders. The order is waiting for review. Approve it and the customer receives the confirmation message in Messenger.",
+      "On the Page owner dashboard press Disconnect and confirm. The connection, its access token and the webhook subscription are removed, and both the dashboard and the manager's Page details show Not connected. You can connect again at any time with Part B.",
     ],
   },
   {
-    title: "8. Part E: disconnect",
-    body: [
-      "On the Page owner dashboard press Disconnect and confirm. The connection, its access token and the webhook subscription are removed, and both the dashboard and the manager's Page details show Not connected. You can connect again at any time with Part C.",
-    ],
-  },
-  {
-    title: "9. Data we keep",
+    title: "8. Data we keep",
     body: [
       `Recent messages of a conversation are kept in memory only, for at most ${MESSAGE_MEMORY_HOURS} hours after the last message, so the assistant can follow the conversation. Order records are deleted 24 hours after the order is placed. Customer details are saved only when the Page owner approves an order and only if the Page keeps the “Remember returning customers” switch on.`,
       <>Details are in the <a href="/privacy-policy">Privacy Policy</a>. A Page owner can remove {APP_NAME} from Facebook or delete the whole account, as described on the <a href="/data-deletion">Data Deletion</a> page and in the <a href="/terms-condition">Terms</a>.</>,
     ],
   },
   {
-    title: "10. If something does not match",
+    title: "9. If something does not match",
     body: [
       "If a step does not behave as described here, please tell us in the review reply and we will fix it quickly.",
     ],
