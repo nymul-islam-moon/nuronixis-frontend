@@ -6,7 +6,6 @@ import { useBranding, BRANDING_QUERY_KEY, DEFAULT_COMPANY } from "../../hooks/us
 
 const FIELDS = [
   { key: "name", label: "Company name", hint: "Exactly as on the trade licence.", required: true },
-  { key: "owner", label: "Proprietor", hint: "The owner's full name as on the trade licence. Shown on the website, which Meta checks." },
   { key: "website", label: "Website", hint: "e.g. https://nuronixis.com", type: "url" },
   { key: "address", label: "Address", hint: "Exactly as on the trade licence." },
   { key: "phone", label: "Phone", hint: "The number printed on the licence.", type: "tel" },

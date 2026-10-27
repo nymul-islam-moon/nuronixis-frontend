@@ -19,7 +19,6 @@ export default function CompanyBlock({ className = "", align = "center" }) {
         <strong className="font-semibold text-gray-700 dark:text-gray-200">{company.name}</strong>
         {sameName ? "" : "."}
       </p>
-      {company.owner && <p data-testid="company-owner">Proprietor: {company.owner}</p>}
       {company.address && <p data-testid="company-address">{company.address}</p>}
       <p className={`flex flex-wrap gap-x-4 ${a.row}`}>
         {company.phone && <a data-testid="company-phone" href={`tel:${company.phone.replace(/[^0-9+]/g, "")}`} className={link}>{company.phone}</a>}
