@@ -13,6 +13,8 @@ import {
   fetchPages,
   registerPage,
   deletePage,
+  fetchManagers,
+  reassignPageManager,
 } from "../../api";
 
 function MetaBadge({ connected }) {
@@ -33,7 +35,7 @@ export default function Pages() {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
-  const [registerFormData, setRegisterFormData] = useState({ page_username: "", page_password: "" });
+  const [registerFormData, setRegisterFormData] = useState({ page_username: "", page_password: "", manager_id: "" });
   const [registering, setRegistering] = useState(false);
   const [registerError, setRegisterError] = useState(null);
 
@@ -45,6 +47,24 @@ export default function Pages() {
 
   const pages = pagesData?.items ?? [];
 
+  // Every Page belongs to a manager: the register form needs one, and unassigned (older) Pages can get one.
+  const { data: managersData } = useQuery({ queryKey: ["admin-managers"], queryFn: fetchManagers });
+  const managers = (managersData?.items ?? []).filter((m) => m.is_active);
+  const [assignTarget, setAssignTarget] = useState(null);
+  const [assignManagerId, setAssignManagerId] = useState("");
+  const [assignError, setAssignError] = useState(null);
+  const selectCls = "w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500";
+  const handleAssign = async () => {
+    setAssignError(null);
+    try {
+      await reassignPageManager(assignTarget.id, assignManagerId);
+      setAssignTarget(null);
+      refetch();
+    } catch (err) {
+      setAssignError(err.message);
+    }
+  };
+
   const filteredPages = pages.filter((p) =>
     p.page_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.page_username?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -55,13 +75,17 @@ export default function Pages() {
       setRegisterError("Please fill in all fields");
       return;
     }
+    if (!registerFormData.manager_id) {
+      setRegisterError("Choose the manager this Page belongs to. Create a manager first if there is none.");
+      return;
+    }
     setRegisterError(null);
     setRegistering(true);
     try {
       await registerPage(registerFormData);
       refetch();
       setIsRegisterModalOpen(false);
-      setRegisterFormData({ page_username: "", page_password: "" });
+      setRegisterFormData({ page_username: "", page_password: "", manager_id: "" });
     } catch (err) {
       setRegisterError(err.response?.data?.detail || err.message);
     } finally {
@@ -140,6 +164,7 @@ export default function Pages() {
                 <thead className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Page Name</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Manager</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Meta</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">LLM</th>
                     <th className="px-6 py-3 text-right text-xs font-semibold text-slate-700 dark:text-slate-300">Actions</th>
@@ -153,6 +178,9 @@ export default function Pages() {
                           <PageAvatar name={page.page_name} url={page.profile_picture_url} className="w-8 h-8 rounded-full" textClass="text-sm" />
                           {page.page_name || "Unnamed"}
                         </span>
+                      </td>
+                      <td className="px-6 py-4 text-xs font-semibold text-slate-700 dark:text-slate-300" data-testid="page-manager">
+                        {page.manager_name || <span className="text-amber-600 dark:text-amber-400">Unassigned</span>}
                       </td>
                       <td className="px-6 py-4">
                         <MetaBadge connected={page.is_meta_connected} />
@@ -176,6 +204,7 @@ export default function Pages() {
                         <KebabMenu
                           items={[
                             { label: "View", onClick: () => navigate(`/admin/pages/${page.id}`) },
+                            { label: "Change manager", onClick: () => { setAssignTarget(page); setAssignManagerId(page.manager_id || ""); setAssignError(null); } },
                             "divider",
                             { label: "Delete", onClick: () => pageDelete.open(page), danger: true },
                           ]}
@@ -198,6 +227,25 @@ export default function Pages() {
           <>Are you sure you want to delete <strong className="text-slate-900 dark:text-white font-bold">{pageDelete.target.page_name || pageDelete.target.page_username}</strong>? The page and its account data will be permanently removed.</>
         )}
       />
+
+      {/* Change manager */}
+      {assignTarget && (
+        <div className="fixed inset-0 z-[100010] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-4">
+            <h3 className="text-base font-black text-slate-900 dark:text-white">Change manager</h3>
+            <p className="text-xs text-slate-500">{assignTarget.page_name || assignTarget.page_username}</p>
+            <ErrorAlert message={assignError} />
+            <select value={assignManagerId} onChange={(e) => setAssignManagerId(e.target.value)} className={selectCls} data-testid="assign-manager">
+              <option value="">No manager</option>
+              {managers.map((m) => <option key={m.id} value={m.id}>{m.full_name} ({m.email})</option>)}
+            </select>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button onClick={() => setAssignTarget(null)} className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-2xl">Cancel</button>
+              <button onClick={handleAssign} className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-2xl">Save</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Register Modal */}
       {isRegisterModalOpen && (
@@ -225,6 +273,15 @@ export default function Pages() {
                   required
                   className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
                 />
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Manager</label>
+                <select value={registerFormData.manager_id}
+                  onChange={(e) => setRegisterFormData({ ...registerFormData, manager_id: e.target.value })}
+                  className={selectCls} data-testid="register-manager">
+                  <option value="">Choose a manager…</option>
+                  {managers.map((m) => <option key={m.id} value={m.id}>{m.full_name} ({m.email})</option>)}
+                </select>
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Password</label>

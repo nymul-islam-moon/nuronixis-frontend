@@ -657,6 +657,46 @@ export async function deleteMyAccount({ password, confirmName }) {
   return _pageJson(res, "Could not delete the account.");
 }
 
+// ── Manager accounts ───────────────────────────────────────────────────────
+// One helper for both sides (a manager's own panel and the super admin's Managers screens): admin token,
+// JSON in and out, the server's message as the error.
+async function _staff(path, { method = "GET", body } = {}) {
+  const res = await adminFetch(`${BASE}${path}`, {
+    method,
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  let data = null;
+  try { data = await res.json(); } catch { /* not JSON */ }
+  if (!res.ok || !data?.success) {
+    const first = Array.isArray(data?.detail) ? data.detail[0]?.msg : data?.detail;
+    throw new Error(data?.message || first || "Request failed.");
+  }
+  return data.data;
+}
+
+// manager panel
+export const managerMe = () => _staff("/api/manager/me");
+export const managerUpdateMe = (body) => _staff("/api/manager/me", { method: "PUT", body });
+export const managerChangePassword = (body) => _staff("/api/manager/me/password", { method: "POST", body });
+export const managerPages = () => _staff("/api/manager/pages");
+export const managerRegisterPage = (body) => _staff("/api/manager/pages", { method: "POST", body });
+export const managerPage = (id) => _staff(`/api/manager/pages/${id}`);
+export const managerPageProducts = (id, offset = 0, limit = 20) => _staff(`/api/manager/pages/${id}/products?offset=${offset}&limit=${limit}`);
+export const managerPackages = () => _staff("/api/manager/packages");
+export const managerRequests = () => _staff("/api/manager/requests");
+export const managerSendRequest = (pageId, kind, data) => _staff(`/api/manager/pages/${pageId}/requests`, { method: "POST", body: { kind, data } });
+
+// super admin: managers and their requests
+export const fetchManagers = () => _staff("/api/admin/managers");
+export const createManager = (body) => _staff("/api/admin/managers", { method: "POST", body });
+export const updateManager = (id, body) => _staff(`/api/admin/managers/${id}`, { method: "PUT", body });
+export const resetManagerPassword = (id) => _staff(`/api/admin/managers/${id}/reset-password`, { method: "POST" });
+export const reassignPageManager = (pageId, managerId) => _staff(`/api/admin/pages/${pageId}/manager`, { method: "PUT", body: { manager_id: managerId || null } });
+export const fetchManagerRequests = (status) => _staff(`/api/admin/manager-requests${status ? `?status=${status}` : ""}`);
+export const approveManagerRequest = (id) => _staff(`/api/admin/manager-requests/${id}/approve`, { method: "POST" });
+export const rejectManagerRequest = (id, note) => _staff(`/api/admin/manager-requests/${id}/reject`, { method: "POST", body: { note: note || null } });
+
 // Page owner: request account deletion (the admin approves it), read its state, or cancel it.
 export async function getMyDeleteRequest() {
   const res = await authedFetch(`${BASE}/api/page/me/delete-request`, {}, "page");

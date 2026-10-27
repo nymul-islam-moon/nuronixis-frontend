@@ -19,6 +19,13 @@ import PageAccounts from "./pages/AdminPanel/PageAccounts";
 import AdminSubscriptions from "./pages/AdminPanel/AdminSubscriptions";
 import AdminCustomers from "./pages/AdminPanel/AdminCustomers";
 import DeletionRequests from "./pages/AdminPanel/DeletionRequests";
+import Managers from "./pages/AdminPanel/Managers";
+import ManagerRequests from "./pages/AdminPanel/ManagerRequests";
+import ManagerPages from "./pages/ManagerPanel/ManagerPages";
+import ManagerPageDetails from "./pages/ManagerPanel/ManagerPageDetails";
+import ManagerPackages from "./pages/ManagerPanel/ManagerPackages";
+import ManagerRequestsList from "./pages/ManagerPanel/ManagerRequestsList";
+import ManagerProfile from "./pages/ManagerPanel/ManagerProfile";
 import AdaptivePipeline from "./pages/AdminPanel/AdaptivePipeline";
 import AdminProductUploadReview from "./pages/AdminPanel/AdminProductUploadReview";
 import AdminProductsList from "./pages/AdminPanel/AdminProductsList";
@@ -38,7 +45,17 @@ import MetaSelectPage from "./pages/PagePanel/MetaSelectPage";
 
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem("admin_token");
-  return token ? children : <Navigate to="/auth/admin-secure-panel" replace />;
+  if (!token) return <Navigate to="/auth/admin-secure-panel" replace />;
+  // A manager account has its own screens; the admin ones answer 403 for it anyway.
+  if (localStorage.getItem("admin_role") === "manager") return <Navigate to="/manager/pages" replace />;
+  return children;
+}
+
+function ManagerRoute({ children }) {
+  const token = localStorage.getItem("admin_token");
+  if (!token) return <Navigate to="/auth/admin-secure-panel" replace />;
+  if (localStorage.getItem("admin_role") !== "manager") return <Navigate to="/admin/dashboard" replace />;
+  return children;
 }
 
 // Validates the page token against the backend on every entry into /page/* routes.
@@ -170,6 +187,13 @@ export default function App() {
         <Route path="/admin/subscriptions" element={<ProtectedRoute><AdminSubscriptions /></ProtectedRoute>} />
         <Route path="/admin/customers" element={<ProtectedRoute><AdminCustomers /></ProtectedRoute>} />
         <Route path="/admin/deletion-requests" element={<ProtectedRoute><DeletionRequests /></ProtectedRoute>} />
+        <Route path="/admin/managers" element={<ProtectedRoute><Managers /></ProtectedRoute>} />
+        <Route path="/admin/manager-requests" element={<ProtectedRoute><ManagerRequests /></ProtectedRoute>} />
+        <Route path="/manager/pages" element={<ManagerRoute><ManagerPages /></ManagerRoute>} />
+        <Route path="/manager/pages/:pageId" element={<ManagerRoute><ManagerPageDetails /></ManagerRoute>} />
+        <Route path="/manager/packages" element={<ManagerRoute><ManagerPackages /></ManagerRoute>} />
+        <Route path="/manager/requests" element={<ManagerRoute><ManagerRequestsList /></ManagerRoute>} />
+        <Route path="/manager/profile" element={<ManagerRoute><ManagerProfile /></ManagerRoute>} />
         <Route path="/admin/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
         <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
         <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />
