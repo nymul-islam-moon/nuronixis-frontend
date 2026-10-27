@@ -682,6 +682,7 @@ export const managerChangePassword = (body) => _staff("/api/manager/me/password"
 export const managerPages = () => _staff("/api/manager/pages");
 export const managerRegisterPage = (body) => _staff("/api/manager/pages", { method: "POST", body });
 export const managerPage = (id) => _staff(`/api/manager/pages/${id}`);
+export const managerPageConnection = (id) => _staff(`/api/manager/pages/${id}/connection`);
 export const managerPageProducts = (id, offset = 0, limit = 20) => _staff(`/api/manager/pages/${id}/products?offset=${offset}&limit=${limit}`);
 export const managerPackages = () => _staff("/api/manager/packages");
 export const managerRequests = () => _staff("/api/manager/requests");
