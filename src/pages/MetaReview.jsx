@@ -26,42 +26,41 @@ const buildSections = (REVIEW_MANAGER, REVIEW_PAGE) => [
     ],
   },
   {
-    title: "3. Sign-in details for the review",
+    title: "3. Please watch the video first",
     body: [
-      "Everything is already set up for you: a manager account and a Page owner account that has an active plan and 100 products. No Facebook Page is connected yet. You connect your own.",
+      `While ${APP_NAME} is in development mode on Meta, only people who have a role on the app can connect a Page and message it. Because of this, the complete flow is shown in the screencast we submitted: signing in, the Facebook permission dialog, choosing the Page, the connected state, a customer ordering on Messenger and the Page owner approving the order.`,
+      "The panels below are already set up with the same demo data so you can see the result. They are for viewing and match the video.",
+    ],
+  },
+  {
+    title: "4. Sign-in details for the review",
+    body: [
       <>Page owner account (sign in at <a href="/page/login">{SITE}/page/login</a>): username <strong>{REVIEW_PAGE.username}</strong>, password <strong>{REVIEW_PAGE.password}</strong>.</>,
       <>Manager account (sign in at <a href="/auth/admin-secure-panel">{SITE}/auth/admin-secure-panel</a>): email <strong>{REVIEW_MANAGER.email}</strong>, password <strong>{REVIEW_MANAGER.password}</strong>. Complete the human check on the sign-in screen first.</>,
-      "Using two browser windows side by side, one for the manager and one for the Page owner, makes the steps easier to follow.",
+      "Using two browser windows side by side, one for the manager and one for the Page owner, makes it easier to follow.",
     ],
   },
   {
-    title: "4. Part A: look around as the Page owner",
+    title: "5. Part A: the Page owner panel",
     body: [
-      "A1. Sign in as the Page owner. The dashboard shows the Facebook connection as not connected.",
+      "A1. Sign in as the Page owner. The dashboard shows the Facebook connection with the Page name and photo.",
       "A2. Open Products: the shop's products are listed with price and stock. Open Subscription: the plan is active, with its days and messages left.",
+      "A3. Open Orders: the orders placed through Messenger in the video are listed, with their status.",
     ],
   },
   {
-    title: "5. Part B: connect your Facebook Page",
+    title: "6. Part B: the manager panel and the connection",
     body: [
-      "B1. On the dashboard press Connect Facebook Page. Facebook shows the permission dialog listing the permissions in section 2.",
-      "B2. Continue and choose a Facebook Page that you manage. The dashboard then shows Connected with the Page name and photo.",
-      "B3. In the manager window open Pages and View the Page. The Meta Connection card shows Connected, the Meta Page ID, the Page photo and the Business the Page belongs to with its verification status. Press Check connection: it runs a live check and shows Healthy when the Page is connected and its access token is valid.",
+      "B1. Sign in as the manager and open Pages. The Page is listed as Connected.",
+      "B2. View the Page. The Meta Connection card shows Connected, the Meta Page ID, the Page photo and the Business the Page belongs to with its verification status.",
+      "B3. Press Check connection. It runs a live check and shows Healthy when the Page is connected and its access token is valid.",
     ],
   },
   {
-    title: "6. Part C: a customer orders on Messenger",
+    title: "7. What the video shows on Messenger",
     body: [
-      "C1. From a different Facebook account open your Page on Messenger and send “hi”. The assistant greets you.",
-      "C2. Ask about a product from the Products list by name. The assistant answers with the product, its price and the stock.",
-      "C3. Add it to the cart with the line the assistant gives you, then send “Place Order”. Fill in the form the assistant sends (name, phone, address, payment) and send it. You receive an order received message with an order number.",
-      "C4. In the Page owner window open Orders. The order is waiting for review. Approve it and the customer receives the confirmation message in Messenger.",
-    ],
-  },
-  {
-    title: "7. Part D: disconnect",
-    body: [
-      "On the Page owner dashboard press Disconnect and confirm. The connection, its access token and the webhook subscription are removed, and both the dashboard and the manager's Page details show Not connected. You can connect again at any time with Part B.",
+      "From a different Facebook account a customer messages the Page: “hi” gets a greeting, a question about a product gets its price and stock, the customer adds it to the cart, sends “Place Order”, fills in the form the assistant sends (name, phone, address, payment) and receives an order number.",
+      "The Page owner then approves the order in Orders, and the customer receives the confirmation message in Messenger. The Page owner can also press Disconnect at any time, which removes the connection, the access token and the webhook subscription. Please do not press it during the review.",
     ],
   },
   {
