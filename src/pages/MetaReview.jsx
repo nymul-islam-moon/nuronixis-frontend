@@ -29,7 +29,7 @@ const buildSections = (REVIEW_MANAGER, REVIEW_PAGE) => [
   {
     title: "3. Please watch the video first",
     body: [
-      `While ${APP_NAME} is in development mode on Meta, only people who have a role on the app can connect a Page and message it. Because of this, the flow is shown in the screencast we submitted: signing in, the Facebook permission screen, the connected state in both panels, and a customer messaging the Page and getting the assistant’s product answers.`,
+      `Until Meta approves the permissions requested for ${APP_NAME}, only people who have a role on the app can connect a Page and message it. Because of this, the flow is shown in the screencast we submitted: signing in, the Facebook permission screen, the connected state in both panels, and a customer messaging the Page and getting the assistant’s product answers.`,
       "The panels below are already set up with the same demo data so you can see the result. They are for viewing and match the video.",
     ],
   },
