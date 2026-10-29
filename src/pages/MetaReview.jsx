@@ -29,7 +29,7 @@ const buildSections = (REVIEW_MANAGER, REVIEW_PAGE) => [
   {
     title: "3. Please watch the video first",
     body: [
-      `While ${APP_NAME} is in development mode on Meta, only people who have a role on the app can connect a Page and message it. Because of this, the complete flow is shown in the screencast we submitted: signing in, the Facebook permission dialog, choosing the Page, the connected state, a customer ordering on Messenger and the Page owner approving the order.`,
+      `While ${APP_NAME} is in development mode on Meta, only people who have a role on the app can connect a Page and message it. Because of this, the flow is shown in the screencast we submitted: signing in, the Facebook permission screen, the connected state in both panels, and a customer messaging the Page and getting the assistant’s product answers.`,
       "The panels below are already set up with the same demo data so you can see the result. They are for viewing and match the video.",
     ],
   },
@@ -46,7 +46,6 @@ const buildSections = (REVIEW_MANAGER, REVIEW_PAGE) => [
     body: [
       "A1. Sign in as the Page owner. The dashboard shows the Facebook connection with the Page name and photo.",
       "A2. Open Products: the shop's products are listed with price and stock. Open Subscription: the plan is active, with its days and messages left.",
-      "A3. Open Orders: the orders placed through Messenger in the video are listed, with their status.",
     ],
   },
   {
@@ -60,8 +59,9 @@ const buildSections = (REVIEW_MANAGER, REVIEW_PAGE) => [
   {
     title: "7. What the video shows on Messenger",
     body: [
-      "From a different Facebook account a customer messages the Page: “hi” gets a greeting, a question about a product gets its price and stock, the customer adds it to the cart, sends “Place Order”, fills in the form the assistant sends (name, phone, address, payment) and receives an order number.",
-      "The Page owner then approves the order in Orders, and the customer receives the confirmation message in Messenger. The Page owner can also press Disconnect at any time, which removes the connection, the access token and the webhook subscription. Please do not press it during the review.",
+      "From a different Facebook account a customer messages the Page: asking for a toilet cleaner or a cooking oil by name gets the product, its price, the stock and a link, together with the line the customer sends to add it to the cart.",
+      "Ordering works the same way in Messenger: the customer adds the product with that line, sends “Place Order”, fills in the form the assistant sends (name, phone, address, payment) and receives an order number. The Page owner approves each order under Orders, and the customer then receives the confirmation. This ordering step is not part of the video.",
+      "The Page owner can also press Disconnect at any time, which removes the connection, the access token and the webhook subscription. Please do not press it during the review.",
     ],
   },
   {
