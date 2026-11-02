@@ -5,6 +5,7 @@ import {
   deleteProductUpload,
   submitProductForReview,
   uploadProductsCSV,
+  fetchPageAttributes,
   bulkSubmitProductsForReview,
   streamPageJobProgress,
 } from "../../api";
@@ -15,6 +16,8 @@ import { StatusBadge } from "../../components/Badge";
 import { PRODUCT_REVIEW_STATUS_MAP } from "../../constants/statusMaps";
 import { getProductValidationSummary } from "../../utils/tokenCalculator";
 import Layout from "../../components/Layout";
+import VariantsEditor, { AttributePairs } from "../../components/VariantsEditor";
+import { newVariant, validateVariants, variantsToPayload, pairsToAttrs, attrsToPairs } from "../../utils/variants";
 import Pagination from "../../components/Pagination";
 import { ConfirmModal } from "../../components/Modal";
 import { useConfirmAction } from "../../hooks/useConfirmAction";
@@ -37,6 +40,11 @@ export default function ProductManagement() {
   const [submitting, setSubmitting] = useState(false);
   const [formMsg, setFormMsg] = useState({ type: "", text: "" });
   const [validation, setValidation] = useState({ is_valid: true, errors: [], tokenData: null });
+  // Variants: a new product can have several; editing a saved variant changes only its own values.
+  const [attributes, setAttributes] = useState([]);
+  const [hasVariants, setHasVariants] = useState(false);
+  const [variantRows, setVariantRows] = useState([newVariant()]);
+  const [editingVariant, setEditingVariant] = useState(null);   // { pairs } while a saved variant is edited
 
   const [csvUploading, setCsvUploading] = useState(false);
   const [csvMsg, setCsvMsg] = useState({ type: "", text: "" });
@@ -63,6 +71,15 @@ export default function ProductManagement() {
   const slotsRemaining = Math.max(0, slotsPurchased - occupiedSlots);
   const noPlan = slotsPurchased === 0;
   const capReached = slotsPurchased > 0 && slotsRemaining <= 0;
+
+  useEffect(() => {
+    fetchPageAttributes().then((d) => setAttributes(d?.items || [])).catch(() => setAttributes([]));
+  }, []);
+
+  const variantMode = hasVariants && !editingId;
+  const variantErrors = variantMode ? validateVariants(variantRows) : [];
+  // With variants, price / discount / quantity belong to each variant, so the product-level ones are not checked.
+  const validateForm = (f) => getProductValidationSummary(variantMode ? { ...f, stock: "0", price: "", discount_price: "" } : f);
 
   // SSE for CSV import progress
   useEffect(() => {
@@ -153,14 +170,14 @@ export default function ProductManagement() {
   const handleFormChange = (field, val) => {
     const next = { ...form, [field]: val };
     setForm(next);
-    setValidation(getProductValidationSummary(next));
+    setValidation(validateForm(next));
   };
 
   const handleSubmitForm = async (e) => {
     e.preventDefault();
-    const v = getProductValidationSummary(form);
+    const v = validateForm(form);
     setValidation(v);
-    if (!v.is_valid) {
+    if (!v.is_valid || variantErrors.length) {
       setFormMsg({ type: "error", text: "Fix validation errors above before saving." });
       return;
     }
@@ -175,16 +192,23 @@ export default function ProductManagement() {
       discount_price: form.discount_price ? parseFloat(form.discount_price) : null,
       stock: parseInt(form.stock, 10),
     };
+    if (variantMode) payload.variants = variantsToPayload(variantRows);
+    if (editingVariant) payload.variant_attrs = pairsToAttrs(editingVariant.pairs);
     try {
       if (editingId) {
         await updateProductUpload(editingId, payload);
         setFormMsg({ type: "success", text: "✅ Product updated." });
         setEditingId(null);
+        setEditingVariant(null);
       } else {
-        await submitProductUpload(payload);
-        setFormMsg({ type: "success", text: "✅ Product added. Send for review when ready." });
+        const res = await submitProductUpload(payload);
+        const code = res?.data?.code;
+        const what = variantMode ? `${payload.variants.length} variants added` : "Product added";
+        setFormMsg({ type: "success", text: `✅ ${what}.${code ? ` Product code: ${code}.` : ""} Send for review when ready.` });
       }
       setForm(EMPTY_FORM);
+      setHasVariants(false);
+      setVariantRows([newVariant()]);
       await refetchUploads();
     } catch (err) {
       logError("[PRODUCT MGT] form submit failed", { err: err.message });
@@ -196,8 +220,10 @@ export default function ProductManagement() {
 
   const handleEdit = (product) => {
     setEditingId(product.id);
+    const isVariant = Object.keys(product.variant_attrs || {}).length > 0;
+    setEditingVariant(isVariant ? { pairs: attrsToPairs(product.variant_attrs) } : null);
     const loaded = {
-      product_name: product.product_name || "",
+      product_name: (isVariant ? product.base_name : product.product_name) || "",
       post_link: product.post_link || "",
       category: product.category || "",
       description: product.description || "",
@@ -213,6 +239,7 @@ export default function ProductManagement() {
 
   const handleCancelEdit = () => {
     setEditingId(null);
+    setEditingVariant(null);
     setForm(EMPTY_FORM);
     setValidation({ is_valid: true, errors: [], tokenData: null });
     setFormMsg({ type: "", text: "" });
@@ -370,7 +397,7 @@ export default function ProductManagement() {
                   placeholder="e.g. Honey Pure 500g"
                   value={form.product_name}
                   onChange={e => handleFormChange("product_name", e.target.value)}
-                  disabled={submitting}
+                  disabled={submitting || !!editingVariant}
                   autoComplete="off"
                 />
                 <p className={`text-right text-[10px] mt-0.5 ${form.product_name.length > 200 ? "text-rose-500" : "text-gray-400"}`}>
@@ -407,6 +434,7 @@ export default function ProductManagement() {
                   {form.category.length}/100
                 </p>
               </div>
+              {!variantMode && (<>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Price (৳)</label>
                 <input
@@ -445,6 +473,7 @@ export default function ProductManagement() {
                 />
                 <p className="text-[10px] mt-0.5 text-gray-400">Required. 0 = stock out (pre-order if backorder is on). Max 10,00,000.</p>
               </div>
+              </>)}
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Description</label>
@@ -464,6 +493,26 @@ export default function ProductManagement() {
                 {form.description.length}/2500
               </p>
             </div>
+
+            {!editingId && (
+              <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer">
+                <input type="checkbox" checked={hasVariants} disabled={submitting}
+                  onChange={(e) => { setHasVariants(e.target.checked); setValidation(getProductValidationSummary(e.target.checked ? { ...form, stock: "0", price: "", discount_price: "" } : form)); }}
+                  data-testid="has-variants" />
+                This product has variants (size, colour, ...)
+              </label>
+            )}
+            {variantMode && (
+              <VariantsEditor attributes={attributes} rows={variantRows} onChange={setVariantRows}
+                disabled={submitting} errors={variantErrors} />
+            )}
+            {editingVariant && (
+              <div>
+                <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">This variant</label>
+                <AttributePairs attributes={attributes} pairs={editingVariant.pairs} disabled={submitting}
+                  onChange={(pairs) => setEditingVariant({ pairs })} />
+              </div>
+            )}
 
             {/* Token budget indicator */}
             {validation.tokenData && (
@@ -492,7 +541,7 @@ export default function ProductManagement() {
             <div className="flex gap-3">
               <button
                 type="submit"
-                disabled={submitting || !validation.is_valid || (!editingId && (noPlan || capReached))}
+                disabled={submitting || !validation.is_valid || variantErrors.length > 0 || (!editingId && (noPlan || capReached))}
                 className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors"
               >
                 {submitting ? (editingId ? "Saving…" : "Adding…") : (editingId ? "Save Changes" : "Add Product")}

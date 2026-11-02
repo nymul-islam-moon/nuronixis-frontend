@@ -867,6 +867,13 @@ export async function submitProductUpload(productData) {
   return data;
 }
 
+// PAGE OWNER: attribute names usable on variants
+export async function fetchPageAttributes() {
+  const { res, data } = await _apiFetch("fetchPageAttributes", `${BASE}/api/page/attributes`, { headers: authHeaders() });
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load attributes.");
+  return data.data;
+}
+
 // PAGE OWNER: order actions — approve / delete / mark-payment-correction
 export async function approveOrder(orderId) {
   const res = await fetch(`${BASE}/api/page/orders/${orderId}/approve`, {
