@@ -33,6 +33,7 @@ import AdminProductsList from "./pages/AdminPanel/AdminProductsList";
 import AdminProfile from "./pages/AdminPanel/AdminProfile";
 import AdminTtfv from "./pages/AdminPanel/AdminTtfv";
 import AdminLegalPages from "./pages/AdminPanel/AdminLegalPages";
+import Attributes from "./pages/AdminPanel/Attributes";
 import SystemMonitor from "./pages/AdminPanel/SystemMonitor";
 import PageLogin from "./pages/PagePanel/PageLogin";
 import PageOrders from "./pages/PagePanel/PageOrders";
@@ -198,6 +199,7 @@ export default function App() {
         <Route path="/manager/profile" element={<ManagerRoute><ManagerProfile /></ManagerRoute>} />
         <Route path="/admin/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
         <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
+        <Route path="/admin/attributes" element={<ProtectedRoute><Attributes /></ProtectedRoute>} />
         <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />
         <Route path="/admin/profile" element={<ProtectedRoute><AdminProfile /></ProtectedRoute>} />
         <Route path="/admin/ttfv" element={<ProtectedRoute><AdminTtfv /></ProtectedRoute>} />

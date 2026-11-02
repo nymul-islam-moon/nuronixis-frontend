@@ -23,6 +23,7 @@ const USERS_ICON = strokeIcon("M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 
 const BAG_ICON = strokeIcon("M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z");
 const CART_ICON = strokeIcon("M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z");
 const SHIELD_ICON = strokeIcon("M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z");
+const TAG_ICON = strokeIcon("M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3zM6 6h.008v.008H6V6z");
 const FLAG_ICON = strokeIcon("M3 3v18M3 4.5h13.5l-2.25 4.5 2.25 4.5H3");
 const CARD_ICON = strokeIcon("M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z");
 
@@ -358,6 +359,23 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                           {REVIEW_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Product Review
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
+                      to="/admin/attributes"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {TAG_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Attributes
                           </span>
                         </>
                       )}
