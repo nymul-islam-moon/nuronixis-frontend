@@ -28,7 +28,7 @@ export default function FlaggedCustomers() {
     setRemoving(true); setError(null);
     try {
       await unflagCustomer(removeTarget.id);
-      setNotice("Flag removed. The bot will reply to this customer again.");
+      setNotice(removeTarget.source === "auto" ? "Row deleted. The bot will reply to this customer again." : "Flag removed. The bot will reply to this customer again.");
       setRemoveTarget(null); refresh();
     } catch (e) {
       setError(e.message);
@@ -37,7 +37,10 @@ export default function FlaggedCustomers() {
     }
   }
 
-  const items = flags.data?.items || [];
+  const all = flags.data?.items || [];
+  const items = all.filter((f) => f.source !== "auto");        // flagged by hand, for a number of days
+  const restricted = all.filter((f) => f.source === "auto");   // restricted automatically, until the owner deletes the row
+  const restrictedLimit = flags.data?.restricted_limit ?? 20;
   const suggestions = sugg.data?.items || [];
 
   return (
@@ -83,6 +86,48 @@ export default function FlaggedCustomers() {
           </section>
         )}
 
+        <section className={`${card} p-4 sm:p-5`} data-testid="restricted">
+          <h2 className="text-sm font-black text-slate-900 dark:text-white">
+            Restricted
+            <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400" data-testid="restricted-count">
+              {flags.data?.restricted_count ?? restricted.length} / {restrictedLimit}
+            </span>
+          </h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            The bot stopped answering these customers after 5 pointless messages. They stay silent until you delete the row.
+            Read their messages in your Messenger inbox: to block someone for good, ignore them in Messenger; if they are fine, delete the row
+            and the bot answers them again. Please check this list every day.
+          </p>
+          {flags.data?.restricted_full && (
+            <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300" data-testid="restricted-full">
+              Restricted list is full ({restrictedLimit}/{restrictedLimit}), please review. No new customer is restricted until you delete a row.
+            </p>
+          )}
+          {restricted.length === 0 ? (
+            <p className="mt-4 py-4 text-center text-xs font-bold text-slate-400" data-testid="no-restricted">No restricted customers.</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {restricted.map((f) => (
+                <li key={f.id} data-testid="restricted-row" className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 p-3 dark:border-slate-800">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">{f.customer_name || `Customer …${f.customer_id_tail}`}</p>
+                    <p className="mt-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      Added {new Date(f.flagged_at).toLocaleDateString()} · {f.blocked_attempts} message{f.blocked_attempts === 1 ? "" : "s"} since
+                    </p>
+                  </div>
+                  <button
+                    type="button" data-testid="delete-restricted"
+                    onClick={() => setRemoveTarget(f)}
+                    className="h-9 shrink-0 rounded-xl border border-slate-200 px-3.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    Delete
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         <section className={`${card} p-4 sm:p-5`}>
           <h2 className="text-sm font-black text-slate-900 dark:text-white">
             Flagged now <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">{items.length}</span>
@@ -126,10 +171,10 @@ export default function FlaggedCustomers() {
         isOpen={!!removeTarget}
         onClose={() => setRemoveTarget(null)}
         onConfirm={remove}
-        title="Remove this flag?"
+        title={removeTarget?.source === "auto" ? "Delete this row?" : "Remove this flag?"}
         subtitle="The bot will reply to this customer again"
         message={removeTarget ? (removeTarget.customer_name || `Customer …${removeTarget.customer_id_tail}`) : ""}
-        confirmText="Remove flag"
+        confirmText={removeTarget?.source === "auto" ? "Delete" : "Remove flag"}
         loadingText="Removing…"
         tone="warning"
         loading={removing}
