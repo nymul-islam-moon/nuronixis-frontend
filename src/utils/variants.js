@@ -47,3 +47,33 @@ export const variantsToPayload = (rows) =>
     discount_price: row.discount_price !== "" ? parseFloat(row.discount_price) : null,
     stock: parseInt(row.stock, 10),
   }));
+
+// Rows (one per variant) -> one entry per product, in the order the products first appear.
+// A row without a group key (an older product) is its own product.
+export function groupProducts(rows) {
+  const groups = new Map();
+  for (const row of rows) {
+    const key = `${row.page_id || ""}:${row.group_key || row.id}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  return [...groups.values()].map((items) => {
+    const first = items[0];
+    const prices = items.map((r) => (r.discount_price ?? r.price)).filter((p) => p != null).map(Number);
+    return {
+      key: `${first.page_id || ""}:${first.group_key || first.id}`,
+      rows: items,
+      first,
+      code: first.code ?? null,
+      name: first.base_name || first.product_name,
+      isVariant: items.some((r) => Object.keys(r.variant_attrs || {}).length > 0),
+      minPrice: prices.length ? Math.min(...prices) : null,
+      maxPrice: prices.length ? Math.max(...prices) : null,
+    };
+  });
+}
+
+export const variantLabel = (row) => Object.values(row.variant_attrs || {}).join(", ");
+
+export const priceRange = (g) =>
+  g.minPrice == null ? "—" : g.minPrice === g.maxPrice ? `৳${Math.round(g.minPrice)}` : `৳${Math.round(g.minPrice)}–${Math.round(g.maxPrice)}`;
