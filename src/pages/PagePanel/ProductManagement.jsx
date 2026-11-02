@@ -6,6 +6,7 @@ import {
   submitProductForReview,
   uploadProductsCSV,
   fetchPageAttributes,
+  fetchProductsCsvTemplate,
   bulkSubmitProductsForReview,
   streamPageJobProgress,
 } from "../../api";
@@ -17,6 +18,7 @@ import { PRODUCT_REVIEW_STATUS_MAP } from "../../constants/statusMaps";
 import { getProductValidationSummary } from "../../utils/tokenCalculator";
 import Layout from "../../components/Layout";
 import VariantsEditor, { AttributePairs } from "../../components/VariantsEditor";
+import { saveBlob } from "../../utils/download";
 import { newVariant, validateVariants, variantsToPayload, pairsToAttrs, attrsToPairs } from "../../utils/variants";
 import Pagination from "../../components/Pagination";
 import { ConfirmModal } from "../../components/Modal";
@@ -46,6 +48,7 @@ export default function ProductManagement() {
   const [variantRows, setVariantRows] = useState([newVariant()]);
   const [editingVariant, setEditingVariant] = useState(null);   // { pairs } while a saved variant is edited
 
+  const [csvAttrs, setCsvAttrs] = useState([]);       // attribute keys the CSV file will have columns for
   const [csvUploading, setCsvUploading] = useState(false);
   const [csvMsg, setCsvMsg] = useState({ type: "", text: "" });
   const [csvJobId, setCsvJobId] = useState(null);
@@ -101,12 +104,12 @@ export default function ProductManagement() {
         } else if (failed) {
           setCsvMsg({
             type: "warning",
-            text: `⚠️ ${created} product(s) added, ${failed} row(s) skipped. Review the added ones below and send for review when ready.`,
+            text: `⚠️ ${created} row(s) added, ${failed} row(s) skipped. Review the added ones below and send for review when ready.`,
           });
         } else {
           setCsvMsg({
             type: "success",
-            text: `✅ ${created} product(s) added. Review them below and send for review when ready.`,
+            text: `✅ ${created} row(s) added. Review them below and send for review when ready.`,
           });
         }
         setCsvUploading(false);
@@ -286,6 +289,17 @@ export default function ProductManagement() {
       logError("[PRODUCT MGT] bulk submit failed", { err: err.message });
       setFormMsg({ type: "error", text: err.message || "Bulk submit failed." });
       setSendingAll(false);
+    }
+  };
+
+  const toggleCsvAttr = (key) => setCsvAttrs((cur) => (cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]));
+
+  const handleDemoCsv = async () => {
+    setCsvMsg({ type: "", text: "" });
+    try {
+      saveBlob(await fetchProductsCsvTemplate(csvAttrs), "products-demo.csv");
+    } catch (err) {
+      setCsvMsg({ type: "error", text: `❌ ${err.message}` });
     }
   };
 
@@ -574,11 +588,31 @@ export default function ProductManagement() {
             )}
           </div>
           <p className="text-xs text-gray-400 mb-3">
-            Columns: <code className="font-mono">product_name, post_link, category, description, price, discount_price, stock</code>
+            Columns: <code className="font-mono">{["product_name", "post_link", "category", "description", ...csvAttrs, "price", "discount_price", "stock"].join(", ")}</code>
             {!noPlan && slotsRemaining > 0 && (
               <span> — max <strong className="text-gray-600 dark:text-gray-300">{slotsRemaining}</strong> data rows (your remaining slots).</span>
             )}
           </p>
+          {attributes.length > 0 && (
+            <div className="mb-4 rounded-xl border border-gray-200 dark:border-gray-700 p-3" data-testid="csv-attributes">
+              <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">
+                Products with variants? Tick the attributes your file needs, then download the demo file.
+                Rows with the same product name become variants of one product.
+              </p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {attributes.map((a) => (
+                  <label key={a.key} className="flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+                    <input type="checkbox" checked={csvAttrs.includes(a.key)} onChange={() => toggleCsvAttr(a.key)} />
+                    {a.name}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+          <button type="button" onClick={handleDemoCsv} data-testid="download-demo-csv"
+            className="mb-4 mr-3 px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+            Download demo CSV
+          </button>
           <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-gray-400 dark:text-gray-500">
             <span>• <strong className="text-gray-600 dark:text-gray-400">product_name</strong> — required, max 200 chars</span>
             <span>• <strong className="text-gray-600 dark:text-gray-400">post_link</strong> — required, https URL, max 2048 chars</span>
