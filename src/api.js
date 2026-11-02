@@ -1022,6 +1022,18 @@ export async function uploadProductsCSV(file) {
   return data;
 }
 
+// PAGE OWNER: demo CSV with one column per chosen attribute key
+export async function fetchProductsCsvTemplate(attributeKeys = []) {
+  const url = new URL(`${BASE}/api/page/uploads/csv-template`);
+  url.searchParams.set("attributes", attributeKeys.join(","));
+  const res = await fetch(url, { headers: authHeaders() });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.message || "Failed to download the demo CSV.");
+  }
+  return res.blob();
+}
+
 // ADMIN: List pending uploads
 export async function fetchPendingUploads(offset = 0, limit = 20) {
   const url = new URL(`${BASE}/api/admin/product-uploads/pending`);
