@@ -17,6 +17,7 @@ import { StatusBadge } from "../../components/Badge";
 import { PRODUCT_REVIEW_STATUS_MAP } from "../../constants/statusMaps";
 import { getProductValidationSummary } from "../../utils/tokenCalculator";
 import Layout from "../../components/Layout";
+import ProductCode from "../../components/ProductCode";
 import VariantsEditor, { AttributePairs } from "../../components/VariantsEditor";
 import { saveBlob } from "../../utils/download";
 import { newVariant, validateVariants, variantsToPayload, pairsToAttrs, attrsToPairs } from "../../utils/variants";
@@ -68,9 +69,12 @@ export default function ProductManagement() {
   const { uploads: products, refetch: refetchUploads } = usePageUploads();
   const { subscription: sub } = useSubscription();
   const slotsPurchased = sub?.product_slots_purchased ?? 0;
-  const occupiedSlots = products.filter(p =>
-    ["pending", "submitted", "processing", "live", "failed"].includes(p.review_status)
-  ).length;
+  // A product takes one slot however many variants it has.
+  const occupiedSlots = new Set(
+    products
+      .filter(p => ["pending", "submitted", "processing", "live", "failed"].includes(p.review_status))
+      .map(p => p.group_key || p.id)
+  ).size;
   const slotsRemaining = Math.max(0, slotsPurchased - occupiedSlots);
   const noPlan = slotsPurchased === 0;
   const capReached = slotsPurchased > 0 && slotsRemaining <= 0;
@@ -719,6 +723,7 @@ export default function ProductManagement() {
                   <div key={product.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <ProductCode code={product.code} />
                         <span className="font-semibold text-gray-900 dark:text-white text-sm truncate">
                           {product.product_name}
                         </span>

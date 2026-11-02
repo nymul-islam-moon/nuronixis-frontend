@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import ProductCode from "../../components/ProductCode";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Layout from "../../components/Layout";
@@ -182,7 +183,7 @@ export default function ManagerPageDetails() {
                     <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                       {items.map((x) => (
                         <tr key={x.id} data-testid="product-row">
-                          <td className="px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-white">{x.name}</td>
+                          <td className="px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-white"><ProductCode code={x.code} className="mr-1.5" />{x.name}</td>
                           <td className="px-4 py-2.5 text-xs text-slate-500">{x.category || "—"}</td>
                           <td className="px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300">{x.discount_price != null ? <>৳{x.discount_price} <s className="opacity-50">৳{x.price}</s></> : `৳${x.price ?? "—"}`}</td>
                           <td className="px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300">{x.stock}</td>

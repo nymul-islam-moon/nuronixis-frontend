@@ -9,9 +9,12 @@ import {
   approveUpload,
   bulkApproveUploads,
   fetchPages,
-  fetchPendingUploads,
+  fetchPendingGroups,
+  approveProductGroup,
+  rejectProductGroup,
   rejectUpload,
 } from "../../api";
+import { groupProducts, priceRange, variantLabel } from "../../utils/variants";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { logError, logInfo } from "../../logger";
 
@@ -192,7 +195,7 @@ export default function AdminProductUploadReview() {
   const { data: pagesData } = useQuery({ queryKey: ["pages"], queryFn: fetchPages });
   const { data: uploadsData, isLoading, refetch: refetchUploads, error: uploadsError } = useQuery({
     queryKey: ["pending-uploads"],
-    queryFn: () => fetchPendingUploads(0, 10000),
+    queryFn: fetchPendingGroups,
   });
   useAuthGuard(uploadsError);
 
@@ -232,10 +235,13 @@ export default function AdminProductUploadReview() {
     );
   }
 
-  const pageUploads = filteredUploads.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+  // One entry per product: the variants of a product are reviewed together.
+  const filteredGroups = groupProducts(filteredUploads);
+  const pageGroups = filteredGroups.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+  const rawGroupCount = groupProducts(pageUploadsRaw).length;
 
   const summaryStats = {
-    totalPending: pageUploadsRaw.length,
+    totalPending: rawGroupCount,
   };
 
   // ── Handlers ────────────────────────────────────────────────────────────────
@@ -252,14 +258,15 @@ export default function AdminProductUploadReview() {
     setActionInProgress(true);
     setActionMsg({ type: "", text: "" });
     try {
-      const result = await approveUpload(upload.id, {});
+      const rows   = upload._group || [upload];
+      const result = rows.length > 1 ? await approveProductGroup(upload.page_id, upload.group_key) : await approveUpload(upload.id, {});
       const jobId  = result.data.job_id;
-      logInfo("[ADMIN REVIEW] Approve job started", { uploadId: upload.id, jobId });
-      startJob(upload.page_id, jobId, 1, getPageName(upload.page_id));
-      // Optimistically drop the row — enrichment takes time so an early
-      // refetch would bring it back (still 'requested' in DB). Trust the
-      // drop; the row will stay gone and the job bar tracks progress.
-      dropFromPendingCache([upload.id]);
+      logInfo("[ADMIN REVIEW] Approve job started", { uploadId: upload.id, jobId, variants: rows.length });
+      startJob(upload.page_id, jobId, rows.length, getPageName(upload.page_id));
+      // Optimistically drop the rows — enrichment takes time so an early
+      // refetch would bring them back (still 'submitted' in DB). Trust the
+      // drop; they stay gone and the job bar tracks progress.
+      dropFromPendingCache(rows.map((r) => r.id));
       setActionMsg({ type: "success", text: "✅ Approval started — track progress below." });
       setActiveModal(null);
       setSelectedUpload(null);
@@ -271,7 +278,8 @@ export default function AdminProductUploadReview() {
     }
   };
 
-  const handleReject = async (uploadId) => {
+  const handleReject = async (upload) => {
+    const uploadId = upload.id;
     if (!rejectionReason?.trim()) {
       setActionMsg({ type: "error", text: "❌ Rejection reason is required" });
       return;
@@ -280,9 +288,11 @@ export default function AdminProductUploadReview() {
     setActionInProgress(true);
     setActionMsg({ type: "", text: "" });
     try {
-      await rejectUpload(uploadId, { rejection_reason: rejectionReason });
-      logInfo("[ADMIN REVIEW] Reject successful", { uploadId });
-      dropFromPendingCache([uploadId]);
+      const rows = upload._group || [upload];
+      if (rows.length > 1) await rejectProductGroup(upload.page_id, upload.group_key, rejectionReason);
+      else await rejectUpload(uploadId, { rejection_reason: rejectionReason });
+      logInfo("[ADMIN REVIEW] Reject successful", { uploadId, variants: rows.length });
+      dropFromPendingCache(rows.map((r) => r.id));
       setRejectionReason("");
       setActiveModal(null);
       setSelectedUpload(null);
@@ -355,7 +365,7 @@ export default function AdminProductUploadReview() {
           />
           <StatCard
             label="Showing"
-            value={isLoading ? null : filteredUploads.length}
+            value={isLoading ? null : filteredGroups.length}
             dot="bg-gray-400"
             loading={isLoading}
             sub={selectedPageId ? "filtered results" : "select a page to filter"}
@@ -386,7 +396,7 @@ export default function AdminProductUploadReview() {
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
-                  Approve All ({pageUploadsRaw.length}) for {selectedPageName}
+                  Approve All ({rawGroupCount}) for {selectedPageName}
                 </button>
               )}
               {hasActiveJob && (
@@ -420,7 +430,7 @@ export default function AdminProductUploadReview() {
               Submissions
               {!isLoading && selectedPageId && (
                 <span className="ml-2 text-xs font-normal text-gray-400 dark:text-gray-500">
-                  {filteredUploads.length} {filteredUploads.length === 1 ? "result" : "results"}
+                  {filteredGroups.length} {filteredGroups.length === 1 ? "result" : "results"}
                 </span>
               )}
             </h3>
@@ -496,23 +506,27 @@ export default function AdminProductUploadReview() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {pageUploads.map((upload) => (
-                    <tr key={upload.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
+                  {pageGroups.map((g) => (
+                    <tr key={g.key} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors" data-testid="review-product">
                       {/* Product */}
                       <td className="px-5 py-4 sm:px-6">
                         <p className="text-sm font-medium text-gray-800 dark:text-white/90 leading-snug">
-                          {upload.product_name}
+                          {g.code ? <span className="mr-1.5 text-xs font-bold text-blue-600 dark:text-blue-400">#{g.code}</span> : null}
+                          {g.name}
                         </p>
+                        {g.isVariant && (
+                          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {g.rows.length} variant{g.rows.length === 1 ? "" : "s"}: {g.rows.map(variantLabel).join(" · ")}
+                          </p>
+                        )}
                       </td>
                       {/* Price */}
                       <td className="px-5 py-4 sm:px-6">
-                        <span className="text-sm font-medium text-gray-800 dark:text-white/90">
-                          {upload.price != null ? `৳${Math.round(upload.price)}` : "—"}
-                        </span>
+                        <span className="text-sm font-medium text-gray-800 dark:text-white/90">{priceRange(g)}</span>
                       </td>
                       {/* Actions */}
                       <td className="px-5 py-4 sm:px-6">
-                        <KebabMenu items={[{ label: "View", onClick: () => { setSelectedUpload(upload); setActiveModal("detail"); } }]} />
+                        <KebabMenu items={[{ label: "View", onClick: () => { setSelectedUpload({ ...g.first, _group: g.rows }); setActiveModal("detail"); } }]} />
                       </td>
                     </tr>
                   ))}
@@ -524,7 +538,7 @@ export default function AdminProductUploadReview() {
           {/* Pagination */}
           <Pagination
             currentPage={currentPage}
-            totalItems={filteredUploads.length}
+            totalItems={filteredGroups.length}
             pageSize={ITEMS_PER_PAGE}
             onPageChange={setCurrentPage}
           />
@@ -536,7 +550,10 @@ export default function AdminProductUploadReview() {
             <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-sm w-full max-h-[85vh] overflow-y-auto mx-4 p-5 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-bold text-gray-900 dark:text-white leading-snug">{selectedUpload.product_name}</h2>
+                  <h2 className="text-base font-bold text-gray-900 dark:text-white leading-snug">
+                    {selectedUpload.code ? <span className="mr-1.5 text-xs font-bold text-blue-600 dark:text-blue-400">#{selectedUpload.code}</span> : null}
+                    {(selectedUpload._group?.length > 1 ? selectedUpload.base_name : null) || selectedUpload.product_name}
+                  </h2>
                   <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">ID: {selectedUpload.id.slice(0, 8)}…</p>
                 </div>
                 <button
@@ -556,7 +573,7 @@ export default function AdminProductUploadReview() {
                     <p className="font-semibold text-gray-900 dark:text-white truncate">{selectedUpload.category}</p>
                   </div>
                 )}
-                {selectedUpload.price != null && (
+                {selectedUpload.price != null && !(selectedUpload._group?.length > 1) && (
                   <div className="bg-gray-50 dark:bg-gray-800 p-3 rounded-xl">
                     <p className="text-gray-400 dark:text-gray-500 mb-1">Price</p>
                     <p className="font-semibold text-gray-900 dark:text-white">
@@ -567,13 +584,29 @@ export default function AdminProductUploadReview() {
                     </p>
                   </div>
                 )}
-                {selectedUpload.stock != null && (
+                {selectedUpload.stock != null && !(selectedUpload._group?.length > 1) && (
                   <div className="bg-gray-50 dark:bg-gray-800 p-3 rounded-xl">
                     <p className="text-gray-400 dark:text-gray-500 mb-1">Stock</p>
                     <p className="font-semibold text-gray-900 dark:text-white">{selectedUpload.stock}</p>
                   </div>
                 )}
               </div>
+
+              {selectedUpload._group?.length > 1 && (
+                <div className="bg-gray-50 dark:bg-gray-800 px-3 py-2 rounded-xl text-xs space-y-1" data-testid="review-variants">
+                  <p className="text-gray-400 dark:text-gray-500 mb-1 font-medium uppercase tracking-wide">
+                    {selectedUpload._group.length} variants — approved or rejected together
+                  </p>
+                  {selectedUpload._group.map((v) => (
+                    <p key={v.id} className="flex justify-between gap-2 text-gray-700 dark:text-gray-300">
+                      <span>{variantLabel(v) || v.product_name}</span>
+                      <span className="font-semibold">
+                        {v.price != null ? `৳${Math.round(v.discount_price ?? v.price)}` : "—"}{v.stock != null ? ` · ${v.stock} pcs` : ""}
+                      </span>
+                    </p>
+                  ))}
+                </div>
+              )}
 
               {/* Description preview */}
               {selectedUpload.description && (
@@ -634,7 +667,7 @@ export default function AdminProductUploadReview() {
                   ✅ Approve
                 </button>
                 <button
-                  onClick={() => handleReject(selectedUpload.id)}
+                  onClick={() => handleReject(selectedUpload)}
                   disabled={actionInProgress || !rejectionReason.trim()}
                   className="flex-1 h-10 rounded-xl bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:opacity-50 transition-colors shadow-sm"
                 >

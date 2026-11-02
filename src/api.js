@@ -1044,6 +1044,32 @@ export async function fetchPendingUploads(offset = 0, limit = 20) {
   return data;
 }
 
+// ADMIN: pending uploads as products (variants together, with the short code); returned as flat rows
+export async function fetchPendingGroups() {
+  const url = new URL(`${BASE}/api/admin/product-uploads/pending-groups`);
+  url.searchParams.set("limit", 10000);
+  const { res, data } = await _apiFetch("fetchPendingGroups", url, { headers: authHeaders() });
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load pending uploads.");
+  return { ...data, data: (data.data || []).flatMap((g) => g.items.map((i) => ({ ...i, code: g.code }))) };
+}
+
+// ADMIN: approve / reject every variant of one product
+export async function approveProductGroup(pageId, groupKey) {
+  const { res, data } = await _apiFetch("approveProductGroup", `${BASE}/api/admin/product-uploads/groups/approve`, {
+    method: "POST", headers: authHeaders(), body: JSON.stringify({ page_id: pageId, group_key: groupKey }),
+  });
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to approve the product.");
+  return data;
+}
+
+export async function rejectProductGroup(pageId, groupKey, reason) {
+  const { res, data } = await _apiFetch("rejectProductGroup", `${BASE}/api/admin/product-uploads/groups/reject`, {
+    method: "POST", headers: authHeaders(), body: JSON.stringify({ page_id: pageId, group_key: groupKey, rejection_reason: reason }),
+  });
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to reject the product.");
+  return data;
+}
+
 // ADMIN: Get upload details
 export async function getUploadDetails(uploadId) {
   const { res, data } = await _apiFetch(`getUploadDetails ${uploadId}`, `${BASE}/api/admin/product-uploads/${uploadId}`, {

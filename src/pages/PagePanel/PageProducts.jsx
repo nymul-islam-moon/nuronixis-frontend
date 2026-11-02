@@ -7,6 +7,7 @@ import Pagination from "../../components/Pagination";
 import { ConfirmModal } from "../../components/Modal";
 import { StatusBadge } from "../../components/Badge";
 import { usePageOwnerAuth } from "../../hooks/usePageOwnerAuth";
+import ProductCode from "../../components/ProductCode";
 import { usePageProducts, useDeletePageProduct, useUpdatePageProduct } from "../../hooks/usePageProducts";
 import { PRODUCT_REVIEW_STATUS_MAP } from "../../constants/statusMaps";
 import { updateProductSelling, fetchMySubscription } from "../../api";
@@ -355,7 +356,7 @@ export default function PageProducts() {
                             </svg>
                           </div>
                           <div className="min-w-0">
-                            <p className={`text-xs font-bold truncate max-w-xs ${isHeld(product) ? "text-slate-500 dark:text-slate-400" : "text-slate-900 dark:text-white"}`}>{product.product_name}</p>
+                            <p className={`text-xs font-bold truncate max-w-xs ${isHeld(product) ? "text-slate-500 dark:text-slate-400" : "text-slate-900 dark:text-white"}`}><ProductCode code={product.code} className="mr-1.5" />{product.product_name}</p>
                             {isHeld(product) && (
                               <span className="mt-0.5 inline-flex items-center rounded-full bg-amber-100 dark:bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-700 dark:text-amber-300">
                                 On hold
