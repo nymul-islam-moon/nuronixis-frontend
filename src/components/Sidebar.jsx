@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useWaitingAlerts } from "../hooks/useWaitingAlerts";
 import { NavLink, useLocation } from "react-router-dom";
 import { logoutSession } from "../utils/clearCache";
 import BrandLogo from "./BrandLogo";
@@ -87,6 +88,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
 
   /* Detect user type from localStorage to show role-specific menu items */
   const isPageOwner = !!localStorage.getItem("page_token");
+  const waiting = useWaitingAlerts(isPageOwner);
   const isManager = !!localStorage.getItem("admin_token") && localStorage.getItem("admin_role") === "manager";
   const isAdmin = !!localStorage.getItem("admin_token") && !isManager;
 
@@ -251,6 +253,28 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Orders
                           </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
+                      to="/page/waiting"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {USERS_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Waiting for you
+                          </span>
+                          {waiting.count > 0 && (
+                            <span className={`ml-auto rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white ${collapsed ? "lg:hidden" : ""}`} data-testid="waiting-badge">
+                              {waiting.count}
+                            </span>
+                          )}
                         </>
                       )}
                     </NavLink>

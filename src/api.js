@@ -1444,6 +1444,16 @@ export const flagCustomer = async ({ orderId, psid, days, note }) =>
   flagsFetch("", { method: "POST", body: JSON.stringify({ order_id: orderId || null, psid: psid || null, days, note: note || null }) });
 export const unflagCustomer = async (id) => flagsFetch(`/${id}`, { method: "DELETE" });
 
+// PAGE OWNER: customers waiting for an expert (the bot handed the conversation over)
+async function handoffsFetch(path = "", options = {}) {
+  const res = await fetch(`${BASE}/api/page/handoffs${path}`, { ...options, headers: { ...authHeaders(), ...(options.headers || {}) } });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || data.detail || "Request failed.");
+  return data;
+}
+export const fetchHandoffs = async () => (await handoffsFetch()).data;
+export const finishHandoff = async (id) => handoffsFetch(`/${id}`, { method: "DELETE" });
+
 // PAGE OWNER: View products (NO costs)
 export async function fetchPageProducts(offset = 0, limit = 20) {
   const url = new URL(`${BASE}/api/page/products`);
