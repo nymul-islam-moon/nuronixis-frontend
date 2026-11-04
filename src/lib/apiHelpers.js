@@ -1,7 +1,7 @@
 /**
  * Helpers for extracting data from API responses.
  *
- * The backend API functions in api.js are inconsistent — some return the full
+ * The backend API functions in src/api are inconsistent — some return the full
  * ApiResponse envelope {success, data, message}, others already unwrap data.data
  * before returning. These helpers handle all shapes defensively so hooks don't
  * need to know which shape each function uses.

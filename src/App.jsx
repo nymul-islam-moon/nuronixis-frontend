@@ -1,50 +1,60 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate } from "react-router-dom";
 import { pageMe, getBusinessProfileStatus } from "./api";
 import { ApprovalJobProvider } from "./context/ApprovalJobContext";
 import { DarkModeProvider } from "./context/DarkModeContext";
 import { logError } from "./logger";
-import Home from "./pages/Home";
-import Dashboard from "./pages/Dashboard";
 import Placeholder from "./pages/Placeholder";
-import TermsCondition from "./pages/TermsCondition";
 import NotFound from "./pages/NotFound";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import DataDeletion from "./pages/DataDeletion";
-import MetaReview from "./pages/MetaReview";
-import Login from "./pages/AdminPanel/Login";
-import Pages from "./pages/AdminPanel/Pages";
-import PageDetails from "./pages/AdminPanel/PageDetails";
-import BundlePacks from "./pages/AdminPanel/BundlePacks";
-import PageAccounts from "./pages/AdminPanel/PageAccounts";
-import AdminSubscriptions from "./pages/AdminPanel/AdminSubscriptions";
-import AdminCustomers from "./pages/AdminPanel/AdminCustomers";
-import DeletionRequests from "./pages/AdminPanel/DeletionRequests";
-import Managers from "./pages/AdminPanel/Managers";
-import ManagerRequests from "./pages/AdminPanel/ManagerRequests";
-import ManagerPages from "./pages/ManagerPanel/ManagerPages";
-import ManagerPageDetails from "./pages/ManagerPanel/ManagerPageDetails";
-import ManagerPackages from "./pages/ManagerPanel/ManagerPackages";
-import ManagerRequestsList from "./pages/ManagerPanel/ManagerRequestsList";
-import ManagerProfile from "./pages/ManagerPanel/ManagerProfile";
-import AdaptivePipeline from "./pages/AdminPanel/AdaptivePipeline";
-import AdminProductUploadReview from "./pages/AdminPanel/AdminProductUploadReview";
-import AdminProductsList from "./pages/AdminPanel/AdminProductsList";
-import AdminProfile from "./pages/AdminPanel/AdminProfile";
-import AdminTtfv from "./pages/AdminPanel/AdminTtfv";
-import AdminLegalPages from "./pages/AdminPanel/AdminLegalPages";
-import Attributes from "./pages/AdminPanel/Attributes";
-import SystemMonitor from "./pages/AdminPanel/SystemMonitor";
-import PageLogin from "./pages/PagePanel/PageLogin";
-import PageOrders from "./pages/PagePanel/PageOrders";
-import WaitingCustomers from "./pages/PagePanel/WaitingCustomers";
-import FlaggedCustomers from "./pages/PagePanel/FlaggedCustomers";
-import PagePrivacy from "./pages/PagePanel/PagePrivacy";
-import PageSubscription from "./pages/PagePanel/PageSubscription";
-import BusinessProfileForm from "./pages/PagePanel/BusinessProfileForm";
-import ProductManagement from "./pages/PagePanel/ProductManagement";
-import PageProducts from "./pages/PagePanel/PageProducts";
-import MetaSelectPage from "./pages/PagePanel/MetaSelectPage";
+
+// Every screen loads on demand, so a page downloads only the code it opens.
+const Home = lazy(() => import("./pages/Home"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const TermsCondition = lazy(() => import("./pages/TermsCondition"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const DataDeletion = lazy(() => import("./pages/DataDeletion"));
+const MetaReview = lazy(() => import("./pages/MetaReview"));
+const Login = lazy(() => import("./pages/AdminPanel/Login"));
+const Pages = lazy(() => import("./pages/AdminPanel/Pages"));
+const PageDetails = lazy(() => import("./pages/AdminPanel/PageDetails"));
+const BundlePacks = lazy(() => import("./pages/AdminPanel/BundlePacks"));
+const PageAccounts = lazy(() => import("./pages/AdminPanel/PageAccounts"));
+const AdminSubscriptions = lazy(() => import("./pages/AdminPanel/AdminSubscriptions"));
+const AdminCustomers = lazy(() => import("./pages/AdminPanel/AdminCustomers"));
+const DeletionRequests = lazy(() => import("./pages/AdminPanel/DeletionRequests"));
+const Managers = lazy(() => import("./pages/AdminPanel/Managers"));
+const ManagerRequests = lazy(() => import("./pages/AdminPanel/ManagerRequests"));
+const ManagerPages = lazy(() => import("./pages/ManagerPanel/ManagerPages"));
+const ManagerPageDetails = lazy(() => import("./pages/ManagerPanel/ManagerPageDetails"));
+const ManagerPackages = lazy(() => import("./pages/ManagerPanel/ManagerPackages"));
+const ManagerRequestsList = lazy(() => import("./pages/ManagerPanel/ManagerRequestsList"));
+const ManagerProfile = lazy(() => import("./pages/ManagerPanel/ManagerProfile"));
+const AdaptivePipeline = lazy(() => import("./pages/AdminPanel/AdaptivePipeline"));
+const AdminProductUploadReview = lazy(() => import("./pages/AdminPanel/AdminProductUploadReview"));
+const AdminProductsList = lazy(() => import("./pages/AdminPanel/AdminProductsList"));
+const AdminProfile = lazy(() => import("./pages/AdminPanel/AdminProfile"));
+const AdminTtfv = lazy(() => import("./pages/AdminPanel/AdminTtfv"));
+const AdminLegalPages = lazy(() => import("./pages/AdminPanel/AdminLegalPages"));
+const Attributes = lazy(() => import("./pages/AdminPanel/Attributes"));
+const SystemMonitor = lazy(() => import("./pages/AdminPanel/SystemMonitor"));
+const PageLogin = lazy(() => import("./pages/PagePanel/PageLogin"));
+const PageOrders = lazy(() => import("./pages/PagePanel/PageOrders"));
+const WaitingCustomers = lazy(() => import("./pages/PagePanel/WaitingCustomers"));
+const FlaggedCustomers = lazy(() => import("./pages/PagePanel/FlaggedCustomers"));
+const PagePrivacy = lazy(() => import("./pages/PagePanel/PagePrivacy"));
+const PageSubscription = lazy(() => import("./pages/PagePanel/PageSubscription"));
+const BusinessProfileForm = lazy(() => import("./pages/PagePanel/BusinessProfileForm"));
+const ProductManagement = lazy(() => import("./pages/PagePanel/ProductManagement"));
+const PageProducts = lazy(() => import("./pages/PagePanel/PageProducts"));
+const MetaSelectPage = lazy(() => import("./pages/PagePanel/MetaSelectPage"));
+
+function RouteFallback() {
+  return (
+    <div className="flex min-h-screen items-center justify-center" role="status" aria-label="Loading">
+      <span className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-brand-500" />
+    </div>
+  );
+}
 
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem("admin_token");
@@ -172,6 +182,7 @@ export default function App() {
     <BrowserRouter>
       <ApprovalJobProvider>
       <DarkModeProvider>
+      <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/terms-of-service" element={<TermsCondition />} />
@@ -236,6 +247,7 @@ export default function App() {
               : <NotFound />
         } />
       </Routes>
+      </Suspense>
       </DarkModeProvider>
       </ApprovalJobProvider>
     </BrowserRouter>
