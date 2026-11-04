@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDarkMode } from "../context/DarkModeContext";
-import ThemeToggle from "./ThemeToggle";
 import { logoutSession } from "../utils/clearCache";
 import BrandLogo from "./BrandLogo";
 import PageAvatar from "./PageAvatar";

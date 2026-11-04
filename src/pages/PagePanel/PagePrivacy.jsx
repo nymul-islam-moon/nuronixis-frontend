@@ -6,8 +6,8 @@ import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { usePageAuthGuard } from "../../hooks/useAuthGuard";
 import { pageMeAccount, deleteMyAccount, getMyDeleteRequest, requestMyDeletion, cancelMyDeletion } from "../../api";
 import { logoutSession } from "../../utils/clearCache";
+import { card } from "../../lib/uiClasses";
 
-const card = "rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60";
 const input = "w-full h-11 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none";
 const dateText = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "");
 

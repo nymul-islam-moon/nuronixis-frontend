@@ -49,7 +49,6 @@ export default function StorageTab() {
     { label: "Database", value: b.database_bytes || 0, className: "bg-[#ea580c] dark:bg-[#dc5f14]" },
     { label: "Media", value: b.media_bytes || 0, className: "bg-[#7e22ce] dark:bg-[#8b5cf6]" },
     { label: "System logs", value: b.system_logs_bytes || 0, className: "bg-[#15803d] dark:bg-[#16a34a]" },
-    { label: "Page messages", value: b.page_messages_bytes || 0, className: "bg-[#1d4ed8] dark:bg-[#3b82f6]" },
     { label: "Docker images", value: docker.images?.size_bytes || 0, className: "bg-[#be123c] dark:bg-[#e8466a]" },
     { label: "Build cache", value: docker.build_cache?.size_bytes || 0, className: "bg-[#b7791f] dark:bg-[#b8860b]" },
   ];
@@ -163,14 +162,12 @@ function BudgetCard({ budget, maintenance }) {
   return (
     <Card
       title="Log budget"
-      subtitle={`Logs may use ${budget.percent}% of the disk (min ${fmtBytes(budget.min_bytes)}): 30% for system logs (last ${budget.system_window_hours} h), 70% for page messages (today + yesterday, reset at 12 AM). Below ${budget.free_disk_guard_pct}% free disk, logs shrink first.`}
+      subtitle={`Logs may use ${budget.percent}% of the disk (min ${fmtBytes(budget.min_bytes)}): system logs keep the last ${budget.system_window_hours} hours. Below ${budget.free_disk_guard_pct}% free disk, logs shrink first.`}
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Tile label="Budget" value={fmtBytes(budget.total_bytes)} hint={`${fmtBytes(budget.used_bytes)} used`} />
         <Tile label="System logs" value={fmtBytes(budget.system_used_bytes)} hint={`limit ${fmtBytes(budget.system_limit_bytes)}`}
           tone={budget.system_used_bytes > budget.system_limit_bytes ? "warn" : undefined} />
-        <Tile label="Page messages" value={fmtBytes(budget.pages_used_bytes)} hint={`limit ${fmtBytes(budget.pages_limit_bytes)}`}
-          tone={budget.pages_used_bytes > budget.pages_limit_bytes ? "warn" : undefined} />
       </div>
       <form onSubmit={save} className="mt-4 flex flex-wrap items-end gap-3">
         <label className="text-xs font-bold text-slate-600 dark:text-slate-300">

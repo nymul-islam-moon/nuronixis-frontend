@@ -6,8 +6,7 @@ import FlagCustomerModal from "../../components/FlagCustomerModal";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { usePageAuthGuard } from "../../hooks/useAuthGuard";
 import { fetchFlags, fetchFlagSuggestions, flagCustomer, unflagCustomer } from "../../api";
-
-const card = "rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60";
+import { card } from "../../lib/uiClasses";
 
 // Page panel → Flagged customers: people the bot no longer answers on this Page, and
 // customers who are sending many pointless messages right now (a suggestion to flag).
