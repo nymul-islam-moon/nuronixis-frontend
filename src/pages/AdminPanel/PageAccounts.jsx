@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
@@ -14,7 +14,7 @@ import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { useConfirmAction } from "../../hooks/useConfirmAction";
 import { ConfirmModal } from "../../components/Modal";
 import { ErrorAlert } from "../../components/Alert";
-import { logInfo, logWarn, logError } from "../../logger";
+import { logInfo, logError } from "../../logger";
 
 function fmtDate(iso) {
   if (!iso) return "—";

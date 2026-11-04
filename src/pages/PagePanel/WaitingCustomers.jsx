@@ -5,8 +5,7 @@ import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { usePageAuthGuard } from "../../hooks/useAuthGuard";
 import { useWaitingAlerts } from "../../hooks/useWaitingAlerts";
 import { finishHandoff, pageMe } from "../../api";
-
-const card = "rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60";
+import { card } from "../../lib/uiClasses";
 
 const REASONS = {
   bad_pairs: "The conversation was not going well",
