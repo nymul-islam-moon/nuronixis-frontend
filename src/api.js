@@ -1444,6 +1444,20 @@ export const flagCustomer = async ({ orderId, psid, days, note }) =>
   flagsFetch("", { method: "POST", body: JSON.stringify({ order_id: orderId || null, psid: psid || null, days, note: note || null }) });
 export const unflagCustomer = async (id) => flagsFetch(`/${id}`, { method: "DELETE" });
 
+// PAGE OWNER: pause / resume the bot for the whole page
+export async function fetchBotStatus() {
+  const res = await fetch(`${BASE}/api/page/bot`, { headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load the bot status.");
+  return data.data;
+}
+export async function setBotPaused(paused) {
+  const res = await fetch(`${BASE}/api/page/bot`, { method: "PUT", headers: authHeaders(), body: JSON.stringify({ paused }) });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Could not change the bot.");
+  return data.data;
+}
+
 // PAGE OWNER: customers waiting for an expert (the bot handed the conversation over)
 async function handoffsFetch(path = "", options = {}) {
   const res = await fetch(`${BASE}/api/page/handoffs${path}`, { ...options, headers: { ...authHeaders(), ...(options.headers || {}) } });
