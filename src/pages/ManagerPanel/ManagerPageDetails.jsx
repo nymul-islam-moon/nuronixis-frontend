@@ -6,7 +6,7 @@ import Layout from "../../components/Layout";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import PageAvatar from "../../components/PageAvatar";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
-import { managerPage, managerPageConnection, managerPageProducts, managerPackages, managerRequests, managerSendRequest } from "../../api";
+import { managerPage, managerSetPageBot, managerPageConnection, managerPageProducts, managerPackages, managerRequests, managerSendRequest } from "../../api";
 import { card, inputCls, primaryBtn, ghostBtn, dangerBtn, Field, Modal, Badge, KIND_LABEL, dateOnly, requestSummary } from "./ui";
 
 const METHODS = [["bkash", "bKash"], ["nagad", "Nagad"], ["rocket", "Rocket"], ["bank", "Bank transfer"], ["cash", "Cash"]];
@@ -56,6 +56,7 @@ export default function ManagerPageDetails() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [botBusy, setBotBusy] = useState(false);
   const [conn, setConn] = useState(null);          // result of the live connection check
   const [checking, setChecking] = useState(false);
 
@@ -121,6 +122,24 @@ export default function ManagerPageDetails() {
 
         {p && (
           <>
+            <section className={`${card} p-5 space-y-3`} data-testid="manager-bot-card">
+              <h2 className="text-base font-black text-slate-900 dark:text-white">Bot</h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400" data-testid="manager-bot-message">
+                {p.bot?.active ? "The bot is answering this page's customers."
+                  : p.bot?.message || "The bot is not active: the plan is not active or Facebook is not connected."}
+              </p>
+              {(p.bot?.active || p.bot?.off_by?.includes("manager")) && (
+                <button type="button" disabled={botBusy} className={ghostBtn} data-testid="manager-bot-switch"
+                  onClick={async () => {
+                    setBotBusy(true);
+                    try { await managerSetPageBot(pageId, !p.bot.off_by.includes("manager")); await page.refetch(); }
+                    catch (e) { setError(e.message); } finally { setBotBusy(false); }
+                  }}>
+                  {p.bot?.off_by?.includes("manager") ? "Turn bot on" : "Turn bot off"}
+                </button>
+              )}
+            </section>
+
             <section className={`${card} p-5 space-y-3`} data-testid="meta-card">
               <h2 className="text-base font-black text-slate-900 dark:text-white">Meta Connection</h2>
               <Row label="Status"><Badge value={p.is_meta_connected ? "active" : "pending"} label={p.is_meta_connected ? "Connected" : "Not connected"} /></Row>
