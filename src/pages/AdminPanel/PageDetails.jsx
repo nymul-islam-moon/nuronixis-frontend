@@ -8,7 +8,7 @@ import TopupModal from "../../components/TopupModal";
 import { ConfirmModal } from "../../components/Modal";
 import {
   fetchPage, disconnectPageMeta, adminResetPagePassword, fetchWebhookHealth,
-  toggleLlm, setDeletePermission, fetchPageCostSummary,
+  setPageBot, setDeletePermission, fetchPageCostSummary,
   fetchPageSubscriptionHistory, fetchServerConfig,
 } from "../../api";
 import SubscriptionHistory from "../../components/SubscriptionHistory";
@@ -130,6 +130,7 @@ export default function PageDetails() {
   });
 
   const page = pageData || {};
+  const adminOff = (page.bot_off_by || []).includes("admin");
 
   const sub = page.subscription ?? {};
   const subscriptionState = sub.state ?? null;
@@ -200,7 +201,7 @@ export default function PageDetails() {
     setActionError(null);
     setLlmToggling(true);
     try {
-      await toggleLlm(pageId);
+      await setPageBot(pageId, !adminOff);
       refetch();
     } catch (err) {
       setActionError(`Failed to toggle ${APP_NAME}: ` + (err.message || "Unknown error"));
@@ -533,28 +534,28 @@ export default function PageDetails() {
                   <div>
                     <span className="font-semibold text-slate-700 dark:text-slate-300">{APP_NAME}</span>
                     <span className={`ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      canEnableLLM && page.llm_enabled
+                      canEnableLLM && page.bot_active
                         ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
                         : "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300"
                     }`}>
-                      {canEnableLLM && page.llm_enabled ? "Active" : "Inactive"}
+                      {canEnableLLM && page.bot_active ? "Active" : "Inactive"}
                     </span>
+                    {page.bot_message && (
+                      <p className="mt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400" data-testid="bot-off-message">{page.bot_message}</p>
+                    )}
                   </div>
                   <button
                     onClick={handleToggleLlm}
-                    disabled={llmToggling || (!canEnableLLM && !page.llm_enabled)}
+                    disabled={llmToggling}
                     className="relative shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
-                    title={
-                      !canEnableLLM && !page.llm_enabled
-                        ? "Meta must be connected and subscription active to enable"
-                        : page.llm_enabled ? `Turn off ${APP_NAME} for this page` : `Turn on ${APP_NAME} for this page`
-                    }
+                    data-testid="admin-bot-switch"
+                    title={adminOff ? `Remove the admin's off switch for ${APP_NAME}` : `Turn off ${APP_NAME} for this page`}
                   >
                     <div className={`block h-7 w-14 rounded-full transition-colors duration-200 ${
-                      page.llm_enabled ? "bg-brand-500" : "bg-slate-200 dark:bg-slate-700"
+                      !adminOff ? "bg-brand-500" : "bg-slate-200 dark:bg-slate-700"
                     }`} />
                     <div className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${
-                      page.llm_enabled ? "translate-x-7" : "translate-x-0"
+                      !adminOff ? "translate-x-7" : "translate-x-0"
                     }`} />
                   </button>
                 </div>

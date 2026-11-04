@@ -108,16 +108,17 @@ export async function disconnectPageMeta(pageId) {
   return data.data;
 }
 
-// Manual on/off for a page's bot replies. Enabling requires Meta connected +
-// active subscription (backend enforces this); disabling is always allowed.
-export async function toggleLlm(pageId) {
-  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/llm/toggle`, {
-    method: "POST",
+// The admin's own entry in a page's bot off-list. Turning it off silences the bot for the page's customers;
+// turning it on removes only the admin's entry (a manager's or the owner's stays).
+export async function setPageBot(pageId, off) {
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/bot`, {
+    method: "PUT",
     headers: authHeaders(),
+    body: JSON.stringify({ off }),
   });
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || `Failed to toggle ${APP_NAME}.`);
+  if (!res.ok || !data.success) throw new Error(data.message || `Failed to change ${APP_NAME}.`);
   return data.data;
 }
 
@@ -682,6 +683,7 @@ export const managerChangePassword = (body) => _staff("/api/manager/me/password"
 export const managerPages = () => _staff("/api/manager/pages");
 export const managerRegisterPage = (body) => _staff("/api/manager/pages", { method: "POST", body });
 export const managerPage = (id) => _staff(`/api/manager/pages/${id}`);
+export const managerSetPageBot = (id, off) => _staff(`/api/manager/pages/${id}/bot`, { method: "PUT", body: { off } });
 export const managerPageConnection = (id) => _staff(`/api/manager/pages/${id}/connection`);
 export const managerPageProducts = (id, offset = 0, limit = 20) => _staff(`/api/manager/pages/${id}/products?offset=${offset}&limit=${limit}`);
 export const managerPackages = () => _staff("/api/manager/packages");
@@ -1444,15 +1446,15 @@ export const flagCustomer = async ({ orderId, psid, days, note }) =>
   flagsFetch("", { method: "POST", body: JSON.stringify({ order_id: orderId || null, psid: psid || null, days, note: note || null }) });
 export const unflagCustomer = async (id) => flagsFetch(`/${id}`, { method: "DELETE" });
 
-// PAGE OWNER: pause / resume the bot for the whole page
+// PAGE OWNER: the owner's own entry in the bot off-list
 export async function fetchBotStatus() {
   const res = await fetch(`${BASE}/api/page/bot`, { headers: authHeaders() });
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load the bot status.");
   return data.data;
 }
-export async function setBotPaused(paused) {
-  const res = await fetch(`${BASE}/api/page/bot`, { method: "PUT", headers: authHeaders(), body: JSON.stringify({ paused }) });
+export async function setBotOff(off) {
+  const res = await fetch(`${BASE}/api/page/bot`, { method: "PUT", headers: authHeaders(), body: JSON.stringify({ off }) });
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Could not change the bot.");
   return data.data;

@@ -188,7 +188,7 @@ export default function Pages() {
                       <td className="px-6 py-4">
                         {(() => {
                           const canEnableLLM = page.is_meta_connected && page.subscription_state === "active";
-                          const isEnabled = canEnableLLM && page.llm_enabled;
+                          const isEnabled = canEnableLLM && page.bot_active;
                           return (
                             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                               isEnabled
