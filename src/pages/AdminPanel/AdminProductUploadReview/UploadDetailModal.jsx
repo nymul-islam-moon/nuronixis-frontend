@@ -11,7 +11,7 @@ export default function UploadDetailModal({ d }) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-gray-900 dark:text-white leading-snug">
-              {selectedUpload.code ? <span className="mr-1.5 text-xs font-bold text-blue-600 dark:text-blue-400">#{selectedUpload.code}</span> : null}
+              {selectedUpload.code ? <span className="mr-1.5 text-xs font-bold text-blue-600 dark:text-blue-400">P{selectedUpload.code}</span> : null}
               {(selectedUpload._group?.length > 1 ? selectedUpload.base_name : null) || selectedUpload.product_name}
             </h2>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">ID: {selectedUpload.id.slice(0, 8)}…</p>
