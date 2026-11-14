@@ -1,3 +1,4 @@
+import Avatar from "./Avatar";
 import { clock } from "./messageParts";
 
 // Left side: the customers who wrote in the last 24 hours, newest message first.
@@ -21,10 +22,12 @@ export default function CustomerList({ d }) {
             key={c.psid}
             onClick={() => setSelected(c.psid)}
             data-testid="customer-row"
-            className={`block w-full border-b border-slate-100 px-4 py-3 text-left transition-colors dark:border-slate-800 ${
+            className={`flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3 text-left transition-colors dark:border-slate-800 ${
               selected === c.psid ? "bg-brand-50 dark:bg-brand-500/10" : "hover:bg-slate-50 dark:hover:bg-slate-800/40"
             }`}
           >
+            <Avatar customer={c} size={44} />
+            <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
               <span className="truncate text-sm font-bold text-slate-900 dark:text-white">{c.label}</span>
               <span className="shrink-0 text-[11px] text-slate-400">{clock(c.last_message_at)}</span>
@@ -36,6 +39,7 @@ export default function CustomerList({ d }) {
                   Bot paused
                 </span>
               )}
+            </div>
             </div>
           </button>
         ))}
