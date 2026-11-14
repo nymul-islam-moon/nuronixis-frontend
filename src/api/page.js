@@ -412,3 +412,19 @@ export async function updateLiveProductSafeFields(productId, patch) {
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to update product.");
   return data;
 }
+
+// PAGE OWNER: the live Messages screen (the last 24 hours of customers who wrote to the Page)
+async function _inbox(path, options = {}) {
+  const res = await fetch(`${BASE}/api/page/inbox${path}`, { headers: authHeaders(), ...options });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Messages could not be loaded.");
+  return data.data;
+}
+export const fetchInbox = () => _inbox("");
+export const fetchInboxChat = (psid) => _inbox(`/${encodeURIComponent(psid)}`);
+export const sendInboxReply = (psid, text) =>
+  _inbox(`/${encodeURIComponent(psid)}/reply`, { method: "POST", body: JSON.stringify({ text }) });
+export const pauseInboxBot = (psid, minutes) =>
+  _inbox(`/${encodeURIComponent(psid)}/pause`, { method: "POST", body: JSON.stringify({ minutes }) });
+export const resumeInboxBot = (psid) => _inbox(`/${encodeURIComponent(psid)}/resume`, { method: "POST" });
+export const deleteInboxChat = (psid) => _inbox(`/${encodeURIComponent(psid)}`, { method: "DELETE" });
