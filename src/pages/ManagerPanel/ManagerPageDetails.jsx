@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import ProductCode from "../../components/ProductCode";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Layout from "../../components/Layout";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import PageAvatar from "../../components/PageAvatar";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
-import { managerPage, managerPageConnection, managerPageProducts, managerPackages, managerRequests, managerSendRequest } from "../../api";
+import { managerPage, managerSetPageBot, managerPageConnection, managerPageProducts, managerPackages, managerRequests, managerSendRequest } from "../../api";
 import { card, inputCls, primaryBtn, ghostBtn, dangerBtn, Field, Modal, Badge, KIND_LABEL, dateOnly, requestSummary } from "./ui";
 
 const METHODS = [["bkash", "bKash"], ["nagad", "Nagad"], ["rocket", "Rocket"], ["bank", "Bank transfer"], ["cash", "Cash"]];
@@ -55,6 +56,7 @@ export default function ManagerPageDetails() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [botBusy, setBotBusy] = useState(false);
   const [conn, setConn] = useState(null);          // result of the live connection check
   const [checking, setChecking] = useState(false);
 
@@ -120,6 +122,24 @@ export default function ManagerPageDetails() {
 
         {p && (
           <>
+            <section className={`${card} p-5 space-y-3`} data-testid="manager-bot-card">
+              <h2 className="text-base font-black text-slate-900 dark:text-white">Bot</h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400" data-testid="manager-bot-message">
+                {p.bot?.active ? "The bot is answering this page's customers."
+                  : p.bot?.message || "The bot is not active: the plan is not active or Facebook is not connected."}
+              </p>
+              {(p.bot?.active || p.bot?.off_by?.includes("manager")) && (
+                <button type="button" disabled={botBusy} className={ghostBtn} data-testid="manager-bot-switch"
+                  onClick={async () => {
+                    setBotBusy(true);
+                    try { await managerSetPageBot(pageId, !p.bot.off_by.includes("manager")); await page.refetch(); }
+                    catch (e) { setError(e.message); } finally { setBotBusy(false); }
+                  }}>
+                  {p.bot?.off_by?.includes("manager") ? "Turn bot on" : "Turn bot off"}
+                </button>
+              )}
+            </section>
+
             <section className={`${card} p-5 space-y-3`} data-testid="meta-card">
               <h2 className="text-base font-black text-slate-900 dark:text-white">Meta Connection</h2>
               <Row label="Status"><Badge value={p.is_meta_connected ? "active" : "pending"} label={p.is_meta_connected ? "Connected" : "Not connected"} /></Row>
@@ -182,7 +202,7 @@ export default function ManagerPageDetails() {
                     <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                       {items.map((x) => (
                         <tr key={x.id} data-testid="product-row">
-                          <td className="px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-white">{x.name}</td>
+                          <td className="px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-white"><ProductCode code={x.code} className="mr-1.5" />{x.name}</td>
                           <td className="px-4 py-2.5 text-xs text-slate-500">{x.category || "—"}</td>
                           <td className="px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300">{x.discount_price != null ? <>৳{x.discount_price} <s className="opacity-50">৳{x.price}</s></> : `৳${x.price ?? "—"}`}</td>
                           <td className="px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300">{x.stock}</td>

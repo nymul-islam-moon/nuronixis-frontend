@@ -4,8 +4,8 @@ import Layout from "../../components/Layout";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { fetchDeletionRequests, approveDeletionRequest, rejectDeletionRequest } from "../../api";
+import { card } from "../../lib/uiClasses";
 
-const card = "rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60";
 const dateText = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 const BADGE = {
   pending: "bg-amber-100 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300",

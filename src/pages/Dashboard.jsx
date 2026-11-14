@@ -7,6 +7,7 @@ import Layout from "../components/Layout";
 import KebabMenu from "../components/KebabMenu";
 import OnboardingTour from "../components/OnboardingTour";
 import MetaConnectionCard from "../components/MetaConnectionCard";
+import BotStatusCard from "../components/BotStatusCard";
 import { ErrorAlert, InfoAlert, SuccessAlert } from "../components/Alert";
 import { usePageMe } from "../hooks/usePageMe";
 import { usePageProducts } from "../hooks/usePageProducts";
@@ -350,6 +351,8 @@ export default function Dashboard() {
           {meQ.isSuccess && meQ.data && (
             <MetaConnectionCard me={meQ.data} onChanged={meQ.refetch} />
           )}
+
+          {userRole === "page" && <BotStatusCard />}
 
           {/* Meta connected + subscription active but llm_enabled is still
               false — the only thing that can cause that combination is the
