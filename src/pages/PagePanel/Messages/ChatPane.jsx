@@ -1,12 +1,14 @@
 import { useEffect, useRef } from "react";
 import { PAUSE_OPTIONS } from "../../../hooks/useInbox";
+import Avatar from "./Avatar";
 import { WRITERS, clock, pauseLabel } from "./messageParts";
 
-function Bubble({ m }) {
+function Bubble({ m, customer }) {
   const w = WRITERS[m.who] || WRITERS.customer;
   const right = w.side === "right";
   return (
-    <div className={`flex ${right ? "justify-end" : "justify-start"}`} data-testid="bubble" data-who={m.who}>
+    <div className={`flex items-end gap-2 ${right ? "justify-end" : "justify-start"}`} data-testid="bubble" data-who={m.who}>
+      {!right && <Avatar customer={customer} size={28} />}
       <div className="max-w-[80%]">
         <div className={`mb-0.5 text-[10px] font-semibold text-slate-400 ${right ? "text-right" : ""}`}>
           {w.label} · {clock(m.at)}
@@ -41,6 +43,7 @@ export default function ChatPane({ d }) {
     <div className="flex h-full min-h-0 flex-col" data-testid="chat-pane">
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
         <button onClick={() => setSelected(null)} className="rounded-lg px-2 py-1 text-xs font-bold text-slate-500 lg:hidden">← Back</button>
+        <Avatar customer={chat} size={40} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-extrabold text-slate-900 dark:text-white">{chat.label}</div>
           <div className="text-[11px] text-slate-400">Disappears at {clock(chat.expires_at)} (24 hours after their last message)</div>
@@ -63,7 +66,7 @@ export default function ChatPane({ d }) {
       )}
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-        {chat.messages.map((m, i) => <Bubble key={`${m.mid || i}-${m.at}`} m={m} />)}
+        {chat.messages.map((m, i) => <Bubble key={`${m.mid || i}-${m.at}`} m={m} customer={chat} />)}
         <div ref={end} />
       </div>
 
