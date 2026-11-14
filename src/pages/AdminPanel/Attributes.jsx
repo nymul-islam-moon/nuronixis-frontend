@@ -3,8 +3,8 @@ import { useState } from "react";
 import Layout from "../../components/Layout";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
-import { fetchAttributes, createAttribute, updateAttribute } from "../../api";
-import { card, inputCls, primaryBtn, ghostBtn, Field, Modal, Badge } from "../ManagerPanel/ui";
+import { fetchAttributes, createAttribute, updateAttribute, deleteAttribute } from "../../api";
+import { card, inputCls, primaryBtn, ghostBtn, dangerBtn, Field, Modal, Badge } from "../ManagerPanel/ui";
 
 // Admin → Attributes: the attribute NAMES every shop can use on a product's variants (Size, Colour, ...).
 // Shop owners type the values themselves. A name can be renamed, reordered and switched off; its key never changes.
@@ -12,7 +12,7 @@ export default function Attributes() {
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ["admin-attributes"], queryFn: fetchAttributes });
   useAuthGuard(list.error);
-  const [modal, setModal] = useState(null);       // {mode: "create"} | {mode: "edit", row}
+  const [modal, setModal] = useState(null);       // {mode: "create"} | {mode: "edit", row} | {mode: "delete", row}
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -69,7 +69,8 @@ export default function Attributes() {
                         <td className="px-4 py-3 text-xs font-mono text-slate-500">{a.key}</td>
                         <td className="px-4 py-3"><Badge value={a.is_active ? "active" : "rejected"} label={a.is_active ? "On" : "Off"} /></td>
                         <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <button type="button" onClick={() => openEdit(a)} className={ghostBtn} data-testid="edit-attribute">Edit</button>
+                          <button type="button" onClick={() => openEdit(a)} className={`${ghostBtn} mr-2`} data-testid="edit-attribute">Edit</button>
+                          <button type="button" onClick={() => { setError(null); setModal({ mode: "delete", row: a }); }} className={ghostBtn} data-testid="delete-attribute">Delete</button>
                         </td>
                       </tr>
                     ))}
@@ -92,6 +93,21 @@ export default function Attributes() {
           <Field label="Name" hint="Only the name, like Size, Colour or Fabric. Shop owners type the values.">
             <input autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className={inputCls} data-testid="attribute-name" />
           </Field>
+        </Modal>
+      )}
+
+      {modal?.mode === "delete" && (
+        <Modal title={`Delete ${modal.row.name}?`} onClose={() => setModal(null)} footer={
+          <>
+            <button type="button" onClick={() => setModal(null)} className={ghostBtn}>Cancel</button>
+            <button type="button" disabled={busy} className={dangerBtn} data-testid="confirm-delete-attribute"
+              onClick={() => run(() => deleteAttribute(modal.row.id), () => { setModal(null); setNotice(`${modal.row.name} deleted.`); })}>{busy ? "Deleting…" : "Delete"}</button>
+          </>
+        }>
+          <ErrorAlert message={error} />
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            This removes the name for every shop. If any product already uses it, it cannot be deleted: switch it off instead (Edit, then Switch off).
+          </p>
         </Modal>
       )}
 

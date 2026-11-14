@@ -299,10 +299,12 @@ export const fetchManagers = () => _staff("/api/admin/managers");
 export const createManager = (body) => _staff("/api/admin/managers", { method: "POST", body });
 export const updateManager = (id, body) => _staff(`/api/admin/managers/${id}`, { method: "PUT", body });
 export const resetManagerPassword = (id) => _staff(`/api/admin/managers/${id}/reset-password`, { method: "POST" });
+export const deleteManager = (id) => _staff(`/api/admin/managers/${id}`, { method: "DELETE" });
 // variants: attribute names (admin)
 export const fetchAttributes = () => _staff("/api/admin/attributes");
 export const createAttribute = (body) => _staff("/api/admin/attributes", { method: "POST", body });
 export const updateAttribute = (id, body) => _staff(`/api/admin/attributes/${id}`, { method: "PUT", body });
+export const deleteAttribute = (id) => _staff(`/api/admin/attributes/${id}`, { method: "DELETE" });
 
 export const reassignPageManager = (pageId, managerId) => _staff(`/api/admin/pages/${pageId}/manager`, { method: "PUT", body: { manager_id: managerId || null } });
 export const fetchManagerRequests = (status) => _staff(`/api/admin/manager-requests${status ? `?status=${status}` : ""}`);
