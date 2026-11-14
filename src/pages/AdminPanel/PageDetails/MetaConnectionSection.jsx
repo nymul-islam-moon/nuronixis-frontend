@@ -1,4 +1,5 @@
 import { MetaBadge, fmtTs } from "../PageDetailsParts";
+import MetaDataList from "./MetaDataList";
 
 export default function MetaConnectionSection({ d }) {
   const { setIsDisconnectOpen, disconnectError, setDisconnectError, metaStatus, metaStatusLoading, metaStatusError, isError, page, handleCheckStatus } = d;
@@ -135,6 +136,7 @@ export default function MetaConnectionSection({ d }) {
             </div>
           );
         })()}
+        <MetaDataList d={d} />
       </div>
     </>
   );

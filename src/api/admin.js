@@ -288,6 +288,20 @@ export async function fetchWebhookHealth(pageId) {
   return data.data;
 }
 
+// What Meta itself says about the Page, read live; and the real subscribe call followed by the same read.
+export async function fetchPageMetaData(pageId) {
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/meta-data`, { headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Could not read the Meta data.");
+  return data.data;
+}
+export async function refreshPageSubscription(pageId) {
+  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/meta-data/refresh-subscription`, { method: "POST", headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Could not refresh the subscription.");
+  return data.data;
+}
+
 // super admin: managers and their requests
 export const fetchManagers = () => _staff("/api/admin/managers");
 export const createManager = (body) => _staff("/api/admin/managers", { method: "POST", body });
