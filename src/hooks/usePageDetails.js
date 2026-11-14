@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  fetchPage, disconnectPageMeta, adminResetPagePassword, fetchWebhookHealth, fetchPageMetaData, refreshPageSubscription,
+  fetchPage, disconnectPageMeta, adminResetPagePassword, fetchPageMetaData, refreshPageSubscription,
   setPageBot, setDeletePermission, fetchPageCostSummary,
   fetchPageSubscriptionHistory, fetchServerConfig,
 } from "../api";
@@ -19,10 +19,6 @@ export function usePageDetails() {
   const [disconnecting, setDisconnecting] = useState(false);
   const [disconnectError, setDisconnectError] = useState("");
 
-  // Meta status check
-  const [metaStatus, setMetaStatus] = useState(null);
-  const [metaStatusLoading, setMetaStatusLoading] = useState(false);
-  const [metaStatusError, setMetaStatusError] = useState("");
 
   // What Meta itself says about the Page, read live (and after a real subscription refresh)
   const [metaData, setMetaData] = useState(null);
@@ -105,10 +101,11 @@ export function usePageDetails() {
     try {
       await disconnectPageMeta(pageId);
       setIsDisconnectOpen(false);
-      setMetaStatus(null);
+      setMetaData(null);
       refetch();
     } catch (err) {
       setIsDisconnectOpen(false);
+      setMetaData(null);
       setDisconnectError(err.message || "Failed to disconnect Meta.");
     } finally {
       setDisconnecting(false);
@@ -128,20 +125,6 @@ export function usePageDetails() {
   };
   const handleCheckMetaData = () => readMetaData(() => fetchPageMetaData(pageId), setMetaDataLoading);
   const handleRefreshSubscription = () => readMetaData(() => refreshPageSubscription(pageId), setRefreshing);
-
-  const handleCheckStatus = async () => {
-    setMetaStatusLoading(true);
-    setMetaStatusError("");
-    setMetaStatus(null);
-    try {
-      const result = await fetchWebhookHealth(pageId);
-      setMetaStatus(result);
-    } catch (err) {
-      setMetaStatusError(err.message || "Failed to check status.");
-    } finally {
-      setMetaStatusLoading(false);
-    }
-  };
 
   const handleToggleDeletePerm = async () => {
     setActionError(null);
@@ -184,6 +167,6 @@ export function usePageDetails() {
   };
 
   return {
-    pageId, navigate, queryClient, isDisconnectOpen, setIsDisconnectOpen, disconnecting, disconnectError, setDisconnectError, metaStatus, metaStatusLoading, metaStatusError, metaData, metaDataLoading, metaDataError, refreshing, isResetModalOpen, setIsResetModalOpen, resetResult, setResetResult, resetSubmitting, isAssignSubOpen, setIsAssignSubOpen, isTopupOpen, setIsTopupOpen, llmToggling, deletePermToggling, actionError, setActionError, pageData, isLoading, isError, refetch, costSummary, subHistory, historyLoading, historyError, serverConfig, page, adminOff, sub, subscriptionState, serverPaidUntil, serverDaysLeft, productSlotsUsed, productSlotsPurchased, messagesRemaining, bundle, messagesUsed, costPerMessage, messagesCostBdt, productsCount, canEnableLLM, handleDisconnectMeta, handleCheckStatus, handleCheckMetaData, handleRefreshSubscription, handleToggleDeletePerm, handleToggleLlm, handleResetPassword,
+    pageId, navigate, queryClient, isDisconnectOpen, setIsDisconnectOpen, disconnecting, disconnectError, setDisconnectError, metaData, metaDataLoading, metaDataError, refreshing, isResetModalOpen, setIsResetModalOpen, resetResult, setResetResult, resetSubmitting, isAssignSubOpen, setIsAssignSubOpen, isTopupOpen, setIsTopupOpen, llmToggling, deletePermToggling, actionError, setActionError, pageData, isLoading, isError, refetch, costSummary, subHistory, historyLoading, historyError, serverConfig, page, adminOff, sub, subscriptionState, serverPaidUntil, serverDaysLeft, productSlotsUsed, productSlotsPurchased, messagesRemaining, bundle, messagesUsed, costPerMessage, messagesCostBdt, productsCount, canEnableLLM, handleDisconnectMeta, handleCheckMetaData, handleRefreshSubscription, handleToggleDeletePerm, handleToggleLlm, handleResetPassword,
   };
 }
