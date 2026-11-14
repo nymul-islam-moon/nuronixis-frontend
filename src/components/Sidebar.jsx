@@ -3,7 +3,7 @@ import { useWaitingAlerts } from "../hooks/useWaitingAlerts";
 import { NavLink, useLocation } from "react-router-dom";
 import { logoutSession } from "../utils/clearCache";
 import BrandLogo from "./BrandLogo";
-import { APP_NAME, BAG_ICON, CARD_ICON, CART_ICON, DotsIcon, FLAG_ICON, MANAGER_MENU, MENU_ITEMS, PACKAGE_ICON, PULSE_ICON, REVIEW_ICON, SHIELD_ICON, STOREFRONT_ICON, SettingsIcon, TAG_ICON, USERS_ICON } from "./SidebarParts";
+import { APP_NAME, BAG_ICON, CARD_ICON, CART_ICON, CHAT_ICON, DotsIcon, FLAG_ICON, MANAGER_MENU, MENU_ITEMS, PACKAGE_ICON, PULSE_ICON, REVIEW_ICON, SHIELD_ICON, STOREFRONT_ICON, SettingsIcon, TAG_ICON, USERS_ICON } from "./SidebarParts";
 
 /* ── One outline icon set (24px, 1.5 stroke) — one distinct icon per menu item ── */
 
@@ -186,6 +186,23 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                           {CART_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Orders
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
+                      to="/page/messages"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {CHAT_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Messages
                           </span>
                         </>
                       )}

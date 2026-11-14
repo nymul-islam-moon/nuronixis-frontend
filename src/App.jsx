@@ -40,6 +40,7 @@ const SystemMonitor = lazy(() => import("./pages/AdminPanel/SystemMonitor"));
 const PageLogin = lazy(() => import("./pages/PagePanel/PageLogin"));
 const PageOrders = lazy(() => import("./pages/PagePanel/PageOrders"));
 const WaitingCustomers = lazy(() => import("./pages/PagePanel/WaitingCustomers"));
+const Messages = lazy(() => import("./pages/PagePanel/Messages"));
 const FlaggedCustomers = lazy(() => import("./pages/PagePanel/FlaggedCustomers"));
 const PagePrivacy = lazy(() => import("./pages/PagePanel/PagePrivacy"));
 const PageSubscription = lazy(() => import("./pages/PagePanel/PageSubscription"));
@@ -230,6 +231,7 @@ export default function App() {
           <Route element={<PageBusinessLayout />}>
             <Route path="/page/dashboard" element={<Dashboard />} />
             <Route path="/page/orders" element={<PageOrders />} />
+            <Route path="/page/messages" element={<Messages />} />
             <Route path="/page/waiting" element={<WaitingCustomers />} />
             <Route path="/page/flagged" element={<FlaggedCustomers />} />
             <Route path="/page/privacy-data" element={<PagePrivacy />} />
