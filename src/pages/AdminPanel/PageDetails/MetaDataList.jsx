@@ -31,13 +31,13 @@ export default function MetaDataList({ d }) {
     <div className="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800" data-testid="meta-data">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-black text-slate-900 dark:text-white">Meta data</h3>
+          <h3 className="text-sm font-black text-slate-900 dark:text-white">Meta connection</h3>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">Read from Meta when you press a button. Nothing here is saved or made up.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={handleCheckMetaData} disabled={busy} data-testid="check-meta-data"
             className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-300">
-            {metaDataLoading ? "Reading from Meta…" : "Check Meta data"}
+            {metaDataLoading ? "Reading from Meta…" : "Check Meta connection"}
           </button>
           <button onClick={handleRefreshSubscription} disabled={busy} data-testid="refresh-subscription"
             className="rounded-xl bg-brand-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-600 disabled:opacity-50">
@@ -54,6 +54,19 @@ export default function MetaDataList({ d }) {
           {metaData.refresh.ok ? "Meta accepted the subscription: " : "Meta refused the subscription: "}{metaData.refresh.message}
         </p>
       )}
+
+      {metaData && (() => {
+        const failed = metaData.rows.filter((r) => !r.ok).length;
+        const good = metaData.status === "connected" && failed === 0;
+        return (
+          <p data-testid="meta-summary"
+            className={`mb-3 rounded-xl px-3 py-2 text-xs font-bold ${good ? "bg-green-50 text-green-800 dark:bg-green-500/10 dark:text-green-300" : "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300"}`}>
+            {metaData.status !== "connected" ? metaData.message
+              : good ? "Healthy: Meta answered every check and the Page is subscribed."
+              : `${failed} item${failed > 1 ? "s" : ""} need${failed > 1 ? "" : "s"} attention: see the red rows.`}
+          </p>
+        );
+      })()}
 
       {metaData && (
         <>
