@@ -99,7 +99,7 @@ export default function UploadsTable({ d }) {
                 {/* Product */}
                 <td className="px-5 py-4 sm:px-6">
                   <p className="text-sm font-medium text-gray-800 dark:text-white/90 leading-snug">
-                    {g.code ? <span className="mr-1.5 text-xs font-bold text-blue-600 dark:text-blue-400">#{g.code}</span> : null}
+                    {g.code ? <span className="mr-1.5 text-xs font-bold text-blue-600 dark:text-blue-400">P{g.code}</span> : null}
                     {g.name}
                   </p>
                   {g.isVariant && (
