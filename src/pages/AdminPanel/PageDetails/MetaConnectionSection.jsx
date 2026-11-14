@@ -1,8 +1,8 @@
-import { MetaBadge, fmtTs } from "../PageDetailsParts";
+import { MetaBadge } from "../PageDetailsParts";
 import MetaDataList from "./MetaDataList";
 
 export default function MetaConnectionSection({ d }) {
-  const { setIsDisconnectOpen, disconnectError, setDisconnectError, metaStatus, metaStatusLoading, metaStatusError, isError, page, handleCheckStatus } = d;
+  const { setIsDisconnectOpen, disconnectError, setDisconnectError, page } = d;
   return (
     <>
       {/* Meta Connection */}
@@ -10,15 +10,6 @@ export default function MetaConnectionSection({ d }) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center justify-between mb-5">
           <h2 className="text-base font-black text-slate-900 dark:text-white">Meta Connection</h2>
           <div className="flex gap-2">
-            {page.is_meta_connected && (
-              <button
-                onClick={handleCheckStatus}
-                disabled={metaStatusLoading}
-                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl transition-all disabled:opacity-50"
-              >
-                {metaStatusLoading ? "Checking..." : "Check Status"}
-              </button>
-            )}
             {page.is_meta_connected && (
               <button
                 onClick={() => { setDisconnectError(""); setIsDisconnectOpen(true); }}
@@ -85,57 +76,6 @@ export default function MetaConnectionSection({ d }) {
           )}
         </div>
 
-        {/* Status check result */}
-        {metaStatusError && (
-          <div className="mt-4 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-800 p-3 text-xs text-red-700 dark:text-red-400">
-            {metaStatusError}
-          </div>
-        )}
-
-        {metaStatus && (() => {
-          const st = metaStatus.status;
-          const isHealthy = st === "healthy";
-          const isError = st === "error" || st === "token_invalid";
-          const cardCls = isHealthy
-            ? "bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-800"
-            : isError
-            ? "bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-800"
-            : "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-800";
-          const pillCls = isHealthy
-            ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300"
-            : isError
-            ? "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300"
-            : "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300";
-          const tokenInfo = metaStatus.token_info;
-          return (
-            <div className={`mt-4 rounded-xl p-4 border text-xs space-y-2 ${cardCls}`}>
-              <p className="font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                Connection Status
-                <span className={`px-2 py-0.5 rounded-full font-bold ${pillCls}`}>{st}</span>
-              </p>
-              <p className="text-slate-600 dark:text-slate-400">{metaStatus.message}</p>
-              {tokenInfo && (
-                <>
-                  <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 pt-1 border-t border-black/5 dark:border-white/5">
-                    <span>Token Type</span>
-                    <span className="font-mono">{tokenInfo.type}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                    <span>Lifetime</span>
-                    <span className={`font-bold ${tokenInfo.is_permanent ? "text-green-600 dark:text-green-400" : "text-amber-600 dark:text-amber-400"}`}>
-                      {tokenInfo.is_permanent ? "Permanent (never expires)" : `Expires ${fmtTs(tokenInfo.expires_at)}`}
-                    </span>
-                  </div>
-                  {tokenInfo.scopes?.length > 0 && (
-                    <div className="text-slate-500 dark:text-slate-500">
-                      Scopes: {tokenInfo.scopes.join(", ")}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          );
-        })()}
         <MetaDataList d={d} />
       </div>
     </>

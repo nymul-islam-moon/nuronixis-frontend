@@ -280,14 +280,6 @@ export async function adminResetPagePassword(pageId) {
   return data.data;
 }
 
-// S4.M2 — webhook subscription health for a page.
-export async function fetchWebhookHealth(pageId) {
-  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/webhook-health`, { headers: authHeaders() });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Webhook health check failed.");
-  return data.data;
-}
-
 // What Meta itself says about the Page, read live; and the real subscribe call followed by the same read.
 export async function fetchPageMetaData(pageId) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}/meta-data`, { headers: authHeaders() });
