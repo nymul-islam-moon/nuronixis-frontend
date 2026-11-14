@@ -7,26 +7,18 @@ import CustomerList from "./Messages/CustomerList";
 
 // Page panel → Messages: what customers wrote in the last 24 hours, what the bot answered and what you wrote.
 // Replying here pauses the bot for a minute; "Pause bot" keeps it quiet for longer. Older history is in Messenger.
+// The panel fills the dashboard area (the height is the screen minus the header and the page padding).
 export default function Messages() {
   usePageAuthGuard();
   const d = useInbox();
   return (
     <Layout>
-      <div className="mx-auto max-w-6xl space-y-4 pb-8">
-        <div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Messages</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Customers who wrote in the last 24 hours. A conversation disappears 24 hours after the customer's last message;
-            for older history, open Messenger.
-          </p>
+      <div className={`${card} grid h-[calc(100vh-7rem)] min-h-[480px] overflow-hidden md:h-[calc(100vh-8rem)] 2xl:h-[calc(100vh-10rem)] lg:grid-cols-[340px_1fr]`}>
+        <div className={`${d.selected ? "hidden lg:block" : ""} min-h-0 border-slate-100 lg:border-r dark:border-slate-800`}>
+          <CustomerList d={d} />
         </div>
-        <div className={`${card} grid h-[70vh] min-h-[420px] overflow-hidden lg:grid-cols-[320px_1fr]`}>
-          <div className={`${d.selected ? "hidden lg:block" : ""} min-h-0 border-slate-100 lg:border-r dark:border-slate-800`}>
-            <CustomerList d={d} />
-          </div>
-          <div className={`${d.selected ? "" : "hidden lg:block"} min-h-0`}>
-            <ChatPane d={d} />
-          </div>
+        <div className={`${d.selected ? "" : "hidden lg:block"} min-h-0`}>
+          <ChatPane d={d} />
         </div>
       </div>
     </Layout>

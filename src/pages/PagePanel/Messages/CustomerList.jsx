@@ -6,8 +6,9 @@ export default function CustomerList({ d }) {
   const { customers, loading, listError, selected, setSelected } = d;
   return (
     <div className="flex h-full flex-col" data-testid="customer-list">
-      <div className="border-b border-slate-100 px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
-        Customers · last 24 hours
+      <div className="border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+        <h1 className="text-lg font-black tracking-tight text-slate-900 dark:text-white">Messages</h1>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">Customers who wrote in the last 24 hours</p>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {loading && <p className="p-4 text-sm text-slate-500">Loading…</p>}
@@ -44,6 +45,9 @@ export default function CustomerList({ d }) {
           </button>
         ))}
       </div>
+      <p className="border-t border-slate-100 px-4 py-2 text-[11px] leading-snug text-slate-400 dark:border-slate-800">
+        A conversation disappears 24 hours after the customer's last message. For older history, open Messenger.
+      </p>
     </div>
   );
 }
