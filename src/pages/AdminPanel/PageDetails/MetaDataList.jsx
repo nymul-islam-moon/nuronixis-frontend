@@ -25,7 +25,7 @@ function Value({ row }) {
 
 export default function MetaDataList({ d }) {
   const { page, metaData, metaDataLoading, metaDataError, refreshing, handleCheckMetaData, handleRefreshSubscription } = d;
-  const connected = !!page.is_meta_connected;
+  if (!page.is_meta_connected) return null;
   const busy = metaDataLoading || refreshing;
   return (
     <div className="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800" data-testid="meta-data">
@@ -39,8 +39,7 @@ export default function MetaDataList({ d }) {
             className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-300">
             {metaDataLoading ? "Reading from Meta…" : "Check Meta connection"}
           </button>
-          <button onClick={handleRefreshSubscription} disabled={busy || !connected} data-testid="refresh-subscription"
-            title={connected ? undefined : "Connect the Page first"}
+          <button onClick={handleRefreshSubscription} disabled={busy} data-testid="refresh-subscription"
             className="rounded-xl bg-brand-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-600 disabled:opacity-50">
             {refreshing ? "Subscribing…" : "Refresh subscription"}
           </button>
@@ -71,7 +70,6 @@ export default function MetaDataList({ d }) {
 
       {metaData && (
         <>
-          {metaData.rows.length > 0 && (
           <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-100 text-xs dark:divide-slate-800 dark:border-slate-800">
             {metaData.rows.map((row) => (
               <li key={row.key} data-testid="meta-row" data-ok={row.ok ? "yes" : "no"} className="flex items-start justify-between gap-4 px-4 py-2.5">
@@ -83,7 +81,6 @@ export default function MetaDataList({ d }) {
               </li>
             ))}
           </ul>
-          )}
           <p className="mt-2 text-[11px] text-slate-400">Read just now ({new Date(metaData.checked_at).toLocaleTimeString()}).</p>
           {metaData.dashboard_url && (
             <a href={metaData.dashboard_url} target="_blank" rel="noreferrer" data-testid="meta-dashboard-link"
