@@ -3,15 +3,15 @@ import { useState } from "react";
 import Layout from "../../components/Layout";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
-import { fetchManagers, createManager, updateManager, resetManagerPassword } from "../../api";
-import { card, inputCls, primaryBtn, ghostBtn, Field, Modal, Badge, dateOnly } from "../ManagerPanel/ui";
+import { fetchManagers, createManager, updateManager, resetManagerPassword, deleteManager } from "../../api";
+import { card, inputCls, primaryBtn, ghostBtn, dangerBtn, Field, Modal, Badge, dateOnly } from "../ManagerPanel/ui";
 
 // Admin → Managers: the sales accounts. Create, edit, disable, reset a password. A password is shown once.
 export default function Managers() {
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ["admin-managers"], queryFn: fetchManagers });
   useAuthGuard(list.error);
-  const [modal, setModal] = useState(null);       // {mode: "create"} | {mode: "edit", row} | {mode: "secret", email, password}
+  const [modal, setModal] = useState(null);       // {mode: "create"} | {mode: "edit", row} | {mode: "delete", row} | {mode: "secret", email, password}
   const [form, setForm] = useState({ email: "", full_name: "", phone: "", password: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -61,6 +61,7 @@ export default function Managers() {
                           <button type="button" onClick={() => openEdit(m)} className={`${ghostBtn} mr-2`} data-testid="edit-manager">Edit</button>
                           <button type="button" disabled={busy} className={ghostBtn} data-testid="reset-password"
                             onClick={() => run(() => resetManagerPassword(m.id), (r) => setModal({ mode: "secret", email: m.email, password: r.password }))}>Reset password</button>
+                          <button type="button" onClick={() => { setError(null); setModal({ mode: "delete", row: m }); }} className={`${ghostBtn} ml-2`} data-testid="delete-manager">Delete</button>
                         </td>
                       </tr>
                     ))}
@@ -84,6 +85,24 @@ export default function Managers() {
           <Field label="Email (the login)"><input autoComplete="off" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputCls} data-testid="m-email" /></Field>
           <Field label="Phone (optional)"><input autoComplete="off" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inputCls} /></Field>
           <Field label="Password (optional)" hint="Leave empty to generate one. At least 8 characters."><input autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={inputCls} /></Field>
+        </Modal>
+      )}
+
+      {modal?.mode === "delete" && (
+        <Modal title={`Delete ${modal.row.full_name}?`} onClose={() => setModal(null)} footer={
+          <>
+            <button type="button" onClick={() => setModal(null)} className={ghostBtn}>Cancel</button>
+            <button type="button" disabled={busy} className={dangerBtn} data-testid="confirm-delete-manager"
+              onClick={() => run(() => deleteManager(modal.row.id), (r) => { setModal(null); setNotice(`${modal.row.full_name} deleted. ${r.pages_unassigned} Page${r.pages_unassigned === 1 ? "" : "s"} now ${r.pages_unassigned === 1 ? "has" : "have"} no manager.`); })}>{busy ? "Deleting…" : "Delete"}</button>
+          </>
+        }>
+          <ErrorAlert message={error} />
+          <p className="text-sm text-slate-600 dark:text-slate-400" data-testid="delete-manager-text">
+            {modal.row.pages > 0
+              ? `${modal.row.pages} Page${modal.row.pages === 1 ? "" : "s"} of this manager will have no manager afterwards. The Pages and their data stay.`
+              : "This manager has no Pages."}
+            {" "}Their requests are removed and they can no longer sign in. This cannot be undone. To keep the account, disable it instead (Edit, then Disable).
+          </p>
         </Modal>
       )}
 
