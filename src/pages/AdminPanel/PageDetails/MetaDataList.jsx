@@ -62,7 +62,7 @@ export default function MetaDataList({ d }) {
         return (
           <p data-testid="meta-summary"
             className={`mb-3 rounded-xl px-3 py-2 text-xs font-bold ${good ? "bg-green-50 text-green-800 dark:bg-green-500/10 dark:text-green-300" : "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300"}`}>
-            {metaData.status !== "connected" ? metaData.message
+            {metaData.status !== "connected" ? "Meta not connected: this Page has no Facebook connection yet. The page owner connects it from their dashboard (Connect Facebook Page)."
               : good ? "Healthy: Meta answered every check and the Page is subscribed."
               : `${failed} item${failed > 1 ? "s" : ""} need${failed > 1 ? "" : "s"} attention: see the red rows.`}
           </p>
