@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  fetchPage, disconnectPageMeta, adminResetPagePassword, fetchWebhookHealth,
+  fetchPage, disconnectPageMeta, adminResetPagePassword, fetchWebhookHealth, fetchPageMetaData, refreshPageSubscription,
   setPageBot, setDeletePermission, fetchPageCostSummary,
   fetchPageSubscriptionHistory, fetchServerConfig,
 } from "../api";
@@ -23,6 +23,12 @@ export function usePageDetails() {
   const [metaStatus, setMetaStatus] = useState(null);
   const [metaStatusLoading, setMetaStatusLoading] = useState(false);
   const [metaStatusError, setMetaStatusError] = useState("");
+
+  // What Meta itself says about the Page, read live (and after a real subscription refresh)
+  const [metaData, setMetaData] = useState(null);
+  const [metaDataLoading, setMetaDataLoading] = useState(false);
+  const [metaDataError, setMetaDataError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
 
   // Reset password modal
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
@@ -109,6 +115,20 @@ export function usePageDetails() {
     }
   };
 
+  const readMetaData = async (load, setBusy) => {
+    setBusy(true);
+    setMetaDataError("");
+    try {
+      setMetaData(await load());
+    } catch (err) {
+      setMetaDataError(err.message || "Could not read the Meta data.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const handleCheckMetaData = () => readMetaData(() => fetchPageMetaData(pageId), setMetaDataLoading);
+  const handleRefreshSubscription = () => readMetaData(() => refreshPageSubscription(pageId), setRefreshing);
+
   const handleCheckStatus = async () => {
     setMetaStatusLoading(true);
     setMetaStatusError("");
@@ -164,6 +184,6 @@ export function usePageDetails() {
   };
 
   return {
-    pageId, navigate, queryClient, isDisconnectOpen, setIsDisconnectOpen, disconnecting, disconnectError, setDisconnectError, metaStatus, metaStatusLoading, metaStatusError, isResetModalOpen, setIsResetModalOpen, resetResult, setResetResult, resetSubmitting, isAssignSubOpen, setIsAssignSubOpen, isTopupOpen, setIsTopupOpen, llmToggling, deletePermToggling, actionError, setActionError, pageData, isLoading, isError, refetch, costSummary, subHistory, historyLoading, historyError, serverConfig, page, adminOff, sub, subscriptionState, serverPaidUntil, serverDaysLeft, productSlotsUsed, productSlotsPurchased, messagesRemaining, bundle, messagesUsed, costPerMessage, messagesCostBdt, productsCount, canEnableLLM, handleDisconnectMeta, handleCheckStatus, handleToggleDeletePerm, handleToggleLlm, handleResetPassword,
+    pageId, navigate, queryClient, isDisconnectOpen, setIsDisconnectOpen, disconnecting, disconnectError, setDisconnectError, metaStatus, metaStatusLoading, metaStatusError, metaData, metaDataLoading, metaDataError, refreshing, isResetModalOpen, setIsResetModalOpen, resetResult, setResetResult, resetSubmitting, isAssignSubOpen, setIsAssignSubOpen, isTopupOpen, setIsTopupOpen, llmToggling, deletePermToggling, actionError, setActionError, pageData, isLoading, isError, refetch, costSummary, subHistory, historyLoading, historyError, serverConfig, page, adminOff, sub, subscriptionState, serverPaidUntil, serverDaysLeft, productSlotsUsed, productSlotsPurchased, messagesRemaining, bundle, messagesUsed, costPerMessage, messagesCostBdt, productsCount, canEnableLLM, handleDisconnectMeta, handleCheckStatus, handleCheckMetaData, handleRefreshSubscription, handleToggleDeletePerm, handleToggleLlm, handleResetPassword,
   };
 }
