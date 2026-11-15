@@ -1,3 +1,4 @@
+import AiHealthBanner from "../components/AiHealthBanner";
 import { useQuery } from "@tanstack/react-query";
 import PageAvatar from "../components/PageAvatar";
 import { useEffect, useState } from "react";
@@ -188,6 +189,8 @@ export default function Dashboard() {
               </p>
             </div>
           </div>
+
+          <AiHealthBanner />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <SectionCard
