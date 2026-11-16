@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { adminLogin, fetchAdminMe, managerMe } from "../../api";
+import { adminLogin, checkActiveAiKey, fetchAdminMe, managerMe } from "../../api";
+import { queryClient } from "../../lib/queryClient";
 import { useDarkMode } from "../../context/DarkModeContext";
 import { useLogin } from "../../hooks/useLogin";
 import { PasswordToggle } from "../../components/PasswordToggle";
@@ -33,6 +34,11 @@ export default function Login() {
     storageKeys: { name: "admin_name", email: "admin_email" },
     successRedirect: localStorage.getItem("admin_role") === "manager" ? "/manager/pages" : "/admin/dashboard",
     onPostLogin: async () => {
+      if (localStorage.getItem("admin_role") !== "manager") {
+        // The super admin just logged in: check the active AI key now, in the background (login is never
+        // delayed), and refresh the dashboard banner and the sidebar dot when the answer arrives.
+        checkActiveAiKey().then(() => queryClient.invalidateQueries({ queryKey: ["ai-api-health"] })).catch(() => {});
+      }
       if (localStorage.getItem("admin_role") === "manager") {
         try {   // the menu and the header show the manager's own name
           const me = await managerMe();
