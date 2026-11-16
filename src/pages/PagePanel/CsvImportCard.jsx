@@ -4,7 +4,7 @@ import { saveBlob } from "../../utils/download";
 import { logError } from "../../logger";
 import { msgClass } from "../../lib/uiClasses";
 
-// Bulk import via CSV: choose the attribute columns, download the demo file, upload it, follow the import.
+// Bulk import via CSV: choose the attribute columns, download the empty CSV template, fill it, upload it, follow the import.
 // `onImported` refreshes the owner's upload list when the import ends.
 export default function CsvImportCard({ attributes, noPlan, capReached, slotsRemaining, onImported }) {
   const [csvAttrs, setCsvAttrs] = useState([]);       // attribute keys the CSV file will have columns for
@@ -63,7 +63,7 @@ export default function CsvImportCard({ attributes, noPlan, capReached, slotsRem
   const handleDemoCsv = async () => {
     setCsvMsg({ type: "", text: "" });
     try {
-      saveBlob(await fetchProductsCsvTemplate(csvAttrs), "products-demo.csv");
+      saveBlob(await fetchProductsCsvTemplate(csvAttrs), "products-template.csv");
     } catch (err) {
       setCsvMsg({ type: "error", text: `❌ ${err.message}` });
     }
@@ -129,7 +129,7 @@ export default function CsvImportCard({ attributes, noPlan, capReached, slotsRem
           {attributes.length > 0 && (
             <div className="mb-4 rounded-xl border border-gray-200 dark:border-gray-700 p-3" data-testid="csv-attributes">
               <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">
-                Products with variants? Tick the attributes your file needs, then download the demo file.
+                Products with variants? Tick the attributes your file needs, then download the CSV template (column names only, no sample rows).
                 Rows with the same product name become variants of one product.
               </p>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -144,7 +144,7 @@ export default function CsvImportCard({ attributes, noPlan, capReached, slotsRem
           )}
           <button type="button" onClick={handleDemoCsv} data-testid="download-demo-csv"
             className="mb-4 mr-3 px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-            Download demo CSV
+            Download CSV template
           </button>
           <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-gray-400 dark:text-gray-500">
             <span>• <strong className="text-gray-600 dark:text-gray-400">product_name</strong> — required, max 200 chars</span>
