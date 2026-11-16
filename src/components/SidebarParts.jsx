@@ -23,6 +23,7 @@ export const CART_ICON = strokeIcon("M2.25 3h1.386c.51 0 .955.343 1.087.835l.383
 export const SHIELD_ICON = strokeIcon("M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z");
 export const TAG_ICON = strokeIcon("M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3zM6 6h.008v.008H6V6z");
 export const KEY_ICON = strokeIcon("M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z");
+export const BELL_ICON = strokeIcon("M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0");
 export const FLAG_ICON = strokeIcon("M3 3v18M3 4.5h13.5l-2.25 4.5 2.25 4.5H3");
 export const CARD_ICON = strokeIcon("M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z");
 
@@ -36,6 +37,7 @@ export const MANAGER_MENU = [
   { key: "Pages", to: "/manager/pages", icon: STOREFRONT_ICON },
   { key: "Subscription Packages", to: "/manager/packages", icon: PACKAGE_ICON },
   { key: "My Requests", to: "/manager/requests", icon: SHIELD_ICON },
+  { key: "Notifications", to: "/manager/notifications", icon: BELL_ICON },
   { key: "My Profile", to: "/manager/profile", icon: USERS_ICON },
 ];
 

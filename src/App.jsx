@@ -37,6 +37,7 @@ const AdminTtfv = lazy(() => import("./pages/AdminPanel/AdminTtfv"));
 const AdminLegalPages = lazy(() => import("./pages/AdminPanel/AdminLegalPages"));
 const Attributes = lazy(() => import("./pages/AdminPanel/Attributes"));
 const AiApi = lazy(() => import("./pages/AdminPanel/AiApi"));
+const Notifications = lazy(() => import("./pages/Notifications"));
 const SystemMonitor = lazy(() => import("./pages/AdminPanel/SystemMonitor"));
 const PageLogin = lazy(() => import("./pages/PagePanel/PageLogin"));
 const PageOrders = lazy(() => import("./pages/PagePanel/PageOrders"));
@@ -215,6 +216,8 @@ export default function App() {
         <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
         <Route path="/admin/attributes" element={<ProtectedRoute><Attributes /></ProtectedRoute>} />
         <Route path="/admin/ai-api" element={<ProtectedRoute><AiApi /></ProtectedRoute>} />
+        <Route path="/admin/notifications" element={<ProtectedRoute><Notifications role="admin" /></ProtectedRoute>} />
+        <Route path="/manager/notifications" element={<ManagerRoute><Notifications role="manager" /></ManagerRoute>} />
         <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />
         <Route path="/admin/profile" element={<ProtectedRoute><AdminProfile /></ProtectedRoute>} />
         <Route path="/admin/ttfv" element={<ProtectedRoute><AdminTtfv /></ProtectedRoute>} />
