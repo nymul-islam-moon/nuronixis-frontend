@@ -20,9 +20,9 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
   const isManager = !!localStorage.getItem("admin_token") && localStorage.getItem("admin_role") === "manager";
   const isAdmin = !!localStorage.getItem("admin_token") && !isManager;
   const isPageOwner = !!localStorage.getItem("page_token");
-  const bellRole = isAdmin ? "admin" : isManager ? "manager" : null;
-  const bell = useNotifications(bellRole);   // live Notifications; Page owners keep the empty bell
-  const liveBell = isAdmin || isManager;
+  const bellRole = isAdmin ? "admin" : isManager ? "manager" : isPageOwner ? "page" : null;
+  const bell = useNotifications(bellRole);   // live Notifications for every panel
+  const liveBell = !!bellRole;
 
   const adminName = localStorage.getItem("admin_name") || "Admin";
   const adminEmail = localStorage.getItem("admin_email") || "";

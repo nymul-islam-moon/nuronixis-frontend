@@ -1,5 +1,5 @@
 import { inputCls } from "../ManagerPanel/ui";
-import { CATEGORIES, SEVERITIES } from "../../components/notifications/meta";
+import { SEVERITIES, categoriesFor } from "../../components/notifications/meta";
 
 const chip = (on) => `px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${on ? "bg-brand-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"}`;
 
@@ -20,7 +20,7 @@ export default function Toolbar({ d }) {
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setFilter("category", "")} className={chip(!filters.category)} data-testid="category-all">All kinds</button>
-        {CATEGORIES.map((c) => (
+        {categoriesFor(d.role).map((c) => (
           <button key={c.key} type="button" onClick={() => setFilter("category", c.key)} className={chip(filters.category === c.key)} data-testid={`category-${c.key}`}>{c.label}</button>
         ))}
       </div>

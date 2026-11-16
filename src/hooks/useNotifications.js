@@ -1,16 +1,18 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BASE } from "../api/core";
-import { adminNotifications, managerNotifications } from "../api";
+import { adminNotifications, managerNotifications, pageNotifications } from "../api";
 
-// The super admin's and each manager's notifications.
-export const SOURCES = { admin: adminNotifications, manager: managerNotifications };
+// The super admin's, each manager's and each Page owner's notifications.
+export const SOURCES = { admin: adminNotifications, manager: managerNotifications, page: pageNotifications };
 
 // What a panel shows that a notification is about. When the bell changes (a stream message, or the 30 s refresh
 // that backs it up) these are re-read too, so a request never keeps showing "pending" after it was decided.
 const DATA_KEYS = {
   admin: [["admin-manager-requests"]],
   manager: [["manager-requests"], ["manager-pages"], ["manager-page"]],
+  page: [["page-orders"], ["page-products"], ["page-uploads"], ["page-subscription"], ["page-subscription-alerts"],
+    ["page-account"], ["page-handoffs"], ["page-delete-request"]],
 };
 const POLL_MS = 30_000;          // fallback while the live stream is down
 const RETRY_MIN_MS = 3_000;
@@ -18,7 +20,7 @@ const RETRY_MAX_MS = 30_000;
 
 export const notificationsKey = (role) => ["notifications", role];
 
-// The live connection + the bell (unread count and the newest few). role: "admin" | "manager" | null.
+// The live connection + the bell (unread count and the newest few). role: "admin" | "manager" | "page" | null.
 // The stream only says "changed": everything under ["notifications", role] is re-read, the bell and the page.
 export function useNotifications(role) {
   const api = SOURCES[role];
