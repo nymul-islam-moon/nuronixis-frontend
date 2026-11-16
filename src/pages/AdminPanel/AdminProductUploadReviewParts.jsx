@@ -1,4 +1,8 @@
 import { useState, useRef, useEffect } from "react";
+import { groupProducts } from "../../utils/variants";
+
+// Products waiting for review on a page: a product with all its variants counts once.
+const productCount = (rows) => (rows?.length ? groupProducts(rows).length : 0);
 
 export const ITEMS_PER_PAGE = 10;
 
@@ -24,7 +28,7 @@ export function PageCombobox({ pages, uploadsByPage, jobs, value, onChange }) {
 
   const selectedPage  = pages.find((p) => p.id === value);
   const selectedName  = selectedPage ? (selectedPage.page_name?.trim() || selectedPage.page_username) : "Select a page…";
-  const selectedCount = value ? (uploadsByPage[value]?.length || 0) : 0;
+  const selectedCount = value ? productCount(uploadsByPage[value]) : 0;
 
   return (
     <div ref={ref} className="relative w-full sm:w-80">
@@ -79,7 +83,7 @@ export function PageCombobox({ pages, uploadsByPage, jobs, value, onChange }) {
             ) : (
               filtered.map((p) => {
                 const name    = p.page_name?.trim() || p.page_username;
-                const count   = uploadsByPage[p.id]?.length || 0;
+                const count   = productCount(uploadsByPage[p.id]);
                 const active  = value === p.id;
                 const hasJob  = !!jobs[p.id];
                 return (
