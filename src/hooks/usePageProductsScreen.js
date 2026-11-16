@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { usePageProducts, useDeletePageProduct, useUpdatePageProduct } from "./usePageProducts";
 import { updateProductSelling, fetchMySubscription } from "../api";
 import { PAGE_SIZE } from "../pages/PagePanel/PageProductsParts";
+import { countProducts } from "../utils/productGroups";
 
 // Data, filters, dialogs and actions behind the "My Products" screen.
 export function usePageProductsScreen() {
@@ -117,6 +118,12 @@ export function usePageProductsScreen() {
   });
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+  // Stat cards count products (a product with all its variants once); `counts` below counts the listed rows.
+  const productCounts = {
+    total: countProducts(products),
+    live: countProducts(products, (p) => p.review_status === "live"),
+    hold: countProducts(products, isHeld),
+  };
   const counts = {
     total: products.length,
     live: products.filter((p) => p.review_status === "live").length,
@@ -142,6 +149,6 @@ export function usePageProductsScreen() {
   }, [deleteTarget, deleteProduct, invalidate]);
 
   return {
-    products, loading, invalidate, deleteProduct, subscription, canDelete, updateProduct, search, setSearch, sellingFilter, setSellingFilter, holdTarget, setHoldTarget, holding, setHolding, page, setPage, selectedProduct, setSelectedProduct, deleteTarget, setDeleteTarget, deleting, setDeleting, actionMsg, setActionMsg, editTarget, setEditTarget, editForm, setEditForm, saving, setSaving, editError, setEditError, openEdit, handleEditSave, applySelling, handleSellingChange, handleHoldConfirm, isHeld, filtered, paginated, counts, handleDeleteConfirm,
+    products, loading, invalidate, deleteProduct, subscription, canDelete, updateProduct, search, setSearch, sellingFilter, setSellingFilter, holdTarget, setHoldTarget, holding, setHolding, page, setPage, selectedProduct, setSelectedProduct, deleteTarget, setDeleteTarget, deleting, setDeleting, actionMsg, setActionMsg, editTarget, setEditTarget, editForm, setEditForm, saving, setSaving, editError, setEditError, openEdit, handleEditSave, applySelling, handleSellingChange, handleHoldConfirm, isHeld, filtered, paginated, counts, productCounts, handleDeleteConfirm,
   };
 }
