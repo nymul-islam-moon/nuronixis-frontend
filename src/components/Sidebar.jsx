@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useWaitingAlerts } from "../hooks/useWaitingAlerts";
+import { useAiHealth } from "../hooks/useAiHealth";
 import { NavLink, useLocation } from "react-router-dom";
 import { logoutSession } from "../utils/clearCache";
 import BrandLogo from "./BrandLogo";
-import { APP_NAME, BAG_ICON, CARD_ICON, CART_ICON, CHAT_ICON, DotsIcon, FLAG_ICON, MANAGER_MENU, MENU_ITEMS, PACKAGE_ICON, PULSE_ICON, REVIEW_ICON, SHIELD_ICON, STOREFRONT_ICON, SettingsIcon, TAG_ICON, USERS_ICON } from "./SidebarParts";
+import { APP_NAME, BAG_ICON, CARD_ICON, CART_ICON, CHAT_ICON, DotsIcon, FLAG_ICON, KEY_ICON, MANAGER_MENU, MENU_ITEMS, PACKAGE_ICON, PULSE_ICON, REVIEW_ICON, SHIELD_ICON, STOREFRONT_ICON, SettingsIcon, TAG_ICON, USERS_ICON } from "./SidebarParts";
 
 /* ── One outline icon set (24px, 1.5 stroke) — one distinct icon per menu item ── */
 
@@ -25,6 +26,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
   const waiting = useWaitingAlerts(isPageOwner);
   const isManager = !!localStorage.getItem("admin_token") && localStorage.getItem("admin_role") === "manager";
   const isAdmin = !!localStorage.getItem("admin_token") && !isManager;
+  const aiHealth = useAiHealth(isAdmin);
 
   return (
     <>
@@ -465,6 +467,29 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 <DotsIcon collapsed={collapsed} />
               </h3>
               <ul className="flex flex-col gap-1">
+                {/* AI API keys — super admin; the dot shows when the AI is not working */}
+                {isAdmin && (
+                  <li>
+                    <NavLink
+                      to="/admin/ai-api"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {KEY_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            AI API
+                          </span>
+                          {aiHealth.isProblem && (
+                            <span className="ml-auto h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse" data-testid="ai-api-dot" title={aiHealth.data?.message} />
+                          )}
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                )}
                 {/* N50 — System Monitor (admin only) */}
                 {isAdmin && (
                   <li>

@@ -300,6 +300,16 @@ export const createManager = (body) => _staff("/api/admin/managers", { method: "
 export const updateManager = (id, body) => _staff(`/api/admin/managers/${id}`, { method: "PUT", body });
 export const resetManagerPassword = (id) => _staff(`/api/admin/managers/${id}/reset-password`, { method: "POST" });
 export const deleteManager = (id) => _staff(`/api/admin/managers/${id}`, { method: "DELETE" });
+// AI API keys, health and errors (super admin)
+export const fetchAiKeys = () => _staff("/api/admin/ai-api");
+export const createAiKey = (body) => _staff("/api/admin/ai-api", { method: "POST", body });
+export const updateAiKey = (id, body) => _staff(`/api/admin/ai-api/${id}`, { method: "PUT", body });
+export const checkAiKey = (id) => _staff(`/api/admin/ai-api/${id}/check`, { method: "POST" });
+export const activateAiKey = (id) => _staff(`/api/admin/ai-api/${id}/activate`, { method: "POST" });
+export const deleteAiKey = (id) => _staff(`/api/admin/ai-api/${id}`, { method: "DELETE" });
+export const fetchAiHealth = () => _staff("/api/admin/ai-api/health");
+export const fetchAiErrors = () => _staff("/api/admin/ai-api/errors");
+export const clearAiErrors = () => _staff("/api/admin/ai-api/errors", { method: "DELETE" });
 // variants: attribute names (admin)
 export const fetchAttributes = () => _staff("/api/admin/attributes");
 export const createAttribute = (body) => _staff("/api/admin/attributes", { method: "POST", body });
