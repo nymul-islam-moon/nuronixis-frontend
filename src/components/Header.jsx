@@ -5,7 +5,7 @@ import { logoutSession } from "../utils/clearCache";
 import BrandLogo from "./BrandLogo";
 import PageAvatar from "./PageAvatar";
 import { usePageProfile } from "../hooks/usePageProfile";
-import { useAdminNotifications } from "../hooks/useAdminNotifications";
+import { useNotifications } from "../hooks/useNotifications";
 import NotificationList from "./NotificationList";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
@@ -20,7 +20,8 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
   const isManager = !!localStorage.getItem("admin_token") && localStorage.getItem("admin_role") === "manager";
   const isAdmin = !!localStorage.getItem("admin_token") && !isManager;
   const isPageOwner = !!localStorage.getItem("page_token");
-  const bell = useAdminNotifications(isAdmin);   // the super admin's live Notifications; others keep the empty bell
+  const bell = useNotifications(isAdmin ? "admin" : isManager ? "manager" : null);   // live Notifications; Page owners keep the empty bell
+  const liveBell = isAdmin || isManager;
 
   const adminName = localStorage.getItem("admin_name") || "Admin";
   const adminEmail = localStorage.getItem("admin_email") || "";
@@ -135,16 +136,16 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
             {/* Notification bell */}
             <div className="relative">
               <button
-                onClick={() => { setNotifOpen(!notifOpen); if (!isAdmin) setNotifying(false); }}
+                onClick={() => { setNotifOpen(!notifOpen); if (!liveBell) setNotifying(false); }}
                 className="relative flex h-10 w-10 items-center justify-center rounded-full border lg:h-11 lg:w-11 border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
                 aria-label="Notifications"
               >
-                {isAdmin && bell.count > 0 && (
+                {liveBell && bell.count > 0 && (
                   <span className="absolute -top-1 -right-1 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-500 px-1 text-[10px] font-bold text-white" data-testid="notification-count">
                     {bell.count > 99 ? "99+" : bell.count}
                   </span>
                 )}
-                {!isAdmin && notifying && (
+                {!liveBell && notifying && (
                   <span className="absolute top-0.5 right-0 z-10 flex h-2 w-2 rounded-full bg-orange-400">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-75" />
                   </span>
@@ -159,7 +160,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
               {notifOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setNotifOpen(false)} />
-                  <div className={`absolute right-0 mt-[17px] flex ${isAdmin ? "h-[420px]" : "h-[300px]"} w-[calc(100vw-2rem)] max-w-[361px] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg z-50 dark:border-gray-800 dark:bg-gray-900`}>
+                  <div className={`absolute right-0 mt-[17px] flex ${liveBell ? "h-[420px]" : "h-[300px]"} w-[calc(100vw-2rem)] max-w-[361px] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg z-50 dark:border-gray-800 dark:bg-gray-900`}>
                     <div className="mb-3 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                       <h5 className="text-lg font-semibold text-gray-800 dark:text-white">Notifications</h5>
                       <button onClick={() => setNotifOpen(false)} className="text-gray-500 dark:text-gray-400">
@@ -170,7 +171,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
                         </svg>
                       </button>
                     </div>
-                    {isAdmin ? (
+                    {liveBell ? (
                       <NotificationList bell={bell} onShow={(n) => { setNotifOpen(false); navigate(n.link); }} />
                     ) : (
                       <div className="flex flex-1 items-center justify-center text-sm text-gray-400 dark:text-gray-500">
