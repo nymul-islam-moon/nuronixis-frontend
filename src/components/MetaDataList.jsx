@@ -1,4 +1,5 @@
-// What Meta itself says about the Page, read live when the buttons are pressed. Every row names the Meta
+// What Meta itself says about the Page, read live when the buttons are pressed (super admin and manager panels;
+// `d` holds page, metaData, metaDataLoading, metaDataError, refreshing and the two handlers). Every row names the Meta
 // call it came from; a row Meta refuses shows Meta's own error. The Page token is never shown.
 function Value({ row }) {
   if (!row.ok && row.error) return <span className="text-rose-600 dark:text-rose-400">{row.error}</span>;
