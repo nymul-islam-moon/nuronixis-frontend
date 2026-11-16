@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
@@ -58,7 +59,9 @@ function Metric({ label, value, sub }) {
 /* ── Main page ── */
 export default function PageAccounts() {
   const qc = useQueryClient();
-  const [pageId, setPageId] = useState("");
+  const linkedPage = useSearchParams()[0].get("page") || "";    // opened from a notification: that Page
+  const [pageId, setPageId] = useState(linkedPage);
+  useEffect(() => { if (linkedPage) setPageId(linkedPage); }, [linkedPage]);
   const [assignOpen, setAssignOpen] = useState(false);
   const [actionError, setActionError] = useState(null);
   const [viewPurchase, setViewPurchase] = useState(null);
