@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import Layout from "../../components/Layout";
 import { ErrorAlert } from "../../components/Alert";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
@@ -10,6 +12,10 @@ export default function ManagerRequestsList() {
   const q = useQuery({ queryKey: ["manager-requests"], queryFn: managerRequests, refetchInterval: 60_000 });
   useAuthGuard(q.error);
   const items = q.data || [];
+  const highlight = useSearchParams()[0].get("highlight");     // opened from a notification
+  useEffect(() => {
+    if (highlight) document.querySelector(`[data-request-id="${highlight}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [highlight, items.length]);
   return (
     <Layout>
       <div className="mx-auto max-w-5xl space-y-6 pb-12">
@@ -24,7 +30,7 @@ export default function ManagerRequestsList() {
             : (
               <ul className="space-y-3">
                 {items.map((r) => (
-                  <li key={r.id} className="rounded-xl border border-slate-200/80 p-3.5 dark:border-slate-800" data-testid="request-row">
+                  <li key={r.id} data-request-id={r.id} className={`rounded-xl border p-3.5 ${r.id === highlight ? "border-brand-500 ring-2 ring-brand-500/30" : "border-slate-200/80 dark:border-slate-800"}`} data-testid="request-row">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-extrabold text-slate-900 dark:text-white">{KIND_LABEL[r.kind] || r.kind} · {r.page_name}</p>
