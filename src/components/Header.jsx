@@ -6,7 +6,7 @@ import BrandLogo from "./BrandLogo";
 import PageAvatar from "./PageAvatar";
 import { usePageProfile } from "../hooks/usePageProfile";
 import { useNotifications } from "../hooks/useNotifications";
-import NotificationList from "./NotificationList";
+import BellList from "./notifications/BellList";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -20,8 +20,9 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
   const isManager = !!localStorage.getItem("admin_token") && localStorage.getItem("admin_role") === "manager";
   const isAdmin = !!localStorage.getItem("admin_token") && !isManager;
   const isPageOwner = !!localStorage.getItem("page_token");
-  const bell = useNotifications(isAdmin ? "admin" : isManager ? "manager" : null);   // live Notifications; Page owners keep the empty bell
-  const liveBell = isAdmin || isManager;
+  const bellRole = isAdmin ? "admin" : isManager ? "manager" : isPageOwner ? "page" : null;
+  const bell = useNotifications(bellRole);   // live Notifications for every panel
+  const liveBell = !!bellRole;
 
   const adminName = localStorage.getItem("admin_name") || "Admin";
   const adminEmail = localStorage.getItem("admin_email") || "";
@@ -140,9 +141,9 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
                 className="relative flex h-10 w-10 items-center justify-center rounded-full border lg:h-11 lg:w-11 border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
                 aria-label="Notifications"
               >
-                {liveBell && bell.count > 0 && (
+                {liveBell && bell.unread > 0 && (
                   <span className="absolute -top-1 -right-1 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-500 px-1 text-[10px] font-bold text-white" data-testid="notification-count">
-                    {bell.count > 99 ? "99+" : bell.count}
+                    {bell.unread > 99 ? "99+" : bell.unread}
                   </span>
                 )}
                 {!liveBell && notifying && (
@@ -172,7 +173,8 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
                       </button>
                     </div>
                     {liveBell ? (
-                      <NotificationList bell={bell} onShow={(n) => { setNotifOpen(false); bell.remove(n.id); navigate(n.link); }} />
+                      <BellList bell={bell} role={bellRole} onClose={() => setNotifOpen(false)}
+                        onShow={(n) => { setNotifOpen(false); bell.markRead([n.id]).catch(() => {}); navigate(n.link); }} />
                     ) : (
                       <div className="flex flex-1 items-center justify-center text-sm text-gray-400 dark:text-gray-500">
                         No new notifications

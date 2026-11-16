@@ -4,7 +4,7 @@ import { useAiHealth } from "../hooks/useAiHealth";
 import { NavLink, useLocation } from "react-router-dom";
 import { logoutSession } from "../utils/clearCache";
 import BrandLogo from "./BrandLogo";
-import { APP_NAME, BAG_ICON, CARD_ICON, CART_ICON, CHAT_ICON, DotsIcon, FLAG_ICON, KEY_ICON, MANAGER_MENU, MENU_ITEMS, PACKAGE_ICON, PULSE_ICON, REVIEW_ICON, SHIELD_ICON, STOREFRONT_ICON, SettingsIcon, TAG_ICON, USERS_ICON } from "./SidebarParts";
+import { APP_NAME, BAG_ICON, BELL_ICON, CARD_ICON, CART_ICON, CHAT_ICON, DotsIcon, FLAG_ICON, KEY_ICON, MANAGER_MENU, MENU_ITEMS, PACKAGE_ICON, PULSE_ICON, REVIEW_ICON, SHIELD_ICON, STOREFRONT_ICON, SettingsIcon, TAG_ICON, USERS_ICON } from "./SidebarParts";
 
 /* ── One outline icon set (24px, 1.5 stroke) — one distinct icon per menu item ── */
 
@@ -228,6 +228,23 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                               {waiting.count}
                             </span>
                           )}
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
+                      to="/page/notifications"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {BELL_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Notifications
+                          </span>
                         </>
                       )}
                     </NavLink>
@@ -467,6 +484,26 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 <DotsIcon collapsed={collapsed} />
               </h3>
               <ul className="flex flex-col gap-1">
+                {/* Notifications — super admin (managers have it in their menu) */}
+                {isAdmin && (
+                  <li>
+                    <NavLink
+                      to="/admin/notifications"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {BELL_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Notifications
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                )}
                 {/* AI API keys — super admin; the dot shows when the AI is not working */}
                 {isAdmin && (
                   <li>
