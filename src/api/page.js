@@ -264,6 +264,24 @@ export async function deleteProductUpload(uploadId) {
   return data;
 }
 
+// PAGE OWNER: Save a whole product (name, shared fields, variants) — productId is any variant row of it
+export async function saveProductGroup(productId, body) {
+  const { res, data } = await _apiFetch(`saveProductGroup ${productId}`, `${BASE}/api/page/uploads/${productId}/group`, {
+    method: "PUT", headers: authHeaders(), body: JSON.stringify(body),
+  });
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to save the product.");
+  return data;
+}
+
+// PAGE OWNER: Delete a whole product (every variant not live or being processed)
+export async function deleteProductGroup(productId) {
+  const { res, data } = await _apiFetch(`deleteProductGroup ${productId}`, `${BASE}/api/page/uploads/${productId}/group`, {
+    method: "DELETE", headers: authHeaders(),
+  });
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete the product.");
+  return data;
+}
+
 // PAGE OWNER: Bulk upload via CSV
 export async function uploadProductsCSV(file) {
   const formData = new FormData();
