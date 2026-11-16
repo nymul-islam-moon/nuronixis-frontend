@@ -3,10 +3,11 @@ import ProductCode from "../../components/ProductCode";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Layout from "../../components/Layout";
+import MetaDataList from "../../components/MetaDataList";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import PageAvatar from "../../components/PageAvatar";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
-import { managerPage, managerSetPageBot, managerPageConnection, managerPageProducts, managerPackages, managerRequests, managerSendRequest } from "../../api";
+import { managerPage, managerSetPageBot, managerPageMetaData, managerRefreshPageSubscription, managerPageProducts, managerPackages, managerRequests, managerSendRequest } from "../../api";
 import { card, inputCls, primaryBtn, ghostBtn, dangerBtn, Field, Modal, Badge, KIND_LABEL, dateOnly, requestSummary } from "./ui";
 
 const METHODS = [["bkash", "bKash"], ["nagad", "Nagad"], ["rocket", "Rocket"], ["bank", "Bank transfer"], ["cash", "Cash"]];
@@ -57,14 +58,16 @@ export default function ManagerPageDetails() {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [botBusy, setBotBusy] = useState(false);
-  const [conn, setConn] = useState(null);          // result of the live connection check
-  const [checking, setChecking] = useState(false);
-
-  const checkConnection = async () => {
-    setChecking(true); setConn(null);
-    try { setConn((await managerPageConnection(pageId)).data); }
-    catch (e) { setConn({ status: "error", message: e.message || "Could not check the connection." }); }
-    finally { setChecking(false); }
+  // The live Meta check — the same list the super admin sees (shared MetaDataList).
+  const [metaData, setMetaData] = useState(null);
+  const [metaDataLoading, setMetaDataLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [metaDataError, setMetaDataError] = useState("");
+  const readMetaData = async (load, setLoading) => {
+    setLoading(true); setMetaDataError("");
+    try { setMetaData(await load()); }
+    catch (e) { setMetaDataError(e.message || "Could not read the Meta data."); }
+    finally { setLoading(false); }
   };
 
   const p = page.data;
@@ -151,16 +154,11 @@ export default function ManagerPageDetails() {
                     : <span className="text-xs font-medium text-slate-500">Not owned by a Business Portfolio</span>}
                 </Row>
               )}
-              <div className="flex flex-wrap items-center gap-3">
-                <button type="button" onClick={checkConnection} disabled={checking} className={ghostBtn} data-testid="check-connection">
-                  {checking ? "Checking…" : "Check connection"}
-                </button>
-                {conn && (
-                  <span className={`text-xs font-bold ${conn.status === "healthy" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`} data-testid="connection-result">
-                    {conn.status === "healthy" ? "Healthy — " : ""}{conn.message}
-                  </span>
-                )}
-              </div>
+              <MetaDataList d={{
+                page: p, metaData, metaDataLoading, metaDataError, refreshing,
+                handleCheckMetaData: () => readMetaData(() => managerPageMetaData(pageId), setMetaDataLoading),
+                handleRefreshSubscription: () => readMetaData(() => managerRefreshPageSubscription(pageId), setRefreshing),
+              }} />
               {!p.is_meta_connected && <p className="text-xs text-slate-500 dark:text-slate-400">The Page owner connects their Facebook Page from their own dashboard (Connect Facebook Page).</p>}
             </section>
 
