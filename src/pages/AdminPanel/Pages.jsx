@@ -3,6 +3,7 @@ import PageAvatar from "../../components/PageAvatar";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout";
+import GeneratedPasswordModal from "../../components/GeneratedPasswordModal";
 import KebabMenu from "../../components/KebabMenu";
 import { ConfirmModal } from "../../components/Modal";
 import { ErrorAlert } from "../../components/Alert";
@@ -38,6 +39,7 @@ export default function Pages() {
   const [registerFormData, setRegisterFormData] = useState({ page_username: "", page_password: "", manager_id: "" });
   const [registering, setRegistering] = useState(false);
   const [registerError, setRegisterError] = useState(null);
+  const [secret, setSecret] = useState(null);      // {login, password} of a password the system generated
 
   const { data: pagesData, isLoading, isError, error, refetch } = useQuery({
     queryKey: QK.ADMIN_PAGES,
@@ -71,8 +73,8 @@ export default function Pages() {
   );
 
   const handleRegister = async () => {
-    if (!registerFormData.page_username || !registerFormData.page_password) {
-      setRegisterError("Please fill in all fields");
+    if (!registerFormData.page_username) {
+      setRegisterError("Enter the username");
       return;
     }
     if (!registerFormData.manager_id) {
@@ -82,7 +84,8 @@ export default function Pages() {
     setRegisterError(null);
     setRegistering(true);
     try {
-      await registerPage(registerFormData);
+      const r = await registerPage(registerFormData);
+      if (r.generated_password) setSecret({ login: r.page_username, password: r.generated_password });
       refetch();
       setIsRegisterModalOpen(false);
       setRegisterFormData({ page_username: "", page_password: "", manager_id: "" });
@@ -284,15 +287,16 @@ export default function Pages() {
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Password</label>
-                <input autoComplete="off"
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Password (optional)</label>
+                <input autoComplete="new-password"
                   type="password"
                   value={registerFormData.page_password}
                   onChange={(e) => setRegisterFormData({ ...registerFormData, page_password: e.target.value })}
-                  placeholder="••••••••"
-                  required
+                  placeholder="Leave empty to generate"
+                  data-testid="register-password"
                   className="w-full h-10 px-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
                 />
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Leave empty to generate one. It is shown once, with a copy button.</p>
               </div>
             </div>
 
@@ -321,6 +325,7 @@ export default function Pages() {
         </div>
       )}
 
+      {secret && <GeneratedPasswordModal login={secret.login} password={secret.password} who="the page owner" onClose={() => setSecret(null)} />}
     </Layout>
   );
 }

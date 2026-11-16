@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import PageAvatar from "../../components/PageAvatar";
+import GeneratedPasswordModal from "../../components/GeneratedPasswordModal";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { managerPages, managerRegisterPage } from "../../api";
 import { card, inputCls, primaryBtn, ghostBtn, Field, Modal, Badge } from "./ui";
@@ -20,15 +21,17 @@ export default function ManagerPages() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [secret, setSecret] = useState(null);      // {login, password} of a password the system generated
 
   const items = (list.data?.items || []).filter((p) =>
     `${p.page_name || ""} ${p.page_username}`.toLowerCase().includes(search.toLowerCase()));
 
   async function register() {
-    if (!form.page_username.trim() || !form.page_password) { setError("Fill in the username and the password."); return; }
+    if (!form.page_username.trim()) { setError("Fill in the username."); return; }
     setBusy(true); setError(null);
     try {
-      await managerRegisterPage({ page_username: form.page_username.trim(), page_password: form.page_password });
+      const r = await managerRegisterPage({ page_username: form.page_username.trim(), page_password: form.page_password });
+      if (r.generated_password) setSecret({ login: r.page_username, password: r.generated_password });
       setNotice(`Page registered. Give the owner the username "${form.page_username.trim()}" and the password; they connect their Facebook Page themselves.`);
       setOpen(false); setForm({ page_username: "", page_password: "" });
       qc.invalidateQueries({ queryKey: ["manager-pages"] });
@@ -106,9 +109,10 @@ export default function ManagerPages() {
         }>
           <ErrorAlert message={error} />
           <Field label="Username" hint="The page owner signs in with this."><input autoComplete="off" value={form.page_username} onChange={(e) => setForm({ ...form, page_username: e.target.value })} placeholder="e.g. shop_name" className={inputCls} /></Field>
-          <Field label="Password" hint="Give it to the owner; they should keep it private."><input autoComplete="off" type="password" value={form.page_password} onChange={(e) => setForm({ ...form, page_password: e.target.value })} placeholder="••••••••" className={inputCls} /></Field>
+          <Field label="Password (optional)" hint="Leave empty to generate one. It is shown once, with a copy button."><input autoComplete="new-password" type="password" value={form.page_password} onChange={(e) => setForm({ ...form, page_password: e.target.value })} placeholder="Leave empty to generate" className={inputCls} data-testid="page-password" /></Field>
         </Modal>
       )}
+      {secret && <GeneratedPasswordModal login={secret.login} password={secret.password} who="the page owner" onClose={() => setSecret(null)} />}
     </Layout>
   );
 }
