@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import Layout from "../../components/Layout";
+import GeneratedPasswordModal from "../../components/GeneratedPasswordModal";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { fetchManagers, createManager, updateManager, resetManagerPassword, deleteManager } from "../../api";
@@ -128,14 +129,7 @@ export default function Managers() {
       )}
 
       {modal?.mode === "secret" && (
-        <Modal title="Copy the password now" onClose={() => setModal(null)} footer={<button type="button" onClick={() => setModal(null)} className={primaryBtn}>Done</button>}>
-          <p className="text-xs text-slate-600 dark:text-slate-400">It is shown only once. Send it to the manager privately.</p>
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 p-4 space-y-1">
-            <p className="text-xs text-slate-500">Login: <span className="font-semibold text-slate-900 dark:text-white">{modal.email}</span></p>
-            <p className="text-xs text-slate-500">Password: <span className="font-mono text-sm font-bold text-slate-900 dark:text-white" data-testid="secret-password">{modal.password}</span></p>
-          </div>
-          <button type="button" className={ghostBtn} onClick={() => navigator.clipboard?.writeText(`${modal.email}\n${modal.password}`)}>Copy login and password</button>
-        </Modal>
+        <GeneratedPasswordModal login={modal.email} password={modal.password} who="the manager" onClose={() => setModal(null)} />
       )}
     </Layout>
   );
