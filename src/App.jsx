@@ -241,6 +241,7 @@ export default function App() {
             <Route path="/page/flagged" element={<FlaggedCustomers />} />
             <Route path="/page/privacy-data" element={<PagePrivacy />} />
             <Route path="/page/subscription" element={<PageSubscription />} />
+            <Route path="/page/notifications" element={<Notifications role="page" />} />
             <Route path="/page/business-info/edit" element={<BusinessProfileForm isRequired={false} />} />
             <Route path="/page/products" element={<PageProducts />} />
             <Route path="/page/upload" element={<ProductManagement />} />
