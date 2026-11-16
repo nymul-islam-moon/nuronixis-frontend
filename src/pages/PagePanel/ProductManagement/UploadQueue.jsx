@@ -2,32 +2,135 @@ import { StatusBadge } from "../../../components/Badge";
 import { PRODUCT_REVIEW_STATUS_MAP } from "../../../constants/statusMaps";
 import ProductCode from "../../../components/ProductCode";
 import Pagination from "../../../components/Pagination";
+import { valueLabel } from "../../../utils/productGroups";
 
-function ProductStatusBadge({ status }) {
-  return <StatusBadge value={status} statusMap={PRODUCT_REVIEW_STATUS_MAP} />;
+const CHIP_TONE = {
+  pending: "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300",
+  submitted: "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300",
+  processing: "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300",
+  live: "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300",
+  rejected: "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300",
+  failed: "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300",
+};
+const btn = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors";
+
+function priceText(rows) {
+  const prices = rows.map((r) => r.discount_price ?? r.price).filter((p) => p != null).map(Number);
+  if (!prices.length) return null;
+  const lo = Math.min(...prices), hi = Math.max(...prices);
+  return lo === hi ? `৳ ${lo.toLocaleString()}` : `৳ ${lo.toLocaleString()} – ${hi.toLocaleString()}`;
+}
+
+function ProductRow({ group, likeName, canSend, onSend, onEdit, onDelete }) {
+  const variantRows = group.rows.filter((r) => Object.keys(r.variant_attrs || {}).length);
+  const pending = group.statuses.pending || 0;
+  const editable = group.rows.some((r) => ["pending", "rejected", "failed"].includes(r.review_status));
+  const deletable = group.rows.some((r) => r.review_status !== "live" && r.review_status !== "processing");
+  const rejected = group.rows.filter((r) => r.review_status === "rejected" && r.rejection_reason);
+  const stock = group.rows.reduce((n, r) => n + (Number(r.stock) || 0), 0);
+  const link = group.rows.find((r) => r.post_link)?.post_link;
+  const price = priceText(group.rows);
+  return (
+    <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start gap-4" data-testid="product-group">
+      <div className="flex-1 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 mb-1">
+          <ProductCode code={group.code} />
+          <span className="font-semibold text-gray-900 dark:text-white text-sm truncate">{group.name}</span>
+          {variantRows.length > 0 && (
+            <span className="text-xs text-gray-400">· {variantRows.length} variant{variantRows.length !== 1 ? "s" : ""}</span>
+          )}
+          {Object.entries(group.statuses).map(([s, n]) => (
+            <span key={s} className="inline-flex items-center gap-1">
+              <StatusBadge value={s} statusMap={PRODUCT_REVIEW_STATUS_MAP} />
+              {group.rows.length > 1 && <span className="text-[11px] text-gray-400">×{n}</span>}
+            </span>
+          ))}
+        </div>
+        {variantRows.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 my-2">
+            {variantRows.map((r) => (
+              <span key={r.id} title={`${r.review_status}${r.stock != null ? ` · ${r.stock} in stock` : ""}`}
+                className={`px-2 py-0.5 rounded-lg text-xs font-medium ${CHIP_TONE[r.review_status] || CHIP_TONE.pending}`}>
+                {valueLabel(r)}
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-wrap gap-3 text-xs text-gray-400 dark:text-gray-500">
+          {group.rows[0].category && <span>📂 {group.rows[0].category}</span>}
+          {price && <span>{price}</span>}
+          <span>📦 {stock} in stock</span>
+        </div>
+        {likeName && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50" data-testid="look-alike">
+            <span className="text-xs text-amber-700 dark:text-amber-400">
+              Looks like <strong>{likeName}</strong>. If it is the same product, give it the same name so it counts as one product.
+            </span>
+            {editable && (
+              <button onClick={() => onEdit(likeName)} className={`${btn} bg-amber-600 hover:bg-amber-700 text-white`}>Fix name</button>
+            )}
+          </div>
+        )}
+        {rejected.map((r) => (
+          <div key={r.id} className="mt-2 p-2 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50">
+            <p className="text-xs text-rose-700 dark:text-rose-400">
+              <span className="font-semibold">Rejected{variantRows.length ? ` (${valueLabel(r)})` : ""}: </span>{r.rejection_reason}
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap sm:flex-nowrap gap-2 flex-shrink-0">
+        {pending > 0 && (
+          <button onClick={onSend} disabled={!canSend}
+            title={!canSend ? "No free product slot on your plan" : undefined}
+            className={`${btn} bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white`}>
+            Send for Review
+          </button>
+        )}
+        {editable && (
+          <button onClick={() => onEdit(null)}
+            className={`${btn} border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800`}>
+            {group.statuses.rejected ? "Edit & Resubmit" : "Edit"}
+          </button>
+        )}
+        {deletable && (
+          <button onClick={onDelete} className={`${btn} text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30`}>
+            Delete
+          </button>
+        )}
+        {link && (
+          <a href={link} target="_blank" rel="noopener noreferrer"
+            className={`${btn} border border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800`}>
+            Post ↗
+          </a>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export default function UploadQueue({ d }) {
-  const { statusFilter, setStatusFilter, page, setPage, PER_PAGE, sendingAll, products, tableProducts, statusCounts, filtered, paginated, pendingProducts, overPlan, canSend, handleEdit, productDelete, handleSendForReview, handleSendAllForReview } = d;
+  const { statusFilter, setStatusFilter, page, setPage, PER_PAGE, sendingAll, products, pendingProducts, overPlan, canSend, handleSendAllForReview, queueGroups, likeNames, groupStatusCounts, filteredGroups, paginatedGroups, setEditGroup, groupDelete, handleSendGroup } = d;
+  const rowCount = queueGroups.reduce((n, g) => n + g.rows.length, 0);
   return (
     <>
-  {/* Product list */}
   <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden">
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-gray-100 dark:border-gray-800">
       <h2 className="text-lg font-bold text-gray-800 dark:text-white">
         Upload Queue
-        {tableProducts.length > 0 && (
-          <span className="ml-2 text-sm font-normal text-gray-400">({tableProducts.length} in queue)</span>
+        {queueGroups.length > 0 && (
+          <span className="ml-2 text-sm font-normal text-gray-400" data-testid="queue-count">
+            ({queueGroups.length} product{queueGroups.length !== 1 ? "s" : ""} · {rowCount} variant{rowCount !== 1 ? "s" : ""})
+          </span>
         )}
       </h2>
       <div className="flex flex-wrap items-center gap-2">
-        {/* Status filter tabs — live products never appear here */}
         {[
-          { key: "all", label: `All (${statusCounts.all || 0})` },
-          { key: "pending", label: `Pending (${statusCounts.pending || 0})` },
-          { key: "submitted", label: `In Review (${statusCounts.submitted || 0})` },
-          { key: "rejected", label: `Rejected (${statusCounts.rejected || 0})` },
-          { key: "failed", label: `Failed (${statusCounts.failed || 0})` },
+          { key: "all", label: `All (${groupStatusCounts.all || 0})` },
+          { key: "pending", label: `Pending (${groupStatusCounts.pending || 0})` },
+          { key: "submitted", label: `In Review (${groupStatusCounts.submitted || 0})` },
+          { key: "rejected", label: `Rejected (${groupStatusCounts.rejected || 0})` },
+          { key: "failed", label: `Failed (${groupStatusCounts.failed || 0})` },
         ].map(({ key, label }) => (
           <button
             key={key}
@@ -41,7 +144,6 @@ export default function UploadQueue({ d }) {
             {label}
           </button>
         ))}
-        {/* Send all pending button */}
         {pendingProducts.length > 0 && (
           <button
             onClick={handleSendAllForReview}
@@ -55,102 +157,32 @@ export default function UploadQueue({ d }) {
       </div>
     </div>
 
-    {false ? (
-      <div className="p-10 text-center text-sm text-gray-400">Loading…</div>
-    ) : tableProducts.length === 0 ? (
+    {queueGroups.length === 0 ? (
       <div className="p-10 text-center text-sm text-gray-400">
         {products.length > 0
           ? "All your products are live — nothing left in the upload queue."
           : "No products yet. Add your first product above or import a CSV."}
       </div>
-    ) : filtered.length === 0 ? (
+    ) : filteredGroups.length === 0 ? (
       <div className="p-8 text-center text-sm text-gray-400">No products match this filter.</div>
     ) : (
       <>
         <div className="divide-y divide-gray-100 dark:divide-gray-800">
-          {paginated.map((product) => (
-            <div key={product.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <ProductCode code={product.code} />
-                  <span className="font-semibold text-gray-900 dark:text-white text-sm truncate">
-                    {product.product_name}
-                  </span>
-                  <ProductStatusBadge status={product.review_status} />
-                </div>
-                <div className="flex flex-wrap gap-3 text-xs text-gray-400 dark:text-gray-500">
-                  {product.category && <span>📂 {product.category}</span>}
-                  {product.price != null && (
-                    <span>৳ {Number(product.price).toLocaleString()}{product.discount_price ? ` → ${Number(product.discount_price).toLocaleString()}` : ""}</span>
-                  )}
-                  {product.stock != null && <span>📦 {product.stock} in stock</span>}
-                </div>
-                {product.review_status === "rejected" && product.rejection_reason && (
-                  <div className="mt-2 p-2 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50">
-                    <p className="text-xs text-rose-700 dark:text-rose-400">
-                      <span className="font-semibold">Rejected: </span>{product.rejection_reason}
-                    </p>
-                  </div>
-                )}
-              </div>
-              <div className="flex flex-wrap sm:flex-nowrap gap-2 flex-shrink-0">
-                {product.review_status === "pending" && (
-                  <>
-                    <button
-                      onClick={() => handleSendForReview(product)}
-                      disabled={!canSend(product)}
-                      title={!canSend(product) ? "No free product slot on your plan" : undefined}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors"
-                    >
-                      Send for Review
-                    </button>
-                    <button
-                      onClick={() => handleEdit(product)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => productDelete.open(product)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
-                    >
-                      Delete
-                    </button>
-                  </>
-                )}
-                {product.review_status === "rejected" && (
-                  <>
-                    <button
-                      onClick={() => handleEdit(product)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                    >
-                      Edit & Resubmit
-                    </button>
-                    <button
-                      onClick={() => productDelete.open(product)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
-                    >
-                      Delete
-                    </button>
-                  </>
-                )}
-                {product.post_link && (
-                  <a
-                    href={product.post_link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                  >
-                    Post ↗
-                  </a>
-                )}
-              </div>
-            </div>
+          {paginatedGroups.map((group) => (
+            <ProductRow
+              key={group.key}
+              group={group}
+              likeName={likeNames[group.key]}
+              canSend={canSend(group.rows[0])}
+              onSend={() => handleSendGroup(group)}
+              onEdit={(suggestedName) => setEditGroup({ group, suggestedName })}
+              onDelete={() => groupDelete.open(group)}
+            />
           ))}
         </div>
         <Pagination
           currentPage={page}
-          totalItems={filtered.length}
+          totalItems={filteredGroups.length}
           pageSize={PER_PAGE}
           onPageChange={setPage}
         />

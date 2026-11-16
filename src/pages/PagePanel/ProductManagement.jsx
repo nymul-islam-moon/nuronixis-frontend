@@ -5,12 +5,13 @@ import { ConfirmModal } from "../../components/Modal";
 import SlotBar from "./ProductManagement/SlotBar";
 import UploadForm from "./ProductManagement/UploadForm";
 import UploadQueue from "./ProductManagement/UploadQueue";
+import ProductGroupEditModal from "./ProductManagement/ProductGroupEditModal";
 import { useProductManagement } from "../../hooks/useProductManagement";
 
 export default function ProductManagement() {
   usePageOwnerAuth();
   const d = useProductManagement();
-  const { attributes, refetchUploads, slotsRemaining, noPlan, listFull, productDelete } = d;
+  const { attributes, refetchUploads, slotsRemaining, noPlan, listFull, productDelete, editGroup, setEditGroup, groupDelete, setFormMsg } = d;
 
   return (
     <Layout>
@@ -25,6 +26,29 @@ export default function ProductManagement() {
 
         <UploadQueue d={d} />
       </div>
+
+      {editGroup && (
+        <ProductGroupEditModal
+          group={editGroup.group}
+          suggestedName={editGroup.suggestedName}
+          attributes={attributes}
+          onClose={() => setEditGroup(null)}
+          onSaved={async () => {
+            setEditGroup(null);
+            setFormMsg({ type: "success", text: "✅ Product saved." });
+            await refetchUploads();
+          }}
+        />
+      )}
+
+      <ConfirmModal
+        {...groupDelete.modalProps}
+        title="Delete Product"
+        confirmText="Delete Product"
+        message={groupDelete.target && (
+          <>Delete <strong className="text-slate-900 dark:text-white font-bold">{groupDelete.target.name}</strong> and all its variants? Variants that are already live stay.</>
+        )}
+      />
 
       <ConfirmModal
         {...productDelete.modalProps}
