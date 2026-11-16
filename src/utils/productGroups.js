@@ -62,3 +62,8 @@ export function lookAlikes(groups) {
   }
   return out;
 }
+
+/** How many products (not variant rows) among these rows, optionally only rows passing `keep`. */
+export function countProducts(rows, keep = () => true) {
+  return new Set((rows || []).filter(keep).map(groupOf)).size;
+}

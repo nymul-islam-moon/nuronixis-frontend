@@ -12,7 +12,7 @@ export default function PageProducts() {
   const navigate = useNavigate();
   usePageOwnerAuth();
   const d = usePageProductsScreen();
-  const { loading, holdTarget, setHoldTarget, holding, deleteTarget, setDeleteTarget, deleting, actionMsg, setActionMsg, handleHoldConfirm, counts, handleDeleteConfirm } = d;
+  const { loading, holdTarget, setHoldTarget, holding, deleteTarget, setDeleteTarget, deleting, actionMsg, setActionMsg, handleHoldConfirm, productCounts, handleDeleteConfirm } = d;
 
   return (
     <Layout>
@@ -65,9 +65,9 @@ export default function PageProducts() {
 
         {/* Stat Cards */}
         <div className="grid grid-cols-3 gap-2 sm:gap-5">
-          <StatCard label="Total Products" value={counts.total} dot="bg-indigo-500" loading={loading} icon="📦" />
-          <StatCard label="Live Products" value={counts.live} dot="bg-emerald-500" loading={loading} icon="🚀" />
-          <StatCard label="On Hold" value={counts.hold} dot="bg-amber-500" loading={loading} icon="⏸️" />
+          <StatCard label="Total Products" value={productCounts.total} dot="bg-indigo-500" loading={loading} icon="📦" />
+          <StatCard label="Live Products" value={productCounts.live} dot="bg-emerald-500" loading={loading} icon="🚀" />
+          <StatCard label="On Hold" value={productCounts.hold} dot="bg-amber-500" loading={loading} icon="⏸️" />
         </div>
 
       <ProductsTableCard d={d} />
