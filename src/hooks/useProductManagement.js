@@ -7,6 +7,11 @@ import { newVariant, validateVariants, variantsToPayload, pairsToAttrs, attrsToP
 import { useConfirmAction } from "./useConfirmAction";
 import { logInfo, logError } from "../logger";
 
+
+const HOLDS_SLOT = ["submitted", "processing", "live", "failed"];
+const PENDING_HEADROOM = 50;     // same as the backend's slot_service.PENDING_HEADROOM
+const groupOf = (p) => p.group_key || p.id;
+
 export const EMPTY_FORM = {
   product_name: "", post_link: "", category: "",
   description: "", price: "", discount_price: "", stock: "",
@@ -35,15 +40,18 @@ export function useProductManagement() {
   const { uploads: products, refetch: refetchUploads } = usePageUploads();
   const { subscription: sub } = useSubscription();
   const slotsPurchased = sub?.product_slots_purchased ?? 0;
-  // A product takes one slot however many variants it has.
-  const occupiedSlots = new Set(
-    products
-      .filter(p => ["pending", "submitted", "processing", "live", "failed"].includes(p.review_status))
-      .map(p => p.group_key || p.id)
+  // A product takes one slot however many variants it has, and only once it is sent for review.
+  const slotGroups = new Set(products.filter(p => HOLDS_SLOT.includes(p.review_status)).map(groupOf));
+  const occupiedSlots = slotGroups.size;
+  const listedGroups = new Set(
+    products.filter(p => p.review_status === "pending" || HOLDS_SLOT.includes(p.review_status)).map(groupOf)
   ).size;
   const slotsRemaining = Math.max(0, slotsPurchased - occupiedSlots);
   const noPlan = slotsPurchased === 0;
   const capReached = slotsPurchased > 0 && slotsRemaining <= 0;
+  // Uploads may go over the plan so misspelled names can be fixed here; the list stops at the slots + headroom.
+  const listLimit = slotsPurchased + PENDING_HEADROOM;
+  const listFull = slotsPurchased > 0 && listedGroups >= listLimit;
 
   useEffect(() => {
     fetchPageAttributes().then((d) => setAttributes(d?.items || [])).catch(() => setAttributes([]));
@@ -98,6 +106,10 @@ export function useProductManagement() {
   const paginated = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
   const pendingProducts = products.filter(p => p.review_status === "pending");
+  // Products waiting to be sent that need a new slot (a variant of a product already sent needs none).
+  const waitingGroups = new Set(pendingProducts.filter(p => !slotGroups.has(groupOf(p))).map(groupOf)).size;
+  const overPlan = waitingGroups > slotsRemaining;
+  const canSend = (p) => slotGroups.has(groupOf(p)) || slotsRemaining > 0;
 
   const handleFormChange = (field, val) => {
     const next = { ...form, [field]: val };
@@ -201,7 +213,7 @@ export function useProductManagement() {
   };
 
   const handleSendAllForReview = async () => {
-    if (pendingProducts.length === 0) return;
+    if (pendingProducts.length === 0 || overPlan) return;
     setSendingAll(true);
     setFormMsg({ type: "", text: "" });
     try {
@@ -222,6 +234,6 @@ export function useProductManagement() {
   };
 
   return {
-    form, setForm, editingId, setEditingId, submitting, setSubmitting, formMsg, setFormMsg, validation, setValidation, attributes, setAttributes, hasVariants, setHasVariants, variantRows, setVariantRows, editingVariant, setEditingVariant, statusFilter, setStatusFilter, page, setPage, PER_PAGE, bulkJobId, setBulkJobId, sendingAll, setSendingAll, products, refetchUploads, sub, slotsPurchased, occupiedSlots, slotsRemaining, noPlan, capReached, variantMode, variantErrors, validateForm, tableProducts, statusCounts, statusOrder, filtered, paginated, pendingProducts, handleFormChange, handleSubmitForm, handleEdit, handleCancelEdit, productDelete, handleSendForReview, handleSendAllForReview,
+    form, setForm, editingId, setEditingId, submitting, setSubmitting, formMsg, setFormMsg, validation, setValidation, attributes, setAttributes, hasVariants, setHasVariants, variantRows, setVariantRows, editingVariant, setEditingVariant, statusFilter, setStatusFilter, page, setPage, PER_PAGE, bulkJobId, setBulkJobId, sendingAll, setSendingAll, products, refetchUploads, sub, slotsPurchased, occupiedSlots, slotsRemaining, noPlan, capReached, listLimit, listFull, waitingGroups, overPlan, canSend, variantMode, variantErrors, validateForm, tableProducts, statusCounts, statusOrder, filtered, paginated, pendingProducts, handleFormChange, handleSubmitForm, handleEdit, handleCancelEdit, productDelete, handleSendForReview, handleSendAllForReview,
   };
 }

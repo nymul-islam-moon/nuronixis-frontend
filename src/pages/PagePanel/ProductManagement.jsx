@@ -10,7 +10,7 @@ import { useProductManagement } from "../../hooks/useProductManagement";
 export default function ProductManagement() {
   usePageOwnerAuth();
   const d = useProductManagement();
-  const { attributes, refetchUploads, slotsRemaining, noPlan, capReached, productDelete } = d;
+  const { attributes, refetchUploads, slotsRemaining, noPlan, listFull, productDelete } = d;
 
   return (
     <Layout>
@@ -20,7 +20,7 @@ export default function ProductManagement() {
 
         <UploadForm d={d} />
 
-        <CsvImportCard attributes={attributes} noPlan={noPlan} capReached={capReached}
+        <CsvImportCard attributes={attributes} noPlan={noPlan} listFull={listFull}
           slotsRemaining={slotsRemaining} onImported={refetchUploads} />
 
         <UploadQueue d={d} />

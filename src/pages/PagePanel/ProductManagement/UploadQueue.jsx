@@ -8,7 +8,7 @@ function ProductStatusBadge({ status }) {
 }
 
 export default function UploadQueue({ d }) {
-  const { statusFilter, setStatusFilter, page, setPage, PER_PAGE, sendingAll, products, tableProducts, statusCounts, filtered, paginated, pendingProducts, handleEdit, productDelete, handleSendForReview, handleSendAllForReview } = d;
+  const { statusFilter, setStatusFilter, page, setPage, PER_PAGE, sendingAll, products, tableProducts, statusCounts, filtered, paginated, pendingProducts, overPlan, canSend, handleEdit, productDelete, handleSendForReview, handleSendAllForReview } = d;
   return (
     <>
   {/* Product list */}
@@ -45,7 +45,8 @@ export default function UploadQueue({ d }) {
         {pendingProducts.length > 0 && (
           <button
             onClick={handleSendAllForReview}
-            disabled={sendingAll}
+            disabled={sendingAll || overPlan}
+            title={overPlan ? "More products are waiting than your plan has free slots" : undefined}
             className="px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white transition-colors"
           >
             {sendingAll ? "Submitting…" : `Send All Pending (${pendingProducts.length})`}
@@ -97,7 +98,9 @@ export default function UploadQueue({ d }) {
                   <>
                     <button
                       onClick={() => handleSendForReview(product)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+                      disabled={!canSend(product)}
+                      title={!canSend(product) ? "No free product slot on your plan" : undefined}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors"
                     >
                       Send for Review
                     </button>
