@@ -104,7 +104,10 @@ export function useProductReview() {
       const result = rows.length > 1 ? await approveProductGroup(upload.page_id, upload.group_key) : await approveUpload(upload.id, {});
       const jobId  = result.data.job_id;
       logInfo("[ADMIN REVIEW] Approve job started", { uploadId: upload.id, jobId, variants: rows.length });
-      startJob(upload.page_id, jobId, rows.length, getPageName(upload.page_id));
+      startJob(upload.page_id, jobId, 1, getPageName(upload.page_id), {
+        total_items: rows.length, processed_items: 0, failed_items: 0, progress_percent: 0, items_progress: [],
+        error_message: null, total_products: 1, done_products: 0, failed_products: 0,
+      });
       // Optimistically drop the rows — enrichment takes time so an early
       // refetch would bring them back (still 'submitted' in DB). Trust the
       // drop; they stay gone and the job bar tracks progress.
@@ -162,11 +165,15 @@ export function useProductReview() {
       const jobId     = result.data.job_id;
       const pName     = selectedPageId ? getPageName(selectedPageId) : "All pages";
       logInfo("[ADMIN REVIEW] Bulk approve job started", { jobId, count: uploadIds.length });
-      startJob(selectedPageId, jobId, uploadIds.length, pName);
+      const productTotal = groupProducts(filteredUploads).length;
+      startJob(selectedPageId, jobId, productTotal, pName, {
+        total_items: uploadIds.length, processed_items: 0, failed_items: 0, progress_percent: 0, items_progress: [],
+        error_message: null, total_products: productTotal, done_products: 0, failed_products: 0,
+      });
       // Optimistically drop the whole batch — same reason as single approve:
       // enrichment outlasts any early refetch window, so we trust the drop.
       dropFromPendingCache(uploadIds);
-      setActionMsg({ type: "success", text: `✅ Approval started for ${uploadIds.length} products — track progress below.` });
+      setActionMsg({ type: "success", text: `✅ Approval started for ${productTotal} product${productTotal !== 1 ? "s" : ""} (${uploadIds.length} variants) — track progress below.` });
     } catch (err) {
       logError("[ADMIN REVIEW] Bulk approve failed to start", { error: err.message });
       setActionMsg({ type: "error", text: `❌ Failed to start: ${friendlyActionError(err.message)}` });

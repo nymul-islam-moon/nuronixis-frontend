@@ -12,10 +12,13 @@ export default function ApprovalProgressBar({ pageId, pageName }) {
   const jobsForPage = getJobs(pageId);
   if (!jobsForPage || jobsForPage.length === 0) return null;
 
-  const total     = jobsForPage.reduce((s, j) => s + (j.progress?.total_items      ?? 0), 0);
-  const processed = jobsForPage.reduce((s, j) => s + (j.progress?.processed_items  ?? 0), 0);
-  const failed    = jobsForPage.reduce((s, j) => s + (j.progress?.failed_items     ?? 0), 0);
-  const done      = processed + failed;
+  // Count products (a product with all its variants counts once) when every job reports them;
+  // older jobs and CSV imports only report rows.
+  const byProduct = jobsForPage.every((j) => j.progress?.total_products != null);
+  const sum = (field) => jobsForPage.reduce((s, j) => s + (j.progress?.[field] ?? 0), 0);
+  const total     = byProduct ? sum("total_products") : sum("total_items");
+  const failed    = byProduct ? sum("failed_products") : sum("failed_items");
+  const done      = byProduct ? sum("done_products") : sum("processed_items") + failed;
   const items     = jobsForPage.flatMap((j) => j.progress?.items_progress ?? []);
   const earliestStart = Math.min(...jobsForPage.map((j) => j.startedAt));
   const errors    = jobsForPage.filter((j) => j.status === "failed" && j.error).map((j) => j.error);
