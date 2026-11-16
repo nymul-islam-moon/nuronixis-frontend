@@ -15,7 +15,7 @@ export default function ManagerRequestsList() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
-  const q = useQuery({ queryKey: ["manager-requests"], queryFn: managerRequests, refetchInterval: 60_000 });
+  const q = useQuery({ queryKey: ["manager-requests"], queryFn: managerRequests, refetchInterval: 60_000, refetchOnMount: "always" });
   useAuthGuard(q.error);
   const items = q.data || [];
   // A pending request is cancelled, a rejected one deleted; both remove it. An approved one stays as the record.
