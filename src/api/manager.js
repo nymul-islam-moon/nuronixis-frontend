@@ -12,6 +12,7 @@ export const managerPageConnection = (id) => _staff(`/api/manager/pages/${id}/co
 export const managerPageProducts = (id, offset = 0, limit = 20) => _staff(`/api/manager/pages/${id}/products?offset=${offset}&limit=${limit}`);
 export const managerPackages = () => _staff("/api/manager/packages");
 export const managerRequests = () => _staff("/api/manager/requests");
+export const managerCancelRequest = (id) => _staff(`/api/manager/requests/${id}`, { method: "DELETE" });
 export const managerSendRequest = (pageId, kind, data) => _staff(`/api/manager/pages/${pageId}/requests`, { method: "POST", body: { kind, data } });
 export const fetchManagerNotifications = () => _staff("/api/manager/notifications");
 export const deleteManagerNotification = (id) => _staff(`/api/manager/notifications/${id}`, { method: "DELETE" });
