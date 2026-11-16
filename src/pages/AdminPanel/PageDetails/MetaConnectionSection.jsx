@@ -1,5 +1,5 @@
 import { MetaBadge } from "../PageDetailsParts";
-import MetaDataList from "./MetaDataList";
+import MetaDataList from "../../../components/MetaDataList";
 
 export default function MetaConnectionSection({ d }) {
   const { setIsDisconnectOpen, disconnectError, setDisconnectError, page } = d;

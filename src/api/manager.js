@@ -9,6 +9,8 @@ export const managerRegisterPage = (body) => _staff("/api/manager/pages", { meth
 export const managerPage = (id) => _staff(`/api/manager/pages/${id}`);
 export const managerSetPageBot = (id, off) => _staff(`/api/manager/pages/${id}/bot`, { method: "PUT", body: { off } });
 export const managerPageConnection = (id) => _staff(`/api/manager/pages/${id}/connection`);
+export const managerPageMetaData = (id) => _staff(`/api/manager/pages/${id}/meta-data`);
+export const managerRefreshPageSubscription = (id) => _staff(`/api/manager/pages/${id}/meta-data/refresh-subscription`, { method: "POST" });
 export const managerPageProducts = (id, offset = 0, limit = 20) => _staff(`/api/manager/pages/${id}/products?offset=${offset}&limit=${limit}`);
 export const managerPackages = () => _staff("/api/manager/packages");
 export const managerRequests = () => _staff("/api/manager/requests");
