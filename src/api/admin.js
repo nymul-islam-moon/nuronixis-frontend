@@ -300,6 +300,11 @@ export const createManager = (body) => _staff("/api/admin/managers", { method: "
 export const updateManager = (id, body) => _staff(`/api/admin/managers/${id}`, { method: "PUT", body });
 export const resetManagerPassword = (id) => _staff(`/api/admin/managers/${id}/reset-password`, { method: "POST" });
 export const deleteManager = (id) => _staff(`/api/admin/managers/${id}`, { method: "DELETE" });
+// Notifications bell (super admin)
+export const fetchAdminNotifications = () => _staff("/api/admin/notifications");
+export const deleteAdminNotification = (id) => _staff(`/api/admin/notifications/${id}`, { method: "DELETE" });
+export const clearAdminNotifications = () => _staff("/api/admin/notifications", { method: "DELETE" });
+export const issueNotificationsTicket = () => _staff("/api/admin/notifications/stream-ticket", { method: "POST" });
 // AI API keys, health and errors (super admin)
 export const fetchAiKeys = () => _staff("/api/admin/ai-api");
 export const createAiKey = (body) => _staff("/api/admin/ai-api", { method: "POST", body });
