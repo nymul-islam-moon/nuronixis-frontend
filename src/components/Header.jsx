@@ -172,7 +172,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
                       </button>
                     </div>
                     {liveBell ? (
-                      <NotificationList bell={bell} onShow={(n) => { setNotifOpen(false); navigate(n.link); }} />
+                      <NotificationList bell={bell} onShow={(n) => { setNotifOpen(false); bell.remove(n.id); navigate(n.link); }} />
                     ) : (
                       <div className="flex flex-1 items-center justify-center text-sm text-gray-400 dark:text-gray-500">
                         No new notifications

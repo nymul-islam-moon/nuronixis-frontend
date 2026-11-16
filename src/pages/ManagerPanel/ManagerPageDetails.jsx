@@ -50,7 +50,7 @@ export default function ManagerPageDetails() {
   const [offset, setOffset] = useState(0);
   const prods = useQuery({ queryKey: ["manager-page-products", pageId, offset], queryFn: () => managerPageProducts(pageId, offset, PAGE), keepPreviousData: true });
   const packs = useQuery({ queryKey: ["manager-packages"], queryFn: managerPackages });
-  const reqs = useQuery({ queryKey: ["manager-requests"], queryFn: managerRequests });
+  const reqs = useQuery({ queryKey: ["manager-requests"], queryFn: managerRequests, refetchOnMount: "always" });
   const [modal, setModal] = useState(null);       // "subscription_assign" | "subscription_topup" | "page_delete"
   const [form, setForm] = useState({});
   const [busy, setBusy] = useState(false);

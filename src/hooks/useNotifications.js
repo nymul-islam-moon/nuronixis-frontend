@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BASE } from "../api/core";
 import {
@@ -10,6 +10,12 @@ import {
 const SOURCES = {
   admin: { path: "/api/admin/notifications", list: fetchAdminNotifications, remove: deleteAdminNotification, clear: clearAdminNotifications, ticket: issueNotificationsTicket },
   manager: { path: "/api/manager/notifications", list: fetchManagerNotifications, remove: deleteManagerNotification, clear: clearManagerNotifications, ticket: issueManagerNotificationsTicket },
+};
+// What a panel shows that a notification is about. When the bell changes (a stream message, or the 30 s refresh
+// that backs it up) these are re-read too, so a request never keeps showing "pending" after it was decided.
+const DATA_KEYS = {
+  admin: [["admin-manager-requests"]],
+  manager: [["manager-requests"], ["manager-pages"], ["manager-page"]],
 };
 const POLL_MS = 30_000;          // fallback while the live stream is down
 const RETRY_MIN_MS = 3_000;
@@ -52,9 +58,19 @@ export function useNotifications(role) {
     return () => { stopped = true; clearTimeout(timer); source?.close(); };
   }, [enabled, role, src, qc]);
 
+  const items = list.data?.items || [];
+  const signature = items.map((n) => n.id).join(",");
+  const lastSignature = useRef(null);
+  useEffect(() => {
+    if (!enabled || list.data === undefined) return;
+    if (lastSignature.current !== null && lastSignature.current !== signature) {
+      (DATA_KEYS[role] || []).forEach((k) => qc.invalidateQueries({ queryKey: k }));
+    }
+    lastSignature.current = signature;
+  }, [enabled, role, signature, list.data, qc]);
+
   const refresh = () => qc.invalidateQueries({ queryKey: key });
   const remove = useMutation({ mutationFn: (id) => src.remove(id), onSuccess: refresh });
   const clear = useMutation({ mutationFn: () => src.clear(), onSuccess: refresh });
-  const items = list.data?.items || [];
   return { items, count: items.length, loading: list.isLoading, remove: (id) => remove.mutate(id), clear: () => clear.mutate(), busy: remove.isPending || clear.isPending };
 }

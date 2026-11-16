@@ -12,7 +12,7 @@ export default function ManagerRequests() {
   const qc = useQueryClient();
   const highlight = useSearchParams()[0].get("highlight");     // opened from a notification
   const [filter, setFilter] = useState("pending");
-  const list = useQuery({ queryKey: ["admin-manager-requests", filter], queryFn: () => fetchManagerRequests(filter), refetchInterval: 60_000 });
+  const list = useQuery({ queryKey: ["admin-manager-requests", filter], queryFn: () => fetchManagerRequests(filter), refetchInterval: 60_000, refetchOnMount: "always" });
   useAuthGuard(list.error);
   const [rejecting, setRejecting] = useState(null);
   const [note, setNote] = useState("");
