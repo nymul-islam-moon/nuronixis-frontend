@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import Layout from "../../components/Layout";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
@@ -9,6 +10,7 @@ import { card, Badge, KIND_LABEL, dateTime, requestSummary } from "../ManagerPan
 // Admin → Manager requests: what managers ask for. Check the payment outside the app, then approve.
 export default function ManagerRequests() {
   const qc = useQueryClient();
+  const highlight = useSearchParams()[0].get("highlight");     // opened from a notification
   const [filter, setFilter] = useState("pending");
   const list = useQuery({ queryKey: ["admin-manager-requests", filter], queryFn: () => fetchManagerRequests(filter), refetchInterval: 60_000 });
   useAuthGuard(list.error);
@@ -18,6 +20,9 @@ export default function ManagerRequests() {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const items = list.data?.items || [];
+  useEffect(() => {
+    if (highlight) document.querySelector(`[data-request-id="${highlight}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [highlight, items.length]);
 
   async function decide(fn, done) {
     setBusy(true); setError(null); setNotice(null);
@@ -48,7 +53,7 @@ export default function ManagerRequests() {
             : (
               <ul className="space-y-3">
                 {items.map((r) => (
-                  <li key={r.id} className="rounded-xl border border-slate-200/80 p-3.5 dark:border-slate-800" data-testid="request-row">
+                  <li key={r.id} data-request-id={r.id} className={`rounded-xl border p-3.5 ${r.id === highlight ? "border-brand-500 ring-2 ring-brand-500/30" : "border-slate-200/80 dark:border-slate-800"}`} data-testid="request-row">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-extrabold text-slate-900 dark:text-white">{KIND_LABEL[r.kind] || r.kind} · {r.page_name}</p>
