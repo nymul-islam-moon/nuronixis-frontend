@@ -4,7 +4,7 @@ import VariantsEditor from "../../../components/VariantsEditor";
 import { AttributePairs } from "../../../components/VariantsEditor";
 
 export default function UploadForm({ d }) {
-  const { form, editingId, submitting, formMsg, validation, setValidation, attributes, hasVariants, setHasVariants, variantRows, setVariantRows, editingVariant, setEditingVariant, noPlan, capReached, variantMode, variantErrors, handleFormChange, handleSubmitForm, handleCancelEdit } = d;
+  const { form, editingId, submitting, formMsg, validation, setValidation, attributes, hasVariants, setHasVariants, variantRows, setVariantRows, editingVariant, setEditingVariant, noPlan, listFull, listLimit, variantMode, variantErrors, handleFormChange, handleSubmitForm, handleCancelEdit } = d;
   return (
     <>
   {/* Upload form */}
@@ -14,7 +14,7 @@ export default function UploadForm({ d }) {
     </h2>
 
     {/* Slot cap / no-plan banner — shown above the form so it's obvious */}
-    {!editingId && (noPlan || capReached) && (
+    {!editingId && (noPlan || listFull) && (
       <div className={`mb-4 px-4 py-3 rounded-xl text-sm font-medium border ${
         noPlan
           ? "bg-gray-50 dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400"
@@ -22,7 +22,7 @@ export default function UploadForm({ d }) {
       }`}>
         {noPlan
           ? "No active plan — contact admin to assign a subscription before adding products."
-          : "All product slots are in use. Delete a pending or rejected product, or ask admin to upgrade your plan."}
+          : `Your list holds ${listLimit} products, the most allowed while you fix names. Delete products you do not need, or give every variant of a product the exact same name.`}
       </div>
     )}
 
@@ -191,7 +191,7 @@ export default function UploadForm({ d }) {
       <div className="flex gap-3">
         <button
           type="submit"
-          disabled={submitting || !validation.is_valid || variantErrors.length > 0 || (!editingId && (noPlan || capReached))}
+          disabled={submitting || !validation.is_valid || variantErrors.length > 0 || (!editingId && (noPlan || listFull))}
           className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors"
         >
           {submitting ? (editingId ? "Saving…" : "Adding…") : (editingId ? "Save Changes" : "Add Product")}

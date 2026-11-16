@@ -6,7 +6,7 @@ import { msgClass } from "../../lib/uiClasses";
 
 // Bulk import via CSV: choose the attribute columns, download the empty CSV template, fill it, upload it, follow the import.
 // `onImported` refreshes the owner's upload list when the import ends.
-export default function CsvImportCard({ attributes, noPlan, capReached, slotsRemaining, onImported }) {
+export default function CsvImportCard({ attributes, noPlan, listFull, slotsRemaining, onImported }) {
   const [csvAttrs, setCsvAttrs] = useState([]);       // attribute keys the CSV file will have columns for
   const [csvUploading, setCsvUploading] = useState(false);
   const [csvMsg, setCsvMsg] = useState({ type: "", text: "" });
@@ -116,14 +116,14 @@ export default function CsvImportCard({ attributes, noPlan, capReached, slotsRem
                   ? "bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400"
                   : "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400"
               }`}>
-                {slotsRemaining} slot{slotsRemaining !== 1 ? "s" : ""} available
+                {slotsRemaining} slot{slotsRemaining !== 1 ? "s" : ""} free to send
               </span>
             )}
           </div>
           <p className="text-xs text-gray-400 mb-3">
             Columns: <code className="font-mono">{["product_name", "post_link", "category", "description", ...csvAttrs, "price", "discount_price", "stock"].join(", ")}</code>
-            {!noPlan && slotsRemaining > 0 && (
-              <span> — max <strong className="text-gray-600 dark:text-gray-300">{slotsRemaining}</strong> data rows (your remaining slots).</span>
+            {!noPlan && (
+              <span> — rows with the same product name are one product. You can send for review only as many products as your plan has slots.</span>
             )}
           </p>
           {attributes.length > 0 && (
@@ -157,7 +157,7 @@ export default function CsvImportCard({ attributes, noPlan, capReached, slotsRem
             <span>• Total LLM token budget per row: max 1000 tokens</span>
           </div>
           <label className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer transition-colors ${
-            csvUploading || noPlan || capReached
+            csvUploading || noPlan || listFull
               ? "opacity-50 cursor-not-allowed border-gray-200 dark:border-gray-700 text-gray-400"
               : "border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30"
           }`}>
@@ -174,7 +174,7 @@ export default function CsvImportCard({ attributes, noPlan, capReached, slotsRem
                 Upload CSV
               </>
             )}
-            <input type="file" accept=".csv" className="hidden" onChange={handleCsvUpload} disabled={csvUploading || noPlan || capReached} />
+            <input type="file" accept=".csv" className="hidden" onChange={handleCsvUpload} disabled={csvUploading || noPlan || listFull} />
           </label>
           {csvMsg.text && (
             <p className={`text-sm font-medium mt-3 ${msgClass(csvMsg.type)}`}>{csvMsg.text}</p>
