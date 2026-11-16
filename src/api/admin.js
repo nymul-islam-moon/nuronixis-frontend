@@ -307,6 +307,7 @@ export const updateAiKey = (id, body) => _staff(`/api/admin/ai-api/${id}`, { met
 export const checkAiKey = (id) => _staff(`/api/admin/ai-api/${id}/check`, { method: "POST" });
 export const activateAiKey = (id) => _staff(`/api/admin/ai-api/${id}/activate`, { method: "POST" });
 export const deleteAiKey = (id) => _staff(`/api/admin/ai-api/${id}`, { method: "DELETE" });
+export const checkActiveAiKey = () => _staff("/api/admin/ai-api/check-active", { method: "POST" });
 export const fetchAiHealth = () => _staff("/api/admin/ai-api/health");
 export const fetchAiErrors = () => _staff("/api/admin/ai-api/errors");
 export const clearAiErrors = () => _staff("/api/admin/ai-api/errors", { method: "DELETE" });
