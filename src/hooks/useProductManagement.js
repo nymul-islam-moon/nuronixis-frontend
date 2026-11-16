@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { submitProductUpload, updateProductUpload, deleteProductUpload, submitProductForReview, fetchPageAttributes, bulkSubmitProductsForReview, streamPageJobProgress } from "../api";
+import { submitProductUpload, updateProductUpload, deleteProductUpload, submitProductForReview, fetchPageAttributes, bulkSubmitProductsForReview, streamPageJobProgress, deleteProductGroup } from "../api";
+import { groupUploads, leadStatus, lookAlikes } from "../utils/productGroups";
 import { usePageUploads } from "./usePageUploads";
 import { useSubscription } from "./useSubscription";
 import { getProductValidationSummary } from "../utils/tokenCalculator";
@@ -106,6 +107,20 @@ export function useProductManagement() {
   const paginated = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
   const pendingProducts = products.filter(p => p.review_status === "pending");
+
+  // The queue lists PRODUCTS (a product with all its variants), not rows.
+  const allGroups = groupUploads(products);
+  const queueGroups = allGroups.filter(g => g.rows.some(r => r.review_status !== "live"));
+  const likeNames = lookAlikes(allGroups);
+  const groupStatusCounts = queueGroups.reduce((acc, g) => {
+    Object.keys(g.statuses).forEach((s) => { acc[s] = (acc[s] || 0) + 1; });
+    acc.all = (acc.all || 0) + 1;
+    return acc;
+  }, {});
+  const filteredGroups = (statusFilter === "all" ? [...queueGroups] : queueGroups.filter(g => g.statuses[statusFilter]))
+    .sort((a, b) => (statusOrder[leadStatus(a)] ?? 9) - (statusOrder[leadStatus(b)] ?? 9));
+  const paginatedGroups = filteredGroups.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const [editGroup, setEditGroup] = useState(null);      // { group, suggestedName }
   // Products waiting to be sent that need a new slot (a variant of a product already sent needs none).
   const waitingGroups = new Set(pendingProducts.filter(p => !slotGroups.has(groupOf(p))).map(groupOf)).size;
   const overPlan = waitingGroups > slotsRemaining;
@@ -200,6 +215,25 @@ export function useProductManagement() {
     await refetchUploads();
   });
 
+  const groupDelete = useConfirmAction(async (group) => {
+    await deleteProductGroup(group.rows[0].id);
+    logInfo("[PRODUCT MGT] Product deleted", { key: group.key });
+    await refetchUploads();
+  });
+
+  const handleSendGroup = async (group) => {
+    const ids = group.rows.filter(r => r.review_status === "pending").map(r => r.id);
+    if (!ids.length) return;
+    try {
+      const res = await bulkSubmitProductsForReview(ids);
+      setFormMsg({ type: "success", text: `✅ "${group.name}" sent for review (${res?.data?.submitted_count ?? ids.length} variant${ids.length !== 1 ? "s" : ""}).` });
+      await refetchUploads();
+    } catch (err) {
+      logError("[PRODUCT MGT] send product failed", { err: err.message });
+      setFormMsg({ type: "error", text: err.message || "Failed to send for review." });
+    }
+  };
+
   const handleSendForReview = async (product) => {
     try {
       await submitProductForReview(product.id);
@@ -234,6 +268,6 @@ export function useProductManagement() {
   };
 
   return {
-    form, setForm, editingId, setEditingId, submitting, setSubmitting, formMsg, setFormMsg, validation, setValidation, attributes, setAttributes, hasVariants, setHasVariants, variantRows, setVariantRows, editingVariant, setEditingVariant, statusFilter, setStatusFilter, page, setPage, PER_PAGE, bulkJobId, setBulkJobId, sendingAll, setSendingAll, products, refetchUploads, sub, slotsPurchased, occupiedSlots, slotsRemaining, noPlan, capReached, listLimit, listFull, waitingGroups, overPlan, canSend, variantMode, variantErrors, validateForm, tableProducts, statusCounts, statusOrder, filtered, paginated, pendingProducts, handleFormChange, handleSubmitForm, handleEdit, handleCancelEdit, productDelete, handleSendForReview, handleSendAllForReview,
+    form, setForm, editingId, setEditingId, submitting, setSubmitting, formMsg, setFormMsg, validation, setValidation, attributes, setAttributes, hasVariants, setHasVariants, variantRows, setVariantRows, editingVariant, setEditingVariant, statusFilter, setStatusFilter, page, setPage, PER_PAGE, bulkJobId, setBulkJobId, sendingAll, setSendingAll, products, refetchUploads, sub, slotsPurchased, occupiedSlots, slotsRemaining, noPlan, capReached, listLimit, listFull, waitingGroups, overPlan, canSend, variantMode, variantErrors, validateForm, tableProducts, statusCounts, statusOrder, filtered, paginated, pendingProducts, handleFormChange, handleSubmitForm, handleEdit, handleCancelEdit, productDelete, handleSendForReview, handleSendAllForReview, queueGroups, likeNames, groupStatusCounts, filteredGroups, paginatedGroups, editGroup, setEditGroup, groupDelete, handleSendGroup,
   };
 }
