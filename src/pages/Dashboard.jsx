@@ -16,6 +16,7 @@ import { usePageUploads } from "../hooks/usePageUploads";
 import { useSubscription } from "../hooks/useSubscription";
 import { QK } from "../lib/queryKeys";
 import { extractList } from "../lib/apiHelpers";
+import { countProducts } from "../utils/productGroups";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -277,12 +278,14 @@ export default function Dashboard() {
 
   // Page Owner View
   if (userRole === "page") {
+    // Products, not variant rows: a product with all its variants counts once.
     const stats = {
-      totalDrafts: uploads.filter((u) => u.review_status === "pending").length,
-      totalSubmitted: uploads.filter((u) => u.review_status === "submitted").length,
-      totalApproved: uploads.filter((u) => u.review_status === "live").length,
-      totalLive: products.length,
-      totalRejected: uploads.filter((u) => u.review_status === "rejected").length,
+      totalDrafts: countProducts(uploads, (u) => u.review_status === "pending"),
+      totalSubmitted: countProducts(uploads, (u) => u.review_status === "submitted"),
+      totalApproved: countProducts(uploads, (u) => u.review_status === "live"),
+      totalLive: countProducts(products),
+      totalRejected: countProducts(uploads, (u) => u.review_status === "rejected"),
+      totalUploads: countProducts(uploads),
     };
 
     return (
@@ -401,9 +404,9 @@ export default function Dashboard() {
                 </svg>
               }
               metrics={[
-                { label: "Live Items", value: stats.totalLive, dot: "bg-emerald-500" },
+                { label: "Live Products", value: stats.totalLive, dot: "bg-emerald-500" },
                 { label: "Rejected", value: stats.totalRejected, dot: "bg-rose-500" },
-                { label: "Total Uploads", value: uploads.length, dot: "bg-brand-500" },
+                { label: "Total Products", value: stats.totalUploads, dot: "bg-brand-500" },
               ]}
             />
           </div>
