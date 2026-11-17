@@ -176,9 +176,12 @@ export default function ProductGroupEditModal({ group, attributes, suggestedName
                 {variants.map((v, i) => (
                   <div key={`row-${v.id || "new"}-${i}`} className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_1fr] gap-2 items-center">
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate col-span-2 sm:col-span-1">{v.value}</span>
-                    <input className={input} type="number" placeholder="Price" value={v.price} onChange={(e) => setVariant(i, "price", e.target.value)} />
-                    <input className={input} type="number" placeholder="Discount" value={v.discount_price} onChange={(e) => setVariant(i, "discount_price", e.target.value)} />
-                    <input className={input} type="number" placeholder="Qty" value={v.stock} onChange={(e) => setVariant(i, "stock", e.target.value)} />
+                    {[["price", "Price (৳)", "Price"], ["discount_price", "Discount price", "Discount"], ["stock", "Quantity *", "Qty"]].map(([field, title, hint]) => (
+                      <label key={field} className="block">
+                        <span className="sm:hidden block text-[11px] font-semibold text-gray-400 mb-0.5">{title}</span>
+                        <input className={input} type="number" placeholder={hint} value={v[field]} onChange={(e) => setVariant(i, field, e.target.value)} />
+                      </label>
+                    ))}
                   </div>
                 ))}
               </div>
