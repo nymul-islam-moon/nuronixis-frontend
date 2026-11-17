@@ -111,7 +111,7 @@ export default function ManagerPageDetails() {
     <Layout>
       <div className="mx-auto max-w-5xl space-y-6 pb-12">
         <div>
-          <Link to="/manager/pages" className="text-xs font-bold text-slate-500 hover:underline">← Back to Pages</Link>
+          <Link to="/console/pages" className="text-xs font-bold text-slate-500 hover:underline">← Back to Pages</Link>
           <div className="mt-3 flex items-center gap-4">
             <PageAvatar name={p?.page_name || p?.page_username} url={p?.profile_picture_url} className="w-14 h-14 rounded-2xl" textClass="text-xl" />
             <div className="min-w-0">

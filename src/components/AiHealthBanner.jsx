@@ -39,7 +39,7 @@ export default function AiHealthBanner() {
           {h.state === "down" || h.state === "not_configured" ? " Customers get fallback replies until this is fixed." : ""}
         </p>
       </div>
-      <Link to="/admin/ai-api" className="shrink-0 inline-flex items-center justify-center rounded-2xl bg-white/70 px-4 py-2 text-xs font-extrabold hover:bg-white dark:bg-slate-800 dark:hover:bg-slate-700" data-testid="ai-health-open">
+      <Link to="/console/ai-api" className="shrink-0 inline-flex items-center justify-center rounded-2xl bg-white/70 px-4 py-2 text-xs font-extrabold hover:bg-white dark:bg-slate-800 dark:hover:bg-slate-700" data-testid="ai-health-open">
         Open AI API
       </Link>
     </div>

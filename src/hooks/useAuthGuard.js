@@ -9,7 +9,7 @@ export function useAuthGuard(...errors) {
       localStorage.removeItem("admin_token");
       localStorage.removeItem("page_token");
       localStorage.removeItem("page_business_complete");
-      navigate("/page/login", { replace: true });
+      navigate("/shop/sign-in", { replace: true });
     }
   }, [errors, navigate]); // eslint-disable-line
 }
@@ -20,14 +20,14 @@ export function usePageAuthGuard() {
 
   useEffect(() => {
     if (!localStorage.getItem("page_token")) {
-      navigate("/page/login", { replace: true });
+      navigate("/shop/sign-in", { replace: true });
       return;
     }
     if (error?.message === "UNAUTHORIZED") {
       localStorage.removeItem("page_token");
       localStorage.removeItem("page_username");
       localStorage.removeItem("page_business_complete");
-      navigate("/page/login", { replace: true });
+      navigate("/shop/sign-in", { replace: true });
     }
   }, [error, navigate]);
 }

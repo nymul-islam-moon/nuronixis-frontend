@@ -1,3 +1,4 @@
+import { STAFF_HOME } from "../../routes";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { adminLogin, fetchAdminMe, managerMe } from "../../api";
@@ -31,7 +32,7 @@ export default function Login() {
     tokenKey: "admin_token",
     refreshTokenKey: "admin_refresh_token",
     storageKeys: { name: "admin_name", email: "admin_email" },
-    successRedirect: localStorage.getItem("admin_role") === "manager" ? "/manager/pages" : "/admin/dashboard",
+    successRedirect: STAFF_HOME,     // one address for every staff role: /console shows the right screen
     onPostLogin: async () => {
       if (localStorage.getItem("admin_role") === "manager") {
         try {   // the menu and the header show the manager's own name
@@ -40,7 +41,7 @@ export default function Login() {
           localStorage.setItem("admin_email", me.email || "");
         } catch { /* the name just falls back to the default */ }
       }
-      navigate(localStorage.getItem("admin_role") === "manager" ? "/manager/pages" : "/admin/dashboard", { replace: true });
+      navigate(localStorage.getItem("admin_role") === "manager" ? "/console/pages" : "/console", { replace: true });
     },
   });
 

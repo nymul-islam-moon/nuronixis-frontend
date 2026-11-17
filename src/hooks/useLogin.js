@@ -19,7 +19,7 @@ export function useLogin({
   tokenKey,
   refreshTokenKey,
   storageKeys = {},
-  successRedirect = "/admin/dashboard",
+  successRedirect = "/console",
   onPostLogin = null,
   onUserFetched = null,
 }) {
