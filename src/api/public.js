@@ -74,16 +74,16 @@ export function logoutRequest(refresh_token) {
   }).catch(() => {});
 }
 
-// Public: status of a Meta data-deletion request (shown on /data-deletion?code=).
-export async function unlockMetaReview(password) {
-  const res = await fetch(`${BASE}/api/site/meta-review`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }),
-  });
+// Public: the demo sign-ins of the /meta-review guide (no password; the page is linked from nowhere).
+export async function fetchMetaReviewLogins() {
+  const res = await fetch(`${BASE}/api/site/meta-review`);
   const data = await res.json().catch(() => ({}));
-  if (res.status === 429) throw new Error("Too many attempts. Please wait a few minutes.");
-  if (!res.ok || !data.success) throw new Error(res.status === 403 ? "Wrong password." : "This guide is not available.");
+  if (res.status === 429) throw new Error("Too many requests. Please wait a few minutes and reload.");
+  if (!res.ok || !data.success) throw new Error("This guide is not available right now. Please reload.");
   return data.data;
 }
+
+// Public: status of a Meta data-deletion request (shown on /data-deletion?code=).
 
 export async function getDataDeletionStatus(code) {
   const res = await fetch(`${BASE}/api/meta/data-deletion-status?code=${encodeURIComponent(code)}`);

@@ -1,13 +1,13 @@
-import { useState } from "react";
-import { unlockMetaReview } from "../api";
-import { PasswordToggle } from "../components/PasswordToggle";
+import { useEffect, useState } from "react";
+import { fetchMetaReviewLogins } from "../api";
 import SiteShell, { PageTitle, TextCard } from "../components/SiteShell";
 import { APP_NAME, MESSAGE_MEMORY_HOURS } from "../constants/legal";
 
 const SITE = "https://nuronixis.com";
 
 // Public guide for Meta's App Review team: what the app does, why each permission is requested and how to test it.
-// The demo sign-ins are not in this file: the server returns them after the guide password is entered.
+// No password: the reviewer opens /meta-review from the link in the review video, and no page on the site links here.
+// The demo sign-ins are not in this file: the server returns them when the page opens.
 const buildSections = (REVIEW_MANAGER, REVIEW_PAGE) => [
   {
     title: "1. What the app does",
@@ -79,44 +79,28 @@ const buildSections = (REVIEW_MANAGER, REVIEW_PAGE) => [
   },
 ];
 
-function PasswordGate({ onUnlock }) {
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const submit = async (e) => {
-    e.preventDefault();
-    setBusy(true); setError(null);
-    try { onUnlock(await unlockMetaReview(password)); }
-    catch (err) { setError(err.message); }
-    finally { setBusy(false); }
-  };
-  return (
-    <TextCard>
-      <form onSubmit={submit} className="space-y-4 max-w-sm">
-        <p className="text-sm font-semibold">This guide is for Meta’s App Review team. Enter the guide password you were given.</p>
-        <div className="relative">
-          <input autoComplete="off" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Guide password"
-            className="w-full rounded-xl border-2 border-[var(--ink)] bg-transparent py-2.5 pl-4 pr-11 text-sm font-semibold" />
-          <PasswordToggle showPassword={showPassword} onToggle={() => setShowPassword((v) => !v)} useIcons={true} />
-        </div>
-        {error && <p className="text-sm font-bold text-rose-600">{error}</p>}
-        <button type="submit" disabled={busy || !password} className="rounded-xl border-2 border-[var(--ink)] bg-[var(--spark)] px-5 py-2.5 text-sm font-black text-black disabled:opacity-50">
-          {busy ? "Checking…" : "Open the guide"}
-        </button>
-      </form>
-    </TextCard>
-  );
-}
-
 export default function MetaReview() {
   const [logins, setLogins] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    // Opened only from the link in the review video: keep it out of search results too.
+    const robots = document.createElement("meta");
+    robots.name = "robots";
+    robots.content = "noindex, nofollow";
+    document.head.appendChild(robots);
+    fetchMetaReviewLogins().then(setLogins).catch((err) => setError(err.message));
+    return () => robots.remove();
+  }, []);
   return (
     <SiteShell>
       <PageTitle tag="Meta review" title="Review guide" note={`For Meta’s App Review team: how ${APP_NAME} works and how to test it`} />
-      {!logins ? <PasswordGate onUnlock={setLogins} /> : (
+      {!logins ? (
         <TextCard>
-          <div className="nx-prose">
+          <p className="text-sm font-semibold" data-testid="guide-status">{error || "Loading the guide…"}</p>
+        </TextCard>
+      ) : (
+        <TextCard>
+          <div className="nx-prose" data-testid="guide">
             {buildSections(logins.manager, logins.page).map((section) => (
               <section key={section.title} className="scroll-mt-24">
                 <h2>{section.title}</h2>

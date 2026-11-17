@@ -136,9 +136,6 @@ export default function Login() {
                     useIcons={true}
                   />
                 </div>
-                <a href="/meta-review" className="inline-block pt-1 text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline">
-                  Meta App Review? Read the review guide
-                </a>
               </div>
 
               {/* Error Message */}
