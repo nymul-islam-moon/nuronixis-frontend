@@ -1,18 +1,23 @@
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
-// Row actions menu. The dropdown is position:fixed (placed from the button's
-// rect) so it is never clipped by a table's overflow container, and flips
-// upward when there's no room below.
+// Row actions menu. The open dropdown is rendered into <body> (a portal) and placed from the button's rect, so no
+// table can clip it or paint over it — below lg the actions column is position:sticky with its own z-index, and the
+// next row's cell used to cover every item after the first. It flips upward when there is no room below and stays
+// inside the screen.
 export default function KebabMenu({ items }) {
   const [pos, setPos] = useState(null); // { top, right } when open
   const ref = useRef(null);
   const btnRef = useRef(null);
   const open = pos !== null;
 
+  const menuRef = useRef(null);
+
   useEffect(() => {
     if (!open) return;
     function close(e) {
-      if (ref.current && !ref.current.contains(e.target)) setPos(null);
+      const inside = (ref.current && ref.current.contains(e.target)) || (menuRef.current && menuRef.current.contains(e.target));
+      if (!inside) setPos(null);
     }
     function dismiss() { setPos(null); }
     document.addEventListener("mousedown", close);
@@ -29,11 +34,13 @@ export default function KebabMenu({ items }) {
     if (open) { setPos(null); return; }
     const r = btnRef.current.getBoundingClientRect();
     const rows = items.filter((it) => it !== "divider").length;
-    const menuH = rows * 36 + 16;
-    const below = window.innerHeight - r.bottom >= menuH;
+    const dividers = items.length - rows;
+    const menuH = rows * 36 + dividers * 9 + 8;
+    const viewH = window.visualViewport?.height || window.innerHeight;     // phones: the part not under the toolbars
+    const below = viewH - r.bottom >= menuH + 8;
     setPos({
-      top: below ? r.bottom + 4 : Math.max(8, r.top - menuH - 4),
-      right: window.innerWidth - r.right,
+      top: below ? r.bottom + 4 : Math.max(8, Math.min(r.top - menuH - 4, viewH - menuH - 8)),
+      right: Math.max(8, window.innerWidth - r.right),
     });
   }
 
@@ -52,8 +59,9 @@ export default function KebabMenu({ items }) {
         </svg>
       </button>
 
-      {open && (
-        <div style={{ top: pos.top, right: pos.right }} className="fixed z-50 w-44 rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 shadow-lg py-1 overflow-hidden">
+      {open && createPortal(
+        <div ref={menuRef} style={{ top: pos.top, right: pos.right }} data-testid="kebab-menu"
+          className="fixed z-[100002] w-44 rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 shadow-lg py-1 overflow-hidden">
           {items.map((item, i) =>
             item === "divider" ? (
               <div key={i} className="my-1 border-t border-gray-100 dark:border-gray-800" />
@@ -73,7 +81,8 @@ export default function KebabMenu({ items }) {
               </button>
             )
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
