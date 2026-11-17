@@ -24,7 +24,7 @@ export default function ActionsSection({ form }) {
       {!isRequired && (
         <button
           type="button"
-          onClick={() => navigate("/page/dashboard", { replace: true })}
+          onClick={() => navigate("/shop", { replace: true })}
           className="h-12 px-8 rounded-2xl border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-all"
         >
           Cancel

@@ -21,7 +21,7 @@ const SEV = Object.fromEntries(SEVERITIES.map((s) => [s.key, s]));
 export const dotClass = (severity) => (SEV[severity] || SEV.info).dot;
 export const severityLabel = (severity) => (SEV[severity] || SEV.info).label;
 
-export const pageFor = (role) => ({ manager: "/manager/notifications", page: "/page/notifications" }[role] || "/admin/notifications");
+export const pageFor = (role) => ({ manager: "/console/notifications", page: "/shop/notifications" }[role] || "/console/notifications");
 
 // The kinds each account can receive (the filter chips show only these).
 const ROLE_CATEGORIES = {

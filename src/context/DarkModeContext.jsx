@@ -4,8 +4,9 @@ import { useLocation } from "react-router-dom";
 const DarkModeContext = createContext(null);
 
 function getPanelFromPath(pathname) {
-  if (pathname.startsWith("/admin")) return "admin";
-  if (pathname.startsWith("/page")) return "page";
+  // Saved per panel; the keys stay "admin" / "page" so earlier choices are kept.
+  if (pathname.startsWith("/console") || pathname.startsWith("/admin") || pathname.startsWith("/manager")) return "admin";
+  if (pathname.startsWith("/shop") || pathname.startsWith("/page")) return "page";
   return "public";
 }
 
