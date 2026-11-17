@@ -11,6 +11,7 @@ export function useAiApi() {
   useAuthGuard(keysQ.error);
 
   const [busyId, setBusyId] = useState(null);      // the row being checked / activated / deleted
+  const [checkingId, setCheckingId] = useState(null);   // the row whose Check button is asking OpenAI
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -34,8 +35,9 @@ export function useAiApi() {
   return {
     keys: keysQ.data?.items || [], loading: keysQ.isLoading, loadError: keysQ.error?.message,
     errors: errorsQ.data?.items || [],
-    busyId, saving, error, notice, modal, setModal, setError,
-    check: (row) => run(row.id, () => checkAiKey(row.id)),
+    busyId, checkingId, saving, error, notice, modal, setModal, setError,
+    // The only place in the app that asks OpenAI whether a key works.
+    check: (row) => { setCheckingId(row.id); return run(row.id, () => checkAiKey(row.id)).finally(() => setCheckingId(null)); },
     activate: (row) => run(row.id, () => activateAiKey(row.id), () => setNotice(`${row.label} is now the active key.`)),
     remove: (row) => run(row.id, () => deleteAiKey(row.id), () => { setModal(null); setNotice(`${row.label} deleted.`); }),
     add: (form) => save(() => createAiKey(form), (r) => setNotice(r.status === "working" ? "Key added and it works. Press Active to use it." : "Key added, but the check failed. See its status.")),
