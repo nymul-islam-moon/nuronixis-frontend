@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import ProductCode from "../../components/ProductCode";
 
 // An order (group) is in a tab when any of its sections has that status — the
 // same rule the server uses for ?status=.
@@ -183,6 +184,7 @@ export function OrderCard({ group, active, onSelect }) {
       <ul className="mt-2.5 space-y-0.5 text-xs text-slate-600 dark:text-slate-300">
         {shown.map((it, i) => (
           <li key={i} className="flex items-center gap-1.5 min-w-0">
+            <ProductCode code={it.code} />
             <span className="truncate">{it.product_name}</span>
             <span className="shrink-0 text-slate-400">×{it.quantity}</span>
             {it.preorder && <span className={`${chip} ${STATUS_BADGE.preorder}`}>PRE</span>}
@@ -227,7 +229,10 @@ export function SectionBlock({ group, sec, busyId, onApprove, onDelete }) {
         {items.map((it, i) => (
           <li key={i} className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-slate-900 dark:text-white">{it.product_name}</p>
+              <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
+                <ProductCode code={it.code} />
+                <span>{it.product_name}</span>
+              </p>
               <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{it.quantity} × {fmtCurrency(it.price)}</p>
             </div>
             <p className="shrink-0 text-sm font-black text-slate-900 dark:text-white">{fmtCurrency(Number(it.price) * Number(it.quantity))}</p>
