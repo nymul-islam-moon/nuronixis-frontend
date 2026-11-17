@@ -161,7 +161,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
               {notifOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setNotifOpen(false)} />
-                  <div className={`absolute right-0 mt-[17px] flex ${liveBell ? "h-[420px]" : "h-[300px]"} w-[calc(100vw-2rem)] max-w-[361px] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg z-50 dark:border-gray-800 dark:bg-gray-900`}>
+                  <div data-testid="bell-panel" className={`fixed inset-x-4 top-[72px] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-[17px] sm:w-[361px] flex ${liveBell ? "h-[420px]" : "h-[300px]"} max-h-[calc(100dvh-88px)] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg z-50 dark:border-gray-800 dark:bg-gray-900`}>
                     <div className="mb-3 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                       <h5 className="text-lg font-semibold text-gray-800 dark:text-white">Notifications</h5>
                       <button onClick={() => setNotifOpen(false)} className="text-gray-500 dark:text-gray-400">
