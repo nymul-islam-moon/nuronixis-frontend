@@ -206,7 +206,7 @@ export default function Pages() {
                       <td className="px-6 py-4 text-right">
                         <KebabMenu
                           items={[
-                            { label: "View", onClick: () => navigate(`/admin/pages/${page.id}`) },
+                            { label: "View", onClick: () => navigate(`/console/pages/${page.id}`) },
                             { label: "Change manager", onClick: () => { setAssignTarget(page); setAssignManagerId(page.manager_id || ""); setAssignError(null); } },
                             "divider",
                             { label: "Delete", onClick: () => pageDelete.open(page), danger: true },

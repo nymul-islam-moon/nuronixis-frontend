@@ -9,19 +9,19 @@ const STEPS = [
     title: "1 · Complete your business info",
     body: "Address, delivery charge, payment methods. This is what the bot reads when a customer asks about your shop.",
     cta: "Open Business Info",
-    to: "/page/business-info/edit",
+    to: "/shop/business",
   },
   {
     title: "2 · Upload your first product",
     body: "Drop a CSV or add a single product. Admin reviews it before it goes live in the catalog.",
     cta: "Upload a product",
-    to: "/page/upload",
+    to: "/shop/products/upload",
   },
   {
     title: "3 · Wait for admin approval",
     body: "Admin will approve and enrich your submission (LLM adds synonyms + embeddings). Progress shows in Products.",
     cta: "View my products",
-    to: "/page/products",
+    to: "/shop/products",
   },
   {
     title: "4 · You're live!",

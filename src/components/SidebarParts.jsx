@@ -34,17 +34,17 @@ export const PULSE_ICON = (active) => (
 );
 
 export const MANAGER_MENU = [
-  { key: "Pages", to: "/manager/pages", icon: STOREFRONT_ICON },
-  { key: "Subscription Packages", to: "/manager/packages", icon: PACKAGE_ICON },
-  { key: "My Requests", to: "/manager/requests", icon: SHIELD_ICON },
-  { key: "Notifications", to: "/manager/notifications", icon: BELL_ICON },
-  { key: "My Profile", to: "/manager/profile", icon: USERS_ICON },
+  { key: "Pages", to: "/console/pages", icon: STOREFRONT_ICON },
+  { key: "Subscription Packages", to: "/console/plans", icon: PACKAGE_ICON },
+  { key: "My Requests", to: "/console/requests", icon: SHIELD_ICON },
+  { key: "Notifications", to: "/console/notifications", icon: BELL_ICON },
+  { key: "My Profile", to: "/console/profile", icon: USERS_ICON },
 ];
 
 export const MENU_ITEMS = [
   {
     key: "Dashboard",
-    to: "/admin/dashboard",
+    to: "/console",
     icon: GRID_ICON,
   },
 ];

@@ -22,14 +22,14 @@ export default function PageLogin() {
       const profileStatus = await getBusinessProfileStatus();
       if (!profileStatus?.is_complete) {
         setTimeout(
-          () => navigate("/page/business-info", { replace: true }),
+          () => navigate("/shop/setup", { replace: true }),
           300
         );
       } else {
-        setTimeout(() => navigate("/page/dashboard", { replace: true }), 300);
+        setTimeout(() => navigate("/shop", { replace: true }), 300);
       }
     } catch {
-      setTimeout(() => navigate("/page/dashboard", { replace: true }), 300);
+      setTimeout(() => navigate("/shop", { replace: true }), 300);
     }
   };
 
@@ -44,7 +44,7 @@ export default function PageLogin() {
     tokenKey: "page_token",
     refreshTokenKey: "page_refresh_token",
     storageKeys: { username: "page_username", pageName: "page_name" },
-    successRedirect: "/page/dashboard",
+    successRedirect: "/shop",
     onUserFetched: (user) => {
       if (user?.page_name) {
         setPageName(user.page_name);

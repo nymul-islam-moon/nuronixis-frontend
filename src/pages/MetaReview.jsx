@@ -36,8 +36,8 @@ const buildSections = (REVIEW_MANAGER, REVIEW_PAGE) => [
   {
     title: "4. Sign-in details for the review",
     body: [
-      <>Page owner account (sign in at <a href="/page/login">{SITE}/page/login</a>): username <strong>{REVIEW_PAGE.username}</strong>, password <strong>{REVIEW_PAGE.password}</strong>.</>,
-      <>Manager account (sign in at <a href="/auth/admin-secure-panel">{SITE}/auth/admin-secure-panel</a>): email <strong>{REVIEW_MANAGER.email}</strong>, password <strong>{REVIEW_MANAGER.password}</strong>. Complete the human check on the sign-in screen first.</>,
+      <>Page owner account (sign in at <a href="/shop/sign-in">{SITE}/shop/sign-in</a>): username <strong>{REVIEW_PAGE.username}</strong>, password <strong>{REVIEW_PAGE.password}</strong>.</>,
+      <>Manager account (sign in at <a href="/console/sign-in">{SITE}/console/sign-in</a>): email <strong>{REVIEW_MANAGER.email}</strong>, password <strong>{REVIEW_MANAGER.password}</strong>. Complete the human check on the sign-in screen first.</>,
       "Using two browser windows side by side, one for the manager and one for the Page owner, makes it easier to follow.",
     ],
   },

@@ -91,7 +91,7 @@ export default function ProductsList() {
             </div>
             <div>
               <a
-                href="/page/uploads"
+                href="/shop/products/upload"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm shadow-lg shadow-brand-600/30 transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -133,7 +133,7 @@ export default function ProductsList() {
             </p>
             <div className="pt-2">
               <a
-                href="/page/uploads"
+                href="/shop/products/upload"
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-brand-600 text-white font-bold text-sm shadow-md hover:bg-brand-500 transition-colors"
               >
                 Submit First Product →
