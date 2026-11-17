@@ -3,7 +3,22 @@ import { PAUSE_OPTIONS } from "../../../hooks/useInbox";
 import Avatar from "./Avatar";
 import { WRITERS, clock, pauseLabel } from "./messageParts";
 
-function Bubble({ m, customer }) {
+// Under the page's last message: Sending… / Sent, as in Messenger. "Sent" means Meta accepted it.
+function Status({ status, onRetry, onDiscard }) {
+  if (status === "sending") return <div className="mt-0.5 text-right text-[10px] text-slate-400" data-testid="msg-status">🕓 Sending…</div>;
+  if (status === "failed") {
+    return (
+      <div className="mt-0.5 flex justify-end gap-2 text-[10px] font-bold text-rose-600" data-testid="msg-status">
+        <span>Not sent</span>
+        <button type="button" onClick={onRetry} className="underline">Retry</button>
+        <button type="button" onClick={onDiscard} className="text-slate-400 underline">Remove</button>
+      </div>
+    );
+  }
+  return <div className="mt-0.5 text-right text-[10px] text-slate-400" data-testid="msg-status">✓ Sent</div>;
+}
+
+function Bubble({ m, customer, status, onRetry, onDiscard }) {
   const w = WRITERS[m.who] || WRITERS.customer;
   const right = w.side === "right";
   return (
@@ -13,7 +28,8 @@ function Bubble({ m, customer }) {
         <div className={`mb-0.5 text-[10px] font-semibold text-slate-400 ${right ? "text-right" : ""}`}>
           {w.label} · {clock(m.at)}
         </div>
-        <div className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm ${w.bubble}`}>{m.text}</div>
+        <div className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm ${w.bubble} ${status === "sending" ? "opacity-60" : ""}`}>{m.text}</div>
+        {status && <Status status={status} onRetry={onRetry} onDiscard={onDiscard} />}
       </div>
     </div>
   );
@@ -22,9 +38,9 @@ function Bubble({ m, customer }) {
 // Right side: the open chat, the pause control and the reply box.
 export default function ChatPane({ d }) {
   const { selected, setSelected, chat, chatGone, chatLoading, draft, setDraft, pauseMinutes, setPauseMinutes,
-    error, sendReply, sending, pauseBot, resumeBot, deleteChat } = d;
+    error, sendReply, outbox, retry, discard, pauseBot, resumeBot, deleteChat } = d;
   const end = useRef(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [chat?.messages?.length, selected]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [chat?.messages?.length, outbox.length, selected]);
 
   if (!selected) {
     return <div className="flex h-full items-center justify-center p-8 text-sm text-slate-500 dark:text-slate-400">Choose a customer to see the conversation.</div>;
@@ -38,6 +54,9 @@ export default function ChatPane({ d }) {
     );
   }
   if (chatLoading || !chat) return <div className="p-8 text-sm text-slate-500">Loading…</div>;
+  // The page's own last message (not the customer's) gets the "Sent" mark, as in Messenger.
+  const lastSent = chat.messages.reduce((at, m, i) => (m.who !== "customer" && m.mid ? i : at), -1);
+  const lastIsPage = lastSent === chat.messages.length - 1;
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="chat-pane">
@@ -66,7 +85,14 @@ export default function ChatPane({ d }) {
       )}
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-        {chat.messages.map((m, i) => <Bubble key={`${m.mid || i}-${m.at}`} m={m} customer={chat} />)}
+        {chat.messages.map((m, i) => (
+          <Bubble key={`${m.mid || i}-${m.at}`} m={m} customer={chat}
+            status={i === lastSent && lastIsPage && !outbox.length ? "sent" : null} />
+        ))}
+        {outbox.map((o) => (
+          <Bubble key={o.id} m={{ who: "owner_panel", text: o.text, at: o.at }} customer={chat} status={o.status}
+            onRetry={() => retry(o)} onDiscard={() => discard(o)} />
+        ))}
         <div ref={end} />
       </div>
 
@@ -76,7 +102,7 @@ export default function ChatPane({ d }) {
           value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={1000} placeholder="Write a reply…" data-testid="reply-input"
           className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
         />
-        <button type="submit" disabled={sending || !draft.trim()} data-testid="reply-send"
+        <button type="submit" disabled={!draft.trim()} data-testid="reply-send"
           className="rounded-xl bg-brand-500 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Send</button>
       </form>
     </div>
