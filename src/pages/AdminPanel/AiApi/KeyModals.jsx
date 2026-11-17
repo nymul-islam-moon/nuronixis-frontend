@@ -36,7 +36,7 @@ function EditKey({ d, row }) {
     }>
       <ErrorAlert message={d.error} />
       <Field label="Name"><input autoComplete="off" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} className={inputCls} /></Field>
-      <Field label="Replace the key (optional)" hint={row.is_active ? "This key is active: a new value is used within seconds, after it is checked." : "Leave empty to keep the current key."}>
+      <Field label="Replace the key (optional)" hint={row.is_active ? "This key is active: a new value is used within seconds. Press Check afterwards to test it." : "Leave empty to keep the current key."}>
         <input type="password" autoComplete="new-password" value={form.api_key} onChange={(e) => setForm({ ...form, api_key: e.target.value })} className={inputCls} placeholder="sk-..." />
       </Field>
     </Modal>

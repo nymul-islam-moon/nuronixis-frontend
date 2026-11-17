@@ -4,7 +4,7 @@ import { ago, statusOf } from "./statusMeta";
 // One key: radio (active), name, hint, status with its short reason inline, and the row actions.
 export default function KeyRow({ row, d }) {
   const st = statusOf(row.status);
-  const busy = d.busyId === row.id;
+  const busy = d.checkingId === row.id;      // only the Check button asks OpenAI
   return (
     <tr data-testid="ai-key-row" className={row.is_active ? "bg-brand-50/40 dark:bg-brand-500/5" : ""}>
       <td className="px-4 py-3">
