@@ -24,6 +24,8 @@ function Value({ row }) {
   return <span className="font-semibold text-slate-900 dark:text-white">{text ?? "—"}</span>;
 }
 
+const linkBtn = "inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800";
+
 export default function MetaDataList({ d }) {
   const { page, metaData, metaDataLoading, metaDataError, refreshing, handleCheckMetaData, handleRefreshSubscription } = d;
   const connected = !!page.is_meta_connected;
@@ -86,11 +88,21 @@ export default function MetaDataList({ d }) {
           </ul>
           )}
           <p className="mt-2 text-[11px] text-slate-400">Read just now ({new Date(metaData.checked_at).toLocaleTimeString()}).</p>
-          {metaData.dashboard_url && (
-            <a href={metaData.dashboard_url} target="_blank" rel="noreferrer" data-testid="meta-dashboard-link"
-              className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
-              Verify on Meta: open Webhooks in the Meta dashboard ↗
-            </a>
+          {/* Only for a connected Page: nothing to verify otherwise, and Meta's own dashboard would just open the
+              signed-in Facebook account. */}
+          {(metaData.page_url || metaData.dashboard_url) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {metaData.page_url && (
+                <a href={metaData.page_url} target="_blank" rel="noreferrer" data-testid="meta-page-link" className={linkBtn}>
+                  Open the Page on Facebook ↗
+                </a>
+              )}
+              {metaData.dashboard_url && (
+                <a href={metaData.dashboard_url} target="_blank" rel="noreferrer" data-testid="meta-dashboard-link" className={linkBtn}>
+                  Webhooks of the app in the Meta dashboard ↗
+                </a>
+              )}
+            </div>
           )}
         </>
       )}
