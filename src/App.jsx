@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
+import { OLD_ROUTES, SHOP_HOME, SHOP_SETUP, SHOP_SIGN_IN, STAFF_HOME, STAFF_SIGN_IN } from "./routes";
 import { pageMe, getBusinessProfileStatus } from "./api";
 import { ApprovalJobProvider } from "./context/ApprovalJobContext";
 import { DarkModeProvider } from "./context/DarkModeContext";
 import { logError } from "./logger";
-import Placeholder from "./pages/Placeholder";
 import NotFound from "./pages/NotFound";
 
 // Every screen loads on demand, so a page downloads only the code it opens.
@@ -59,19 +59,32 @@ function RouteFallback() {
   );
 }
 
-function ProtectedRoute({ children }) {
-  const token = localStorage.getItem("admin_token");
-  if (!token) return <Navigate to="/auth/admin-secure-panel" replace />;
-  // A manager account has its own screens; the admin ones answer 403 for it anyway.
-  if (localStorage.getItem("admin_role") === "manager") return <Navigate to="/manager/pages" replace />;
-  return children;
+const isManager = () => localStorage.getItem("admin_role") === "manager";
+
+/** A /console screen. The address is the same for every staff role; the role from the server decides the view.
+ *  `admin` is the super admin's screen, `manager` the manager's; a role without a screen sees "Not available". */
+function Staff({ admin = null, manager = null }) {
+  if (!localStorage.getItem("admin_token")) return <Navigate to={STAFF_SIGN_IN} replace />;
+  const view = isManager() ? manager : admin;
+  return view || <NotAvailable />;
 }
 
-function ManagerRoute({ children }) {
-  const token = localStorage.getItem("admin_token");
-  if (!token) return <Navigate to="/auth/admin-secure-panel" replace />;
-  if (localStorage.getItem("admin_role") !== "manager") return <Navigate to="/admin/dashboard" replace />;
-  return children;
+function NotAvailable() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-6 text-center dark:bg-slate-950">
+      <p className="text-lg font-extrabold text-slate-900 dark:text-white">Not available for your account</p>
+      <a href={STAFF_HOME} className="text-sm font-bold text-brand-600 hover:underline dark:text-brand-400">Back to the console</a>
+    </div>
+  );
+}
+
+/** An old address: go to its new one, keeping the :pageId and the query string. */
+function Moved({ to }) {
+  const { pageId } = useParams();
+  const { search } = useLocation();
+  const [path, ownQuery] = to.replace(":pageId", pageId || "").split("?");
+  const query = [ownQuery, search.replace(/^\?/, "")].filter(Boolean).join("&");
+  return <Navigate to={query ? `${path}?${query}` : path} replace />;
 }
 
 // Validates the page token against the backend on every entry into /page/* routes.
@@ -95,7 +108,7 @@ function PageAuthLayout() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (status === "checking") return <PageSpinner />;
-  if (status === "unauthorized") return <Navigate to="/page/login" replace />;
+  if (status === "unauthorized") return <Navigate to={SHOP_SIGN_IN} replace />;
   return <Outlet />;
 }
 
@@ -115,10 +128,10 @@ function PageBusinessLayout() {
           localStorage.setItem("page_business_complete", "1");
           setAllowed(true);
         } else {
-          navigate("/page/business-info", { replace: true });
+          navigate(SHOP_SETUP, { replace: true });
         }
       })
-      .catch(() => navigate("/page/business-info", { replace: true }))
+      .catch(() => navigate(SHOP_SETUP, { replace: true }))
       .finally(() => setChecking(false));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -133,10 +146,6 @@ function PageSpinner() {
       <div className="w-8 h-8 rounded-full border-4 border-brand-500 border-t-transparent animate-spin" />
     </div>
   );
-}
-
-function Protected({ title }) {
-  return <ProtectedRoute><Placeholder title={title} /></ProtectedRoute>;
 }
 
 export default function App() {
@@ -193,65 +202,61 @@ export default function App() {
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/data-deletion" element={<DataDeletion />} />
         <Route path="/meta-review" element={<MetaReview />} />
-        <Route path="/page/login" element={<PageLogin />} />
-        {/* Old page-login URL — kept so bookmarks and shared links still work. */}
-        <Route path="/login" element={<Navigate to="/page/login" replace />} />
-        <Route path="/auth/admin-secure-panel" element={<Login />} />
-        <Route path="/admin/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/admin/pages" element={<ProtectedRoute><Pages /></ProtectedRoute>} />
-        <Route path="/admin/pages/:pageId" element={<ProtectedRoute><PageDetails /></ProtectedRoute>} />
-        <Route path="/admin/packages" element={<ProtectedRoute><BundlePacks /></ProtectedRoute>} />
-        <Route path="/admin/page-accounts" element={<ProtectedRoute><PageAccounts /></ProtectedRoute>} />
-        <Route path="/admin/subscriptions" element={<ProtectedRoute><AdminSubscriptions /></ProtectedRoute>} />
-        <Route path="/admin/customers" element={<ProtectedRoute><AdminCustomers /></ProtectedRoute>} />
-        <Route path="/admin/deletion-requests" element={<ProtectedRoute><DeletionRequests /></ProtectedRoute>} />
-        <Route path="/admin/managers" element={<ProtectedRoute><Managers /></ProtectedRoute>} />
-        <Route path="/admin/manager-requests" element={<ProtectedRoute><ManagerRequests /></ProtectedRoute>} />
-        <Route path="/manager/pages" element={<ManagerRoute><ManagerPages /></ManagerRoute>} />
-        <Route path="/manager/pages/:pageId" element={<ManagerRoute><ManagerPageDetails /></ManagerRoute>} />
-        <Route path="/manager/packages" element={<ManagerRoute><ManagerPackages /></ManagerRoute>} />
-        <Route path="/manager/requests" element={<ManagerRoute><ManagerRequestsList /></ManagerRoute>} />
-        <Route path="/manager/profile" element={<ManagerRoute><ManagerProfile /></ManagerRoute>} />
-        <Route path="/admin/adaptive-pipeline" element={<ProtectedRoute><AdaptivePipeline /></ProtectedRoute>} />
-        <Route path="/admin/product-uploads" element={<ProtectedRoute><AdminProductUploadReview /></ProtectedRoute>} />
-        <Route path="/admin/attributes" element={<ProtectedRoute><Attributes /></ProtectedRoute>} />
-        <Route path="/admin/ai-api" element={<ProtectedRoute><AiApi /></ProtectedRoute>} />
-        <Route path="/admin/notifications" element={<ProtectedRoute><Notifications role="admin" /></ProtectedRoute>} />
-        <Route path="/manager/notifications" element={<ManagerRoute><Notifications role="manager" /></ManagerRoute>} />
-        <Route path="/admin/products" element={<ProtectedRoute><AdminProductsList /></ProtectedRoute>} />
-        <Route path="/admin/profile" element={<ProtectedRoute><AdminProfile /></ProtectedRoute>} />
-        <Route path="/admin/ttfv" element={<ProtectedRoute><AdminTtfv /></ProtectedRoute>} />
-        {/* N60 — the old System Settings page: server info now lives in System Monitor */}
-        <Route path="/admin/settings" element={<Navigate to="/admin/system?tab=server" replace />} />
-        <Route path="/admin/legal" element={<ProtectedRoute><AdminLegalPages /></ProtectedRoute>} />
-        <Route path="/admin/system" element={<ProtectedRoute><SystemMonitor /></ProtectedRoute>} />
-        {/* All /page/* routes — token validated once by PageAuthLayout */}
-        <Route element={<PageAuthLayout />}>
-          {/* Business info setup — open once authenticated (no business-gate here) */}
-          <Route path="/page/business-info" element={<BusinessProfileForm isRequired={true} />} />
-          {/* Facebook Page picker after Facebook Login — reachable before business info is filled */}
-          <Route path="/page/meta/select-page" element={<MetaSelectPage />} />
 
-          {/* Every other page panel route — also requires business info to be filled */}
+        {/* ── Staff console: super admin and managers share every address ── */}
+        <Route path={STAFF_SIGN_IN} element={<Login />} />
+        <Route path={STAFF_HOME} element={<Staff admin={<Dashboard />} manager={<Navigate to="/console/pages" replace />} />} />
+        <Route path="/console/pages" element={<Staff admin={<Pages />} manager={<ManagerPages />} />} />
+        <Route path="/console/pages/:pageId" element={<Staff admin={<PageDetails />} manager={<ManagerPageDetails />} />} />
+        <Route path="/console/plans" element={<Staff admin={<BundlePacks />} manager={<ManagerPackages />} />} />
+        <Route path="/console/requests" element={<Staff admin={<ManagerRequests />} manager={<ManagerRequestsList />} />} />
+        <Route path="/console/notifications" element={<Staff admin={<Notifications role="admin" />} manager={<Notifications role="manager" />} />} />
+        <Route path="/console/profile" element={<Staff admin={<AdminProfile />} manager={<ManagerProfile />} />} />
+        <Route path="/console/accounts" element={<Staff admin={<PageAccounts />} />} />
+        <Route path="/console/subscriptions" element={<Staff admin={<AdminSubscriptions />} />} />
+        <Route path="/console/customers" element={<Staff admin={<AdminCustomers />} />} />
+        <Route path="/console/deletion-requests" element={<Staff admin={<DeletionRequests />} />} />
+        <Route path="/console/team" element={<Staff admin={<Managers />} />} />
+        <Route path="/console/search-pipeline" element={<Staff admin={<AdaptivePipeline />} />} />
+        <Route path="/console/reviews" element={<Staff admin={<AdminProductUploadReview />} />} />
+        <Route path="/console/attributes" element={<Staff admin={<Attributes />} />} />
+        <Route path="/console/ai-api" element={<Staff admin={<AiApi />} />} />
+        <Route path="/console/products" element={<Staff admin={<AdminProductsList />} />} />
+        <Route path="/console/ttfv" element={<Staff admin={<AdminTtfv />} />} />
+        <Route path="/console/legal" element={<Staff admin={<AdminLegalPages />} />} />
+        <Route path="/console/system" element={<Staff admin={<SystemMonitor />} />} />
+
+        {/* ── Shop: the Page owner's panel — token validated once by PageAuthLayout ── */}
+        <Route path={SHOP_SIGN_IN} element={<PageLogin />} />
+        <Route element={<PageAuthLayout />}>
+          {/* Business info setup — open once signed in (no business gate here) */}
+          <Route path={SHOP_SETUP} element={<BusinessProfileForm isRequired={true} />} />
+          {/* Facebook Page picker after Facebook Login — reachable before business info is filled */}
+          <Route path="/shop/connect/facebook" element={<MetaSelectPage />} />
+          {/* Every other shop screen also needs the business info */}
           <Route element={<PageBusinessLayout />}>
-            <Route path="/page/dashboard" element={<Dashboard />} />
-            <Route path="/page/orders" element={<PageOrders />} />
-            <Route path="/page/messages" element={<Messages />} />
-            <Route path="/page/waiting" element={<WaitingCustomers />} />
-            <Route path="/page/flagged" element={<FlaggedCustomers />} />
-            <Route path="/page/privacy-data" element={<PagePrivacy />} />
-            <Route path="/page/subscription" element={<PageSubscription />} />
-            <Route path="/page/notifications" element={<Notifications role="page" />} />
-            <Route path="/page/business-info/edit" element={<BusinessProfileForm isRequired={false} />} />
-            <Route path="/page/products" element={<PageProducts />} />
-            <Route path="/page/upload" element={<ProductManagement />} />
+            <Route path={SHOP_HOME} element={<Dashboard />} />
+            <Route path="/shop/products" element={<PageProducts />} />
+            <Route path="/shop/products/upload" element={<ProductManagement />} />
+            <Route path="/shop/orders" element={<PageOrders />} />
+            <Route path="/shop/messages" element={<Messages />} />
+            <Route path="/shop/waiting" element={<WaitingCustomers />} />
+            <Route path="/shop/flagged" element={<FlaggedCustomers />} />
+            <Route path="/shop/notifications" element={<Notifications role="page" />} />
+            <Route path="/shop/plan" element={<PageSubscription />} />
+            <Route path="/shop/privacy" element={<PagePrivacy />} />
+            <Route path="/shop/business" element={<BusinessProfileForm isRequired={false} />} />
           </Route>
         </Route>
+
+        {/* ── Earlier addresses: bookmarks, sent links, saved notifications and the review video keep working ── */}
+        {OLD_ROUTES.map(([from, to]) => <Route key={from} path={from} element={<Moved to={to} />} />)}
+
         <Route path="*" element={
           localStorage.getItem("admin_token")
-            ? <Navigate to="/admin/dashboard" replace />
+            ? <Navigate to={STAFF_HOME} replace />
             : localStorage.getItem("page_token")
-              ? <Navigate to="/page/dashboard" replace />
+              ? <Navigate to={SHOP_HOME} replace />
               : <NotFound />
         } />
       </Routes>

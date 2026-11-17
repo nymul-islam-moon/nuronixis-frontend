@@ -138,7 +138,7 @@ function PricingSection() {
                   </li>
                 ))}
               </ul>
-              <Link to="/page/login" className="nx-btn mt-8 w-full">Get started</Link>
+              <Link to="/shop/sign-in" className="nx-btn mt-8 w-full">Get started</Link>
             </div>
           ))}
         </div>
@@ -229,7 +229,7 @@ export default function Home() {
           </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Link to="/page/login" className="nx-btn whitespace-nowrap !px-3.5 !py-2 !text-[13px] lg:!px-[1.4rem] lg:!text-sm">Get started</Link>
+            <Link to="/shop/sign-in" className="nx-btn whitespace-nowrap !px-3.5 !py-2 !text-[13px] lg:!px-[1.4rem] lg:!text-sm">Get started</Link>
           </div>
         </div>
       </header>
@@ -245,7 +245,7 @@ export default function Home() {
             Customers message in Bangla, English or Banglish. {APP_NAME} finds the product, answers, takes the order on Messenger — and you just confirm the payment. No website. No scattered panels.
           </p>
           <div className="mt-9 flex flex-col sm:flex-row gap-4">
-            <Link to="/page/login" className="nx-btn">
+            <Link to="/shop/sign-in" className="nx-btn">
               Get started
               <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
             </Link>
@@ -334,7 +334,7 @@ export default function Home() {
           <p className="mx-auto mt-5 max-w-2xl text-base opacity-80">
             We automate the repetitive work so you can focus on your customers and products. Every sale, every decision stays in your control.
           </p>
-          <Link to="/page/login" className="nx-btn mt-8 !border-[var(--block-fg)] !shadow-[4px_4px_0_var(--block-fg)]">Join now. It takes 5 minutes.</Link>
+          <Link to="/shop/sign-in" className="nx-btn mt-8 !border-[var(--block-fg)] !shadow-[4px_4px_0_var(--block-fg)]">Join now. It takes 5 minutes.</Link>
         </div>
       </section>
 

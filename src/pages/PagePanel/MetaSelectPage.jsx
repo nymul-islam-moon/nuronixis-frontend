@@ -31,11 +31,11 @@ export default function MetaSelectPage() {
     try {
       const result = await selectMetaPage(sid, chosen);
       if (result.status !== "connected") {
-        navigate(`/page/dashboard?meta=error&reason=${encodeURIComponent(result.reason || "facebook_error")}`, { replace: true });
+        navigate(`/shop?meta=error&reason=${encodeURIComponent(result.reason || "facebook_error")}`, { replace: true });
       } else if (result.warning) {
-        navigate(`/page/dashboard?meta=error&reason=${encodeURIComponent(result.warning)}`, { replace: true });
+        navigate(`/shop?meta=error&reason=${encodeURIComponent(result.warning)}`, { replace: true });
       } else {
-        navigate("/page/dashboard?meta=connected", { replace: true });
+        navigate("/shop?meta=connected", { replace: true });
       }
     } catch (err) {
       setSaveError(err.message);
@@ -57,7 +57,7 @@ export default function MetaSelectPage() {
           <div className="space-y-4">
             <ErrorAlert message={`${loadError} Please start the connection again from your dashboard.`} />
             <button
-              onClick={() => navigate("/page/dashboard", { replace: true })}
+              onClick={() => navigate("/shop", { replace: true })}
               className="rounded-xl bg-brand-600 hover:bg-brand-500 px-4 py-2 text-xs font-extrabold text-white"
             >
               Back to dashboard
@@ -103,7 +103,7 @@ export default function MetaSelectPage() {
                 {saving ? "Connecting…" : "Connect this Page"}
               </button>
               <button
-                onClick={() => navigate("/page/dashboard", { replace: true })}
+                onClick={() => navigate("/shop", { replace: true })}
                 disabled={saving}
                 className="rounded-xl border border-gray-300 dark:border-gray-700 px-4 py-2 text-xs font-bold text-gray-700 dark:text-gray-300"
               >

@@ -6,7 +6,7 @@ const WAYS = [
   { to: "/#features", label: "Features" },
   { to: "/#how-it-works", label: "How it works" },
   { to: "/#contact", label: "Contact us" },
-  { to: "/page/login", label: "Page owner login" },
+  { to: "/shop/sign-in", label: "Page owner login" },
   { to: "/privacy-policy", label: "Privacy Policy" },
   { to: "/terms-of-service", label: "Terms of Service" },
   { to: "/data-deletion", label: "Data Deletion" },
