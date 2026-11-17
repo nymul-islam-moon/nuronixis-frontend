@@ -15,7 +15,7 @@ import { APP_NAME, BAG_ICON, BELL_ICON, CARD_ICON, CART_ICON, CHAT_ICON, DotsIco
 export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
   const { pathname } = useLocation();
   const [openSection, setOpenSection] = useState(
-    ["/admin/legal"].includes(pathname) ? "Settings" : null
+    ["/console/legal"].includes(pathname) ? "Settings" : null
   );
 
   /* true = 90px icon-only on desktop, visible on mobile */
@@ -110,11 +110,12 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
             {!isManager && (
             <ul className="flex flex-col gap-1 mb-6">
               {MENU_ITEMS.map((item) => {
-                const itemRoute = item.key === "Dashboard" && isPageOwner ? "/page/dashboard" : item.to;
+                const itemRoute = item.key === "Dashboard" && isPageOwner ? "/shop" : item.to;
                 return (
                   <li key={item.key}>
                     <NavLink
                       to={itemRoute}
+                      end
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -144,7 +145,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 <ul className="flex flex-col gap-1 mb-6">
                   <li>
                     <NavLink
-                      to="/page/products"
+                      to="/shop/products"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -161,7 +162,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/page/business-info/edit"
+                      to="/shop/business"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -178,7 +179,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/page/orders"
+                      to="/shop/orders"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -195,7 +196,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/page/messages"
+                      to="/shop/messages"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -212,7 +213,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/page/waiting"
+                      to="/shop/waiting"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -234,7 +235,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/page/notifications"
+                      to="/shop/notifications"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -251,7 +252,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/page/flagged"
+                      to="/shop/flagged"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -268,7 +269,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/page/privacy-data"
+                      to="/shop/privacy"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -285,7 +286,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/page/subscription"
+                      to="/shop/plan"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -314,7 +315,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 <ul className="flex flex-col gap-1 mb-6">
                   <li>
                     <NavLink
-                      to="/admin/pages"
+                      to="/console/pages"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -343,7 +344,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 <ul className="flex flex-col gap-1 mb-6">
                   <li>
                     <NavLink
-                      to="/admin/product-uploads"
+                      to="/console/reviews"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -360,7 +361,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/admin/attributes"
+                      to="/console/attributes"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -389,7 +390,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 <ul className="flex flex-col gap-1 mb-6">
                   <li>
                     <NavLink
-                      to="/admin/packages"
+                      to="/console/plans"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -406,7 +407,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/admin/customers"
+                      to="/console/customers"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -423,7 +424,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/admin/deletion-requests"
+                      to="/console/deletion-requests"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -440,7 +441,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/admin/managers"
+                      to="/console/team"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -457,7 +458,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                   </li>
                   <li>
                     <NavLink
-                      to="/admin/manager-requests"
+                      to="/console/requests"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -488,7 +489,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 {isAdmin && (
                   <li>
                     <NavLink
-                      to="/admin/notifications"
+                      to="/console/notifications"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -508,7 +509,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 {isAdmin && (
                   <li>
                     <NavLink
-                      to="/admin/ai-api"
+                      to="/console/ai-api"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -531,7 +532,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                 {isAdmin && (
                   <li>
                     <NavLink
-                      to="/admin/system"
+                      to="/console/system"
                       className={({ isActive }) =>
                         `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
@@ -571,7 +572,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                       {isAdmin && (
                         <li>
                           <NavLink
-                            to="/admin/legal"
+                            to="/console/legal"
                             className={({ isActive }) =>
                               `menu-dropdown-item ${isActive ? "menu-dropdown-item-active" : "menu-dropdown-item-inactive"} w-full text-left`
                             }
