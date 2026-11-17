@@ -4,6 +4,7 @@ import { usePageProducts, useDeletePageProduct, useUpdatePageProduct } from "./u
 import { updateProductSelling, fetchMySubscription } from "../api";
 import { PAGE_SIZE } from "../pages/PagePanel/PageProductsParts";
 import { countProducts } from "../utils/productGroups";
+import { matchesCode } from "../components/ProductCode";
 
 // Data, filters, dialogs and actions behind the "My Products" screen.
 export function usePageProductsScreen() {
@@ -112,7 +113,9 @@ export function usePageProductsScreen() {
   const isHeld = (p) => (p.sale_status || "continue") === "hold";
   const filtered = products.filter((p) => {
     const q = search.toLowerCase();
-    const matchesSearch = !q || p.product_name?.toLowerCase().includes(q) || p.category?.toLowerCase().includes(q);
+    // a product code works too: P101, 101 or [P101] (as copied from an order or Messenger)
+    const matchesSearch = !q || p.product_name?.toLowerCase().includes(q) || p.category?.toLowerCase().includes(q)
+      || matchesCode(p.code, q);
     const matchesSelling = sellingFilter === "all" || (sellingFilter === "hold" ? isHeld(p) : !isHeld(p));
     return matchesSearch && matchesSelling;
   });
