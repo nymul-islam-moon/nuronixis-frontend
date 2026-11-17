@@ -9,7 +9,7 @@ export function useBusinessProfileForm(isRequired) {
   useEffect(() => {
     const pageToken = localStorage.getItem("page_token");
     if (!pageToken) {
-      navigate("/page/login", { replace: true });
+      navigate("/shop/sign-in", { replace: true });
     }
   }, [navigate]);
 
@@ -76,7 +76,7 @@ export function useBusinessProfileForm(isRequired) {
         localStorage.removeItem("page_username");
         localStorage.removeItem("page_name");
         localStorage.removeItem("page_business_complete");
-        navigate("/page/login", { replace: true });
+        navigate("/shop/sign-in", { replace: true });
       } else {
         setError("Failed to load profile data. Please refresh the page.");
       }
@@ -226,7 +226,7 @@ export function useBusinessProfileForm(isRequired) {
       localStorage.setItem("page_business_complete", "1");
       setSuccess("Profile saved successfully!");
       setTimeout(() => {
-        navigate("/page/dashboard", { replace: true });
+        navigate("/shop", { replace: true });
       }, 1500);
     } catch (err) {
       setError(err.message || "Failed to save profile.");

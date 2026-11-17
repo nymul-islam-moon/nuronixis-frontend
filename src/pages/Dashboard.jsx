@@ -114,7 +114,7 @@ export default function Dashboard() {
     if (userRole !== "admin") return;
     const adminToken = localStorage.getItem("admin_token");
     if (!adminToken) {
-      navigate("/page/login", { replace: true });
+      navigate("/shop/sign-in", { replace: true });
     }
   }, [userRole, navigate]);
 
@@ -126,20 +126,20 @@ export default function Dashboard() {
 
   // Page-owner auth guard — inlined from usePageAuthGuard() rather than
   // calling that hook directly, since it unconditionally redirects to
-  // /page/login when page_token is absent (which is always true for an admin
+  // /shop/sign-in when page_token is absent (which is always true for an admin
   // session) — that redirect must only run for userRole === "page".
   const meQ = usePageMe();
   useEffect(() => {
     if (userRole !== "page") return;
     if (!localStorage.getItem("page_token")) {
-      navigate("/page/login", { replace: true });
+      navigate("/shop/sign-in", { replace: true });
       return;
     }
     if (meQ.error?.message === "UNAUTHORIZED") {
       localStorage.removeItem("page_token");
       localStorage.removeItem("page_username");
       localStorage.removeItem("page_business_complete");
-      navigate("/page/login", { replace: true });
+      navigate("/shop/sign-in", { replace: true });
     }
   }, [userRole, meQ.error, navigate]);
 
@@ -262,7 +262,7 @@ export default function Dashboard() {
                           )}
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <KebabMenu items={[{ label: "View", onClick: () => navigate(`/admin/pages/${p.id}`) }]} />
+                          <KebabMenu items={[{ label: "View", onClick: () => navigate(`/console/pages/${p.id}`) }]} />
                         </td>
                       </tr>
                     ))
@@ -421,7 +421,7 @@ export default function Dashboard() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <a
-                href="/page/products"
+                href="/shop/products"
                 className="group flex items-center justify-between p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 hover:border-brand-500 dark:hover:border-brand-500 hover:bg-brand-500/5 transition-all duration-200"
               >
                 <div className="flex items-center gap-3">
@@ -443,7 +443,7 @@ export default function Dashboard() {
               </a>
 
               <a
-                href="/page/business-info"
+                href="/shop/setup"
                 className="group flex items-center justify-between p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 hover:border-brand-500 dark:hover:border-brand-500 hover:bg-brand-500/5 transition-all duration-200"
               >
                 <div className="flex items-center gap-3">

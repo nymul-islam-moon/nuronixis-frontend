@@ -33,7 +33,7 @@ export default function PageProducts() {
               </p>
             </div>
             <button
-              onClick={() => navigate("/page/upload")}
+              onClick={() => navigate("/shop/products/upload")}
               className="inline-flex items-center justify-center gap-2 rounded-2xl bg-brand-600 px-5 py-3 text-xs font-bold text-white shadow-lg shadow-brand-600/25 hover:bg-brand-500 active:scale-[0.98] transition-all"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
