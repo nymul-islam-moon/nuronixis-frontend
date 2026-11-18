@@ -20,7 +20,7 @@ export default function AiApi() {
               The OpenAI keys of the system. Only the active key is used, by the bot, search and product enrichment. Keys are stored encrypted.
             </p>
           </div>
-          <button type="button" onClick={() => { d.setError(null); d.setModal({ mode: "add" }); }} className={primaryBtn} data-testid="ai-key-add"><span>+</span> Add key</button>
+          <button type="button" onClick={() => { d.setError(null); d.setModal({ mode: "add" }); }} className={primaryBtn} data-testid="ai-key-add"><span>+</span> Create</button>
         </div>
         <SuccessAlert message={d.notice} />
         <ErrorAlert message={!d.modal ? (d.error || d.loadError) : null} />
