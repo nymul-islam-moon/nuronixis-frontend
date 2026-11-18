@@ -168,6 +168,14 @@ export async function disconnectOrderSheet() {
   return _pageJson(res, "Could not disconnect Google Sheet.");
 }
 
+export async function clearConfirmedFromSheet() {
+  const res = await authedFetch(`${BASE}/api/page/google/clear-confirmed`, { method: "POST" }, "page");
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Could not clean your Google Sheet.");
+  return { ...data.data, message: data.message };
+}
+
 export async function fetchOrdersFromSheet() {
   const res = await authedFetch(`${BASE}/api/page/orders/fetch-from-sheet`, { method: "POST" }, "page");
   if (res.status === 401) throw new Error("UNAUTHORIZED");
