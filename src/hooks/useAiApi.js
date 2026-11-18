@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { activateAiKey, checkAiKey, clearAiErrors, createAiKey, deleteAiKey, fetchAiErrors, fetchAiKeys, updateAiKey } from "../api";
+import { activateAiKey, checkAiKey, deactivateAiKey, clearAiErrors, createAiKey, deleteAiKey, fetchAiErrors, fetchAiKeys, updateAiKey } from "../api";
 import { useAuthGuard } from "./useAuthGuard";
 
 // Everything the AI API screen needs: the keys, the error list and the actions on them.
@@ -39,8 +39,9 @@ export function useAiApi() {
     // The only place in the app that asks OpenAI whether a key works.
     check: (row) => { setCheckingId(row.id); return run(row.id, () => checkAiKey(row.id)).finally(() => setCheckingId(null)); },
     activate: (row) => run(row.id, () => activateAiKey(row.id), () => setNotice(`${row.label} is now the active key.`)),
+    deactivate: (row) => run(row.id, () => deactivateAiKey(row.id), () => setNotice(`${row.label} is off. The bot uses no AI until you turn a key on.`)),
     remove: (row) => run(row.id, () => deleteAiKey(row.id), () => { setModal(null); setNotice(`${row.label} deleted.`); }),
-    add: (form) => save(() => createAiKey(form), (r) => setNotice(r.status === "working" ? "Key added and it works. Press Active to use it." : "Key added, but the check failed. See its status.")),
+    add: (form) => save(() => createAiKey(form), () => setNotice("Key added. Press Check to test it, then turn it on.")),
     edit: (row, body) => save(() => updateAiKey(row.id, body), () => setNotice("Key updated.")),
     clearErrors: () => run("errors", () => clearAiErrors(), () => setNotice("Error list cleared.")),
   };

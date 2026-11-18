@@ -1,18 +1,22 @@
 import { ghostBtn } from "../../ManagerPanel/ui";
 import { ago, statusOf } from "./statusMeta";
 
-// One key: radio (active), name, hint, status with its short reason inline, and the row actions.
+// One key: on/off switch (at most one key is on; all may be off), name, hint, status with its short reason inline, and the row actions.
 export default function KeyRow({ row, d }) {
   const st = statusOf(row.status);
   const busy = d.checkingId === row.id;      // only the Check button asks OpenAI
   return (
     <tr data-testid="ai-key-row" className={row.is_active ? "bg-brand-50/40 dark:bg-brand-500/5" : ""}>
       <td className="px-4 py-3">
-        <label className="inline-flex items-center gap-2 cursor-pointer" title={row.is_active ? "Active: the system uses this key" : "Make this the active key"}>
-          <input type="radio" name="active-ai-key" checked={row.is_active} disabled={!!d.busyId}
-            onChange={() => !row.is_active && d.activate(row)} className="h-4 w-4 accent-brand-600" data-testid="ai-key-radio" />
-          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{row.is_active ? "Active" : ""}</span>
-        </label>
+        <button type="button" role="switch" aria-checked={row.is_active} disabled={!!d.busyId}
+          onClick={() => (row.is_active ? d.deactivate(row) : d.activate(row))}
+          title={row.is_active ? "On: the system uses this key. Click to turn it off." : "Turn this key on (any other key turns off)"}
+          className="inline-flex items-center gap-2 disabled:opacity-50" data-testid="ai-key-toggle">
+          <span className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${row.is_active ? "bg-brand-600" : "bg-slate-300 dark:bg-slate-700"}`}>
+            <span className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${row.is_active ? "translate-x-4" : ""}`} />
+          </span>
+          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{row.is_active ? "On" : "Off"}</span>
+        </button>
       </td>
       <td className="px-4 py-3">
         <p className="text-sm font-bold text-slate-900 dark:text-white">{row.label}</p>
@@ -31,7 +35,7 @@ export default function KeyRow({ row, d }) {
         <button type="button" disabled={!!d.busyId} onClick={() => d.check(row)} className={`${ghostBtn} mr-2`} data-testid="ai-key-check">Check</button>
         <button type="button" disabled={!!d.busyId} onClick={() => { d.setError(null); d.setModal({ mode: "edit", row }); }} className={`${ghostBtn} mr-2`} data-testid="ai-key-edit">Edit</button>
         <button type="button" disabled={!!d.busyId || row.is_active} onClick={() => { d.setError(null); d.setModal({ mode: "delete", row }); }}
-          title={row.is_active ? "Activate another key first" : "Delete this key"} className={ghostBtn} data-testid="ai-key-delete">Delete</button>
+          title={row.is_active ? "Turn this key off first" : "Delete this key"} className={ghostBtn} data-testid="ai-key-delete">Delete</button>
       </td>
     </tr>
   );
