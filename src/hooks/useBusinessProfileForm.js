@@ -27,7 +27,6 @@ export function useBusinessProfileForm(isRequired) {
     accepted_payment_methods: [],
     delivery_area_overrides: [],
     backorder_enabled: false,
-    remember_customers: true,
     backorder_extra_days: 7,
     business_types: [],
     address_field_config: DEFAULT_ADDRESS_FIELD_CONFIG,
@@ -61,7 +60,6 @@ export function useBusinessProfileForm(isRequired) {
           accepted_payment_methods: d.accepted_payment_methods || [],
           delivery_area_overrides: d.delivery_area_overrides || [],
           backorder_enabled: !!d.backorder_enabled,
-          remember_customers: d.remember_customers !== false,
           backorder_extra_days: d.backorder_extra_days ?? 7,
           business_types: d.business_types || [],
           address_field_config: mergeAddressConfig(d.address_field_config),
@@ -216,7 +214,6 @@ export function useBusinessProfileForm(isRequired) {
             ? formData.delivery_area_overrides
             : undefined,
         backorder_enabled: !!formData.backorder_enabled,
-        remember_customers: !!formData.remember_customers,
         backorder_extra_days:
           formData.backorder_extra_days === "" ? 0 : parseInt(formData.backorder_extra_days),
         business_types: formData.business_types,
