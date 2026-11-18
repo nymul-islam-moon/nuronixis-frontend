@@ -1,0 +1,74 @@
+// Orders screen: the shop's Google Sheet. Connected → open it, fetch unconfirmed orders and preorders back;
+// not connected → connect, with how long orders stay without a sheet.
+
+const btn = "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors disabled:opacity-50";
+const primary = `${btn} bg-emerald-600 text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-500`;
+const ghost = `${btn} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800`;
+
+function to12h(hhmm) {
+  if (!hhmm) return "";
+  const [h, m] = hhmm.split(":").map(Number);
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
+function when(iso) {
+  return new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+const SheetIcon = () => (
+  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+    <rect x="4" y="3" width="16" height="18" rx="2" /><path d="M4 9h16M4 15h16M10 9v12" />
+  </svg>
+);
+
+export default function OrderSheetBar({ sheet, busy, onConnect, onDisconnect, onFetch }) {
+  if (!sheet) return null;
+  const time = to12h(sheet.export_time);
+  if (!sheet.configured) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+        Google Sheet saving is not available yet. Orders stay here for {sheet.keep_unconnected_days} days.
+      </div>
+    );
+  }
+  if (!sheet.connected) {
+    return (
+      <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800/50 dark:bg-amber-950/40 sm:flex-row sm:items-center sm:justify-between" data-testid="sheet-bar">
+        <div className="flex items-start gap-3 text-amber-800 dark:text-amber-300">
+          <SheetIcon />
+          <div>
+            <p className="text-sm font-extrabold">Connect Google Sheet to keep your order records</p>
+            <p className="mt-0.5 text-xs font-semibold">
+              Every day at {time} your orders move to your own Google Sheet. Without a sheet they are deleted after {sheet.keep_unconnected_days} days.
+            </p>
+          </div>
+        </div>
+        <button type="button" className={primary} disabled={!!busy} onClick={onConnect} data-testid="connect-sheet">
+          {busy === "connect" ? "Opening Google…" : "Connect Google Sheet"}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-800/50 dark:bg-emerald-950/30 lg:flex-row lg:items-center lg:justify-between" data-testid="sheet-bar">
+      <div className="flex items-start gap-3 text-emerald-800 dark:text-emerald-300">
+        <SheetIcon />
+        <div className="min-w-0">
+          <p className="text-sm font-extrabold">Orders move to your Google Sheet every day at {time}</p>
+          <p className="mt-0.5 text-xs font-semibold break-words">
+            {sheet.email ? `${sheet.email} · ` : ""}Need an unconfirmed order or preorder again? Fetch it back (once every {sheet.fetch_every_hours} hours).
+          </p>
+          {sheet.last_error && <p className="mt-1 text-xs font-bold text-rose-600 dark:text-rose-400">Last save failed: {sheet.last_error}</p>}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <a href={sheet.sheet_url} target="_blank" rel="noreferrer" className={primary} data-testid="open-sheet">Open Google Sheet ↗</a>
+        <button type="button" className={ghost} disabled={!!busy || !!sheet.next_fetch_at} onClick={onFetch} data-testid="fetch-sheet"
+          title={sheet.next_fetch_at ? `Next fetch: ${when(sheet.next_fetch_at)}` : "Bring unconfirmed orders and preorders back from the sheet"}>
+          {busy === "fetch" ? "Fetching…" : sheet.next_fetch_at ? `Fetch again ${when(sheet.next_fetch_at)}` : "Fetch from sheet"}
+        </button>
+        <button type="button" className={ghost} disabled={!!busy} onClick={onDisconnect} data-testid="disconnect-sheet">Disconnect</button>
+      </div>
+    </div>
+  );
+}
