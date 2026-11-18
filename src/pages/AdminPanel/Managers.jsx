@@ -35,7 +35,7 @@ export default function Managers() {
             <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Managers</h1>
             <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">Sales accounts that register Pages and ask for subscriptions. Every Page belongs to one manager.</p>
           </div>
-          <button type="button" onClick={openCreate} className={primaryBtn} data-testid="new-manager"><span>+</span> New manager</button>
+          <button type="button" onClick={openCreate} className={primaryBtn} data-testid="new-manager"><span>+</span> Create</button>
         </div>
         <SuccessAlert message={notice} />
         <ErrorAlert message={!modal ? (error || (list.error && list.error.message)) : null} />

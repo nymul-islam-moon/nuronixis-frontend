@@ -290,6 +290,7 @@ export const createAiKey = (body) => _staff("/api/admin/ai-api", { method: "POST
 export const updateAiKey = (id, body) => _staff(`/api/admin/ai-api/${id}`, { method: "PUT", body });
 export const checkAiKey = (id) => _staff(`/api/admin/ai-api/${id}/check`, { method: "POST" });
 export const activateAiKey = (id) => _staff(`/api/admin/ai-api/${id}/activate`, { method: "POST" });
+export const deactivateAiKey = (id) => _staff(`/api/admin/ai-api/${id}/deactivate`, { method: "POST" });
 export const deleteAiKey = (id) => _staff(`/api/admin/ai-api/${id}`, { method: "DELETE" });
 export const fetchAiHealth = () => _staff("/api/admin/ai-api/health");
 export const fetchAiErrors = () => _staff("/api/admin/ai-api/errors");
