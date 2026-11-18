@@ -44,7 +44,7 @@ export default function Attributes() {
             <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Attributes</h1>
             <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">The names shops can use for product variants, like Size or Colour. Shop owners type the values themselves.</p>
           </div>
-          <button type="button" onClick={openCreate} className={primaryBtn} data-testid="new-attribute"><span>+</span> New attribute</button>
+          <button type="button" onClick={openCreate} className={primaryBtn} data-testid="new-attribute"><span>+</span> Create</button>
         </div>
         <SuccessAlert message={notice} />
         <ErrorAlert message={!modal ? (error || (list.error && list.error.message)) : null} />

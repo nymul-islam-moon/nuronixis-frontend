@@ -120,7 +120,7 @@ export default function Pages() {
             onClick={() => setIsRegisterModalOpen(true)}
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-500 active:scale-[0.98] text-white text-xs font-extrabold rounded-2xl shadow-lg shadow-brand-600/20 transition-all"
           >
-            <span>+</span> Register Page
+            <span>+</span> Create
           </button>
         </div>
 
