@@ -81,7 +81,7 @@ function AccessTokens() {
     <Card
       title="Access tokens"
       subtitle="Gives Claude full access to test the project on one page: the bot, the admin panel and that page's panel. It stops working when its hours run out. Real customers, passwords, billing and Meta settings cannot be changed."
-      action={<button className={btnPrimary} onClick={() => setCreating(true)}>+ New token</button>}
+      action={<button className={btnPrimary} onClick={() => setCreating(true)}>+ Create</button>}
     >
       {isLoading ? <Skeleton rows={3} /> : error ? (
         <p className="text-sm text-rose-600">{error.message}</p>

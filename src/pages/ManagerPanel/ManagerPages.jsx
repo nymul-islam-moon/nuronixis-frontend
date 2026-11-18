@@ -50,7 +50,7 @@ export default function ManagerPages() {
             <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Pages</h1>
             <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">The Pages you registered, with their connection and subscription status.</p>
           </div>
-          <button type="button" onClick={() => { setOpen(true); setError(null); }} className={primaryBtn} data-testid="register-page"><span>+</span> Register Page</button>
+          <button type="button" onClick={() => { setOpen(true); setError(null); }} className={primaryBtn} data-testid="register-page"><span>+</span> Create</button>
         </div>
         <SuccessAlert message={notice} />
 
@@ -64,7 +64,7 @@ export default function ManagerPages() {
           ) : list.isError ? (
             <ErrorAlert message={list.error.message} />
           ) : items.length === 0 ? (
-            <div className="py-12 text-center text-sm font-medium text-slate-400" data-testid="no-pages">No Pages yet. Press "Register Page" to add the first one.</div>
+            <div className="py-12 text-center text-sm font-medium text-slate-400" data-testid="no-pages">No Pages yet. Press "Create" to add the first one.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
