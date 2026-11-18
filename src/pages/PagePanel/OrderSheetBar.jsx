@@ -1,4 +1,5 @@
-// Orders screen: the shop's Google Sheet. Connected → open it, fetch unconfirmed orders and preorders back;
+// Orders screen: the shop's Google Sheet. Connected → open it, fetch unconfirmed orders and preorders back,
+// clear the Confirmed tab;
 // not connected → connect, with how long orders stay without a sheet.
 
 const btn = "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors disabled:opacity-50";
@@ -11,17 +12,13 @@ function to12h(hhmm) {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
 
-function when(iso) {
-  return new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-}
-
 const SheetIcon = () => (
   <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
     <rect x="4" y="3" width="16" height="18" rx="2" /><path d="M4 9h16M4 15h16M10 9v12" />
   </svg>
 );
 
-export default function OrderSheetBar({ sheet, busy, onConnect, onDisconnect, onFetch }) {
+export default function OrderSheetBar({ sheet, busy, onConnect, onDisconnect, onFetch, onClear }) {
   if (!sheet) return null;
   const time = to12h(sheet.export_time);
   if (!sheet.configured) {
@@ -56,16 +53,20 @@ export default function OrderSheetBar({ sheet, busy, onConnect, onDisconnect, on
         <div className="min-w-0">
           <p className="text-sm font-extrabold">Orders move to your Google Sheet every day at {time}</p>
           <p className="mt-0.5 text-xs font-semibold break-words">
-            {sheet.email ? `${sheet.email} · ` : ""}Need an unconfirmed order or preorder again? Fetch it back (once every {sheet.fetch_every_hours} hours).
+            {sheet.email ? `${sheet.email} · ` : ""}Need an unconfirmed order or preorder again? Fetch it back. Only complete rows are fetched, so edit the sheet with care.
           </p>
           {sheet.last_error && <p className="mt-1 text-xs font-bold text-rose-600 dark:text-rose-400">Last save failed: {sheet.last_error}</p>}
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
         <a href={sheet.sheet_url} target="_blank" rel="noreferrer" className={primary} data-testid="open-sheet">Open Google Sheet ↗</a>
-        <button type="button" className={ghost} disabled={!!busy || !!sheet.next_fetch_at} onClick={onFetch} data-testid="fetch-sheet"
-          title={sheet.next_fetch_at ? `Next fetch: ${when(sheet.next_fetch_at)}` : "Bring unconfirmed orders and preorders back from the sheet"}>
-          {busy === "fetch" ? "Fetching…" : sheet.next_fetch_at ? `Fetch again ${when(sheet.next_fetch_at)}` : "Fetch from sheet"}
+        <button type="button" className={ghost} disabled={!!busy} onClick={onFetch} data-testid="fetch-sheet"
+          title="Bring unconfirmed orders and preorders back from the sheet">
+          {busy === "fetch" ? "Fetching…" : "Fetch from sheet"}
+        </button>
+        <button type="button" className={ghost} disabled={!!busy} onClick={onClear} data-testid="clear-confirmed"
+          title="Remove every row of the Confirmed tab to keep the sheet tidy">
+          {busy === "clear" ? "Clearing…" : "Clear confirmed"}
         </button>
         <button type="button" className={ghost} disabled={!!busy} onClick={onDisconnect} data-testid="disconnect-sheet">Disconnect</button>
       </div>
