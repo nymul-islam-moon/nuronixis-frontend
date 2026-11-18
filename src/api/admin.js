@@ -128,29 +128,13 @@ export const fetchMessageSuggestion = ({ customersPerDay, durationDays }) =>
     `&duration_days=${encodeURIComponent(durationDays)}`
   );
 
-// ── Admin: saved customer checkout info (autofill memory) ────────────────
-export const fetchAdminCustomers = (pageId = "all") =>
-  _adminGet(`/api/admin/customers?page_id=${encodeURIComponent(pageId)}`);
-
-export async function deleteAdminCustomer(customerId) {
-  const url = `${BASE}/api/admin/customers/${customerId}`;
-  const { res, data } = await _apiFetch(`DELETE ${url}`, url, {
-    method: "DELETE", headers: authHeaders(),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete customer.");
-  return data.data;
-}
-
-export async function deleteAllCustomersForPage(pageId) {
-  const url = `${BASE}/api/admin/pages/${pageId}/customers`;
-  const { res, data } = await _apiFetch(`DELETE ${url}`, url, {
-    method: "DELETE", headers: authHeaders(),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to clear customers.");
-  return data.data;
-}
+// ── Admin: schedulers (Console → System → Schedulers) and the Customers Google Sheet ──
+export const fetchSchedulers = () => _staff("/api/admin/schedulers");
+export const updateScheduler = (key, body) => _staff(`/api/admin/schedulers/${key}`, { method: "PUT", body });
+export const runScheduler = (key) => _staff(`/api/admin/schedulers/${key}/run`, { method: "POST" });
+export const fetchCustomersSheet = () => _staff("/api/admin/google");
+export const getCustomersSheetConnectUrl = async () => (await _staff("/api/admin/google/connect")).url;
+export const disconnectCustomersSheet = () => _staff("/api/admin/google", { method: "DELETE" });
 
 export const fetchPagePurchases = (pageId, offset = 0, limit = 50) =>
   _adminGet(`/api/admin/pages/${pageId}/purchases?offset=${offset}&limit=${limit}`);

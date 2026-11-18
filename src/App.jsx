@@ -20,7 +20,6 @@ const PageDetails = lazy(() => import("./pages/AdminPanel/PageDetails"));
 const BundlePacks = lazy(() => import("./pages/AdminPanel/BundlePacks"));
 const PageAccounts = lazy(() => import("./pages/AdminPanel/PageAccounts"));
 const AdminSubscriptions = lazy(() => import("./pages/AdminPanel/AdminSubscriptions"));
-const AdminCustomers = lazy(() => import("./pages/AdminPanel/AdminCustomers"));
 const DeletionRequests = lazy(() => import("./pages/AdminPanel/DeletionRequests"));
 const Managers = lazy(() => import("./pages/AdminPanel/Managers"));
 const ManagerRequests = lazy(() => import("./pages/AdminPanel/ManagerRequests"));
@@ -214,7 +213,7 @@ export default function App() {
         <Route path="/console/profile" element={<Staff admin={<AdminProfile />} manager={<ManagerProfile />} />} />
         <Route path="/console/accounts" element={<Staff admin={<PageAccounts />} />} />
         <Route path="/console/subscriptions" element={<Staff admin={<AdminSubscriptions />} />} />
-        <Route path="/console/customers" element={<Staff admin={<AdminCustomers />} />} />
+        <Route path="/console/customers" element={<Navigate to="/console/system?tab=schedulers" replace />} />
         <Route path="/console/deletion-requests" element={<Staff admin={<DeletionRequests />} />} />
         <Route path="/console/team" element={<Staff admin={<Managers />} />} />
         <Route path="/console/search-pipeline" element={<Staff admin={<AdaptivePipeline />} />} />
