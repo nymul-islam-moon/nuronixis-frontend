@@ -222,8 +222,9 @@ export function SectionBlock({ group, sec, busyId, onApprove, onCancel }) {
   const pre = sec.section === "preorder";
   const canApprove = sec.status === "awaiting_admin_review" || sec.status === "preorder";
   const canCancel = canApprove || sec.status === "awaiting_payment_correction";
-  const needsStock = sec.status === "preorder" && sec.can_convert === false;     // preorder: approving takes stock now
   const fromSheet = !!group.from_sheet_at;
+  const productGone = fromSheet && items.some((it) => !it.product_id);          // can only be cancelled
+  const needsStock = productGone || (sec.status === "preorder" && sec.can_convert === false);   // approving takes stock now
   const windowClosed = fromSheet || fmtWindow(group.messaging_window_remaining_seconds)?.tone === "closed";
   return (
     <section className="rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden" data-testid={`section-${sec.section}`}>
@@ -250,6 +251,12 @@ export function SectionBlock({ group, sec, busyId, onApprove, onCancel }) {
               <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
                 <ProductCode code={it.code} />
                 <span>{it.product_name}</span>
+                {fromSheet && !it.product_id && (
+                  <span className={`${chip} bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800/50`}
+                    title="This product was deleted after the order went to your sheet" data-testid="product-removed">
+                    Product removed
+                  </span>
+                )}
               </p>
               <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{it.quantity} × {fmtCurrency(it.price)}</p>
             </div>
@@ -279,7 +286,8 @@ export function SectionBlock({ group, sec, busyId, onApprove, onCancel }) {
                 data-testid="approve"
                 onClick={() => onApprove(sec)}
                 disabled={busyId === sec.id || needsStock}
-                title={needsStock ? "Add stock first: approving a pre-order takes its stock now" : undefined}
+                title={productGone ? "A product of this order no longer exists. Cancel it instead."
+                  : needsStock ? "Add stock first: approving a pre-order takes its stock now" : undefined}
                 className="flex-1 sm:flex-none rounded-xl bg-emerald-600 px-5 py-2 text-xs font-extrabold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-500 disabled:opacity-50"
               >
                 {busyId === sec.id ? "Saving…" : pre ? "Approve pre-order" : "Approve"}
