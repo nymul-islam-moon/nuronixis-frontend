@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useWaitingAlerts } from "../hooks/useWaitingAlerts";
 import { useAiHealth } from "../hooks/useAiHealth";
+import { useCustomersSheet } from "../hooks/useCustomersSheet";
 import { NavLink, useLocation } from "react-router-dom";
 import { logoutSession } from "../utils/clearCache";
 import BrandLogo from "./BrandLogo";
@@ -27,6 +28,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
   const isManager = !!localStorage.getItem("admin_token") && localStorage.getItem("admin_role") === "manager";
   const isAdmin = !!localStorage.getItem("admin_token") && !isManager;
   const aiHealth = useAiHealth(isAdmin);
+  const customersSheet = useCustomersSheet(isAdmin).data;
 
   return (
     <>
@@ -406,21 +408,29 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                     </NavLink>
                   </li>
                   <li>
-                    <NavLink
-                      to="/console/customers"
-                      className={({ isActive }) =>
-                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {USERS_ICON(isActive)}
-                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
-                            Customers
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
+                    {/* Customers live in the super admin's Google Sheet: open it, or connect it in Schedulers. */}
+                    {customersSheet?.connected ? (
+                      <a
+                        href={customersSheet.sheet_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Open the Customers Google Sheet"
+                        data-testid="customers-sheet-link"
+                        className={`menu-item group menu-item-inactive ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
+                      >
+                        {USERS_ICON(false)}
+                        <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>Customers ↗</span>
+                      </a>
+                    ) : (
+                      <NavLink
+                        to="/console/system?tab=schedulers"
+                        title="Connect the Customers Google Sheet"
+                        className={`menu-item group menu-item-inactive ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
+                      >
+                        {USERS_ICON(false)}
+                        <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>Customers</span>
+                      </NavLink>
+                    )}
                   </li>
                   <li>
                     <NavLink

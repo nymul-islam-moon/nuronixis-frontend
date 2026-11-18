@@ -8,6 +8,7 @@ export const TABS = [
   { value: "awaiting_payment_correction", label: "Payment fix" },
   { value: "preorder", label: "Pre-order" },
   { value: "confirmed", label: "Confirmed" },
+  { value: "cancelled", label: "Cancelled" },
   { value: "all", label: "All" },
 ];
 
@@ -16,6 +17,7 @@ export const STATUS_LABEL = {
   awaiting_payment_correction: "Payment fix",
   preorder: "Pre-order",
   confirmed: "Confirmed",
+  cancelled: "Cancelled",
 };
 
 export const STATUS_BADGE = {
@@ -23,7 +25,19 @@ export const STATUS_BADGE = {
   awaiting_payment_correction: "bg-orange-50 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300 border-orange-200 dark:border-orange-800/50",
   preorder: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/50",
   confirmed: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50",
+  cancelled: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700",
 };
+
+// An order brought back from the Google Sheet (Fetch): the Messenger window is over and it holds no stock yet.
+export function FromSheetChip({ group }) {
+  if (!group.from_sheet_at) return null;
+  return (
+    <span className={`${chip} bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 border-sky-200 dark:border-sky-800/50`}
+      title="Fetched back from your Google Sheet. It goes back to the sheet at a later daily export." data-testid="from-sheet">
+      From sheet
+    </span>
+  );
+}
 
 export function formatGroupAddress(g) {
   return [g.street_address, g.union_area, g.upazila, g.district, g.post_code, g.landmark]
@@ -196,17 +210,21 @@ export function OrderCard({ group, active, onSelect }) {
       </ul>
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
         <StatusChips group={group} />
-        <WindowChip group={group} />
+        <FromSheetChip group={group} />
+        {!group.from_sheet_at && <WindowChip group={group} />}
       </div>
     </button>
   );
 }
 
-export function SectionBlock({ group, sec, busyId, onApprove, onDelete }) {
+export function SectionBlock({ group, sec, busyId, onApprove, onCancel }) {
   const items = sec.items || [];
   const pre = sec.section === "preorder";
-  const isPending = sec.status === "awaiting_admin_review";
-  const windowClosed = fmtWindow(group.messaging_window_remaining_seconds)?.tone === "closed";
+  const canApprove = sec.status === "awaiting_admin_review" || sec.status === "preorder";
+  const canCancel = canApprove || sec.status === "awaiting_payment_correction";
+  const needsStock = sec.status === "preorder" && sec.can_convert === false;     // preorder: approving takes stock now
+  const fromSheet = !!group.from_sheet_at;
+  const windowClosed = fromSheet || fmtWindow(group.messaging_window_remaining_seconds)?.tone === "closed";
   return (
     <section className="rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden" data-testid={`section-${sec.section}`}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/40">
@@ -244,30 +262,37 @@ export function SectionBlock({ group, sec, busyId, onApprove, onDelete }) {
           {Number(sec.delivery_charge || 0) > 0 && <>Delivery {fmtCurrency(sec.delivery_charge)} · </>}
           Total <span className="font-black text-slate-900 dark:text-white">{fmtCurrency(sec.total_price)}</span>
         </p>
-        {isPending && (
+        {canCancel && (
           <div className="flex w-full gap-2 sm:w-auto">
             <button
               type="button"
-              onClick={() => onDelete(sec)}
-              className="flex-1 sm:flex-none rounded-xl border border-rose-200 px-4 py-2 text-xs font-extrabold text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40"
+              data-testid="cancel"
+              onClick={() => onCancel(sec)}
+              disabled={busyId === sec.id}
+              className="flex-1 sm:flex-none rounded-xl border border-rose-200 px-4 py-2 text-xs font-extrabold text-rose-600 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40"
             >
-              Delete
+              Cancel order
             </button>
-            <button
-              type="button"
-              data-testid="approve"
-              onClick={() => onApprove(sec)}
-              disabled={busyId === sec.id || windowClosed}
-              className="flex-1 sm:flex-none rounded-xl bg-emerald-600 px-5 py-2 text-xs font-extrabold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-500 disabled:opacity-50"
-            >
-              {busyId === sec.id ? "Approving…" : pre ? "Approve pre-order" : "Approve"}
-            </button>
+            {canApprove && (
+              <button
+                type="button"
+                data-testid="approve"
+                onClick={() => onApprove(sec)}
+                disabled={busyId === sec.id || needsStock}
+                title={needsStock ? "Add stock first: approving a pre-order takes its stock now" : undefined}
+                className="flex-1 sm:flex-none rounded-xl bg-emerald-600 px-5 py-2 text-xs font-extrabold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-500 disabled:opacity-50"
+              >
+                {busyId === sec.id ? "Saving…" : pre ? "Approve pre-order" : "Approve"}
+              </button>
+            )}
           </div>
         )}
       </div>
-      {isPending && windowClosed && (
+      {canCancel && windowClosed && (
         <p className="border-t border-slate-200/80 px-4 py-2 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
-          The 24-hour Messenger window is closed, so the customer can't be notified automatically.
+          {fromSheet
+            ? "Fetched from your sheet: the Messenger window is over, so the customer is not messaged. Approving takes the stock now."
+            : "The 24-hour Messenger window is closed, so the customer can't be notified automatically."}
         </p>
       )}
     </section>
@@ -283,7 +308,7 @@ export function InfoCard({ title, children }) {
   );
 }
 
-export function OrderDetail({ group, busyId, onBack, onApprove, onDelete, onWrongPayment, onFlag }) {
+export function OrderDetail({ group, busyId, onBack, onApprove, onCancel, onWrongPayment, onFlag }) {
   const windowClosed = fmtWindow(group.messaging_window_remaining_seconds)?.tone === "closed";
   const correctable = (group.sections || []).some(
     (s) => s.status === "awaiting_admin_review" || s.status === "awaiting_payment_correction",
@@ -306,7 +331,10 @@ export function OrderDetail({ group, busyId, onBack, onApprove, onDelete, onWron
           </p>
           <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Placed {fmtDate(group.created_at)}</p>
         </div>
-        <div className="flex flex-wrap justify-end gap-1.5"><WindowChip group={group} /></div>
+        <div className="flex flex-wrap justify-end gap-1.5">
+          <FromSheetChip group={group} />
+          {!group.from_sheet_at && <WindowChip group={group} />}
+        </div>
       </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
@@ -361,7 +389,7 @@ export function OrderDetail({ group, busyId, onBack, onApprove, onDelete, onWron
         </InfoCard>
 
         {sections.map((sec) => (
-          <SectionBlock key={sec.id} group={group} sec={sec} busyId={busyId} onApprove={onApprove} onDelete={onDelete} />
+          <SectionBlock key={sec.id} group={group} sec={sec} busyId={busyId} onApprove={onApprove} onCancel={onCancel} />
         ))}
 
         <div className="rounded-2xl border border-slate-200/80 p-4 text-xs dark:border-slate-800">

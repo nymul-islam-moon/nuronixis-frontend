@@ -210,32 +210,6 @@ export default function DeliverySection({ form }) {
           )}
         </div>
 
-        {/* Remember returning customers */}
-        <div className="pt-6 border-t border-slate-100 dark:border-slate-800">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                Remember returning customers
-              </label>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                When you approve an order, save the customer's name, phone and address so they don't retype them next time. Turn it off and nothing is saved.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setFormData({ ...formData, remember_customers: !formData.remember_customers })}
-              className="relative shrink-0"
-              title={formData.remember_customers ? "Stop remembering customers" : "Remember customers"}
-            >
-              <div className={`block h-7 w-14 rounded-full transition-colors duration-200 ${
-                formData.remember_customers ? "bg-brand-500" : "bg-slate-200 dark:bg-slate-700"
-              }`} />
-              <div className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${
-                formData.remember_customers ? "translate-x-7" : "translate-x-0"
-              }`} />
-            </button>
-          </div>
-        </div>
       </div>
     </div>
 
