@@ -136,7 +136,7 @@ export async function fetchPageAttributes() {
   return data.data;
 }
 
-// PAGE OWNER: order actions — approve / delete / mark-payment-correction
+// PAGE OWNER: order actions — approve / cancel / mark-payment-correction
 export async function approveOrder(orderId) {
   const res = await fetch(`${BASE}/api/page/orders/${orderId}/approve`, {
     method: "POST", headers: _pageAuthHeaders(),
@@ -146,13 +146,34 @@ export async function approveOrder(orderId) {
   return data.data;
 }
 
-export async function deleteOrder(orderId) {
-  const res = await fetch(`${BASE}/api/page/orders/${orderId}`, {
-    method: "DELETE", headers: _pageAuthHeaders(),
-  });
+// Cancel a part that is not approved yet: its stock goes back; it moves to the sheet at the daily export.
+export async function cancelOrder(orderId) {
+  const res = await authedFetch(`${BASE}/api/page/orders/${orderId}/cancel`, { method: "POST" }, "page");
+  return _pageJson(res, "Cancel failed.");
+}
+
+// PAGE OWNER: Google Sheet for order records (connect, open, fetch unconfirmed orders and preorders back)
+export async function fetchOrderSheet() {
+  const res = await authedFetch(`${BASE}/api/page/google`, {}, "page");
+  return _pageJson(res, "Could not load the Google Sheet status.");
+}
+
+export async function getOrderSheetConnectUrl() {
+  const res = await authedFetch(`${BASE}/api/page/google/connect`, {}, "page");
+  return (await _pageJson(res, "Could not start the Google connection.")).url;
+}
+
+export async function disconnectOrderSheet() {
+  const res = await authedFetch(`${BASE}/api/page/google`, { method: "DELETE" }, "page");
+  return _pageJson(res, "Could not disconnect Google Sheet.");
+}
+
+export async function fetchOrdersFromSheet() {
+  const res = await authedFetch(`${BASE}/api/page/orders/fetch-from-sheet`, { method: "POST" }, "page");
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Delete failed.");
-  return data.data;
+  if (!res.ok || !data.success) throw new Error(data.message || "Could not fetch from your Google Sheet.");
+  return { ...data.data, message: data.message };
 }
 
 // Owner clicks "Wrong Payment Data". Returns { meta_window_closed: true }

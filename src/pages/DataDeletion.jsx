@@ -35,7 +35,7 @@ function buildSections(company) {
       body: [
         <>Sign in to {APP_NAME}, open <strong>Privacy &amp; data</strong> and choose <strong>Request account deletion</strong>. We review requests, usually within 2 business days and always within 30 days. Once approved, the same screen shows <strong>Delete my account and all data</strong>: enter your password and type your Page name to confirm. The approval is valid for 7 days, the deletion then happens immediately and cannot be undone.</>,
         <>If you cannot sign in, {contact} with the name of your Page instead. We delete it within 30 days and confirm it to you.</>,
-        "This deletes everything we hold for the Page: the Page connection, your products, your business profile and settings, subscription records, orders, saved customer details, and the conversation and checkout records stored for the Page. A paid period that is still running is lost and not refunded.",
+        "This deletes everything we hold for the Page: the Page connection, your products, your business profile and settings, subscription records, orders, and the conversation and checkout records stored for the Page. Order records already saved to your own Google Sheet stay in your Google account. A paid period that is still running is lost and not refunded.",
       ],
     },
     {
@@ -47,7 +47,7 @@ function buildSections(company) {
     {
       title: "5. Data deleted automatically",
       body: [
-        `Even without a request, the last few messages of a conversation are kept in memory only (never in a database or on disk) for at most ${MESSAGE_MEMORY_HOURS} hours after the last message so the assistant can follow the conversation, and order records are deleted 24 hours after the order is placed. This is described in our Privacy Policy.`,
+        `Even without a request, the last few messages of a conversation are kept in memory only (never in a database or on disk) for at most ${MESSAGE_MEMORY_HOURS} hours after the last message so the assistant can follow the conversation, and orders leave the system at the daily order export: they are saved to the Page owner's own Google Sheet when one is connected, otherwise deleted after a few days. This is described in our Privacy Policy.`,
       ],
     },
   ];

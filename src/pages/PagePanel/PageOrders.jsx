@@ -1,15 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import Layout from "../../components/Layout";
 import { usePageAuthGuard } from "../../hooks/useAuthGuard";
 import {
   fetchAllOrders,
   approveOrder,
-  deleteOrder,
+  cancelOrder,
   markPaymentCorrection,
   flagCustomer,
 } from "../../api";
 import FlagCustomerModal from "../../components/FlagCustomerModal";
+import { useOrderSheet } from "../../hooks/useOrderSheet";
+import OrderSheetBar from "./OrderSheetBar";
 import { ConfirmActionModal, OrderCard, OrderDetail, TABS, inTab, matchesSearch, useIsDesktop } from "./PageOrdersParts";
 
 // An order (group) is in a tab when any of its sections has that status — the
@@ -25,12 +28,39 @@ export default function PageOrders() {
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [disconnectAsk, setDisconnectAsk] = useState(false);
   const [wrongPaymentTarget, setWrongPaymentTarget] = useState(null);
   const [flagTarget, setFlagTarget] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [banner, setBanner] = useState(null);
   const isDesktop = useIsDesktop();
+  const sheet = useOrderSheet();
+  const [params, setParams] = useSearchParams();
+
+  // Back from Google's consent screen: say how it went, then clean the address bar.
+  const googleResult = params.get("google");
+  useEffect(() => {
+    if (!googleResult) return;
+    setBanner(googleResult === "connected"
+      ? { type: "success", text: "Google Sheet connected. Your orders move to it every day at the export time." }
+      : { type: "error", text: "Google Sheet was not connected. Please try again and allow access to Google Sheets." });
+    setParams({}, { replace: true });
+  }, [googleResult, setParams]);
+
+  async function onFetchFromSheet() {
+    try {
+      const r = await sheet.fetchBack();
+      setBanner({ type: r.orders ? "success" : "warn", text: r.message });
+    } catch (e) {
+      setBanner({ type: "error", text: e.message });
+    }
+  }
+
+  async function onDisconnectSheet() {
+    await sheet.disconnect();
+    setBanner({ type: "success", text: "Google Sheet disconnected. The spreadsheet stays in your Google Drive." });
+  }
 
   const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ["page-orders", "all"],
@@ -78,7 +108,7 @@ export default function PageOrders() {
         type: res.notified ? "success" : "warn",
         text: res.notified
           ? "Order approved — customer notified."
-          : "Order approved, but Meta window is closed so no automated message was sent.",
+          : "Order approved. The Messenger window is closed, so the customer was not messaged.",
       });
       qc.invalidateQueries({ queryKey: ["page-orders"] });
     } catch (e) {
@@ -88,9 +118,14 @@ export default function PageOrders() {
     }
   }
 
-  async function onDeleteConfirmed(secId) {
-    await deleteOrder(secId);
-    setBanner({ type: "success", text: "Order section deleted." });
+  async function onCancelConfirmed(secId) {
+    const res = await cancelOrder(secId);
+    setBanner({
+      type: res.notified ? "success" : "warn",
+      text: res.notified
+        ? "Order cancelled — customer notified. Its stock went back."
+        : "Order cancelled and its stock went back. The Messenger window is closed, so the customer was not messaged.",
+    });
     qc.invalidateQueries({ queryKey: ["page-orders"] });
   }
 
@@ -119,7 +154,7 @@ export default function PageOrders() {
     busyId,
     onBack: () => setMobileOpen(false),
     onApprove,
-    onDelete: (sec) => setDeleteTarget({ group: shown, section: sec }),
+    onCancel: (sec) => setCancelTarget({ group: shown, section: sec }),
     onWrongPayment: () => setWrongPaymentTarget(shown),
     onFlag: () => setFlagTarget(shown),
   };
@@ -131,7 +166,7 @@ export default function PageOrders() {
           <div>
             <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Orders</h1>
             <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Confirm orders within 24 hours. Unconfirmed orders are deleted automatically after 24 hours.
+              Approve or cancel orders while Messenger still lets you reply (24 hours). Every order moves to your Google Sheet at the daily export.
             </p>
           </div>
           <button
@@ -145,6 +180,9 @@ export default function PageOrders() {
             <span className="hidden sm:inline">Refresh</span>
           </button>
         </div>
+
+        <OrderSheetBar sheet={sheet.sheet} busy={sheet.busy} onConnect={() => sheet.connect().catch((e) => setBanner({ type: "error", text: e.message }))}
+          onDisconnect={() => setDisconnectAsk(true)} onFetch={onFetchFromSheet} />
 
         {banner && (
           <div
@@ -235,14 +273,24 @@ export default function PageOrders() {
         </div>
       )}
 
-      {deleteTarget && (
+      {cancelTarget && (
         <ConfirmActionModal
-          title="Delete this part of the order?"
-          description={`The ${deleteTarget.section.section === "preorder" ? "pre-order" : "ready-to-ship"} part of order ${deleteTarget.group.order_code || String(deleteTarget.group.id).slice(0, 8)} will be permanently removed. If it's the only part left, the whole order is deleted.`}
-          confirmLabel="Delete"
+          title="Cancel this part of the order?"
+          description={`The ${cancelTarget.section.section === "preorder" ? "pre-order" : "ready-to-ship"} part of order ${cancelTarget.group.order_code || String(cancelTarget.group.id).slice(0, 8)} is cancelled and its stock goes back. The customer is told if Messenger still allows it. It moves to the Cancelled tab of your Google Sheet at the daily export.`}
+          confirmLabel="Cancel order"
           tone="danger"
-          onClose={() => setDeleteTarget(null)}
-          onConfirm={() => onDeleteConfirmed(deleteTarget.section.id)}
+          onClose={() => setCancelTarget(null)}
+          onConfirm={() => onCancelConfirmed(cancelTarget.section.id)}
+        />
+      )}
+      {disconnectAsk && (
+        <ConfirmActionModal
+          title="Disconnect Google Sheet?"
+          description="Orders stop moving to your sheet. The spreadsheet stays in your Google Drive. Without a sheet, orders are deleted after a few days."
+          confirmLabel="Disconnect"
+          tone="danger"
+          onClose={() => setDisconnectAsk(false)}
+          onConfirm={onDisconnectSheet}
         />
       )}
       <FlagCustomerModal
