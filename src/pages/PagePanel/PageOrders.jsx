@@ -30,6 +30,7 @@ export default function PageOrders() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [disconnectAsk, setDisconnectAsk] = useState(false);
+  const [clearAsk, setClearAsk] = useState(false);
   const [wrongPaymentTarget, setWrongPaymentTarget] = useState(null);
   const [flagTarget, setFlagTarget] = useState(null);
   const [busyId, setBusyId] = useState(null);
@@ -51,7 +52,17 @@ export default function PageOrders() {
   async function onFetchFromSheet() {
     try {
       const r = await sheet.fetchBack();
-      setBanner({ type: r.orders ? "success" : "warn", text: r.message });
+      const problem = r.removed_products?.length || r.skipped_rows;
+      setBanner({ type: r.orders && !problem ? "success" : "warn", text: r.message });
+    } catch (e) {
+      setBanner({ type: "error", text: e.message });
+    }
+  }
+
+  async function onClearConfirmed() {
+    try {
+      const r = await sheet.clearConfirmed();
+      setBanner({ type: "success", text: r.message });
     } catch (e) {
       setBanner({ type: "error", text: e.message });
     }
@@ -182,7 +193,7 @@ export default function PageOrders() {
         </div>
 
         <OrderSheetBar sheet={sheet.sheet} busy={sheet.busy} onConnect={() => sheet.connect().catch((e) => setBanner({ type: "error", text: e.message }))}
-          onDisconnect={() => setDisconnectAsk(true)} onFetch={onFetchFromSheet} />
+          onDisconnect={() => setDisconnectAsk(true)} onFetch={onFetchFromSheet} onClear={() => setClearAsk(true)} />
 
         {banner && (
           <div
@@ -281,6 +292,16 @@ export default function PageOrders() {
           tone="danger"
           onClose={() => setCancelTarget(null)}
           onConfirm={() => onCancelConfirmed(cancelTarget.section.id)}
+        />
+      )}
+      {clearAsk && (
+        <ConfirmActionModal
+          title="Clear confirmed orders from your sheet?"
+          description="Every row in the Confirmed tab of your Google Sheet is removed. Unconfirmed, Preorders and Cancelled stay. This cannot be undone here (Google Sheets keeps a version history)."
+          confirmLabel="Clear confirmed"
+          tone="danger"
+          onClose={() => setClearAsk(false)}
+          onConfirm={onClearConfirmed}
         />
       )}
       {disconnectAsk && (
