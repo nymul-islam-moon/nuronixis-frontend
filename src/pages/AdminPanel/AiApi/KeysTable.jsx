@@ -7,7 +7,7 @@ export default function KeysTable({ d }) {
       {d.loading ? <div className="py-10 text-center text-sm text-slate-400">Loading…</div>
         : d.keys.length === 0 ? (
           <div className="py-10 text-center text-sm text-slate-400" data-testid="no-ai-keys">
-            No AI API key yet. Add the OpenAI key, press Check, then choose it as Active. Until then the bot cannot use AI.
+            No AI API key yet. Add the OpenAI key, press Check, then turn it on. Until then the bot cannot use AI.
           </div>
         ) : (
           <div className="overflow-x-auto">
