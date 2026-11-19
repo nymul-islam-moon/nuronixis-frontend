@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import Avatar from "./Avatar";
 import { WRITERS, clock } from "./messageParts";
-import RulesPanel, { RuleChips } from "./RulesPanel";
+import RulesPanel from "./RulesPanel";
 
 // Under the page's last message: Sending… / Sent, as in Messenger. "Sent" means Meta accepted it.
 function Status({ status, onRetry, onDiscard }) {
@@ -38,8 +38,8 @@ function Bubble({ m, customer, status, onRetry, onDiscard }) {
 const DELETE_WARNING = "Delete everything about this customer? Their messages, cart and rules are removed; their orders "
   + "are kept. Their next message starts as a new customer.";
 
-// Right side: the open chat. Top bar: the customer and the rules that are on (each with a switch). Below: the
-// rules panel and the messages with the reply box.
+// Right side: the open chat. Top bar: the customer and Delete. Below: the rules panel (beside the messages on wide
+// screens, folded above them on small ones) and the messages with the reply box.
 export default function ChatPane({ d }) {
   const { selected, setSelected, chat, chatGone, chatLoading, draft, setDraft,
     error, sendReply, outbox, retry, discard, setRule, ruleBusy, deleteChat } = d;
@@ -71,21 +71,21 @@ export default function ChatPane({ d }) {
           <div className="truncate text-sm font-extrabold text-slate-900 dark:text-white">{chat.label}</div>
           <div className="text-[11px] text-slate-400">Disappears at {clock(chat.expires_at)} (24 hours after their last message)</div>
         </div>
-        <RuleChips rules={chat.rules} setRule={setRule} busy={ruleBusy} />
         <button onClick={() => window.confirm(DELETE_WARNING) && deleteChat()} data-testid="delete-chat"
           className="rounded-lg px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10">Delete</button>
       </div>
 
       <div className="flex min-h-0 flex-1">
-      <aside className="hidden w-72 shrink-0 overflow-y-auto border-r border-slate-100 p-3 xl:block dark:border-slate-800">
+      <aside className="hidden w-64 shrink-0 overflow-y-auto border-r border-slate-100 p-4 xl:block dark:border-slate-800">
+        <h2 className="mb-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Rules</h2>
         <RulesPanel rules={chat.rules} setRule={setRule} busy={ruleBusy} />
       </aside>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <details className="border-b border-slate-100 px-4 py-2 xl:hidden dark:border-slate-800" data-testid="rules-toggle">
         <summary className="cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
-          Rules for this customer ({(chat.rules || []).filter((r) => r.on).length} on)
+          Rules · {(chat.rules || []).filter((r) => r.on).map((r) => r.title).join(", ") || "none on"}
         </summary>
-        <div className="pt-2"><RulesPanel rules={chat.rules} setRule={setRule} busy={ruleBusy} /></div>
+        <div className="pt-3"><RulesPanel rules={chat.rules} setRule={setRule} busy={ruleBusy} /></div>
       </details>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
