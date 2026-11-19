@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
-import { PAUSE_OPTIONS } from "../../../hooks/useInbox";
 import Avatar from "./Avatar";
-import { WRITERS, clock, pauseLabel } from "./messageParts";
+import { WRITERS, clock } from "./messageParts";
+import RulesPanel, { RuleChips } from "./RulesPanel";
 
 // Under the page's last message: Sending… / Sent, as in Messenger. "Sent" means Meta accepted it.
 function Status({ status, onRetry, onDiscard }) {
@@ -35,10 +35,14 @@ function Bubble({ m, customer, status, onRetry, onDiscard }) {
   );
 }
 
-// Right side: the open chat, the pause control and the reply box.
+const DELETE_WARNING = "Delete everything about this customer? Their messages, cart and rules are removed; their orders "
+  + "are kept. Their next message starts as a new customer.";
+
+// Right side: the open chat. Top bar: the customer and the rules that are on (each with a switch). Below: the
+// rules panel and the messages with the reply box.
 export default function ChatPane({ d }) {
-  const { selected, setSelected, chat, chatGone, chatLoading, draft, setDraft, pauseMinutes, setPauseMinutes,
-    error, sendReply, outbox, retry, discard, pauseBot, resumeBot, deleteChat } = d;
+  const { selected, setSelected, chat, chatGone, chatLoading, draft, setDraft,
+    error, sendReply, outbox, retry, discard, setRule, ruleBusy, deleteChat } = d;
   const end = useRef(null);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [chat?.messages?.length, outbox.length, selected]);
 
@@ -67,22 +71,22 @@ export default function ChatPane({ d }) {
           <div className="truncate text-sm font-extrabold text-slate-900 dark:text-white">{chat.label}</div>
           <div className="text-[11px] text-slate-400">Disappears at {clock(chat.expires_at)} (24 hours after their last message)</div>
         </div>
-        <select
-          value={pauseMinutes} onChange={(e) => setPauseMinutes(Number(e.target.value))} data-testid="pause-minutes"
-          className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-        >
-          {PAUSE_OPTIONS.map((m) => <option key={m} value={m}>{pauseLabel(m)}</option>)}
-        </select>
-        <button onClick={pauseBot} data-testid="pause-bot" className="rounded-lg bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900 dark:bg-amber-500/20 dark:text-amber-200">Pause bot</button>
-        <button onClick={deleteChat} data-testid="delete-chat" className="rounded-lg px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10">Delete</button>
+        <RuleChips rules={chat.rules} setRule={setRule} busy={ruleBusy} />
+        <button onClick={() => window.confirm(DELETE_WARNING) && deleteChat()} data-testid="delete-chat"
+          className="rounded-lg px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10">Delete</button>
       </div>
 
-      {chat.silenced_until && (
-        <div className="flex items-center justify-between gap-3 bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-200" data-testid="paused-banner">
-          <span>The bot is not answering this customer until {clock(chat.silenced_until)}.</span>
-          <button onClick={resumeBot} data-testid="resume-bot" className="rounded-lg bg-amber-200 px-3 py-1 font-bold dark:bg-amber-500/30">Resume bot</button>
-        </div>
-      )}
+      <div className="flex min-h-0 flex-1">
+      <aside className="hidden w-72 shrink-0 overflow-y-auto border-r border-slate-100 p-3 xl:block dark:border-slate-800">
+        <RulesPanel rules={chat.rules} setRule={setRule} busy={ruleBusy} />
+      </aside>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <details className="border-b border-slate-100 px-4 py-2 xl:hidden dark:border-slate-800" data-testid="rules-toggle">
+        <summary className="cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+          Rules for this customer ({(chat.rules || []).filter((r) => r.on).length} on)
+        </summary>
+        <div className="pt-2"><RulesPanel rules={chat.rules} setRule={setRule} busy={ruleBusy} /></div>
+      </details>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {chat.messages.map((m, i) => (
@@ -105,6 +109,8 @@ export default function ChatPane({ d }) {
         <button type="submit" disabled={!draft.trim()} data-testid="reply-send"
           className="rounded-xl bg-brand-500 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Send</button>
       </form>
+      </div>
+      </div>
     </div>
   );
 }

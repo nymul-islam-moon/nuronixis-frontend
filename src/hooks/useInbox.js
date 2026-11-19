@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { deleteInboxChat, fetchInbox, fetchInboxChat, markInboxSeen, pauseInboxBot, resumeInboxBot, sendInboxReply, sendInboxTyping } from "../api";
+import { deleteInboxChat, fetchInbox, fetchInboxChat, markInboxSeen, sendInboxReply, sendInboxTyping, setInboxRule } from "../api";
 
-export const PAUSE_OPTIONS = [15, 30, 60, 120];           // minutes; 30 is the default
 const REFRESH_MS = 3000;
 const TYPING_EVERY_MS = 4000;    // Messenger keeps "typing…" up for about 20 s; one signal every few seconds is enough
 const TYPING_IDLE_MS = 3000;     // no key for this long: the owner stopped typing
@@ -14,7 +13,6 @@ export function useInbox() {
   const qc = useQueryClient();
   const [selected, setSelected] = useState(null);          // the open customer's psid
   const [draft, setDraftState] = useState("");
-  const [pauseMinutes, setPauseMinutes] = useState(30);
   const [error, setError] = useState("");
   const [outbox, setOutbox] = useState([]);                 // messages on their way: { id, psid, text, at, status }
 
@@ -88,8 +86,7 @@ export function useInbox() {
     deliver(item);
   };
 
-  const pause = run(() => pauseInboxBot(selected, pauseMinutes));
-  const resume = run(() => resumeInboxBot(selected));
+  const rule = run(({ key, on }) => setInboxRule(selected, key, on));
   const remove = run(() => deleteInboxChat(selected), () => setSelected(null));
 
   return {
@@ -100,13 +97,13 @@ export function useInbox() {
     chat: chatQ.data || null,
     chatGone: !!selected && chatQ.isError,               // the 24 hours passed: the customer is gone
     chatLoading: !!selected && chatQ.isLoading,
-    draft, setDraft, pauseMinutes, setPauseMinutes, error,
+    draft, setDraft, error,
     outbox: outbox.filter((x) => x.psid === selected),
     sendReply,
     retry: (item) => deliver(item),
     discard: (item) => setOutbox((o) => o.filter((x) => x.id !== item.id)),
-    pauseBot: () => pause.mutate(),
-    resumeBot: () => resume.mutate(),
+    setRule: (key, on) => rule.mutate({ key, on }),
+    ruleBusy: rule.isPending,
     deleteChat: () => remove.mutate(),
   };
 }
