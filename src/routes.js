@@ -47,7 +47,6 @@ export const OLD_ROUTES = [
   ["/page/orders", "/shop/orders"],
   ["/page/messages", "/shop/messages"],
   ["/page/waiting", "/shop/waiting"],
-  ["/page/flagged", "/shop/flagged"],
   ["/page/privacy-data", "/shop/privacy"],
   ["/page/subscription", "/shop/plan"],
   ["/page/notifications", "/shop/notifications"],

@@ -1,5 +1,6 @@
 import Avatar from "./Avatar";
 import { clock } from "./messageParts";
+import { RULE_STYLE } from "./RulesPanel";
 
 // Left side: the customers who wrote in the last 24 hours, newest message first.
 export default function CustomerList({ d }) {
@@ -35,11 +36,12 @@ export default function CustomerList({ d }) {
             </div>
             <div className="mt-0.5 flex items-center gap-2">
               <span className="truncate text-xs text-slate-500 dark:text-slate-400">{c.last_message}</span>
-              {c.silenced_until && (
-                <span className="ml-auto shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-                  Bot paused
+              {(c.rules_on || []).map((k) => (
+                <span key={k} data-testid={`badge-${k}`}
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold first-of-type:ml-auto ${RULE_STYLE[k]?.chip || ""}`}>
+                  {RULE_STYLE[k]?.short || k}
                 </span>
-              )}
+              ))}
             </div>
             </div>
           </button>
