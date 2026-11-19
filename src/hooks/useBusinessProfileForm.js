@@ -29,6 +29,7 @@ export function useBusinessProfileForm(isRequired) {
     backorder_enabled: false,
     backorder_extra_days: 7,
     business_types: [],
+    main_products: "",
     address_field_config: DEFAULT_ADDRESS_FIELD_CONFIG,
     terms_accepted: false,
   });
@@ -62,6 +63,7 @@ export function useBusinessProfileForm(isRequired) {
           backorder_enabled: !!d.backorder_enabled,
           backorder_extra_days: d.backorder_extra_days ?? 7,
           business_types: d.business_types || [],
+          main_products: d.main_products || "",
           address_field_config: mergeAddressConfig(d.address_field_config),
           terms_accepted: !!d.terms_accepted,
         });
@@ -217,6 +219,7 @@ export function useBusinessProfileForm(isRequired) {
         backorder_extra_days:
           formData.backorder_extra_days === "" ? 0 : parseInt(formData.backorder_extra_days),
         business_types: formData.business_types,
+        main_products: formData.main_products.trim(),
         address_field_config: formData.address_field_config,
         terms_accepted: !!formData.terms_accepted,
       });
