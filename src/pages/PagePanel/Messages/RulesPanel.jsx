@@ -1,15 +1,22 @@
-// The three rules the system can put on a customer, each with an on/off switch:
+// The three rules the system can put on a customer, each with one on/off switch:
 //   slow     Slow replies — the bot answers later (15 min, then x3 each step); on by itself for noisy customers
 //   stop     Stop replies — the bot is silent 10 minutes after your last message to this customer
 //   waiting  Waiting for you — the bot could not help and holds until you reply (can only be turned off)
 
 export const RULE_STYLE = {
-  slow:    { short: "Slow replies", chip: "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200" },
-  stop:    { short: "Stopped",      chip: "bg-sky-100 text-sky-900 dark:bg-sky-500/20 dark:text-sky-200" },
-  waiting: { short: "Waiting",      chip: "bg-rose-100 text-rose-900 dark:bg-rose-500/20 dark:text-rose-200" },
+  slow:    { short: "Slow replies", dot: "bg-amber-500", chip: "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200" },
+  stop:    { short: "Stopped",      dot: "bg-sky-500",   chip: "bg-sky-100 text-sky-900 dark:bg-sky-500/20 dark:text-sky-200" },
+  waiting: { short: "Waiting",      dot: "bg-rose-500",  chip: "bg-rose-100 text-rose-900 dark:bg-rose-500/20 dark:text-rose-200" },
 };
 
-const time = (iso) => (iso ? new Date(iso).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
+// What each rule does, in one line (shown while it is off).
+const WHAT = {
+  slow: "Answers a noisy customer later: 15 min, then ×3 each step.",
+  stop: "Keeps the bot quiet for 10 min after your message.",
+  waiting: "Starts by itself when the bot cannot help; ends when you reply.",
+};
+
+const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
 
 export const delayLabel = (minutes) => {
   if (!minutes) return "";
@@ -17,6 +24,13 @@ export const delayLabel = (minutes) => {
   const m = minutes % 60;
   return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
 };
+
+function statusLine(rule) {
+  if (!rule.on) return WHAT[rule.key];
+  if (rule.key === "slow") return `Replies after ${delayLabel(rule.delay_minutes)} · step ${rule.step} of 5`;
+  if (rule.key === "stop") return `Bot quiet until ${hhmm(rule.until)}`;
+  return `Bot holds until you reply (at most until ${hhmm(rule.until)})`;
+}
 
 function Switch({ on, disabled, onChange, label, testId }) {
   return (
@@ -30,49 +44,27 @@ function Switch({ on, disabled, onChange, label, testId }) {
   );
 }
 
-function status(rule) {
-  if (!rule.on) return "Off";
-  if (rule.key === "slow") return `Step ${rule.step} · answers after ${delayLabel(rule.delay_minutes)}`;
-  if (rule.until) return `On until ${time(rule.until)}`;
-  return "On";
-}
-
-// Top bar, next to the customer's name: one chip per rule that is on, with its switch.
-export function RuleChips({ rules = [], setRule, busy }) {
-  const on = rules.filter((r) => r.on);
-  if (!on.length) return null;
-  return (
-    <div className="flex flex-wrap items-center gap-1.5" data-testid="rule-chips">
-      {on.map((r) => (
-        <span key={r.key} className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-[11px] font-bold ${RULE_STYLE[r.key].chip}`}
-          data-testid={`rule-chip-${r.key}`}>
-          {RULE_STYLE[r.key].short}
-          <Switch on label={`Turn ${r.title} off`} disabled={busy} onChange={() => setRule(r.key, false)} testId={`chip-switch-${r.key}`} />
-        </span>
-      ))}
-    </div>
-  );
-}
-
-// The rules panel: all three rules, why they are on, and a switch for each.
+// The rules panel: one row per rule — name and switch, then one short line (what it does, or how it is on and why).
 export default function RulesPanel({ rules = [], setRule, busy }) {
   return (
-    <div className="space-y-2" data-testid="rules-panel">
-      <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Rules for this customer</h2>
+    <ul className="divide-y divide-slate-100 dark:divide-slate-800" data-testid="rules-panel">
       {rules.map((r) => (
-        <div key={r.key} data-testid={`rule-${r.key}`}
-          className={`rounded-2xl border p-3 ${r.on ? "border-brand-200 bg-brand-50/50 dark:border-brand-500/30 dark:bg-brand-500/5" : "border-slate-200 dark:border-slate-800"}`}>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-slate-900 dark:text-white">{r.title}</span>
-            <Switch on={r.on} label={`${r.title} ${r.on ? "off" : "on"}`}
+        <li key={r.key} className="py-3 first:pt-0 last:pb-0" data-testid={`rule-${r.key}`}>
+          <div className="flex items-center gap-2">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${r.on ? RULE_STYLE[r.key].dot : "bg-slate-300 dark:bg-slate-600"}`} />
+            <span className={`flex-1 text-sm font-bold ${r.on ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
+              {r.title}
+            </span>
+            <Switch on={r.on} label={`Turn ${r.title} ${r.on ? "off" : "on"}`}
               disabled={busy || (r.key === "waiting" && !r.on)}
               onChange={(next) => setRule(r.key, next)} testId={`rule-switch-${r.key}`} />
           </div>
-          <p className={`mt-1 text-[11px] font-semibold ${r.on ? "text-brand-700 dark:text-brand-300" : "text-slate-400"}`}>{status(r)}</p>
-          {r.on && r.reason && <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-300">Why: {r.reason}</p>}
-          <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">{r.detail}</p>
-        </div>
+          <p className={`mt-1 pl-4 text-[11px] leading-snug ${r.on ? "font-semibold text-slate-700 dark:text-slate-200" : "text-slate-400"}`}>
+            {statusLine(r)}
+          </p>
+          {r.on && r.reason && <p className="mt-0.5 pl-4 text-[11px] leading-snug text-slate-500 dark:text-slate-400">Why: {r.reason}</p>}
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
