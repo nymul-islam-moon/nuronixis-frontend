@@ -10,7 +10,7 @@ export default function Layout({ children }) {
   useMobileTables();
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-gray-900">
+    <div className="flex h-dvh overflow-hidden bg-gray-50 dark:bg-gray-900">
       <Sidebar sidebarToggle={sidebarToggle} setSidebarToggle={setSidebarToggle} />
 
       <div className="relative flex flex-1 flex-col overflow-y-auto overflow-x-hidden">

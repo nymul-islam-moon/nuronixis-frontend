@@ -43,7 +43,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
 
       <aside
         className={[
-          "sidebar fixed left-0 top-0 z-[100001] flex h-screen w-[290px] max-w-[85vw] flex-col overflow-y-hidden lg:z-[9998] lg:max-w-none",
+          "sidebar fixed left-0 top-0 z-[100001] flex h-dvh w-[290px] max-w-[85vw] flex-col overflow-y-hidden lg:z-[9998] lg:max-w-none",
           "border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900",
           "transition-all duration-300 ease-in-out",
           "lg:static lg:translate-x-0",
@@ -82,8 +82,8 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
         </div>
 
         {/* ── Nav ── */}
-        <div className="flex flex-col overflow-y-auto no-scrollbar duration-300 ease-linear">
-          <nav className="px-4 py-4">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain no-scrollbar duration-300 ease-linear">
+          <nav className="px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
 
             {/* Manager account: its own short menu */}
             {isManager && (
