@@ -71,8 +71,16 @@ export default function ChatPane({ d }) {
           <div className="truncate text-sm font-extrabold text-slate-900 dark:text-white">{chat.label}</div>
           <div className="text-[11px] text-slate-400">Disappears at {clock(chat.expires_at)} (24 hours after their last message)</div>
         </div>
-        <button onClick={() => window.confirm(DELETE_WARNING) && deleteChat()} data-testid="delete-chat"
-          className="rounded-lg px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10">Delete</button>
+        <div className="group relative">
+          <button onClick={() => window.confirm(DELETE_WARNING) && deleteChat()} data-testid="delete-chat"
+            aria-describedby="delete-note"
+            className="rounded-lg px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10">Delete</button>
+          <div id="delete-note" role="tooltip" data-testid="delete-note"
+            className="pointer-events-none invisible absolute right-0 top-full z-20 mt-2 w-64 rounded-xl bg-slate-900 px-3 py-2 text-[11px] leading-snug text-white opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 dark:bg-slate-700">
+            <span className="font-bold">Start fresh with this customer.</span> Deletes the conversation and resets all
+            rules. Their next message is treated as a new customer. Orders are kept.
+          </div>
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-1">
