@@ -13,7 +13,7 @@ export default function Messages() {
   const d = useInbox();
   return (
     <Layout>
-      <div className={`${card} grid h-[calc(100vh-7rem)] min-h-[480px] overflow-hidden md:h-[calc(100vh-8rem)] 2xl:h-[calc(100vh-10rem)] lg:grid-cols-[340px_1fr]`}>
+      <div className={`${card} grid h-[calc(100dvh-7rem)] min-h-[480px] overflow-hidden md:h-[calc(100dvh-8rem)] 2xl:h-[calc(100dvh-10rem)] lg:grid-cols-[340px_1fr]`}>
         <div className={`${d.selected ? "hidden lg:block" : ""} min-h-0 border-slate-100 lg:border-r dark:border-slate-800`}>
           <CustomerList d={d} />
         </div>
