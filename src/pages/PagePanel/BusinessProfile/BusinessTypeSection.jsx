@@ -1,5 +1,5 @@
 export default function BusinessTypeSection({ form }) {
-  const { businessTypeOptions, formData, toggleBusinessType } = form;
+  const { businessTypeOptions, formData, toggleBusinessType, handleInputChange } = form;
   return (
     <>
     {/* Section: Business Type */}
@@ -58,6 +58,25 @@ export default function BusinessTypeSection({ form }) {
             {formData.business_types.length} category{formData.business_types.length !== 1 ? "ies" : ""} selected
           </div>
         )}
+        <div className="mt-6">
+          <label htmlFor="main_products" className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
+            What do you mainly sell? <span className="normal-case font-medium text-slate-400">(optional)</span>
+          </label>
+          <input
+            id="main_products"
+            type="text"
+            autoComplete="off"
+            name="main_products"
+            maxLength={300}
+            value={formData.main_products}
+            onChange={handleInputChange}
+            placeholder="e.g., tea, rice and cooking oil, cleaning products"
+            className="w-full rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all"
+          />
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            In your own words. Helps the assistant understand what customers ask for.
+          </p>
+        </div>
       </div>
     </div>
 
