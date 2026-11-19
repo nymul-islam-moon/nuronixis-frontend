@@ -9,5 +9,3 @@ export const WRITERS = {
 // Times come from the server as seconds since 1970.
 export const clock = (seconds) =>
   seconds ? new Date(seconds * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-
-export const pauseLabel = (minutes) => (minutes >= 60 ? `${minutes / 60} hour${minutes > 60 ? "s" : ""}` : `${minutes} minutes`);

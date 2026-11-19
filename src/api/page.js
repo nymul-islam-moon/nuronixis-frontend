@@ -475,7 +475,7 @@ export const sendInboxReply = (psid, text) =>
 export const sendInboxTyping = (psid, on) =>
   _inbox(`/${encodeURIComponent(psid)}/typing`, { method: "POST", body: JSON.stringify({ on }) });
 export const markInboxSeen = (psid) => _inbox(`/${encodeURIComponent(psid)}/seen`, { method: "POST" });
-export const pauseInboxBot = (psid, minutes) =>
-  _inbox(`/${encodeURIComponent(psid)}/pause`, { method: "POST", body: JSON.stringify({ minutes }) });
-export const resumeInboxBot = (psid) => _inbox(`/${encodeURIComponent(psid)}/resume`, { method: "POST" });
+// The rules on a customer: "slow" (Slow replies), "stop" (Stop replies), "waiting" (Waiting for you, off only).
+export const setInboxRule = (psid, key, on) =>
+  _inbox(`/${encodeURIComponent(psid)}/rules/${key}`, { method: "POST", body: JSON.stringify({ on }) });
 export const deleteInboxChat = (psid) => _inbox(`/${encodeURIComponent(psid)}`, { method: "DELETE" });

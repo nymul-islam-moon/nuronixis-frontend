@@ -8,9 +8,7 @@ import {
   approveOrder,
   cancelOrder,
   markPaymentCorrection,
-  flagCustomer,
 } from "../../api";
-import FlagCustomerModal from "../../components/FlagCustomerModal";
 import { useOrderSheet } from "../../hooks/useOrderSheet";
 import OrderSheetBar from "./OrderSheetBar";
 import { ConfirmActionModal, OrderCard, OrderDetail, TABS, inTab, matchesSearch, useIsDesktop } from "./PageOrdersParts";
@@ -32,7 +30,6 @@ export default function PageOrders() {
   const [disconnectAsk, setDisconnectAsk] = useState(false);
   const [clearAsk, setClearAsk] = useState(false);
   const [wrongPaymentTarget, setWrongPaymentTarget] = useState(null);
-  const [flagTarget, setFlagTarget] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [banner, setBanner] = useState(null);
   const isDesktop = useIsDesktop();
@@ -167,7 +164,6 @@ export default function PageOrders() {
     onApprove,
     onCancel: (sec) => setCancelTarget({ group: shown, section: sec }),
     onWrongPayment: () => setWrongPaymentTarget(shown),
-    onFlag: () => setFlagTarget(shown),
   };
 
   return (
@@ -314,16 +310,6 @@ export default function PageOrders() {
           onConfirm={onDisconnectSheet}
         />
       )}
-      <FlagCustomerModal
-        isOpen={!!flagTarget}
-        customerName={flagTarget?.customer_name}
-        onClose={() => setFlagTarget(null)}
-        onConfirm={async ({ days, note }) => {
-          // Any section of the order identifies the customer; the server copies the details from it.
-          await flagCustomer({ orderId: flagTarget.sections[0].id, days, note });
-          setBanner({ type: "success", text: `Customer flagged for ${days} day${days === 1 ? "" : "s"}. The bot will not reply to them. See Flagged customers.` });
-        }}
-      />
       {wrongPaymentTarget && (
         <ConfirmActionModal
           title="Ask customer to resubmit payment?"
