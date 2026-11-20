@@ -28,7 +28,8 @@ export function useSchedulers() {
   }
 
   return {
-    jobs: jobsQ.data?.items || [], loading: jobsQ.isLoading, loadError: jobsQ.error?.message,
+    jobs: jobsQ.data?.items || [], retention: jobsQ.data?.retention || [],
+    loading: jobsQ.isLoading, loadError: jobsQ.error?.message,
     sheet: sheetQ.data, busy, notice, error, setNotice, setError,
     save: (key, body) => act(`save:${key}`, () => updateScheduler(key, body), () => "Schedule saved."),
     runNow: (key) => act(`run:${key}`, () => runScheduler(key), () => "Started. The result shows here in a minute."),
