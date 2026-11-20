@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useSchedulers } from "../../../hooks/useSchedulers";
-import { Card, Skeleton, btnGhost, btnPrimary, fmtAgo, fmtTime, inputCls } from "./ui";
+import { Card, Skeleton, btnGhost, btnPrimary, fmtAgo, fmtBytes, fmtTime, inputCls } from "./ui";
 
-// Console → System → Schedulers. Each job runs every day at its time (Bangladesh time) with its own settings.
-// Today: the order export (orders → Google Sheets). The Customers sheet is connected here too.
+// Console → System → Schedulers: every schedule of the system.
+//   Scheduled by you   jobs whose daily time and settings the super admin sets (the order export)
+//   Automatic          system jobs with fixed timing: when they run, the last run and Run now
+//   Kept for a limited time   data that is deleted by itself (customer messages: 24 h after the last message)
+// The Customers sheet is connected here too.
 
 const SUMMARY_LABELS = {
   orders_saved: "Orders saved to sheets",
@@ -16,12 +19,94 @@ const SUMMARY_LABELS = {
   failed_pages: "Pages whose sheet failed",
   customers_error: "Customers sheet error",
   error: "Error",
+  customers_cleared: "Customers cleared (cart and session)",
+  webhook_records_deleted: "Webhook records deleted",
+  ended_waits_deleted: "Ended waits deleted",
+  kept_still_active: "Kept (wrote within 24 h)",
+  freed_bytes: "Log space freed (bytes)",
+  warnings: "Warnings",
+  test_lab_logs_removed: "Test Lab logs removed",
+  products: "Products marked failed",
+  jobs: "Jobs marked failed",
 };
+
+function Section({ title, hint, children }) {
+  return (
+    <section className="space-y-3">
+      <div>
+        <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">{title}</h2>
+        {hint && <p className="text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function LastRun({ job }) {
+  return (
+    <p className="text-xs text-slate-500 dark:text-slate-400">
+      Next run: <span className="font-bold text-slate-800 dark:text-slate-200">{fmtTime(job.next_run_at)}</span>
+      {" · "}Last run: <span className="font-bold text-slate-800 dark:text-slate-200">{job.last_run_at ? fmtAgo(job.last_run_at) : "not yet"}</span>
+      {job.last_status && <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${STATUS_TONE[job.last_status] || ""}`}>{job.last_status}</span>}
+    </p>
+  );
+}
+
+// An automatic job: fixed system timing, its last run and Run now.
+function AutoJobCard({ job, d }) {
+  return (
+    <Card
+      title={job.title}
+      subtitle={job.description}
+      action={
+        <button type="button" className={btnGhost} disabled={!!d.busy || job.running} onClick={() => d.runNow(job.key)} data-testid={`run-${job.key}`}>
+          {job.running ? "Running…" : "Run now"}
+        </button>
+      }
+    >
+      <p className="mb-2 text-xs font-bold text-brand-700 dark:text-brand-300" data-testid={`schedule-${job.key}`}>{job.schedule}</p>
+      <LastRun job={job} />
+      <Summary summary={job.last_summary} />
+    </Card>
+  );
+}
+
+// Data deleted by itself after a time limit (no job needed).
+function RetentionList({ items }) {
+  return (
+    <Card title="Kept for a limited time" subtitle="This data is deleted by itself; no job is needed.">
+      <ul className="divide-y divide-slate-100 dark:divide-slate-800" data-testid="retention-list">
+        {items.map((r) => (
+          <li key={r.key} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-slate-900 dark:text-white">{r.title}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{r.detail}</p>
+              {r.key === "customer_messages" && r.conversations != null && (
+                <p className="mt-1 text-xs font-semibold text-slate-700 dark:text-slate-300" data-testid="live-conversations">
+                  {r.conversations} conversation{r.conversations === 1 ? "" : "s"} kept now
+                  {r.next_expiry_at ? ` · next one disappears ${fmtTime(r.next_expiry_at)}` : ""}
+                </p>
+              )}
+            </div>
+            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">{r.rule}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
 
 const STATUS_TONE = {
   ok: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
   partial: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
   failed: "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+};
+
+const show = (k, v) => {
+  if (k === "freed_bytes") return fmtBytes(v);
+  if (Array.isArray(v)) return v.length;
+  if (v && typeof v === "object") return JSON.stringify(v);
+  return String(v);
 };
 
 function Summary({ summary }) {
@@ -32,7 +117,7 @@ function Summary({ summary }) {
       {rows.map(([k, v]) => (
         <div key={k} className="flex justify-between gap-3 border-b border-slate-100 py-1 dark:border-slate-800">
           <dt className="text-slate-500 dark:text-slate-400">{SUMMARY_LABELS[k] || k}</dt>
-          <dd className="font-bold text-slate-800 dark:text-slate-200 break-all text-right">{Array.isArray(v) ? v.length : String(v)}</dd>
+          <dd className="font-bold text-slate-800 dark:text-slate-200 break-all text-right">{show(k, v)}</dd>
         </div>
       ))}
     </dl>
@@ -76,11 +161,7 @@ function JobCard({ job, d }) {
         ))}
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Next run: <span className="font-bold text-slate-800 dark:text-slate-200">{fmtTime(job.next_run_at)}</span>
-          {" · "}Last run: <span className="font-bold text-slate-800 dark:text-slate-200">{job.last_run_at ? fmtAgo(job.last_run_at) : "never"}</span>
-          {job.last_status && <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${STATUS_TONE[job.last_status] || ""}`}>{job.last_status}</span>}
-        </p>
+        <LastRun job={job} />
         <button type="button" className={btnPrimary} disabled={!dirty || !!d.busy} data-testid={`save-${job.key}`}
           onClick={() => d.save(job.key, { daily_time: time, options: Object.fromEntries(Object.entries(opts).map(([k, v]) => [k, Number(v)])) })}>
           {d.busy === `save:${job.key}` ? "Saving…" : "Save"}
@@ -140,8 +221,22 @@ export default function SchedulersTab() {
     <div className="space-y-5">
       {d.notice && <p className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300">{d.notice}</p>}
       {(d.error || d.loadError) && <p className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-800 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300">{d.error || d.loadError}</p>}
-      {d.loading ? <Skeleton rows={4} /> : d.jobs.map((job) => <JobCard key={job.key} job={job} d={d} />)}
-      <CustomersSheetCard d={d} />
+      {d.loading ? <Skeleton rows={4} /> : (
+        <>
+          <Section title="Scheduled by you" hint="You choose the daily time and the settings.">
+            {d.jobs.filter((j) => j.kind !== "auto").map((job) => <JobCard key={job.key} job={job} d={d} />)}
+            <CustomersSheetCard d={d} />
+          </Section>
+          <Section title="Automatic" hint="System jobs with a fixed schedule. Run now starts one at once.">
+            <div className="grid gap-4 xl:grid-cols-2">
+              {d.jobs.filter((j) => j.kind === "auto").map((job) => <AutoJobCard key={job.key} job={job} d={d} />)}
+            </div>
+          </Section>
+          <Section title="Data limits">
+            <RetentionList items={d.retention} />
+          </Section>
+        </>
+      )}
     </div>
   );
 }
