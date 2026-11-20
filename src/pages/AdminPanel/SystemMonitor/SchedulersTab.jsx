@@ -6,7 +6,8 @@ import { Card, Skeleton, btnGhost, btnPrimary, fmtAgo, fmtBytes, fmtTime, inputC
 // Console → System → Schedulers: every schedule of the system.
 //   Scheduled by you   jobs whose daily time and settings the super admin sets (the order export)
 //   Automatic          system jobs with fixed timing: when they run, the last run and Run now
-//   Kept for a limited time   data that is deleted by itself (customer messages: 24 h after the last message)
+//   Redis timers       every timer kept in Redis (each key ends by itself), with live counts, grouped
+//   Data limits        other data deleted by itself after a time limit
 // The Customers sheet is connected here too.
 
 const SUMMARY_LABELS = {
@@ -71,26 +72,58 @@ function AutoJobCard({ job, d }) {
   );
 }
 
-// Data deleted by itself after a time limit (no job needed).
+// One line with the live state of a Redis timer.
+function liveLine(t) {
+  if (t.key === "inbox" && t.conversations != null) {
+    return `${t.conversations} conversation${t.conversations === 1 ? "" : "s"} kept now`
+      + (t.next_end_at ? ` · next one disappears ${fmtTime(t.next_end_at)}` : "");
+  }
+  if (t.keys == null) return null;
+  const n = `${t.keys}${t.capped ? "+" : ""}`;
+  return `Active now: ${n}` + (t.keys && t.next_end_at ? ` · next ends ${fmtTime(t.next_end_at)}` : "");
+}
+
+function LimitRow({ title, detail, rule, live, tag, testId }) {
+  return (
+    <li className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4" data-testid={testId}>
+      <div className="min-w-0">
+        <p className="text-sm font-bold text-slate-900 dark:text-white">
+          {title}
+          {tag && <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 align-middle text-[10px] font-bold text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">{tag}</span>}
+        </p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">{detail}</p>
+        {live && <p className="mt-1 text-xs font-semibold text-slate-700 dark:text-slate-300" data-testid={`${testId}-live`}>{live}</p>}
+      </div>
+      <span className="shrink-0 self-start rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">{rule}</span>
+    </li>
+  );
+}
+
+// Every timer kept in Redis, one card per group.
+function RedisTimers({ items }) {
+  const groups = [...new Set(items.map((t) => t.group))];
+  return (
+    <div className="grid gap-4 xl:grid-cols-2" data-testid="redis-timers">
+      {groups.map((g) => (
+        <Card key={g} title={g}>
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {items.filter((t) => t.group === g).map((t) => (
+              <LimitRow key={t.key} title={t.title} detail={t.detail} rule={t.rule} live={liveLine(t)}
+                tag={t.redis === "Chat memory" ? "Chat memory" : null} testId={`redis-${t.key}`} />
+            ))}
+          </ul>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+// Other data deleted by itself after a time limit (no job needed).
 function RetentionList({ items }) {
   return (
     <Card title="Kept for a limited time" subtitle="This data is deleted by itself; no job is needed.">
       <ul className="divide-y divide-slate-100 dark:divide-slate-800" data-testid="retention-list">
-        {items.map((r) => (
-          <li key={r.key} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-slate-900 dark:text-white">{r.title}</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{r.detail}</p>
-              {r.key === "customer_messages" && r.conversations != null && (
-                <p className="mt-1 text-xs font-semibold text-slate-700 dark:text-slate-300" data-testid="live-conversations">
-                  {r.conversations} conversation{r.conversations === 1 ? "" : "s"} kept now
-                  {r.next_expiry_at ? ` · next one disappears ${fmtTime(r.next_expiry_at)}` : ""}
-                </p>
-              )}
-            </div>
-            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">{r.rule}</span>
-          </li>
-        ))}
+        {items.map((r) => <LimitRow key={r.key} title={r.title} detail={r.detail} rule={r.rule} testId={`retention-${r.key}`} />)}
       </ul>
     </Card>
   );
@@ -231,6 +264,9 @@ export default function SchedulersTab() {
             <div className="grid gap-4 xl:grid-cols-2">
               {d.jobs.filter((j) => j.kind === "auto").map((job) => <AutoJobCard key={job.key} job={job} d={d} />)}
             </div>
+          </Section>
+          <Section title="Redis timers" hint="Everything kept in Redis ends by itself. Counts are live and refresh every 30 seconds.">
+            <RedisTimers items={d.redis} />
           </Section>
           <Section title="Data limits">
             <RetentionList items={d.retention} />
