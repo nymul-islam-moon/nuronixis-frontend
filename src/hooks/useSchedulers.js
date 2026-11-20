@@ -28,7 +28,7 @@ export function useSchedulers() {
   }
 
   return {
-    jobs: jobsQ.data?.items || [], retention: jobsQ.data?.retention || [],
+    jobs: jobsQ.data?.items || [], retention: jobsQ.data?.retention || [], redis: jobsQ.data?.redis || [],
     loading: jobsQ.isLoading, loadError: jobsQ.error?.message,
     sheet: sheetQ.data, busy, notice, error, setNotice, setError,
     save: (key, body) => act(`save:${key}`, () => updateScheduler(key, body), () => "Schedule saved."),
