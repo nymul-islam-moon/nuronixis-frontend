@@ -152,7 +152,7 @@ function GroupRows({ g, d }) {
           ]} />
         </td>
       </tr>
-      {open && g.rows.map((r) => {
+      {open && d.visibleRows(g).map((r) => {
         const held = d.isHeld(r);
         return (
           <tr key={r.id} className={`bg-slate-50/70 dark:bg-slate-800/20 ${held ? "bg-amber-50/40 dark:bg-amber-950/10" : ""}`} data-testid="product-option-row">
@@ -173,6 +173,16 @@ function GroupRows({ g, d }) {
           </tr>
         );
       })}
+      {open && d.visibleRows(g).length < g.rows.length && (
+        <tr className="bg-slate-50/70 dark:bg-slate-800/20" data-testid="product-options-more">
+          <td colSpan={6} className="py-2 pr-6 pl-[4.75rem] text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            Showing {d.visibleRows(g).length} of {g.rows.length} options ·{" "}
+            <button type="button" onClick={() => d.showAllOptions(g.key)} className="font-bold text-brand-600 hover:underline dark:text-brand-400" data-testid="product-options-show-all">
+              Show all options
+            </button>
+          </td>
+        </tr>
+      )}
     </>
   );
 }
