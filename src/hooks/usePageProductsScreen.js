@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { usePageProducts, useDeletePageProduct, useUpdatePageProduct } from "./usePageProducts";
 import { updateProductSelling, fetchMySubscription } from "../api";
 import { PAGE_SIZE } from "../pages/PagePanel/PageProductsParts";
-import { countProducts } from "../utils/productGroups";
+import { countProducts, groupProducts, valueLabel } from "../utils/productGroups";
 import { matchesCode } from "../components/ProductCode";
 
 // Data, filters, dialogs and actions behind the "My Products" screen.
@@ -30,6 +30,8 @@ export function usePageProductsScreen() {
   const [editForm, setEditForm] = useState({ price: "", discount_price: "", stock: "", post_link: "" });
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState(null);
+  const [expanded, setExpanded] = useState(() => new Set());     // products whose options are open
+  const toggleExpanded = (key) => setExpanded((s) => { const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); return n; });
 
   const openEdit = (product) => {
     setEditTarget(product);
@@ -79,10 +81,14 @@ export function usePageProductsScreen() {
     }
   };
 
+  // `product` is one row, or a whole product ({ product_name, rows }) whose rows all change.
   const applySelling = async (product, saleStatus) => {
     try {
-      const result = await updateProductSelling(product.id, saleStatus);
-      const notified = result?.notified_customers ?? 0;
+      let notified = 0;
+      for (const row of product.rows || [product]) {
+        const result = await updateProductSelling(row.id, saleStatus);
+        notified += result?.notified_customers ?? 0;
+      }
       setActionMsg({
         type: "success",
         text: saleStatus === "hold"
@@ -111,15 +117,30 @@ export function usePageProductsScreen() {
   };
 
   const isHeld = (p) => (p.sale_status || "continue") === "hold";
-  const filtered = products.filter((p) => {
-    const q = search.toLowerCase();
-    // a product code works too: P101, 101 or [P101] (as copied from an order or Messenger)
-    const matchesSearch = !q || p.product_name?.toLowerCase().includes(q) || p.category?.toLowerCase().includes(q)
-      || matchesCode(p.code, q);
-    const matchesSelling = sellingFilter === "all" || (sellingFilter === "hold" ? isHeld(p) : !isHeld(p));
-    return matchesSearch && matchesSelling;
-  });
+
+  // One table row per product; its options (variants) open under it. Search, the selling filter, the counts and
+  // the pages all work on products. A search that names an option ("5kg") opens the product at that option.
+  const groups = groupProducts(products);
+  const q = search.trim().toLowerCase();
+  // a product code works too: P101, 101 or [P101] (as copied from an order or Messenger)
+  const rowMatches = (p) => !q || p.product_name?.toLowerCase().includes(q) || p.category?.toLowerCase().includes(q)
+    || valueLabel(p).toLowerCase().includes(q) || matchesCode(p.code, q);
+  const sellingMatches = (p) => sellingFilter === "all" || (sellingFilter === "hold" ? isHeld(p) : !isHeld(p));
+  const filtered = groups.filter((g) => g.rows.some((r) => rowMatches(r) && sellingMatches(r)));
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const isOpen = (g) => expanded.has(g.key)
+    || (!!q && g.hasOptions && !g.name.toLowerCase().includes(q) && !matchesCode(g.code, q) && g.rows.some(rowMatches));
+
+  // A whole product: hold asks first, continue applies directly; delete removes every option of it.
+  const handleGroupSelling = (g, saleStatus) => {
+    const rows = g.rows.filter((r) => (r.sale_status || "continue") !== saleStatus);
+    if (!rows.length) return;
+    const target = { product_name: g.rows.length > 1 ? `${g.name} (all ${g.rows.length} options)` : g.name, rows,
+                     pending_order_qty: rows.reduce((s, r) => s + (r.pending_order_qty || 0), 0) };
+    if (saleStatus === "hold") setHoldTarget(target);
+    else applySelling(target, saleStatus);
+  };
+  const deleteGroup = (g) => setDeleteTarget({ product_name: `${g.name} and all ${g.rows.length} of its options`, rows: g.rows });
 
   // Stat cards count products (a product with all its variants once); `counts` below counts the listed rows.
   const productCounts = {
@@ -128,10 +149,10 @@ export function usePageProductsScreen() {
     hold: countProducts(products, isHeld),
   };
   const counts = {
-    total: products.length,
-    live: products.filter((p) => p.review_status === "live").length,
-    continue: products.filter((p) => !isHeld(p)).length,
-    hold: products.filter(isHeld).length,
+    total: groups.length,
+    live: groups.filter((g) => g.rows.some((p) => p.review_status === "live")).length,
+    continue: groups.filter((g) => g.rows.some((p) => !isHeld(p))).length,
+    hold: groups.filter((g) => g.rows.some(isHeld)).length,
   };
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -140,7 +161,7 @@ export function usePageProductsScreen() {
     setActionMsg(null);
     const name = deleteTarget.product_name;
     try {
-      await deleteProduct(deleteTarget.id);
+      for (const row of deleteTarget.rows || [deleteTarget]) await deleteProduct(row.id);
       setDeleteTarget(null);
       setActionMsg({ type: "success", text: `✅ "${name}" deleted successfully.` });
       invalidate();
@@ -153,5 +174,6 @@ export function usePageProductsScreen() {
 
   return {
     products, loading, invalidate, deleteProduct, subscription, canDelete, updateProduct, search, setSearch, sellingFilter, setSellingFilter, holdTarget, setHoldTarget, holding, setHolding, page, setPage, selectedProduct, setSelectedProduct, deleteTarget, setDeleteTarget, deleting, setDeleting, actionMsg, setActionMsg, editTarget, setEditTarget, editForm, setEditForm, saving, setSaving, editError, setEditError, openEdit, handleEditSave, applySelling, handleSellingChange, handleHoldConfirm, isHeld, filtered, paginated, counts, productCounts, handleDeleteConfirm,
+    isOpen, toggleExpanded, handleGroupSelling, deleteGroup,
   };
 }
