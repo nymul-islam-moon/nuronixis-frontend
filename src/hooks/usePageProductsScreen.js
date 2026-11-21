@@ -134,7 +134,7 @@ export function usePageProductsScreen() {
   // every typed word starts a word of the text: "mini" finds Miniket, "5kg" finds 5kg but not 25kg
   const hasWords = (t) => { const tw = t.split(/\s+/); return words.every((w) => tw.some((x) => x.startsWith(w))); };
   const parentMatches = (g) => !q || matchesCode(g.code, q) || hasWords(text(g.name, g.rows[0]?.category));
-  const rowMatches = (p) => !q || matchesCode(p.code, q)
+  const rowMatches = (p) => !q || matchesCode(p.option_code, q) || (!p.option_code && matchesCode(p.code, q))
     || hasWords(text(p.product_name, p.base_name, valueLabel(p), p.category));
   const sellingMatches = (p) => sellingFilter === "all" || (sellingFilter === "hold" ? isHeld(p) : !isHeld(p));
   const filtered = groups.filter((g) => g.rows.some((r) => (parentMatches(g) || rowMatches(r)) && sellingMatches(r)));

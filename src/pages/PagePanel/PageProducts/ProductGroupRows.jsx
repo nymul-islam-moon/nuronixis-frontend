@@ -159,7 +159,7 @@ function GroupRows({ g, d }) {
             <td className="py-3 pr-6 pl-[4.75rem]">
               <div className="flex items-center gap-2 border-l-2 border-slate-200 dark:border-slate-700 pl-3">
                 <div className="min-w-0">
-                  <p className={`text-xs font-bold ${held ? "text-slate-500 dark:text-slate-400" : "text-slate-800 dark:text-slate-100"}`}>{valueLabel(r) || r.product_name}</p>
+                  <p className={`text-xs font-bold ${held ? "text-slate-500 dark:text-slate-400" : "text-slate-800 dark:text-slate-100"}`}><ProductCode code={r.option_code} className="mr-1.5" />{valueLabel(r) || r.product_name}</p>
                   <p className="text-[10px] text-slate-400 truncate max-w-[14rem]">{r.product_name}</p>
                   {held && <HeldTag />}
                 </div>
