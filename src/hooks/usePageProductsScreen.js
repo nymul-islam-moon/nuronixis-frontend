@@ -17,7 +17,7 @@ export function usePageProductsScreen() {
   const canDelete = !!subscription?.delete_button_enabled;
   const updateProduct = useUpdatePageProduct();
 
-  const [search, setSearch] = useState("");
+  const [search, setSearchText] = useState("");
   const [sellingFilter, setSellingFilter] = useState("all");
   const [holdTarget, setHoldTarget] = useState(null);
   const [holding, setHolding] = useState(false);
@@ -31,6 +31,9 @@ export function usePageProductsScreen() {
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState(null);
   const [expanded, setExpanded] = useState(() => new Set());     // products whose options are open
+  const [showAll, setShowAll] = useState(() => new Set());       // products showing every option despite a search
+  const setSearch = (v) => { setSearchText(v); setShowAll(new Set()); };
+  const showAllOptions = (key) => { setShowAll((s) => new Set(s).add(key)); setExpanded((s) => new Set(s).add(key)); };
   const toggleExpanded = (key) => setExpanded((s) => { const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); return n; });
 
   const openEdit = (product) => {
@@ -121,15 +124,24 @@ export function usePageProductsScreen() {
   // One table row per product; its options (variants) open under it. Search, the selling filter, the counts and
   // the pages all work on products. A search that names an option ("5kg") opens the product at that option.
   const groups = groupProducts(products);
+  // Search is word by word over the product's name, its option values, the full option name and the category, so
+  // "miniket 5kg", "Miniket Rice (5kg)", "5kg" and "rice" all work; a code (P101, [P101]) works too. A search that
+  // names the product shows all its options; one that names an option shows the product with only the matching
+  // options open under it ("Show all options" brings the rest).
   const q = search.trim().toLowerCase();
-  // a product code works too: P101, 101 or [P101] (as copied from an order or Messenger)
-  const rowMatches = (p) => !q || p.product_name?.toLowerCase().includes(q) || p.category?.toLowerCase().includes(q)
-    || valueLabel(p).toLowerCase().includes(q) || matchesCode(p.code, q);
+  const words = q.replace(/[()[\],/]+/g, " ").split(/\s+/).filter(Boolean);
+  const text = (...parts) => parts.filter(Boolean).join(" ").toLowerCase().replace(/[()[\],/]+/g, " ");
+  // every typed word starts a word of the text: "mini" finds Miniket, "5kg" finds 5kg but not 25kg
+  const hasWords = (t) => { const tw = t.split(/\s+/); return words.every((w) => tw.some((x) => x.startsWith(w))); };
+  const parentMatches = (g) => !q || matchesCode(g.code, q) || hasWords(text(g.name, g.rows[0]?.category));
+  const rowMatches = (p) => !q || matchesCode(p.code, q)
+    || hasWords(text(p.product_name, p.base_name, valueLabel(p), p.category));
   const sellingMatches = (p) => sellingFilter === "all" || (sellingFilter === "hold" ? isHeld(p) : !isHeld(p));
-  const filtered = groups.filter((g) => g.rows.some((r) => rowMatches(r) && sellingMatches(r)));
+  const filtered = groups.filter((g) => g.rows.some((r) => (parentMatches(g) || rowMatches(r)) && sellingMatches(r)));
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const isOpen = (g) => expanded.has(g.key)
-    || (!!q && g.hasOptions && !g.name.toLowerCase().includes(q) && !matchesCode(g.code, q) && g.rows.some(rowMatches));
+  const narrowed = (g) => !!q && !parentMatches(g) && !showAll.has(g.key);   // only the matching options shown
+  const visibleRows = (g) => g.rows.filter((r) => sellingMatches(r) && (!narrowed(g) || rowMatches(r)));
+  const isOpen = (g) => expanded.has(g.key) || (g.hasOptions && (narrowed(g) || (sellingFilter !== "all" && visibleRows(g).length < g.rows.length)));
 
   // A whole product: hold asks first, continue applies directly; delete removes every option of it.
   const handleGroupSelling = (g, saleStatus) => {
@@ -174,6 +186,6 @@ export function usePageProductsScreen() {
 
   return {
     products, loading, invalidate, deleteProduct, subscription, canDelete, updateProduct, search, setSearch, sellingFilter, setSellingFilter, holdTarget, setHoldTarget, holding, setHolding, page, setPage, selectedProduct, setSelectedProduct, deleteTarget, setDeleteTarget, deleting, setDeleting, actionMsg, setActionMsg, editTarget, setEditTarget, editForm, setEditForm, saving, setSaving, editError, setEditError, openEdit, handleEditSave, applySelling, handleSellingChange, handleHoldConfirm, isHeld, filtered, paginated, counts, productCounts, handleDeleteConfirm,
-    isOpen, toggleExpanded, handleGroupSelling, deleteGroup,
+    isOpen, toggleExpanded, handleGroupSelling, deleteGroup, visibleRows, showAllOptions,
   };
 }
