@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BASE } from "../api/core";
 import { adminNotifications, managerNotifications, pageNotifications } from "../api";
@@ -73,20 +73,31 @@ export function useNotifications(role) {
 }
 
 // Read / delete / clear for one role; every change re-reads the bell and the page.
+// `busy` is only for the whole-list actions (Mark all read, Clear all, bulk delete); an action on one item only
+// marks that item busy (`isBusy(id)` / `isDeleting(id)`), so the other items' buttons stay usable.
 export function useNotificationActions(role) {
   const api = SOURCES[role];
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: notificationsKey(role) });
   const read = useMutation({ mutationFn: (ids) => api.markRead(ids), onSuccess: refresh });
+  const readAll = useMutation({ mutationFn: () => api.markRead("all"), onSuccess: refresh });
   const delMany = useMutation({ mutationFn: (ids) => api.deleteMany(ids), onSuccess: refresh });
   const delOne = useMutation({ mutationFn: (id) => api.deleteOne(id), onSuccess: refresh });
   const clear = useMutation({ mutationFn: () => api.clear(), onSuccess: refresh });
+  const [pending, setPending] = useState({});          // id -> "read" | "delete"
+
+  const track = (ids, what, promise) => {
+    setPending((p) => { const n = { ...p }; ids.forEach((id) => { n[id] = what; }); return n; });
+    return promise.finally(() => setPending((p) => { const n = { ...p }; ids.forEach((id) => { delete n[id]; }); return n; }));
+  };
   return {
-    markRead: (ids) => read.mutateAsync(ids),
-    markAllRead: () => read.mutateAsync("all"),
-    removeMany: (ids) => delMany.mutateAsync(ids),
-    remove: (id) => delOne.mutateAsync(id),
+    markRead: (ids) => track(ids, "read", read.mutateAsync(ids)),
+    markAllRead: () => readAll.mutateAsync(),
+    removeMany: (ids) => track(ids, "delete", delMany.mutateAsync(ids)),
+    remove: (id) => track([id], "delete", delOne.mutateAsync(id)),
     clear: () => clear.mutateAsync(),
-    busy: read.isPending || delMany.isPending || delOne.isPending || clear.isPending,
+    busy: readAll.isPending || delMany.isPending || clear.isPending,
+    isBusy: (id) => id in pending,
+    isDeleting: (id) => pending[id] === "delete",
   };
 }

@@ -33,8 +33,8 @@ export default function BellList({ bell, role, onShow, onClose }) {
             <p className="mt-1.5 text-sm font-semibold text-gray-800 dark:text-white break-words">{n.title}</p>
             {n.body && <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400 break-words line-clamp-2">{n.body}</p>}
             <div className="mt-2 flex items-center justify-end gap-2">
-              <button type="button" onClick={() => onShow(n)} className="rounded-lg bg-brand-600 px-3 py-1 text-xs font-bold text-white hover:bg-brand-500" data-testid="notification-show">Show</button>
-              <button type="button" disabled={bell.busy} onClick={() => bell.remove(n.id).catch(() => {})} className="rounded-lg bg-gray-100 px-3 py-1 text-xs font-bold text-gray-700 hover:bg-gray-200 disabled:opacity-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700" data-testid="notification-delete">Delete</button>
+              <button type="button" disabled={bell.isDeleting(n.id)} onClick={() => onShow(n)} className="rounded-lg bg-brand-600 px-3 py-1 text-xs font-bold text-white hover:bg-brand-500 disabled:opacity-50" data-testid="notification-show">Show</button>
+              <button type="button" disabled={bell.isBusy(n.id)} onClick={() => bell.remove(n.id).catch(() => {})} className="rounded-lg bg-gray-100 px-3 py-1 text-xs font-bold text-gray-700 hover:bg-gray-200 disabled:opacity-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700" data-testid="notification-delete">{bell.isDeleting(n.id) ? "Deleting…" : "Delete"}</button>
             </div>
           </li>
         ))}
