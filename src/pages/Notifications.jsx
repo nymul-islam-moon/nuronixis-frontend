@@ -41,8 +41,8 @@ export default function Notifications({ role }) {
             </label>
             {d.selected.size > 0 && (
               <>
-                <button type="button" disabled={d.busy} onClick={d.markSelectedRead} className={ghostBtn} data-testid="bulk-read">Mark read</button>
-                <button type="button" disabled={d.busy} onClick={d.deleteSelected} className={ghostBtn} data-testid="bulk-delete">Delete</button>
+                <button type="button" disabled={d.busy || d.selectionBusy} onClick={d.markSelectedRead} className={ghostBtn} data-testid="bulk-read">Mark read</button>
+                <button type="button" disabled={d.busy || d.selectionBusy} onClick={d.deleteSelected} className={ghostBtn} data-testid="bulk-delete">Delete</button>
               </>
             )}
             <span className="ml-auto text-xs text-slate-500" data-testid="page-range">{from}–{to} of {d.total}</span>

@@ -11,7 +11,7 @@ export default function DetailsModal({ d }) {
   return (
     <Modal title={n.label} onClose={d.close} footer={
       <>
-        <button type="button" disabled={d.busy} onClick={() => d.remove(n.id)} className={dangerBtn} data-testid="details-delete">Delete</button>
+        <button type="button" disabled={d.isBusy(n.id)} onClick={() => d.remove(n.id)} className={dangerBtn} data-testid="details-delete">{d.isDeleting(n.id) ? "Deleting…" : "Delete"}</button>
         <button type="button" onClick={d.close} className={ghostBtn}>Close</button>
         {n.link && <button type="button" onClick={() => { d.close(); navigate(n.link); }} className={primaryBtn} data-testid="details-open">Open</button>}
       </>
