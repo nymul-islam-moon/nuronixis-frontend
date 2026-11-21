@@ -67,3 +67,17 @@ export function lookAlikes(groups) {
 export function countProducts(rows, keep = () => true) {
   return new Set((rows || []).filter(keep).map(groupOf)).size;
 }
+
+/** Products for the Products table: [{ key, name, code, rows, hasOptions }], one per product (its variants in
+ *  `rows`), in the order the rows come. A product with a single row (no options, or only one) is a plain row. */
+export function groupProducts(rows) {
+  const groups = new Map();
+  for (const r of rows || []) {
+    const key = groupOf(r);
+    if (!groups.has(key)) groups.set(key, { key, name: r.base_name || r.product_name, code: r.code ?? null, rows: [] });
+    const g = groups.get(key);
+    g.rows.push(r);
+    if (g.code == null && r.code != null) g.code = r.code;
+  }
+  return [...groups.values()].map((g) => ({ ...g, hasOptions: g.rows.length > 1 }));   // one option: a plain row
+}
