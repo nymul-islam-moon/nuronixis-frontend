@@ -32,6 +32,16 @@ function HeldTag() {
   );
 }
 
+// Stock out: a red tag on the product and a red edge on its row, so it is found at a glance.
+function OutTag({ text = "Stock out" }) {
+  return (
+    <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-rose-100 dark:bg-rose-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-rose-700 dark:text-rose-300" data-testid="stock-out-tag">
+      <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />{text}
+    </span>
+  );
+}
+const OUT_EDGE = "shadow-[inset_3px_0_0_0_rgb(244_63_94)]";
+
 function Price({ row }) {
   return <span className="text-xs font-extrabold text-slate-900 dark:text-white">{row.price != null ? tk(effective(row)) : "—"}</span>;
 }
@@ -57,15 +67,16 @@ function rowMenu(row, d) {
 function PlainRow({ g, d }) {
   const p = g.rows[0];
   const held = d.isHeld(p);
+  const out = d.isOut(p);
   return (
-    <tr className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors ${held ? "bg-amber-50/40 dark:bg-amber-950/10" : ""}`} data-testid="product-row">
-      <td className="px-6 py-4">
+    <tr className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors ${held ? "bg-amber-50/40 dark:bg-amber-950/10" : out ? "bg-rose-50/40 dark:bg-rose-950/10" : ""}`} data-testid="product-row">
+      <td className={`px-6 py-4 ${out ? OUT_EDGE : ""}`}>
         <div className="flex items-center gap-3">
           <span className="-ml-2 w-6 shrink-0" aria-hidden="true" />{/* lines up with the arrow of products with options */}
           <BoxIcon />
           <div className="min-w-0">
             <p className={`text-xs font-bold truncate max-w-xs ${held ? "text-slate-500 dark:text-slate-400" : "text-slate-900 dark:text-white"}`}><ProductCode code={p.code} className="mr-1.5" />{p.product_name}</p>
-            {held && <HeldTag />}
+            <div className="flex flex-wrap gap-1">{held && <HeldTag />}{out && <OutTag />}</div>
           </div>
         </div>
       </td>
@@ -99,14 +110,14 @@ function GroupRows({ g, d }) {
   const prices = g.rows.filter((r) => r.price != null).map(effective);
   const lo = Math.min(...prices), hi = Math.max(...prices);
   const stock = g.rows.reduce((s, r) => s + (r.stock || 0), 0);
-  const outCount = g.rows.filter((r) => (r.stock ?? 0) === 0).length;
+  const outCount = g.rows.filter(d.isOut).length;
   const heldCount = g.rows.filter(d.isHeld).length;
   const selling = heldCount === 0 ? "continue" : heldCount === g.rows.length ? "hold" : "mixed";
   const allHeld = selling === "hold";
   return (
     <>
-      <tr className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors ${allHeld ? "bg-amber-50/40 dark:bg-amber-950/10" : ""}`} data-testid="product-group-row">
-        <td className="px-6 py-4">
+      <tr className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors ${allHeld ? "bg-amber-50/40 dark:bg-amber-950/10" : outCount ? "bg-rose-50/40 dark:bg-rose-950/10" : ""}`} data-testid="product-group-row">
+        <td className={`px-6 py-4 ${outCount ? OUT_EDGE : ""}`}>
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => d.toggleExpanded(g.key)} aria-expanded={open}
               aria-label={`${open ? "Hide" : "Show"} options of ${g.name}`} data-testid="product-group-toggle"
@@ -123,6 +134,7 @@ function GroupRows({ g, d }) {
                 {g.rows.length} {g.rows.length === 1 ? "option" : "options"}
               </button>
               {allHeld && <span className="ml-1.5"><HeldTag /></span>}
+              {outCount > 0 && <span className="ml-1.5"><OutTag text={outCount === g.rows.length ? "Stock out" : `${outCount} of ${g.rows.length} stock out`} /></span>}
             </div>
           </div>
         </td>
@@ -133,9 +145,6 @@ function GroupRows({ g, d }) {
         </td>
         <td className="px-6 py-4">
           <StockBadge stock={stock} />
-          {outCount > 0 && stock > 0 && (
-            <p className="mt-1 text-[10px] font-bold text-rose-600 dark:text-rose-400">{outCount} {outCount === 1 ? "option" : "options"} out of stock</p>
-          )}
         </td>
         <td className="px-6 py-4">
           <select value={selling} onChange={(e) => d.handleGroupSelling(g, e.target.value)} data-testid="product-group-selling"
@@ -154,14 +163,15 @@ function GroupRows({ g, d }) {
       </tr>
       {open && d.visibleRows(g).map((r) => {
         const held = d.isHeld(r);
+        const out = d.isOut(r);
         return (
-          <tr key={r.id} className={`bg-slate-50/70 dark:bg-slate-800/20 ${held ? "bg-amber-50/40 dark:bg-amber-950/10" : ""}`} data-testid="product-option-row">
-            <td className="py-3 pr-6 pl-[4.75rem]">
+          <tr key={r.id} className={`bg-slate-50/70 dark:bg-slate-800/20 ${held ? "bg-amber-50/40 dark:bg-amber-950/10" : out ? "bg-rose-50/40 dark:bg-rose-950/10" : ""}`} data-testid="product-option-row">
+            <td className={`py-3 pr-6 pl-[4.75rem] ${out ? OUT_EDGE : ""}`}>
               <div className="flex items-center gap-2 border-l-2 border-slate-200 dark:border-slate-700 pl-3">
                 <div className="min-w-0">
                   <p className={`text-xs font-bold ${held ? "text-slate-500 dark:text-slate-400" : "text-slate-800 dark:text-slate-100"}`}><ProductCode code={r.option_code} className="mr-1.5" />{valueLabel(r) || r.product_name}</p>
                   <p className="text-[10px] text-slate-400 truncate max-w-[14rem]">{r.product_name}</p>
-                  {held && <HeldTag />}
+                  <div className="flex flex-wrap gap-1">{held && <HeldTag />}{out && <OutTag />}</div>
                 </div>
               </div>
             </td>
