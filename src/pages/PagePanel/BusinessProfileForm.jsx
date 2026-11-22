@@ -41,6 +41,16 @@ export default function BusinessProfileForm({ isRequired = false }) {
   function renderForm() {
     return (
       <div className="space-y-6">
+        {/* What the Messenger bot answers from this page */}
+        <div className="rounded-2xl border border-brand-200/80 bg-brand-50/70 p-4 text-sm text-slate-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-slate-200" data-testid="bot-answers-note">
+          <p className="font-bold text-slate-900 dark:text-white">What the bot answers from here</p>
+          <p className="mt-1 leading-relaxed">
+            The bot helps customers find products and place orders. From this page it answers only what you sell,
+            the delivery charge and the payment methods. When a customer asks anything else about the shop
+            (address, opening hours, phone, policies), the bot sends your Facebook Page link, so keep your Page&apos;s
+            About section up to date.
+          </p>
+        </div>
         {/* Status Alerts */}
         {isLoadingProfile && (
           <div className="rounded-2xl border border-blue-200/80 dark:border-blue-900/50 bg-blue-50/80 dark:bg-blue-950/30 p-4 text-sm text-blue-700 dark:text-blue-300 flex items-center gap-3 shadow-sm">
