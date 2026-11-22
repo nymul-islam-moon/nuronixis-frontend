@@ -101,3 +101,22 @@ export function useNotificationActions(role) {
     isDeleting: (id) => pending[id] === "delete",
   };
 }
+
+// Which notifications the signed-in user has: "admin" | "manager" | "page" | null.
+export function currentNotificationRole() {
+  const isManager = !!localStorage.getItem("admin_token") && localStorage.getItem("admin_role") === "manager";
+  const isAdmin = !!localStorage.getItem("admin_token") && !isManager;
+  const isPageOwner = !!localStorage.getItem("page_token");
+  return isAdmin ? "admin" : isManager ? "manager" : isPageOwner ? "page" : null;
+}
+
+// How many notifications are active (unread and still open). Reads the same cached query as the bell, so it
+// costs no extra request and opens no second live connection.
+export function useActiveNotifications(role) {
+  const api = SOURCES[role];
+  const q = useQuery({
+    queryKey: [...notificationsKey(role), "summary"], queryFn: () => api.summary(),
+    enabled: !!api, refetchInterval: POLL_MS,
+  });
+  return q.data?.unread ?? 0;
+}

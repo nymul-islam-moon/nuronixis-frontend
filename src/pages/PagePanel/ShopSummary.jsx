@@ -117,7 +117,6 @@ export default function ShopSummary({ subscription, messagesRemaining, hoursUnti
           lines={[
             line("Plan", expired ? "Ended" : daysLeft(hoursUntilExpiry) ?? cap(subscription?.subscription_state) ?? "—", expired ? "bad" : "plain"),
             line("Facebook Page", metaConnected ? "Connected" : "Not connected", metaConnected ? "good" : "bad"),
-            line("Unread notifications", data?.notifications_unread, "warn", "/shop/notifications"),
           ]} />
       </div>
     </section>
