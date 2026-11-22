@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteInboxChat, fetchInbox, fetchInboxChat, markInboxSeen, sendInboxReply, sendInboxTyping, setInboxRule } from "../api";
 
@@ -11,7 +12,8 @@ const quiet = (p) => p.catch(() => {});   // typing and seen are best effort: ne
 // The live Messages screen: the customers who wrote in the last 24 hours, the open chat, and what the owner does.
 export function useInbox() {
   const qc = useQueryClient();
-  const [selected, setSelected] = useState(null);          // the open customer's psid
+  const [params] = useSearchParams();                       // ?psid=… opens that customer (from Waiting for you)
+  const [selected, setSelected] = useState(() => params.get("psid"));   // the open customer's psid
   const [draft, setDraftState] = useState("");
   const [error, setError] = useState("");
   const [outbox, setOutbox] = useState([]);                 // messages on their way: { id, psid, text, at, status }
