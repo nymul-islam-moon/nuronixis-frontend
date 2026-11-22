@@ -1,7 +1,6 @@
 import { useState } from "react";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
-import NotificationStrip from "./NotificationStrip";
 import { useMobileTables } from "../hooks/useMobileTables";
 
 export default function Layout({ children }) {
@@ -18,7 +17,6 @@ export default function Layout({ children }) {
         <Header sidebarToggle={sidebarToggle} setSidebarToggle={setSidebarToggle} />
 
         <main className="flex-1 p-4 md:p-6 2xl:p-10">
-          <NotificationStrip />
           <div className="mx-auto max-w-screen-2xl">
             {children}
           </div>
