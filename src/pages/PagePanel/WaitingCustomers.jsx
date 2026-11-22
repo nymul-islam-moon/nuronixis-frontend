@@ -1,10 +1,11 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import Layout from "../../components/Layout";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { usePageAuthGuard } from "../../hooks/useAuthGuard";
 import { useWaitingAlerts } from "../../hooks/useWaitingAlerts";
-import { finishHandoff, pageMe } from "../../api";
+import { finishHandoff } from "../../api";
 import { card } from "../../lib/uiClasses";
 
 const REASONS = {
@@ -21,21 +22,18 @@ export function waitText(minutes) {
   return `${h} h ${minutes % 60} min`;
 }
 
-// Page panel → Waiting for you: customers the conversation was handed over for. Reply opens the Facebook
-// inbox; Done lets the bot answer that customer again. A wait also ends by itself after 24 hours.
+// Page panel → Waiting for you: customers the conversation was handed over for. Reply opens that customer's chat
+// in Messages (the owner answers inside the shop); Done lets the bot answer that customer again. A wait also ends
+// by itself after 24 hours.
 export default function WaitingCustomers() {
   usePageAuthGuard();
   const qc = useQueryClient();
   const { items, isLoading, error } = useWaitingAlerts();
-  const me = useQuery({ queryKey: ["page-me-inbox"], queryFn: pageMe, staleTime: 5 * 60_000 });
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState(null);
   const [err, setErr] = useState(null);
   const [allowed, setAllowed] = useState(typeof Notification !== "undefined" ? Notification.permission : "denied");
 
-  const inbox = me.data?.meta_page_id
-    ? `https://business.facebook.com/latest/inbox/all?asset_id=${encodeURIComponent(me.data.meta_page_id)}`
-    : "https://business.facebook.com/latest/inbox/all";
 
   async function done(item) {
     setBusy(item.id); setErr(null);
@@ -61,7 +59,7 @@ export default function WaitingCustomers() {
           <div>
             <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Waiting for you</h1>
             <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              The customers below were told an expert will reply. Reply in your Facebook inbox, then press Done.
+              The customers below were told an expert will reply. Reply here, then press Done.
               You can reply only within 24 hours of the customer's last message. This list refreshes by itself.
             </p>
           </div>
@@ -96,10 +94,10 @@ export default function WaitingCustomers() {
                       )}
                     </div>
                     <div className="flex shrink-0 gap-2">
-                      <a href={inbox} target="_blank" rel="noopener noreferrer" data-testid="reply"
-                        className="inline-flex h-9 items-center rounded-xl bg-blue-600 px-3.5 text-xs font-extrabold text-white hover:bg-blue-700">
+                      <Link to={`/shop/messages?psid=${encodeURIComponent(c.psid)}`} data-testid="reply"
+                        className="inline-flex h-9 items-center rounded-xl bg-brand-600 px-3.5 text-xs font-extrabold text-white hover:bg-brand-500">
                         Reply
-                      </a>
+                      </Link>
                       <button type="button" disabled={busy === c.id} onClick={() => done(c)} data-testid="done"
                         className="h-9 rounded-xl border border-slate-200 px-3.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
                         Done
