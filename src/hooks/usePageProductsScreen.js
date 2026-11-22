@@ -18,7 +18,11 @@ export function usePageProductsScreen() {
   const updateProduct = useUpdatePageProduct();
 
   const [search, setSearchText] = useState("");
-  const [sellingFilter, setSellingFilter] = useState("all");
+  // ?filter=out (or hold / continue) opens the list filtered, e.g. from the dashboard's "Out of stock" line
+  const [sellingFilter, setSellingFilter] = useState(() => {
+    const f = new URLSearchParams(window.location.search).get("filter");
+    return ["continue", "hold", "out"].includes(f) ? f : "all";
+  });
   const [holdTarget, setHoldTarget] = useState(null);
   const [holding, setHolding] = useState(false);
   const [page, setPage] = useState(1);
@@ -120,6 +124,7 @@ export function usePageProductsScreen() {
   };
 
   const isHeld = (p) => (p.sale_status || "continue") === "hold";
+  const isOut = (p) => p.stock === 0;           // stock out means exactly 0 (the bot says stock out, or offers a pre-order)
 
   // One table row per product; its options (variants) open under it. Search, the selling filter, the counts and
   // the pages all work on products. A search that names an option ("5kg") opens the product at that option.
@@ -136,7 +141,8 @@ export function usePageProductsScreen() {
   const parentMatches = (g) => !q || matchesCode(g.code, q) || hasWords(text(g.name, g.rows[0]?.category));
   const rowMatches = (p) => !q || matchesCode(p.option_code, q) || (!p.option_code && matchesCode(p.code, q))
     || hasWords(text(p.product_name, p.base_name, valueLabel(p), p.category));
-  const sellingMatches = (p) => sellingFilter === "all" || (sellingFilter === "hold" ? isHeld(p) : !isHeld(p));
+  const sellingMatches = (p) => sellingFilter === "all" || (sellingFilter === "out" ? isOut(p)
+    : sellingFilter === "hold" ? isHeld(p) : !isHeld(p));
   const filtered = groups.filter((g) => g.rows.some((r) => (parentMatches(g) || rowMatches(r)) && sellingMatches(r)));
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const narrowed = (g) => !!q && !parentMatches(g) && !showAll.has(g.key);   // only the matching options shown
@@ -165,6 +171,7 @@ export function usePageProductsScreen() {
     live: groups.filter((g) => g.rows.some((p) => p.review_status === "live")).length,
     continue: groups.filter((g) => g.rows.some((p) => !isHeld(p))).length,
     hold: groups.filter((g) => g.rows.some(isHeld)).length,
+    out: groups.filter((g) => g.rows.some(isOut)).length,
   };
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -185,7 +192,7 @@ export function usePageProductsScreen() {
   }, [deleteTarget, deleteProduct, invalidate]);
 
   return {
-    products, loading, invalidate, deleteProduct, subscription, canDelete, updateProduct, search, setSearch, sellingFilter, setSellingFilter, holdTarget, setHoldTarget, holding, setHolding, page, setPage, selectedProduct, setSelectedProduct, deleteTarget, setDeleteTarget, deleting, setDeleting, actionMsg, setActionMsg, editTarget, setEditTarget, editForm, setEditForm, saving, setSaving, editError, setEditError, openEdit, handleEditSave, applySelling, handleSellingChange, handleHoldConfirm, isHeld, filtered, paginated, counts, productCounts, handleDeleteConfirm,
+    products, loading, invalidate, deleteProduct, subscription, canDelete, updateProduct, search, setSearch, sellingFilter, setSellingFilter, holdTarget, setHoldTarget, holding, setHolding, page, setPage, selectedProduct, setSelectedProduct, deleteTarget, setDeleteTarget, deleting, setDeleting, actionMsg, setActionMsg, editTarget, setEditTarget, editForm, setEditForm, saving, setSaving, editError, setEditError, openEdit, handleEditSave, applySelling, handleSellingChange, handleHoldConfirm, isHeld, isOut, filtered, paginated, counts, productCounts, handleDeleteConfirm,
     isOpen, toggleExpanded, handleGroupSelling, deleteGroup, visibleRows, showAllOptions,
   };
 }

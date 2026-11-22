@@ -10,6 +10,7 @@ export const SELLING_FILTERS = [
   { key: "all", label: "All" },
   { key: "continue", label: "Selling" },
   { key: "hold", label: "On hold" },
+  { key: "out", label: "Stock out" },
 ];
 
 export const PAGE_SIZE = 20;
@@ -55,17 +56,17 @@ export function StockBadge({ stock }) {
   if (stock === undefined || stock === null) return <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold">—</span>;
   if (stock === 0) {
     return (
-      <span className="inline-flex items-center text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800/50">
+      <span className="inline-flex items-center whitespace-nowrap text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800/50">
         0 • Stock out
       </span>
     );
   }
   if (stock <= 10) {
     return (
-      <span className="inline-flex items-center text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50">
+      <span className="inline-flex items-center whitespace-nowrap text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50">
         {stock} units • Low
       </span>
     );
   }
-  return <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{stock} units</span>;
+  return <span className="whitespace-nowrap text-xs font-bold text-slate-700 dark:text-slate-300">{stock} units</span>;
 }
