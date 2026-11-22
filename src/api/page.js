@@ -479,3 +479,12 @@ export const markInboxSeen = (psid) => _inbox(`/${encodeURIComponent(psid)}/seen
 export const setInboxRule = (psid, key, on) =>
   _inbox(`/${encodeURIComponent(psid)}/rules/${key}`, { method: "POST", body: JSON.stringify({ on }) });
 export const deleteInboxChat = (psid) => _inbox(`/${encodeURIComponent(psid)}`, { method: "DELETE" });
+
+// The shop home: one short summary of Products, Orders, Messages and notifications.
+export async function fetchShopDashboard() {
+  const res = await authedFetch(`${BASE}/api/page/dashboard`, {}, "page");
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Could not load the dashboard.");
+  return data.data;
+}
