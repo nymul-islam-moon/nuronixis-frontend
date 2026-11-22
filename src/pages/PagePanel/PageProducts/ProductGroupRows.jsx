@@ -24,10 +24,10 @@ function BoxIcon() {
   );
 }
 
-function HeldTag() {
+function HeldTag({ text = "On hold" }) {
   return (
-    <span className="mt-0.5 inline-flex items-center rounded-full bg-amber-100 dark:bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-700 dark:text-amber-300">
-      On hold
+    <span className="mt-0.5 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-900 ring-1 ring-inset ring-amber-300 dark:bg-amber-400/20 dark:text-amber-100 dark:ring-amber-400/40" data-testid="held-tag">
+      {text}
     </span>
   );
 }
@@ -41,6 +41,7 @@ function OutTag({ text = "Stock out" }) {
   );
 }
 const OUT_EDGE = "shadow-[inset_3px_0_0_0_rgb(244_63_94)]";
+const HELD_EDGE = "shadow-[inset_3px_0_0_0_rgb(245_158_11)]";
 
 function Price({ row }) {
   return <span className="text-xs font-extrabold text-slate-900 dark:text-white">{row.price != null ? tk(effective(row)) : "—"}</span>;
@@ -69,13 +70,13 @@ function PlainRow({ g, d }) {
   const held = d.isHeld(p);
   const out = d.isOut(p);
   return (
-    <tr className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors ${held ? "bg-amber-50/40 dark:bg-amber-950/10" : out ? "bg-rose-50/40 dark:bg-rose-950/10" : ""}`} data-testid="product-row">
-      <td className={`px-6 py-4 ${out ? OUT_EDGE : ""}`}>
+    <tr className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors `} data-testid="product-row">
+      <td className={`px-6 py-4 ${held ? HELD_EDGE : out ? OUT_EDGE : ""}`}>
         <div className="flex items-center gap-3">
           <span className="-ml-2 w-6 shrink-0" aria-hidden="true" />{/* lines up with the arrow of products with options */}
           <BoxIcon />
           <div className="min-w-0">
-            <p className={`text-xs font-bold truncate max-w-xs ${held ? "text-slate-500 dark:text-slate-400" : "text-slate-900 dark:text-white"}`}><ProductCode code={p.code} className="mr-1.5" />{p.product_name}</p>
+            <p className={`text-xs font-bold truncate max-w-xs text-slate-900 dark:text-white`}><ProductCode code={p.code} className="mr-1.5" />{p.product_name}</p>
             <div className="flex flex-wrap gap-1">{held && <HeldTag />}{out && <OutTag />}</div>
           </div>
         </div>
@@ -116,8 +117,8 @@ function GroupRows({ g, d }) {
   const allHeld = selling === "hold";
   return (
     <>
-      <tr className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors ${allHeld ? "bg-amber-50/40 dark:bg-amber-950/10" : outCount ? "bg-rose-50/40 dark:bg-rose-950/10" : ""}`} data-testid="product-group-row">
-        <td className={`px-6 py-4 ${outCount ? OUT_EDGE : ""}`}>
+      <tr className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors `} data-testid="product-group-row">
+        <td className={`px-6 py-4 ${allHeld ? HELD_EDGE : outCount ? OUT_EDGE : ""}`}>
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => d.toggleExpanded(g.key)} aria-expanded={open}
               aria-label={`${open ? "Hide" : "Show"} options of ${g.name}`} data-testid="product-group-toggle"
@@ -128,12 +129,13 @@ function GroupRows({ g, d }) {
             </button>
             <BoxIcon />
             <div className="min-w-0">
-              <p className={`text-xs font-bold truncate max-w-xs ${allHeld ? "text-slate-500 dark:text-slate-400" : "text-slate-900 dark:text-white"}`}><ProductCode code={g.code} className="mr-1.5" />{g.name}</p>
+              <p className={`text-xs font-bold truncate max-w-xs text-slate-900 dark:text-white`}><ProductCode code={g.code} className="mr-1.5" />{g.name}</p>
               <button type="button" onClick={() => d.toggleExpanded(g.key)} data-testid="product-option-count"
                 className="mt-0.5 inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-extrabold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
                 {g.rows.length} {g.rows.length === 1 ? "option" : "options"}
               </button>
               {allHeld && <span className="ml-1.5"><HeldTag /></span>}
+              {heldCount > 0 && !allHeld && <span className="ml-1.5"><HeldTag text={`${heldCount} of ${g.rows.length} on hold`} /></span>}
               {outCount > 0 && <span className="ml-1.5"><OutTag text={outCount === g.rows.length ? "Stock out" : `${outCount} of ${g.rows.length} stock out`} /></span>}
             </div>
           </div>
@@ -165,11 +167,11 @@ function GroupRows({ g, d }) {
         const held = d.isHeld(r);
         const out = d.isOut(r);
         return (
-          <tr key={r.id} className={`bg-slate-50/70 dark:bg-slate-800/20 ${held ? "bg-amber-50/40 dark:bg-amber-950/10" : out ? "bg-rose-50/40 dark:bg-rose-950/10" : ""}`} data-testid="product-option-row">
-            <td className={`py-3 pr-6 pl-[4.75rem] ${out ? OUT_EDGE : ""}`}>
+          <tr key={r.id} className={`bg-slate-50/70 dark:bg-slate-800/20 `} data-testid="product-option-row">
+            <td className={`py-3 pr-6 pl-[4.75rem] ${held ? HELD_EDGE : out ? OUT_EDGE : ""}`}>
               <div className="flex items-center gap-2 border-l-2 border-slate-200 dark:border-slate-700 pl-3">
                 <div className="min-w-0">
-                  <p className={`text-xs font-bold ${held ? "text-slate-500 dark:text-slate-400" : "text-slate-800 dark:text-slate-100"}`}><ProductCode code={r.option_code} className="mr-1.5" />{valueLabel(r) || r.product_name}</p>
+                  <p className={`text-xs font-bold text-slate-800 dark:text-slate-100`}><ProductCode code={r.option_code} className="mr-1.5" />{valueLabel(r) || r.product_name}</p>
                   <p className="text-[10px] text-slate-400 truncate max-w-[14rem]">{r.product_name}</p>
                   <div className="flex flex-wrap gap-1">{held && <HeldTag />}{out && <OutTag />}</div>
                 </div>
