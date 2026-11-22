@@ -19,14 +19,14 @@ export default function BusinessProfileForm({ isRequired = false }) {
       <Layout>
         <div className="max-w-4xl mx-auto pb-12">
           {/* Header Banner */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 sm:p-8 text-white shadow-2xl mb-8">
+          <div className="relative overflow-hidden rounded-3xl border border-white/70 bg-gradient-to-br from-white/90 via-brand-50/70 to-indigo-100/60 backdrop-blur-xl shadow-xl shadow-slate-200/60 dark:border-white/10 dark:from-white/[0.07] dark:via-brand-500/[0.08] dark:to-indigo-500/[0.06] dark:shadow-black/30 p-5 sm:p-8 text-slate-900 dark:text-slate-900 dark:text-white mb-8">
             <div className="absolute -right-10 -top-10 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl pointer-events-none" />
             <div className="relative z-10 max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/20 px-3 py-1 text-xs font-semibold text-brand-300 border border-brand-500/30 mb-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/10 dark:bg-brand-500/20 px-3 py-1 text-xs font-semibold text-brand-700 dark:text-brand-300 border border-brand-500/20 dark:border-brand-500/30 mb-3">
                 Store Settings
               </span>
-              <h1 className="text-3xl font-extrabold tracking-tight text-white">Business Information</h1>
-              <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+              <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">Business Information</h1>
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 Update your business details, delivery options, and payment methods to ensure smooth store operations.
               </p>
             </div>
