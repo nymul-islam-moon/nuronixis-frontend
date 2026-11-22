@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { currentNotificationRole, useActiveNotifications } from "../hooks/useNotifications";
 import { useWaitingAlerts } from "../hooks/useWaitingAlerts";
 import { useAiHealth } from "../hooks/useAiHealth";
 import { useCustomersSheet } from "../hooks/useCustomersSheet";
@@ -28,6 +29,7 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
   const isManager = !!localStorage.getItem("admin_token") && localStorage.getItem("admin_role") === "manager";
   const isAdmin = !!localStorage.getItem("admin_token") && !isManager;
   const aiHealth = useAiHealth(isAdmin);
+  const activeNotifications = useActiveNotifications(currentNotificationRole());
   const customersSheet = useCustomersSheet(isAdmin).data;
 
   return (
@@ -248,6 +250,11 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Notifications
                           </span>
+                          {activeNotifications > 0 && (
+                            <span className={`ml-auto rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-extrabold text-white ${collapsed ? "lg:hidden" : ""}`} data-testid="sidebar-notification-count">
+                              {activeNotifications > 99 ? "99+" : activeNotifications}
+                            </span>
+                          )}
                         </>
                       )}
                     </NavLink>
@@ -493,6 +500,11 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Notifications
                           </span>
+                          {activeNotifications > 0 && (
+                            <span className={`ml-auto rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-extrabold text-white ${collapsed ? "lg:hidden" : ""}`} data-testid="sidebar-notification-count">
+                              {activeNotifications > 99 ? "99+" : activeNotifications}
+                            </span>
+                          )}
                         </>
                       )}
                     </NavLink>
