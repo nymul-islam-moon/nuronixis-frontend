@@ -11,12 +11,10 @@ import MetaConnectionCard from "../components/MetaConnectionCard";
 import BotStatusCard from "../components/BotStatusCard";
 import { ErrorAlert, InfoAlert, SuccessAlert } from "../components/Alert";
 import { usePageMe } from "../hooks/usePageMe";
-import { usePageProducts } from "../hooks/usePageProducts";
-import { usePageUploads } from "../hooks/usePageUploads";
 import { useSubscription } from "../hooks/useSubscription";
 import { QK } from "../lib/queryKeys";
 import { extractList } from "../lib/apiHelpers";
-import { countProducts } from "../utils/productGroups";
+import ShopSummary from "./PagePanel/ShopSummary";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -154,8 +152,6 @@ export default function Dashboard() {
     window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : ""));
   }, []);
 
-  const { uploads, isLoading: uploadsLoading } = usePageUploads();
-  const { products } = usePageProducts();
   const { subscription, hoursUntilExpiry, isExpired: subscriptionExpired, isLowMessages: lowMessages, messagesRemaining } = useSubscription();
 
   // Admin View
@@ -278,16 +274,6 @@ export default function Dashboard() {
 
   // Page Owner View
   if (userRole === "page") {
-    // Products, not variant rows: a product with all its variants counts once.
-    const stats = {
-      totalDrafts: countProducts(uploads, (u) => u.review_status === "pending"),
-      totalSubmitted: countProducts(uploads, (u) => u.review_status === "submitted"),
-      totalApproved: countProducts(uploads, (u) => u.review_status === "live"),
-      totalLive: countProducts(products),
-      totalRejected: countProducts(uploads, (u) => u.review_status === "rejected"),
-      totalUploads: countProducts(uploads),
-    };
-
     return (
       <Layout>
         <div className="max-w-7xl mx-auto space-y-8 pb-12">
@@ -306,6 +292,10 @@ export default function Dashboard() {
               </p>
             </div>
           </div>
+
+          {/* One box per panel: Products, Orders, Messages, Plan */}
+          <ShopSummary subscription={subscription} messagesRemaining={messagesRemaining} hoursUntilExpiry={hoursUntilExpiry}
+            expired={subscriptionExpired} metaConnected={!!meQ.data?.is_meta_connected} />
 
           {/* Status Banners */}
           {subscriptionExpired && (
@@ -378,94 +368,6 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* Section Analytics */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <SectionCard
-              loading={uploadsLoading}
-              title="Product Submissions"
-              icon={
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-              }
-              metrics={[
-                { label: "Drafts", value: stats.totalDrafts, dot: "bg-amber-400" },
-                { label: "Submitted", value: stats.totalSubmitted, dot: "bg-blue-400" },
-                { label: "Approved", value: stats.totalApproved, dot: "bg-emerald-400" },
-              ]}
-            />
-
-            <SectionCard
-              loading={false}
-              title="Catalog & Status"
-              icon={
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                </svg>
-              }
-              metrics={[
-                { label: "Live Products", value: stats.totalLive, dot: "bg-emerald-500" },
-                { label: "Rejected", value: stats.totalRejected, dot: "bg-rose-500" },
-                { label: "Total Products", value: stats.totalUploads, dot: "bg-brand-500" },
-              ]}
-            />
-          </div>
-
-          {/* Quick Actions Panel */}
-          <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-xl shadow-slate-200/40 dark:shadow-none">
-            <div className="mb-5">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Quick Actions</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Manage your shop catalog and business configuration directly.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <a
-                href="/shop/products"
-                className="group flex items-center justify-between p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 hover:border-brand-500 dark:hover:border-brand-500 hover:bg-brand-500/5 transition-all duration-200"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform">
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                      Manage Products
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">View catalog, add inventory, update pricing</p>
-                  </div>
-                </div>
-                <svg className="w-5 h-5 text-slate-400 group-hover:text-brand-500 group-hover:translate-x-1 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-              </a>
-
-              <a
-                href="/shop/setup"
-                className="group flex items-center justify-between p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 hover:border-brand-500 dark:hover:border-brand-500 hover:bg-brand-500/5 transition-all duration-200"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform">
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                      Business Setup
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Delivery fees, payment channels, policies</p>
-                  </div>
-                </div>
-                <svg className="w-5 h-5 text-slate-400 group-hover:text-brand-500 group-hover:translate-x-1 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-              </a>
-            </div>
-          </div>
         </div>
       </Layout>
     );
