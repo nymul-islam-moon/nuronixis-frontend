@@ -34,6 +34,7 @@ const AdminProductsList = lazy(() => import("./pages/AdminPanel/AdminProductsLis
 const AdminProfile = lazy(() => import("./pages/AdminPanel/AdminProfile"));
 const AdminTtfv = lazy(() => import("./pages/AdminPanel/AdminTtfv"));
 const AdminLegalPages = lazy(() => import("./pages/AdminPanel/AdminLegalPages"));
+const HomePageContent = lazy(() => import("./pages/AdminPanel/HomePageContent"));
 const Attributes = lazy(() => import("./pages/AdminPanel/Attributes"));
 const AiApi = lazy(() => import("./pages/AdminPanel/AiApi"));
 const Notifications = lazy(() => import("./pages/Notifications"));
@@ -222,6 +223,7 @@ export default function App() {
         <Route path="/console/products" element={<Staff admin={<AdminProductsList />} />} />
         <Route path="/console/ttfv" element={<Staff admin={<AdminTtfv />} />} />
         <Route path="/console/legal" element={<Staff admin={<AdminLegalPages />} />} />
+        <Route path="/console/home-page" element={<Staff admin={<HomePageContent />} />} />
         <Route path="/console/system" element={<Staff admin={<SystemMonitor />} />} />
 
         {/* ── Shop: the Page owner's panel — token validated once by PageAuthLayout ── */}
