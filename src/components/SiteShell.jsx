@@ -25,7 +25,7 @@ export default function SiteShell({ children }) {
     { href: "/#contact", label: t.nav.contact },
   ];
   return (
-    <div className="nx flex min-h-screen flex-col overflow-x-clip font-sans">
+    <div className="nx flex min-h-screen flex-col overflow-x-clip font-sans pb-24 lg:pb-0">
       <header className="sticky top-0 z-30 border-b-2 border-[var(--ink)] bg-[var(--paper)]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-3">
