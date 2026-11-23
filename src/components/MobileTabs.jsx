@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useSiteLang } from "../i18n/siteLang";
+import { HOME_TEXT } from "../i18n/homeText";
 
 const TAB_ICONS = {
   top: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
@@ -9,11 +11,11 @@ const TAB_ICONS = {
   contact: "M4 5h16v11H9l-5 4z",
 };
 const TABS = [
-  { id: "top", label: "Home" },
-  { id: "features", label: "Features" },
-  { id: "how-it-works", label: "Steps" },
-  { id: "pricing", label: "Pricing" },
-  { id: "contact", label: "Contact" },
+  { id: "top", key: "top" },
+  { id: "features", key: "features" },
+  { id: "how-it-works", key: "start" },
+  { id: "pricing", key: "pricing" },
+  { id: "contact", key: "contact" },
 ];
 
 // Phones and tablets: a bottom tab bar in the thumb zone (sticky at the end of the page, so it stays
@@ -21,7 +23,9 @@ const TABS = [
 // On the home page (`onHome`) it scrolls and highlights the section on screen; on the other
 // pages each tab is a link to that section of the home page.
 export default function MobileTabs({ hasPricing, onHome = false }) {
-  const tabs = TABS.filter((t) => t.id !== "pricing" || hasPricing);
+  const [lang] = useSiteLang();
+  const labels = HOME_TEXT[lang].tabs;
+  const tabs = TABS.filter((t) => t.id !== "pricing" || hasPricing).map((t) => ({ ...t, label: labels[t.key] }));
   const [active, setActive] = useState("top");
 
   useEffect(() => {
@@ -43,6 +47,7 @@ export default function MobileTabs({ hasPricing, onHome = false }) {
   return (
     <nav
       aria-label="Page sections"
+      lang={lang}
       className="sticky bottom-0 z-30 flex gap-1 border-t-2 border-[var(--ink)] bg-[var(--card)] px-2 pt-1.5 lg:hidden"
       style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
     >
