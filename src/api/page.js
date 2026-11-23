@@ -488,3 +488,29 @@ export async function fetchShopDashboard() {
   if (!res.ok || !data.success) throw new Error(data.message || "Could not load the dashboard.");
   return data.data;
 }
+
+// PAGE OWNER: the shop's review of Nuronixis (one per Page; every change waits for approval again)
+export async function fetchMyReview() {
+  return _pageJson(await authedFetch(`${BASE}/api/page/review`, {}, "page"), "Could not load your review.");
+}
+
+export async function saveMyReview({ stars, text }) {
+  const res = await authedFetch(`${BASE}/api/page/review`, { method: "PUT", body: JSON.stringify({ stars, text }) }, "page");
+  return _pageJson(res, "Could not save your review.");
+}
+
+export async function uploadMyReviewPhoto(file) {
+  const body = new FormData();
+  body.append("file", file);
+  const res = await authedFetch(`${BASE}/api/page/review/photo`, { method: "POST", body }, "page");
+  return _pageJson(res, "Could not save the photo.");
+}
+
+export async function removeMyReviewPhoto() {
+  return _pageJson(await authedFetch(`${BASE}/api/page/review/photo`, { method: "DELETE" }, "page"), "Could not remove the photo.");
+}
+
+// PAGE OWNER: the welcome offer card (null unless switched on and the shop is in its first 14 days)
+export async function fetchMyWelcomeOffer() {
+  return _pageJson(await authedFetch(`${BASE}/api/page/welcome-offer`, {}, "page"), "Could not load the offer.");
+}

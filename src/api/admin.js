@@ -500,3 +500,26 @@ export async function saveLegalPage(doc, html) {
   if (!res.ok || !data.success) throw new Error(data.message || data.detail || "Failed to save.");
   return data.data;
 }
+// Home page content (Admin → Settings → Home page): the FAQ.
+export const siteFaqApi = {
+  list: () => _adminGet("/api/admin/site/faqs"),
+  create: (body) => _adminSend("POST", "/api/admin/site/faqs", body).then((d) => d.data),
+  update: (id, body) => _adminSend("PUT", `/api/admin/site/faqs/${id}`, body).then((d) => d.data),
+  remove: (id) => _adminSend("DELETE", `/api/admin/site/faqs/${id}`),
+  reorder: (ids) => _adminSend("POST", "/api/admin/site/faqs/order", { ids }).then((d) => d.data),
+};
+
+// Admin → Settings → Home page → Reviews: shop owners' reviews, the home page switch, publish/hide, spelling fixes.
+export const siteReviewApi = {
+  list: () => _adminGet("/api/admin/site/reviews"),
+  setEnabled: (enabled) => _adminSend("PUT", "/api/admin/site/reviews/switch", { enabled }).then((d) => d.data),
+  fixText: (id, text) => _adminSend("PUT", `/api/admin/site/reviews/${id}`, { text }).then((d) => d.data),
+  setStatus: (id, status) => _adminSend("POST", `/api/admin/site/reviews/${id}/status`, { status }).then((d) => d.data),
+  remove: (id) => _adminSend("DELETE", `/api/admin/site/reviews/${id}`),
+};
+
+// Admin → Settings → Home page → Offer: the welcome offer line (English and Bangla) and its switch.
+export const siteOfferApi = {
+  get: () => _adminGet("/api/admin/site/offer"),
+  save: (body) => _adminSend("PUT", "/api/admin/site/offer", body).then((d) => d.data),
+};
