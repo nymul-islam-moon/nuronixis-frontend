@@ -210,7 +210,7 @@ export default function Home() {
   }, [hash]);
 
   return (
-    <div className="nx min-h-screen overflow-x-clip font-sans" lang={lang} data-testid="home">
+    <div className="nx min-h-screen overflow-x-clip font-sans pb-24 lg:pb-0" lang={lang} data-testid="home">
       <OfferBanner offer={content?.offer} lang={lang} cta={t.cta} />
       <header className="sticky top-0 z-30 border-b-2 border-[var(--ink)] bg-[var(--paper)]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
