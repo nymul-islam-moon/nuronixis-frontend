@@ -517,3 +517,9 @@ export const siteReviewApi = {
   setStatus: (id, status) => _adminSend("POST", `/api/admin/site/reviews/${id}/status`, { status }).then((d) => d.data),
   remove: (id) => _adminSend("DELETE", `/api/admin/site/reviews/${id}`),
 };
+
+// Admin → Settings → Home page → Offer: the welcome offer line (English and Bangla) and its switch.
+export const siteOfferApi = {
+  get: () => _adminGet("/api/admin/site/offer"),
+  save: (body) => _adminSend("PUT", "/api/admin/site/offer", body).then((d) => d.data),
+};

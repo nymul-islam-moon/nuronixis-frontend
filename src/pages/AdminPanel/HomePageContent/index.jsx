@@ -2,11 +2,13 @@ import { useState } from "react";
 import Layout from "../../../components/Layout";
 import FaqTab from "./FaqTab";
 import ReviewsTab from "./ReviewsTab";
+import OfferTab from "./OfferTab";
 
 // Admin → Settings → Home page: what the public home page shows that the super admin manages.
 const TABS = [
   { key: "faq", title: "FAQ", Body: FaqTab },
   { key: "reviews", title: "Reviews", Body: ReviewsTab },
+  { key: "offer", title: "Offer", Body: OfferTab },
 ];
 
 export default function HomePageContent() {
