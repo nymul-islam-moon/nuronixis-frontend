@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import BrandLogo from "./BrandLogo";
 import { useBranding } from "../hooks/useBranding";
+import { useSiteLang } from "../i18n/siteLang";
+import { HOME_TEXT } from "../i18n/homeText";
 
 const ICONS = {
   address: "M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
@@ -36,6 +38,8 @@ const linkCls = "opacity-75 transition-colors hover:text-[var(--spark)] hover:op
 // details (Admin → Settings → Company details; empty fields are hidden).
 export default function HomeFooter({ navLinks }) {
   const { company } = useBranding();
+  const [lang] = useSiteLang();
+  const f = HOME_TEXT[lang].footer;
   const contacts = [
     company.address && { key: "address", label: company.address },
     company.phone && { key: "phone", label: company.phone, href: `tel:${company.phone.replace(/[^0-9+]/g, "")}` },
@@ -44,7 +48,7 @@ export default function HomeFooter({ navLinks }) {
   ].filter(Boolean);
 
   return (
-    <footer className="relative overflow-hidden border-t-2 border-[var(--ink)] bg-[var(--block)] text-[var(--block-fg)]" data-testid="home-footer">
+    <footer lang={lang} className="relative overflow-hidden border-t-2 border-[var(--ink)] bg-[var(--block)] text-[var(--block-fg)]" data-testid="home-footer">
       <div className="mx-auto max-w-6xl px-4 pb-6 pt-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-12">
           <div className="col-span-2 lg:col-span-4">
@@ -53,16 +57,16 @@ export default function HomeFooter({ navLinks }) {
               <span className="text-xl font-black tracking-tight">{company.product_name}</span>
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-relaxed opacity-70">
-              The AI sales assistant for Facebook Pages. Your customers message, {company.product_name} answers, finds products and collects orders for you.
+              {f.blurb}
             </p>
             <a href={company.support_url} target="_blank" rel="noopener noreferrer" className="nx-btn mt-6 !py-2.5 !border-[var(--block-fg)] !shadow-[3px_3px_0_var(--block-fg)]">
               <Icon name="messenger" />
-              Message us on Messenger
+              {f.messenger}
             </a>
           </div>
 
           <div className="lg:col-span-2">
-            <Column title="Product">
+            <Column title={f.product}>
               {navLinks.filter((l) => l.href !== "#contact").map((l) => (
                 <li key={l.href}><a href={l.href} className={linkCls}>{l.label}</a></li>
               ))}
@@ -70,15 +74,15 @@ export default function HomeFooter({ navLinks }) {
           </div>
 
           <div className="lg:col-span-2">
-            <Column title="Legal">
-              <li><Link to="/privacy-policy" className={linkCls}>Privacy Policy</Link></li>
-              <li><Link to="/terms-of-service" className={linkCls}>Terms of Service</Link></li>
-              <li><Link to="/data-deletion" className={linkCls}>Data Deletion</Link></li>
+            <Column title={f.legal}>
+              <li><Link to="/privacy-policy" className={linkCls}>{f.privacy}</Link></li>
+              <li><Link to="/terms-of-service" className={linkCls}>{f.terms}</Link></li>
+              <li><Link to="/data-deletion" className={linkCls}>{f.deletion}</Link></li>
             </Column>
           </div>
 
           <div className="col-span-2 lg:col-span-4">
-            <Column title="Contact">
+            <Column title={f.contact}>
               {contacts.map((c) => (
                 <li key={c.key} className="flex items-start gap-3" data-testid={`footer-${c.key}`}>
                   <span className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--spark)] text-black">
@@ -96,7 +100,7 @@ export default function HomeFooter({ navLinks }) {
                   <Icon name="messenger" />
                 </span>
                 <a href={company.support_url} target="_blank" rel="noopener noreferrer" className={`${linkCls} pt-1`}>
-                  {company.product_name} on Facebook
+                  {company.product_name} {f.onFacebook}
                 </a>
               </li>
             </Column>
@@ -109,16 +113,16 @@ export default function HomeFooter({ navLinks }) {
 
         <div className="mt-6 flex flex-col items-center justify-between gap-4 border-t-2 border-[var(--block-fg)]/20 pt-6 text-xs opacity-80 sm:flex-row">
           <p className="text-center sm:text-left">
-            © {new Date().getFullYear()} {company.product_name}. All rights reserved.
+            © {new Date().getFullYear()} {company.product_name}. {f.rights}
             <span className="mx-2 hidden sm:inline" aria-hidden="true">·</span>
             <span className="block sm:inline" data-testid="footer-company">
               {company.name.trim().toLowerCase() === company.product_name.trim().toLowerCase()
-                ? <>Dhaka, Bangladesh</>
-                : <>A product of <strong className="font-bold">{company.name}</strong></>}
+                ? <>{f.city}</>
+                : <>{f.productOf} <strong className="font-bold">{company.name}</strong></>}
             </span>
           </p>
           <a href="#top" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition-colors hover:bg-[var(--spark)] hover:text-black">
-            Back to top
+            {f.top}
             <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
             </svg>

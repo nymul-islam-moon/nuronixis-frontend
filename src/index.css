@@ -17,6 +17,9 @@
     --block: #0e1116; --block-fg: #f5f1e8;
     background: var(--paper); color: var(--ink);
   }
+  /* Bangla text: a Bangla face first (Outfit has no Bangla letters), Outfit for Latin letters and digits */
+  .nx[lang="bn"], .nx [lang="bn"] { font-family: "Hind Siliguri", "Outfit", ui-sans-serif, system-ui, sans-serif; }
+  .nx[lang="bn"] .nx-tag { font-family: "Hind Siliguri", "Outfit", sans-serif; letter-spacing: .02em; font-size: .8rem; }
   .dark .nx { --paper: #0b0d12; --ink: #f1ede3; --card: #141821; --muted: #9aa0b4; --block: #1a2030; --block-fg: #f1ede3; }
   .nx-card {
     background: var(--card); border: 2px solid var(--ink); border-radius: 1.25rem;
