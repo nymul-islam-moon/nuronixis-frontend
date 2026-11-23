@@ -16,6 +16,8 @@ import { QK } from "../lib/queryKeys";
 import { extractList } from "../lib/apiHelpers";
 import ShopSummary from "./PagePanel/ShopSummary";
 import WelcomeOfferCard from "./PagePanel/WelcomeOfferCard";
+import ReviewCard from "./PagePanel/ReviewCard";
+import JourneyCard from "./PagePanel/JourneyCard";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -295,6 +297,8 @@ export default function Dashboard() {
           </div>
 
           <WelcomeOfferCard />
+          <JourneyCard />
+          <ReviewCard />
 
           {/* One box per panel: Products, Orders, Messages, Plan */}
           <ShopSummary subscription={subscription} messagesRemaining={messagesRemaining} hoursUntilExpiry={hoursUntilExpiry}
