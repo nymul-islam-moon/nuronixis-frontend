@@ -18,7 +18,16 @@ export default function JourneyCard() {
             {j.done ? "3 months with us" : <>Day {j.day} <span className="text-base font-bold text-slate-400">of {j.total_days}</span></>}
           </p>
         </div>
-        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{j.done ? "Thank you for growing with us." : `${j.total_days - j.day} days to go`}</p>
+        <div className="text-right">
+          {j.connected ? (
+            <p className="text-sm font-extrabold text-emerald-700 dark:text-emerald-300" data-testid="connected-days">
+              Connected for {j.connected_days} day{j.connected_days === 1 ? "" : "s"}
+            </p>
+          ) : (
+            <p className="text-sm font-extrabold text-amber-700 dark:text-amber-300" data-testid="connected-days">Not connected to Facebook</p>
+          )}
+          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{j.done ? "Thank you for growing with us." : `${j.total_days - j.day} days to go`}</p>
+        </div>
       </div>
       <div className="relative mt-4 h-3 overflow-visible rounded-full bg-slate-100 dark:bg-slate-800" role="progressbar" aria-valuemin={0} aria-valuemax={j.total_days} aria-valuenow={j.day}>
         <div className="h-3 rounded-full bg-gradient-to-r from-brand-500 to-indigo-600 transition-all" style={{ width: `${pct}%` }} />
