@@ -500,3 +500,11 @@ export async function saveLegalPage(doc, html) {
   if (!res.ok || !data.success) throw new Error(data.message || data.detail || "Failed to save.");
   return data.data;
 }
+// Home page content (Admin → Settings → Home page): the FAQ.
+export const siteFaqApi = {
+  list: () => _adminGet("/api/admin/site/faqs"),
+  create: (body) => _adminSend("POST", "/api/admin/site/faqs", body).then((d) => d.data),
+  update: (id, body) => _adminSend("PUT", `/api/admin/site/faqs/${id}`, body).then((d) => d.data),
+  remove: (id) => _adminSend("DELETE", `/api/admin/site/faqs/${id}`),
+  reorder: (ids) => _adminSend("POST", "/api/admin/site/faqs/order", { ids }).then((d) => d.data),
+};
