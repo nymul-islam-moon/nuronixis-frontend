@@ -44,6 +44,7 @@ const PageOrders = lazy(() => import("./pages/PagePanel/PageOrders"));
 const WaitingCustomers = lazy(() => import("./pages/PagePanel/WaitingCustomers"));
 const Messages = lazy(() => import("./pages/PagePanel/Messages"));
 const PagePrivacy = lazy(() => import("./pages/PagePanel/PagePrivacy"));
+const ShopReview = lazy(() => import("./pages/PagePanel/ShopReview"));
 const PageSubscription = lazy(() => import("./pages/PagePanel/PageSubscription"));
 const BusinessProfileForm = lazy(() => import("./pages/PagePanel/BusinessProfileForm"));
 const ProductManagement = lazy(() => import("./pages/PagePanel/ProductManagement"));
@@ -244,6 +245,7 @@ export default function App() {
             <Route path="/shop/notifications" element={<Notifications role="page" />} />
             <Route path="/shop/plan" element={<PageSubscription />} />
             <Route path="/shop/privacy" element={<PagePrivacy />} />
+            <Route path="/shop/review" element={<ShopReview />} />
             <Route path="/shop/business" element={<BusinessProfileForm isRequired={false} />} />
           </Route>
         </Route>

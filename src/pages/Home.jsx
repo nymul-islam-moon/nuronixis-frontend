@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchHomeContent, fetchPublicPlans } from "../api";
 import FaqSection from "../components/home/FaqSection";
+import ReviewsSection from "../components/home/ReviewsSection";
 import ThemeToggle from "../components/ThemeToggle";
 import LangToggle from "../components/LangToggle";
 import BrandLogo from "../components/BrandLogo";
@@ -186,11 +187,13 @@ export default function Home() {
   const hasPricing = !!plans?.length;
   const { data: content } = useQuery({ queryKey: ["home-content"], queryFn: fetchHomeContent, staleTime: 5 * 60_000 });
   const faqs = content?.faqs || [];
+  const reviews = content?.reviews || [];
   const { hash } = useLocation();
 
   const navLinks = [
     { href: "#features", label: t.nav.features },
     { href: "#how-it-works", label: t.nav.start },
+    ...(reviews.length ? [{ href: "#reviews", label: t.nav.reviews }] : []),
     ...(hasPricing ? [{ href: "#pricing", label: t.nav.pricing }] : []),
     ...(faqs.length ? [{ href: "#faq", label: t.nav.faq }] : []),
     { href: "#contact", label: t.nav.contact },
@@ -309,6 +312,7 @@ export default function Home() {
         </div>
       </section>
 
+      <ReviewsSection reviews={reviews} lang={lang} t={t} />
       <Pricing t={t} lang={lang} plans={plans} />
       <FaqSection faqs={faqs} lang={lang} t={t} />
 
