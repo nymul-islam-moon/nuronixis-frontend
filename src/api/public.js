@@ -110,3 +110,9 @@ export async function fetchLegalPage(doc) {
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load page.");
   return data.data;
 }
+// The home page's managed content: the FAQ (both languages).
+export async function fetchHomeContent() {
+  const { res, data } = await _apiFetch("home content", `${BASE}/api/site/home`);
+  if (!res.ok || !data?.success) throw new Error(data?.message || "Failed to load the home page content.");
+  return data.data;
+}
