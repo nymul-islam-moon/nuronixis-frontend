@@ -514,3 +514,8 @@ export async function removeMyReviewPhoto() {
 export async function fetchMyWelcomeOffer() {
   return _pageJson(await authedFetch(`${BASE}/api/page/welcome-offer`, {}, "page"), "Could not load the offer.");
 }
+
+// PAGE OWNER: the shop's day with Nuronixis, out of 90 (the dashboard journey card)
+export async function fetchMyJourney() {
+  return _pageJson(await authedFetch(`${BASE}/api/page/journey`, {}, "page"), "Could not load your journey.");
+}
