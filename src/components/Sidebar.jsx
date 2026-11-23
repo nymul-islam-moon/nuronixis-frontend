@@ -6,7 +6,7 @@ import { useCustomersSheet } from "../hooks/useCustomersSheet";
 import { NavLink, useLocation } from "react-router-dom";
 import { logoutSession } from "../utils/clearCache";
 import BrandLogo from "./BrandLogo";
-import { APP_NAME, BAG_ICON, BELL_ICON, CARD_ICON, CART_ICON, CHAT_ICON, DotsIcon, KEY_ICON, MANAGER_MENU, MENU_ITEMS, PACKAGE_ICON, PULSE_ICON, REVIEW_ICON, SHIELD_ICON, STOREFRONT_ICON, SettingsIcon, TAG_ICON, USERS_ICON } from "./SidebarParts";
+import { APP_NAME, BAG_ICON, BELL_ICON, CARD_ICON, CART_ICON, CHAT_ICON, DotsIcon, KEY_ICON, MANAGER_MENU, MENU_ITEMS, PACKAGE_ICON, PULSE_ICON, REVIEW_ICON, SHIELD_ICON, STAR_ICON, STOREFRONT_ICON, SettingsIcon, TAG_ICON, USERS_ICON } from "./SidebarParts";
 
 /* ── One outline icon set (24px, 1.5 stroke) — one distinct icon per menu item ── */
 
@@ -271,6 +271,23 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                           {SHIELD_ICON(isActive)}
                           <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
                             Privacy &amp; data
+                          </span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
+                      to="/shop/review"
+                      className={({ isActive }) =>
+                        `menu-item group ${isActive ? "menu-item-active" : "menu-item-inactive"} ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {STAR_ICON(isActive)}
+                          <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>
+                            Review Nuronixis
                           </span>
                         </>
                       )}
