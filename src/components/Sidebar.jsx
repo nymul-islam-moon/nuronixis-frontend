@@ -17,7 +17,7 @@ import { APP_NAME, BAG_ICON, BELL_ICON, CARD_ICON, CART_ICON, CHAT_ICON, DotsIco
 export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
   const { pathname } = useLocation();
   const [openSection, setOpenSection] = useState(
-    ["/console/legal"].includes(pathname) ? "Settings" : null
+    ["/console/legal", "/console/home-page"].includes(pathname) ? "Settings" : null
   );
 
   /* true = 90px icon-only on desktop, visible on mobile */
@@ -583,6 +583,18 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                             }
                           >
                             Branding &amp; Legal
+                          </NavLink>
+                        </li>
+                      )}
+                      {isAdmin && (
+                        <li>
+                          <NavLink
+                            to="/console/home-page"
+                            className={({ isActive }) =>
+                              `menu-dropdown-item ${isActive ? "menu-dropdown-item-active" : "menu-dropdown-item-inactive"} w-full text-left`
+                            }
+                          >
+                            Home page
                           </NavLink>
                         </li>
                       )}

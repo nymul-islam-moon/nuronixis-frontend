@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { fetchPublicPlans } from "../api";
+import { fetchHomeContent, fetchPublicPlans } from "../api";
+import FaqSection from "../components/home/FaqSection";
 import ThemeToggle from "../components/ThemeToggle";
 import LangToggle from "../components/LangToggle";
 import BrandLogo from "../components/BrandLogo";
@@ -183,12 +184,15 @@ export default function Home() {
   const t = HOME_TEXT[lang];
   const { data: plans } = useQuery({ queryKey: ["public_plans"], queryFn: fetchPublicPlans, staleTime: 5 * 60_000 });
   const hasPricing = !!plans?.length;
+  const { data: content } = useQuery({ queryKey: ["home-content"], queryFn: fetchHomeContent, staleTime: 5 * 60_000 });
+  const faqs = content?.faqs || [];
   const { hash } = useLocation();
 
   const navLinks = [
     { href: "#features", label: t.nav.features },
     { href: "#how-it-works", label: t.nav.start },
     ...(hasPricing ? [{ href: "#pricing", label: t.nav.pricing }] : []),
+    ...(faqs.length ? [{ href: "#faq", label: t.nav.faq }] : []),
     { href: "#contact", label: t.nav.contact },
   ];
 
@@ -306,6 +310,7 @@ export default function Home() {
       </section>
 
       <Pricing t={t} lang={lang} plans={plans} />
+      <FaqSection faqs={faqs} lang={lang} t={t} />
 
       {/* Final call to action */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
