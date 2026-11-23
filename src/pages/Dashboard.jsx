@@ -17,7 +17,7 @@ import { extractList } from "../lib/apiHelpers";
 import ShopSummary from "./PagePanel/ShopSummary";
 import WelcomeOfferCard from "./PagePanel/WelcomeOfferCard";
 import ReviewCard from "./PagePanel/ReviewCard";
-import ConnectionCard from "./PagePanel/ConnectionCard";
+import WithUsCard from "./PagePanel/WithUsCard";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
@@ -297,7 +297,7 @@ export default function Dashboard() {
           </div>
 
           <WelcomeOfferCard />
-          <ConnectionCard />
+          <WithUsCard />
           <ReviewCard />
 
           {/* One box per panel: Products, Orders, Messages, Plan */}
