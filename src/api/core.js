@@ -264,20 +264,6 @@ export async function _staff(path, { method = "GET", body } = {}) {
   }
   return data.data;
 }
-export async function _deletionDecision(id, action, body) {
-  const url = `${BASE}/api/admin/deletion-requests/${id}/${action}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { ...authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify(body || {}),
-  });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || data.detail || "Request failed.");
-  return data.data;
-}
-export const approveDeletionRequest = (id) => _deletionDecision(id, "approve");
-export const rejectDeletionRequest = (id, note) => _deletionDecision(id, "reject", { note: note || null });
 
 // S9 — job progress over SSE with a one-time stream ticket.
 // EventSource cannot send an Authorization header, so the stream used to carry
