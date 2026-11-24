@@ -40,23 +40,19 @@ export async function disconnectMyMeta() {
 }
 
 // Page owner deletes their own account and all of its data (password + Page name confirm it).
+// PAGE OWNER: ask to delete the Page and all its data; it is removed within 24 hours.
 export async function deleteMyAccount({ password, confirmName }) {
-  const res = await authedFetch(`${BASE}/api/page/me/delete-account`, {
+  const res = await authedFetch(`${BASE}/api/page/me/delete-request`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ password, confirm_name: confirmName }),
   }, "page");
-  return _pageJson(res, "Could not delete the account.");
+  return _pageJson(res, "Could not schedule the deletion.");
 }
 
-// Page owner: request account deletion (the admin approves it), read its state, or cancel it.
 export async function getMyDeleteRequest() {
   const res = await authedFetch(`${BASE}/api/page/me/delete-request`, {}, "page");
   return _pageJson(res, "Could not load the deletion request.");
-}
-export async function requestMyDeletion() {
-  const res = await authedFetch(`${BASE}/api/page/me/delete-request`, { method: "POST" }, "page");
-  return _pageJson(res, "Could not send the deletion request.");
 }
 export async function cancelMyDeletion() {
   const res = await authedFetch(`${BASE}/api/page/me/delete-request`, { method: "DELETE" }, "page");
