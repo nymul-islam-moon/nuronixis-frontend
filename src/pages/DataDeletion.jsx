@@ -2,59 +2,64 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { getDataDeletionStatus } from "../api";
 import SiteShell, { PageTitle, TextCard } from "../components/SiteShell";
-import { APP_NAME, MESSAGE_MEMORY_HOURS } from "../constants/legal";
+import { APP_NAME } from "../constants/legal";
 import { useBranding } from "../hooks/useBranding";
+import { useSiteLang } from "../i18n/siteLang";
 
-const EFFECTIVE_DATE = "October 27, 2026";
+const EFFECTIVE_DATE = "November 24, 2026";
 
-// Written for Page owners: they are the only people who use and sign in to the app.
-// Deletion works per Page. The email is the company's (Admin → Settings → Company
-// details); until one is filled in, requests go through the Facebook Page.
-function buildSections(company) {
-  const link = "";
-  const contact = company.email
-    ? <>email <a href={`mailto:${company.email}`} className={link}>{company.email}</a></>
-    : <>send a message to the <a href={company.support_url} target="_blank" rel="noopener noreferrer" className={link}>{APP_NAME} Facebook Page</a></>;
+// Simple, plain wording in English and Bangla. Says what the owner does and what happens, nothing about how the system works.
+function buildSections(company, lang) {
+  const email = company.email;
+  const contact = (en) => (email
+    ? <>{en ? "email" : "ইমেইল"} <a href={`mailto:${email}`} className="underline">{email}</a></>
+    : <>{en ? "send a message to our" : "আমাদের"} <a href={company.support_url} target="_blank" rel="noopener noreferrer" className="underline">{APP_NAME} {en ? "Facebook Page" : "ফেসবুক পেজে বার্তা দিন"}</a></>);
+  if (lang === "bn") {
+    return [
+      { title: "১. এই পাতা কাদের জন্য", body: [
+        `এই পাতায় বলা হয়েছে কীভাবে একজন পেজ মালিক ${APP_NAME}-এ তার পেজ মুছে ফেলতে পারেন। শুধু পেজ মালিকরা ${APP_NAME}-এ লগইন করেন।`,
+        "যারা কোনো পেজে বার্তা পাঠিয়েছেন, তারা সেই পেজের সঙ্গে যোগাযোগ করুন।",
+      ]},
+      { title: "২. পেজ মুছে ফেলার অনুরোধ", body: [
+        <>{APP_NAME}-এ লগইন করুন, <strong>Privacy &amp; data</strong> খুলুন, আপনার পাসওয়ার্ড দিন এবং পেজের নাম হুবহু লিখুন, তারপর <strong>Delete my Page</strong> চাপুন।</>,
+        "আপনার পেজ ও এর সব তথ্য ২৪ ঘণ্টার মধ্যে মুছে ফেলা হবে। এর মধ্যে পণ্য, কাস্টমার, অর্ডার, বার্তা ও পেমেন্টের রেকর্ড থাকবে। ২৪ ঘণ্টার আগে আপনি একই পাতা থেকে অনুরোধ বাতিল করতে পারবেন।",
+        "মুছে ফেলার পর আমরা ওই পেজের কোনো রেকর্ড রাখি না।",
+      ]},
+      { title: "৩. লগইন করতে না পারলে", body: [
+        <>{contact(false)} মাধ্যমে আপনার পেজের নাম জানান। আমরা ২৪ ঘণ্টার মধ্যে পেজটি মুছে ফেলব এবং আপনাকে জানাব।</>,
+      ]},
+      { title: "৪. ফেসবুক থেকে সংযোগ বিচ্ছিন্ন করুন", body: [
+        <>ফেসবুকে <strong>Settings &amp; privacy → Settings → Business Integrations</strong> খুলুন, {APP_NAME} খুঁজে বের করে Remove চাপুন। এতে আপনার পেজের ফেসবুক সংযোগ তৎক্ষণাৎ বন্ধ হবে।</>,
+      ]},
+      { title: "৫. মেসেঞ্জার বার্তা", body: [
+        `আপনার পেজের মেসেঞ্জার বার্তা ফেসবুকের ইনবক্সে থাকে। ${APP_NAME} সেই ইনবক্স নিয়ন্ত্রণ করে না এবং সেখান থেকে বার্তা মুছতে পারে না। মেটা বিজনেস স্যুটের মতো ফেসবুকের নিজস্ব টুল ব্যবহার করুন।`,
+      ]},
+    ];
+  }
   return [
-    {
-      title: "1. Who this page is for",
-      body: [
-        `${APP_NAME} is used by businesses that connect their Facebook Page to it with Facebook Login for Business (Page owners). This page explains how a Page owner can remove ${APP_NAME} and delete their Page's data.`,
-        `People who send messages to a Page do not use or sign in to ${APP_NAME}. If you messaged a Page, please contact that Page.`,
-      ],
-    },
-    {
-      title: `2. Remove ${APP_NAME} from Facebook`,
-      body: [
-        <>In Facebook, go to Settings &amp; privacy → Settings → Business Integrations, find {APP_NAME} and select Remove. We disconnect your Page at once and delete the Facebook connection data we hold: the Page access token, the link to your Facebook account and your Facebook business details.</>,
-        "If you send a deletion request through Facebook, you receive a confirmation code. Open this page with that code to see the status of your request.",
-      ],
-    },
-    {
-      title: "3. Delete your Page's data",
-      body: [
-        <>Sign in to {APP_NAME}, open <strong>Privacy &amp; data</strong> and choose <strong>Request account deletion</strong>. We review requests, usually within 2 business days and always within 30 days. Once approved, the same screen shows <strong>Delete my account and all data</strong>: enter your password and type your Page name to confirm. The approval is valid for 7 days, the deletion then happens immediately and cannot be undone.</>,
-        <>If you cannot sign in, {contact} with the name of your Page instead. We delete it within 30 days and confirm it to you.</>,
-        "This deletes everything we hold for the Page: the Page connection, your products, your business profile and settings, subscription records, orders, and the conversation and checkout records stored for the Page. Order records already saved to your own Google Sheet stay in your Google account. A paid period that is still running is lost and not refunded.",
-      ],
-    },
-    {
-      title: "4. Messenger conversations",
-      body: [
-        `Messages sent to your Page stay in your Page's Messenger inbox. ${APP_NAME} does not own or control that inbox and cannot delete messages from it. You manage them with Meta's own tools, such as Meta Business Suite.`,
-      ],
-    },
-    {
-      title: "5. Data deleted automatically",
-      body: [
-        `Even without a request, the last few messages of a conversation are kept in memory only (never in a database or on disk) for at most ${MESSAGE_MEMORY_HOURS} hours after the last message so the assistant can follow the conversation, and orders leave the system at the daily order export: they are saved to the Page owner's own Google Sheet when one is connected, otherwise deleted after a few days. This is described in our Privacy Policy.`,
-      ],
-    },
+    { title: "1. Who this page is for", body: [
+      `This page explains how a Page owner can delete its Page from ${APP_NAME}. Only Page owners sign in to ${APP_NAME}.`,
+      "If you sent a message to a Page, please contact that Page.",
+    ]},
+    { title: "2. Ask to delete your Page", body: [
+      <>Sign in to {APP_NAME}, open <strong>Privacy &amp; data</strong>, enter your password, type your Page name exactly, then press <strong>Delete my Page</strong>.</>,
+      "Your Page and all of its data are removed within 24 hours. This includes products, customers, orders, messages and payment records. You can cancel the request from the same page until then.",
+      "After the Page is removed, we keep no record of it.",
+    ]},
+    { title: "3. If you cannot sign in", body: [
+      <>{contact(true)} with the name of your Page. We will remove the Page within 24 hours and let you know.</>,
+    ]},
+    { title: "4. Disconnect from Facebook", body: [
+      <>In Facebook, go to <strong>Settings &amp; privacy → Settings → Business Integrations</strong>, find {APP_NAME} and select <strong>Remove</strong>. This disconnects your Page from {APP_NAME} at once.</>,
+    ]},
+    { title: "5. Messenger messages", body: [
+      `Messages sent to your Page stay in Facebook Messenger. ${APP_NAME} does not control that inbox and cannot delete messages from it. Use Facebook's own tools, such as Meta Business Suite.`,
+    ]},
   ];
 }
 
 // Meta sends users here with ?code=<confirmation code> after a deletion request.
-function DeletionRequestStatus() {
+function DeletionRequestStatus({ lang }) {
   const [params] = useSearchParams();
   const code = params.get("code");
   const [state, setState] = useState(null);
@@ -67,11 +72,12 @@ function DeletionRequestStatus() {
   }, [code]);
 
   if (!code) return null;
+  const en = lang !== "bn";
   return (
     <div className="mb-8 rounded-2xl border-2 border-[var(--ink)] bg-[var(--spark)] p-4 text-sm font-semibold text-black shadow-[4px_4px_0_var(--ink)]">
-      Deletion request <strong className="font-mono">{code}</strong> received.{" "}
-      {state === null && "Checking status…"}
-      {state?.status && <>Status: <strong>{state.status === "completed" ? "completed" : "in progress"}</strong>.</>}
+      {en ? "Deletion request" : "মুছে ফেলার অনুরোধ"} <strong className="font-mono">{code}</strong> {en ? "received." : "পাওয়া গেছে।"}{" "}
+      {state === null && (en ? "Checking status…" : "অবস্থা দেখা হচ্ছে…")}
+      {state?.status && <>{en ? "Status: " : "অবস্থা: "}<strong>{state.status === "completed" ? (en ? "completed" : "সম্পন্ন") : (en ? "in progress" : "চলছে")}</strong>.</>}
       {state?.error && <span className="font-bold">{state.error}</span>}
     </div>
   );
@@ -79,17 +85,19 @@ function DeletionRequestStatus() {
 
 export default function DataDeletion() {
   const { company } = useBranding();
-  const SECTIONS = buildSections(company);
+  const [lang] = useSiteLang();
+  const SECTIONS = buildSections(company, lang);
+  const bn = lang === "bn";
   return (
     <SiteShell>
       <PageTitle
-        tag="Legal"
-        title="Data Deletion"
-        note={`For Page owners: how to remove ${APP_NAME} and delete your Page’s data · Updated ${EFFECTIVE_DATE}`}
+        tag={bn ? "আইনি" : "Legal"}
+        title={bn ? "তথ্য মুছে ফেলা" : "Data Deletion"}
+        note={bn ? `পেজ মালিকদের জন্য · হালনাগাদ ${EFFECTIVE_DATE}` : `For Page owners · Updated ${EFFECTIVE_DATE}`}
       />
-      <DeletionRequestStatus />
+      <DeletionRequestStatus lang={lang} />
       <TextCard>
-        <div className="nx-prose">
+        <div className="nx-prose" lang={lang}>
           {SECTIONS.map((section) => (
             <section key={section.title} className="scroll-mt-24">
               <h2>{section.title}</h2>
