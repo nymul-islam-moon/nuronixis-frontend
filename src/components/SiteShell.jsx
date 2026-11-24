@@ -36,7 +36,9 @@ export default function SiteShell({ children }) {
             <LangToggle />
             <ThemeToggle />
             <Link to="/" lang={lang} className="nx-btn nx-btn-ghost whitespace-nowrap !px-3.5 !py-2 !text-[13px] sm:!px-[1.4rem] sm:!text-sm">
-              {t.footer.home}
+              <span className="min-[400px]:hidden" aria-hidden="true">⌂</span>
+              <span className="hidden min-[400px]:inline">{t.footer.home}</span>
+              <span className="sr-only min-[400px]:hidden">{t.footer.home}</span>
             </Link>
           </div>
         </div>
