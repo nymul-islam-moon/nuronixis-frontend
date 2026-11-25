@@ -102,7 +102,7 @@ export default function FaqTab() {
       {notice && <SuccessAlert message={notice} />}
       <ErrorAlert message={!editing ? error || loadError?.message : null} />
 
-      <div className={`${card} overflow-x-auto`}>
+      <div className={`${card} hidden overflow-x-auto md:block`}>
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:text-slate-400">
@@ -140,6 +140,34 @@ export default function FaqTab() {
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="space-y-3 md:hidden" data-testid="faq-cards">
+        {isLoading && <p className="px-1 py-6 text-center text-sm text-slate-400">Loading…</p>}
+        {!isLoading && faqs.length === 0 && <p className="px-1 py-6 text-center text-sm text-slate-400">No questions yet. Add the first one.</p>}
+        {faqs.map((f, i) => (
+          <div key={f.id} data-testid="faq-card" className={`${card} space-y-3 p-4 ${f.is_active ? "" : "opacity-60"}`}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-bold text-slate-900 dark:text-white">{f.question_en}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400" lang="bn">{f.question_bn}</p>
+              </div>
+              <button type="button" onClick={() => toggle(f)} disabled={busy}
+                className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${f.is_active ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
+                {f.is_active ? "Shown" : "Hidden"}
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+              <div className="flex gap-1">
+                <button type="button" aria-label="Move up" disabled={busy || i === 0} onClick={() => move(i, -1)} className={ghost}>↑</button>
+                <button type="button" aria-label="Move down" disabled={busy || i === faqs.length - 1} onClick={() => move(i, 1)} className={ghost}>↓</button>
+              </div>
+              <div className="flex gap-2">
+                <button type="button" className={ghost} onClick={() => { setError(null); setEditing({ ...f }); }}>Edit</button>
+                <button type="button" className={`${btn} border border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10`} onClick={() => setDeleting(f)}>Delete</button>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
 
       <Modal isOpen={!!editing} onClose={() => !busy && setEditing(null)} size="2xl">
