@@ -245,7 +245,7 @@ export default function Dashboard() {
                           </span>
                         </td>
                         <td className="px-6 py-4">
-                          <Badge active={p.is_active} />
+                          <Badge active={p.subscription_state === "active"} />
                         </td>
                         <td className="px-6 py-4">
                           {p.llm_enabled ? (
