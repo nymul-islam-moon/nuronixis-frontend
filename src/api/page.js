@@ -1,11 +1,5 @@
 import { logInfo, logWarn } from "../logger";
-import { BASE, _apiFetch, _downloadInvoicePdf, _pageAuthHeaders, _pageJson, authHeaders, authedFetch } from "./core";
-
-export const downloadMyInvoicePdf = (purchaseId) =>
-  _downloadInvoicePdf(
-    `${BASE}/api/page/purchases/${purchaseId}/invoice.pdf`,
-    "page",
-  );
+import { BASE, _apiFetch, _pageAuthHeaders, _pageJson, authHeaders, authedFetch } from "./core";
 
 export async function pageMe() {
   const res = await authedFetch(`${BASE}/api/page/me`, {}, "page");
@@ -99,18 +93,6 @@ export async function fetchMySubscriptionAlerts() {
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load alerts.");
-  return data.data;
-}
-
-// ── S6.M5 — page-owner: read own purchases ───────────────────────────────
-export async function listMyPurchases({ offset = 0, limit = 50 } = {}) {
-  const url = new URL(`${BASE}/api/page/purchases`);
-  url.searchParams.set("offset", offset);
-  url.searchParams.set("limit", limit);
-  const res = await fetch(url, { headers: _pageAuthHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load purchases.");
   return data.data;
 }
 
