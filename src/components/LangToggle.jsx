@@ -1,7 +1,7 @@
 import { useSiteLang } from "../i18n/siteLang";
 
 // One button: shows the OTHER language, so a click switches to it.
-export default function LangToggle({ className = "" }) {
+export default function LangToggle() {
   const [lang, setLang] = useSiteLang();
   const next = lang === "bn" ? "en" : "bn";
   return (

@@ -25,7 +25,7 @@ export function useInbox() {
   });
 
   const refresh = () => { qc.invalidateQueries({ queryKey: ["inbox"] }); qc.invalidateQueries({ queryKey: ["inbox-chat"] }); };
-  const run = (fn, onDone) => useMutation({
+  const useRun = (fn, onDone) => useMutation({
     mutationFn: fn,
     onSuccess: (data) => { setError(""); onDone?.(data); refresh(); },
     onError: (e) => setError(e.message),
@@ -88,8 +88,8 @@ export function useInbox() {
     deliver(item);
   };
 
-  const rule = run(({ key, on }) => setInboxRule(selected, key, on));
-  const remove = run(() => deleteInboxChat(selected), () => setSelected(null));
+  const rule = useRun(({ key, on }) => setInboxRule(selected, key, on));
+  const remove = useRun(() => deleteInboxChat(selected), () => setSelected(null));
 
   return {
     customers: customersQ.data?.customers ?? [],

@@ -1,7 +1,7 @@
 import SubscriptionHistory from "../../../components/SubscriptionHistory";
 
 export default function PurchaseHistorySection({ d }) {
-  const { isLoading, isError, subHistory, historyLoading, historyError, page } = d;
+  const { subHistory, historyLoading, historyError } = d;
   return (
     <>
       {/* Lifetime Subscription Purchase History — every plan this

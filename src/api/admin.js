@@ -90,14 +90,6 @@ export async function fetchAdminTtfv() {
   return data.data;
 }
 
-export async function fetchPageTokenInfo(pageId) {
-  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/token-info`, { headers: authHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to fetch token info.");
-  return data.data;
-}
-
 export const bundlePackApi = makeCatalogClient("/api/admin/bundle-packs", "bundle pack");
 
 export const fetchPageAccount   = (pageId) => _adminGet(`/api/admin/pages/${pageId}/account`);
@@ -213,10 +205,6 @@ export async function setDeletePermission(pageId, enabled) {
 export const fetchPageSubscriptionHistory = (pageId) =>
   _adminGet(`/api/admin/pages/${pageId}/subscription-history`);
 
-// Pages whose plan lapses soon — the admin's call list.
-export const fetchExpiringSoon = (days = 7) =>
-  _adminGet(`/api/admin/pages/subscriptions/expiring-soon?days=${days}`);
-
 // S6.M17 — bulk admin view: every page + subscription snapshot in one call.
 export const fetchAllPageSubscriptions = () => _adminGet(`/api/admin/pages/subscriptions`);
 
@@ -309,9 +297,7 @@ export const rejectManagerRequest = (id, note) => _staff(`/api/admin/manager-req
 // Admin: the owners' deletion requests, and the decision on each.
 export const fetchDeletionRequests = () => _adminGet("/api/admin/deletion-requests");
 
-
 // ── Products ──────────────────────────────────────────────────────────────────
-
 
 // ── Adaptive multi-vector pipeline (admin) ─────────────────────────────────
 
