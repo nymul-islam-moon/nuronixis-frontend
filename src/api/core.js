@@ -140,7 +140,6 @@ export async function _downloadInvoicePdf(url, tokenKind /* "admin" | "page" */)
   URL.revokeObjectURL(blobUrl);
 }
 
-
 // S2.M3 — rotate token pair. Returns new {access_token, refresh_token, token_type}.
 export async function refreshTokens(refresh_token) {
   const res = await safeFetch(`${BASE}/api/auth/refresh`, {
@@ -157,7 +156,6 @@ export async function refreshTokens(refresh_token) {
   if (!res.ok || !data.success) throw new Error(data.message || "Refresh failed.");
   return data.data;
 }
-
 
 // Helper for admin API calls with automatic token refresh
 export async function adminFetch(url, opts = {}) {
@@ -418,14 +416,6 @@ export function pollPageJobProgressInternal(jobId, onUpdate, onComplete, onError
   };
 }
 
-/**
- * Poll page job progress (legacy, direct polling without SSE)
- * For backward compatibility, but new code should use streamPageJobProgress()
- */
-export function pollPageJobProgress(jobId, onUpdate, onComplete, onError) {
-  return pollPageJobProgressInternal(jobId, onUpdate, onComplete, onError, 2000);
-}
-
 // Stream job progress via SSE (admin). Falls back to polling if SSE fails.
 export function streamAdminJobProgress(jobId, onUpdate, onComplete, onError) {
   return _streamJobProgress("admin", jobId, onUpdate, onComplete, onError);
@@ -489,15 +479,6 @@ export function pollAdminJobProgressInternal(jobId, onUpdate, onComplete, onErro
     clearInterval(pollInterval);
   };
 }
-
-/**
- * Poll admin job progress (legacy, direct polling without SSE)
- * For backward compatibility, but new code should use streamAdminJobProgress()
- */
-export function pollAdminJobProgress(jobId, onUpdate, onComplete, onError) {
-  return pollAdminJobProgressInternal(jobId, onUpdate, onComplete, onError, 2000);
-}
-
 
 // PAGE OWNER: customers waiting for an expert (the bot handed the conversation over)
 export async function handoffsFetch(path = "", options = {}) {
