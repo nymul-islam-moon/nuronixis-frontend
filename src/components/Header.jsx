@@ -8,8 +8,6 @@ import { usePageProfile } from "../hooks/usePageProfile";
 import { useNotifications } from "../hooks/useNotifications";
 import BellList from "./notifications/BellList";
 
-const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
-
 export default function Header({ sidebarToggle, setSidebarToggle }) {
   const navigate = useNavigate();
   const { dark, toggle: toggleDark } = useDarkMode();

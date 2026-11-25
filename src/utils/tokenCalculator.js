@@ -85,7 +85,7 @@ export function getProductValidationSummary(data) {
   }
 
   // Check field sizes
-  for (const [field, config] of Object.entries(FIELD_CONFIG)) {
+  for (const field of Object.keys(FIELD_CONFIG)) {
     const error = getFieldError(field, data);
     if (error) {
       errors.push({ field, error });
