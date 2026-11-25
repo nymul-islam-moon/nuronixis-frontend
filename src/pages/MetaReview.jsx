@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchMetaReviewLogins } from "../api";
 import SiteShell, { PageTitle, TextCard } from "../components/SiteShell";
-import { APP_NAME, MESSAGE_MEMORY_HOURS } from "../constants/legal";
+import { APP_NAME } from "../constants/legal";
 
 const SITE = "https://nuronixis.com";
 
@@ -67,7 +67,7 @@ const buildSections = (REVIEW_MANAGER, REVIEW_PAGE) => [
   {
     title: "8. Data we keep",
     body: [
-      `Recent messages of a conversation are kept in memory only, for at most ${MESSAGE_MEMORY_HOURS} hours after the last message, so the assistant can follow the conversation. Orders leave the system at the daily order export: they are saved to the Page owner's own Google Sheet (when connected) and deleted from Nuronixis. Customer details are never kept to fill in a later order.`,
+      "As per company policy, the assistant uses the Messenger messages that reach the Page so the Page owner can handle them. Under company policy, messages, products and other Page data can be deleted or changed at any time. Customer details are never kept to fill in a later order.",
       <>Details are in the <a href="/privacy-policy">Privacy Policy</a>. A Page owner can remove {APP_NAME} from Facebook or delete the whole account, as described on the <a href="/data-deletion">Data Deletion</a> page and in the <a href="/terms-condition">Terms</a>.</>,
     ],
   },
