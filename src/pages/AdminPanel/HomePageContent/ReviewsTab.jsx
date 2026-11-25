@@ -83,7 +83,7 @@ export default function ReviewsTab() {
       {notice && <SuccessAlert message={notice} />}
       <ErrorAlert message={!editing ? error || loadError?.message : null} />
 
-      <div className={`${card} overflow-x-auto`}>
+      <div className={`${card} hidden overflow-x-auto md:block`}>
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:text-slate-400">
@@ -124,6 +124,35 @@ export default function ReviewsTab() {
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="space-y-3 md:hidden" data-testid="reviews-cards">
+        {isLoading && <p className="px-1 py-6 text-center text-sm text-slate-400">Loading…</p>}
+        {!isLoading && items.length === 0 && <p className="px-1 py-6 text-center text-sm text-slate-400">No reviews yet. Shop owners write them from their panel.</p>}
+        {items.map((r) => (
+          <div key={r.id} data-testid="review-card" className={`${card} space-y-3 p-4`}>
+            <div className="flex items-center gap-3">
+              <PageAvatar name={r.shop_name} url={r.photo_url || r.page_picture} className="h-9 w-9 shrink-0 rounded-full" textClass="text-sm" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-bold text-slate-900 dark:text-white">{r.shop_name}</p>
+                <p className="text-[11px] text-slate-400">{day(r.updated_at)}</p>
+              </div>
+              <StatusPill status={r.status} />
+            </div>
+            <div>
+              <p className="text-amber-500" aria-label={`${r.stars} stars`}>{starLine(r.stars)}</p>
+              <p className="line-clamp-3 text-xs text-slate-600 dark:text-slate-300">{r.text}</p>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+              <button type="button" className={ghost} onClick={() => setViewing(r)}>View</button>
+              <button type="button" className={ghost} onClick={() => { setError(null); setEditing({ id: r.id, text: r.text }); }}>Edit</button>
+              <button type="button" disabled={busy} onClick={() => publishToggle(r)}
+                className={r.status === "published" ? ghost : `${btn} bg-emerald-600 text-white hover:bg-emerald-500`}>
+                {r.status === "published" ? "Hide" : "Publish"}
+              </button>
+              <button type="button" className={`${btn} border border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10`} onClick={() => setDeleting(r)}>Delete</button>
+            </div>
+          </div>
+        ))}
       </div>
 
       <Modal isOpen={!!viewing} onClose={() => setViewing(null)} size="lg">
