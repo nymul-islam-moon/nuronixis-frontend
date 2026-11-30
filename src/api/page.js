@@ -154,11 +154,13 @@ export async function clearConfirmedFromSheet() {
   return { ...data.data, message: data.message };
 }
 
-export async function fetchOrdersFromSheet() {
-  const res = await authedFetch(`${BASE}/api/page/orders/fetch-from-sheet`, { method: "POST" }, "page");
+// Sync: finished orders go to the sheet, unconfirmed orders and preorders come back. Limited per day
+// (the backend answers 429 when used up).
+export async function syncOrderSheet() {
+  const res = await authedFetch(`${BASE}/api/page/orders/sync-sheet`, { method: "POST" }, "page");
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Could not fetch from your Google Sheet.");
+  if (!res.ok || !data.success) throw new Error(data.message || "Could not sync your Google Sheet.");
   return { ...data.data, message: data.message };
 }
 
