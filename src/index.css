@@ -216,3 +216,46 @@
 }
 
 html { scroll-behavior: smooth; }
+
+/* ── One shared look: page width, titles, row buttons, tabs, tables ──
+   Every screen uses these instead of its own utility mix, so the same thing looks the same everywhere. */
+@layer components {
+  .page-wrap { @apply mx-auto w-full max-w-7xl space-y-6 pb-12; }
+  .page-wrap-narrow { @apply mx-auto w-full max-w-4xl space-y-6 pb-12; }
+  .page-title { @apply text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-[1.75rem] sm:leading-9; }
+  .page-sub { @apply mt-1 text-sm font-medium text-slate-500 dark:text-slate-400; }
+
+  /* Buttons inside table rows and cards (1-2 actions inline; 3 or more go into the ⋮ menu) */
+  .row-actions { @apply flex flex-wrap items-center justify-end gap-2; }
+  .btn-row { @apply inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800; }
+  .btn-row-danger { @apply border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40; }
+
+  /* Tabs and filter pills: one row, scrolls sideways on a phone instead of wrapping */
+  .tabs { @apply flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/80; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { @apply inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-bold text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-300 dark:hover:text-white; }
+  .tab[aria-selected="true"] { @apply bg-white text-brand-600 shadow-sm dark:bg-slate-700 dark:text-white; }
+  .tab-count { @apply rounded-full bg-slate-200/80 px-1.5 text-[11px] font-extrabold text-slate-600 dark:bg-slate-700 dark:text-slate-300; }
+  .tab[aria-selected="true"] .tab-count { @apply bg-brand-50 text-brand-600 dark:bg-slate-600 dark:text-white; }
+}
+
+/* Tables (tablet and desktop): one header look, one cell padding, one hover. The phone layout (cards) is above. */
+main table { width: 100%; border-collapse: collapse; }
+main table thead th {
+  padding: 0.75rem 1rem !important; font-size: 0.6875rem !important; line-height: 1rem !important; font-weight: 700 !important;
+  letter-spacing: 0.05em !important; text-transform: uppercase !important; white-space: nowrap !important;
+  color: rgb(100 116 139) !important; background-color: rgb(248 250 252) !important; vertical-align: middle;
+}
+.dark main table thead th { color: rgb(148 163 184) !important; background-color: rgb(30 41 59 / 0.5) !important; }
+main table tbody td { padding: 0.75rem 1rem !important; vertical-align: middle; font-size: 0.875rem; }
+main table tbody tr:hover > td { background-color: rgb(248 250 252 / 0.8); }
+.dark main table tbody tr:hover > td { background-color: rgb(30 41 59 / 0.35); }
+main table td:has(.row-actions) { white-space: nowrap; }
+
+/* Phones: a row with several buttons puts them under the card instead of squeezing the name */
+@media (max-width: 639px) {
+  table.m-cards td.m-end:has(.row-actions), table.m-cards td.m-end:has(> button + button) {
+    order: 9; flex: 0 0 100%; justify-content: flex-start; padding-top: 0.5rem !important;
+  }
+  table.m-cards td .row-actions { justify-content: flex-start; }
+}

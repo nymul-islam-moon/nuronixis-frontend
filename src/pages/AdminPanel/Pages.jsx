@@ -104,14 +104,14 @@ export default function Pages() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-6xl space-y-8 pb-12">
+      <div className="page-wrap">
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h1 className="page-title">
               Managed Pages
             </h1>
-            <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <p className="page-sub">
               Overview and management of integrated Messenger commerce pages.
             </p>
           </div>

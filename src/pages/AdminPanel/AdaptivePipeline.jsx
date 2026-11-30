@@ -10,6 +10,7 @@ import {
   clearAdaptiveQueryCache,
 } from "../../api";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
+import { ghostBtn, primaryBtn } from "../ManagerPanel/ui";
 
 const TIER_COLORS = {
   thin:   "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
@@ -185,10 +186,10 @@ export default function AdaptivePipeline() {
 
   return (
     <Layout>
-      <div className="md:p-6 space-y-6">
+      <div className="page-wrap">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-800 dark:text-white/90">Adaptive Pipeline</h1>
+            <h1 className="page-title">Adaptive Pipeline</h1>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
               Classify → normalize → embed. Reprocess re-runs the pipeline on any subset of products without a CSV re-upload.
             </p>
@@ -197,21 +198,21 @@ export default function AdaptivePipeline() {
             <button
               onClick={() => reprocess.mutate({ include_unprocessed: true, limit: 100 })}
               disabled={reprocess.isPending}
-              className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+              className={primaryBtn}
             >
               {reprocess.isPending ? "Reprocessing..." : "Reprocess unprocessed (≤100)"}
             </button>
             <button
               onClick={() => reprocess.mutate({ status: "partial", limit: 100 })}
               disabled={reprocess.isPending}
-              className="rounded-lg border border-gray-200 dark:border-gray-700 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.03] disabled:opacity-50"
+              className={ghostBtn}
             >
               Retry partial (≤100)
             </button>
             <button
               onClick={() => clearCache.mutate()}
               disabled={clearCache.isPending}
-              className="rounded-lg border border-gray-200 dark:border-gray-700 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.03] disabled:opacity-50"
+              className={ghostBtn}
             >
               Clear query cache
             </button>

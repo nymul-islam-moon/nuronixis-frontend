@@ -92,10 +92,10 @@ export default function ShopReview() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-3xl space-y-6 pb-12">
+      <div className="page-wrap-narrow">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white">Review Nuronixis</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <h1 className="page-title">Review Nuronixis</h1>
+          <p className="page-sub">
             Tell other shop owners how Nuronixis AI helps your shop. Your review may be shown on our home page with your shop name.
           </p>
         </div>

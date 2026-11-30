@@ -34,10 +34,10 @@ export default function ManagerRequestsList() {
   }, [highlight, items.length]);
   return (
     <Layout>
-      <div className="mx-auto max-w-5xl space-y-6 pb-12">
+      <div className="page-wrap">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">My Requests</h1>
-          <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">Subscriptions, top-ups and Page deletions wait here until they are approved.</p>
+          <h1 className="page-title">My Requests</h1>
+          <p className="page-sub">Subscriptions, top-ups and Page deletions wait here until they are approved.</p>
         </div>
         <SuccessAlert message={notice} />
         <div className={`${card} p-4 sm:p-6`}>
