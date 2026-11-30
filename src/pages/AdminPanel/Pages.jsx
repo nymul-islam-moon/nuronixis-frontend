@@ -169,6 +169,7 @@ export default function Pages() {
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Page Name</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Manager</th>
                     <th className="px-6 py-3 text-right text-xs font-semibold text-slate-700 dark:text-slate-300">Orders done</th>
+                    <th className="px-6 py-3 text-right text-xs font-semibold text-slate-700 dark:text-slate-300">Customers</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">Meta</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">LLM</th>
                     <th className="px-6 py-3 text-right text-xs font-semibold text-slate-700 dark:text-slate-300">Actions</th>
@@ -188,6 +189,9 @@ export default function Pages() {
                       </td>
                       <td className="px-6 py-4 text-right text-sm font-bold text-slate-900 dark:text-white" data-testid="page-orders-done">
                         {(page.orders_completed ?? 0).toLocaleString()}
+                      </td>
+                      <td className="px-6 py-4 text-right text-sm font-bold text-slate-900 dark:text-white" data-testid="page-customers-done">
+                        {(page.customers_completed ?? 0).toLocaleString()}
                       </td>
                       <td className="px-6 py-4">
                         <MetaBadge connected={page.is_meta_connected} />
