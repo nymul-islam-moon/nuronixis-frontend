@@ -1,17 +1,27 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Modal, dangerBtn, ghostBtn, primaryBtn, dateTime } from "../ManagerPanel/ui";
-import { dotClass, severityLabel, tagClass } from "../../components/notifications/meta";
+import { dotClass, notificationText, severityLabel, tagClass } from "../../components/notifications/meta";
+import { copyText } from "../../utils/copyText";
 
 // Everything about one notification: also the place to read the kinds that have no panel of their own.
 export default function DetailsModal({ d }) {
   const navigate = useNavigate();
+  const [copiedId, setCopiedId] = useState(null);
   const n = d.openItem;
   if (!n) return null;
+  const copy = async () => {
+    if (await copyText(notificationText(n, dateTime))) {
+      setCopiedId(n.id);
+      setTimeout(() => setCopiedId((id) => (id === n.id ? null : id)), 2000);
+    }
+  };
   const facts = Object.entries(n.details || {}).filter(([, v]) => v !== null && v !== "");
   return (
     <Modal title={n.label} onClose={d.close} footer={
       <>
         <button type="button" disabled={d.isBusy(n.id)} onClick={() => d.remove(n.id)} className={dangerBtn} data-testid="details-delete">{d.isDeleting(n.id) ? "Deleting…" : "Delete"}</button>
+        <button type="button" onClick={copy} className={ghostBtn} data-testid="details-copy">{copiedId === n.id ? "Copied ✓" : "Copy"}</button>
         <button type="button" onClick={d.close} className={ghostBtn}>Close</button>
         {n.link && <button type="button" onClick={() => { d.close(); navigate(n.link); }} className={primaryBtn} data-testid="details-open">Open</button>}
       </>
