@@ -5,11 +5,11 @@
 export default function ViewModal({ title, subtitle, fields = [], onClose, children }) {
   return (
     <div className="fixed inset-0 z-[100010] flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-900">
+      <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-start justify-between gap-4 border-b border-gray-100 px-6 py-5 dark:border-gray-800">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-gray-800 dark:text-white/90">{title}</h2>
+            <h2 className="truncate text-base font-extrabold text-slate-900 dark:text-white">{title}</h2>
             {subtitle && <p className="mt-0.5 truncate font-mono text-xs text-gray-400">{subtitle}</p>}
           </div>
           <button onClick={onClose} aria-label="Close" className="text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-gray-200">
