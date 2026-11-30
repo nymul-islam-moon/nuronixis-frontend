@@ -30,3 +30,21 @@ const ROLE_CATEGORIES = {
   page: ["orders", "products", "subscription", "requests"],
 };
 export const categoriesFor = (role) => CATEGORIES.filter((c) => (ROLE_CATEGORIES[role] || ROLE_CATEGORIES.admin).includes(c.key));
+
+// One notification as plain text, in the order the details panel shows it, ready to paste into a message.
+export function notificationText(n, fmtDate) {
+  const facts = Object.entries(n.details || {}).filter(([, v]) => v !== null && v !== "");
+  const lines = [
+    n.label,
+    `${severityLabel(n.severity)} · ${n.category}`,
+    n.title,
+    n.body,
+    n.page_name && `Page: ${n.page_name}`,
+    ...facts.map(([k, v]) => `${k}: ${v}`),
+    `First seen: ${fmtDate(n.created_at)}`,
+    `Last seen: ${fmtDate(n.updated_at)}`,
+    n.occurrences > 1 && `Times: ${n.occurrences}`,
+    n.resolved && `Resolved: ${fmtDate(n.resolved_at)}`,
+  ];
+  return lines.filter(Boolean).join("\n");
+}
