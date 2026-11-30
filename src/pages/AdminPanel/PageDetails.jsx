@@ -105,8 +105,10 @@ export default function PageDetails() {
           <div className="space-y-8">
 
             {/* Quick stats */}
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <StatBox label="Products" value={productsCount} />
+              <StatBox label="Orders completed" value={(page.orders?.completed ?? 0).toLocaleString()} />
+              <StatBox label="Satisfied customers" value={(page.orders?.customers_completed ?? 0).toLocaleString()} />
               <StatBox
                 label="Days Left"
                 value={serverDaysLeft !== null ? `${serverDaysLeft}d` : "—"}

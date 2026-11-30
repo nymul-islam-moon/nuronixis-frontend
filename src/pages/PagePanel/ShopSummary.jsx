@@ -93,8 +93,10 @@ export default function ShopSummary({ subscription, messagesRemaining, hoursUnti
           lines={[
             line("Payment to fix", o.payment_to_fix, "warn"),
             line("Pre-orders", o.preorder),
-            line("Approved", o.approved, "good"),
+            line("Approved (waiting for the sheet)", o.approved, "good"),
             line("Cancelled", o.cancelled),
+            line("Completed, all time", o.completed_total, "good"),
+            line("Customers served, all time", o.customers_total, "good"),
           ]}
           footer={o.sheet_connected
             ? `Google Sheet connected${o.last_export_at ? ` · last export ${ago(o.last_export_at)}` : ""}. Orders move to it every night.`
