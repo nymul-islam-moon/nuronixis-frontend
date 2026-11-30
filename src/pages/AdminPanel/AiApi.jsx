@@ -12,11 +12,11 @@ export default function AiApi() {
   const d = useAiApi();
   return (
     <Layout>
-      <div className="mx-auto max-w-5xl space-y-6 pb-12">
+      <div className="page-wrap">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">AI API</h1>
-            <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <h1 className="page-title">AI API</h1>
+            <p className="page-sub">
               The OpenAI keys of the system. At most one key is on; it is used by the bot, search and product enrichment. Turn every key off to stop all AI use. Keys are stored encrypted.
             </p>
           </div>

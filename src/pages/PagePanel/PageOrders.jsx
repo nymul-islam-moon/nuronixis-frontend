@@ -168,11 +168,11 @@ export default function PageOrders() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-7xl space-y-5 pb-12">
+      <div className="page-wrap">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Orders</h1>
-            <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <h1 className="page-title">Orders</h1>
+            <p className="page-sub">
               Approve or cancel orders while Messenger still lets you reply (24 hours). Every order moves to your Google Sheet at the daily export.
             </p>
           </div>
@@ -229,7 +229,7 @@ export default function PageOrders() {
           </div>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(320px,380px),1fr]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(320px,380px),minmax(0,1fr)]">
           <div className="space-y-3">
             <input
               type="search"

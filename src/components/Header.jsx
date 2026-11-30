@@ -188,13 +188,13 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
           <div className="relative">
             <button
               onClick={() => setUserOpen(!userOpen)}
-              className="flex items-center gap-1 text-gray-700 sm:gap-2 dark:text-gray-400"
+              className="flex min-w-0 items-center gap-1 text-gray-700 sm:gap-2 dark:text-gray-400"
               aria-label="User menu"
             >
               {isPageOwner
                 ? <PageAvatar name={profile.name || localStorage.getItem("page_name")} url={profile.pictureUrl} className="w-11 h-11 rounded-full overflow-hidden" />
                 : <BrandLogo className="w-11 h-11 rounded-full overflow-hidden" />}
-              <span className="hidden text-sm font-medium sm:block">{displayName}</span>
+              <span className="hidden max-w-[12rem] truncate text-sm font-medium sm:block lg:max-w-[16rem]" title={displayName}>{displayName}</span>
               <svg
                 className={`stroke-gray-500 dark:stroke-gray-400 transition-transform ${userOpen ? "rotate-180" : ""}`}
                 width="18" height="20" viewBox="0 0 18 20" fill="none"
@@ -209,7 +209,7 @@ export default function Header({ sidebarToggle, setSidebarToggle }) {
                 <div className="fixed inset-0 z-40" onClick={() => setUserOpen(false)} />
                 <div className="absolute right-0 mt-[17px] flex w-[260px] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg dark:border-gray-800 dark:bg-gray-900 z-50">
                   <div className="mb-3 pb-3 border-b border-gray-200 dark:border-gray-800">
-                    <span className="block text-sm font-medium text-gray-800 dark:text-white">{displayName}</span>
+                    <span className="block break-words text-sm font-medium text-gray-800 dark:text-white">{displayName}</span>
                     {displaySubtitle && (
                       <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{displaySubtitle}</span>
                     )}

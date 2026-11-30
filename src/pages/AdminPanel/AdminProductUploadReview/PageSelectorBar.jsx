@@ -23,12 +23,13 @@ export default function PageSelectorBar({ d }) {
           <button
             onClick={handleApproveAll}
             disabled={actionInProgress}
-            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-green-700 disabled:opacity-50 transition-colors text-left sm:whitespace-nowrap break-words"
+            title={`Approve all for ${selectedPageName}`}
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-green-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-green-700 disabled:opacity-50 transition-colors"
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+            <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
-            Approve All ({rawGroupCount}) for {selectedPageName}
+            Approve all ({rawGroupCount})
           </button>
         )}
         {hasActiveJob && (

@@ -44,11 +44,11 @@ export default function ManagerPages() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-6xl space-y-6 pb-12">
+      <div className="page-wrap">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Pages</h1>
-            <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">The Pages you registered, with their connection and subscription status.</p>
+            <h1 className="page-title">Pages</h1>
+            <p className="page-sub">The Pages you registered, with their connection and subscription status.</p>
           </div>
           <button type="button" onClick={() => { setOpen(true); setError(null); }} className={primaryBtn} data-testid="register-page"><span>+</span> Create</button>
         </div>
