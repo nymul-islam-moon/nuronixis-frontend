@@ -46,11 +46,11 @@ export default function PageOrders() {
     setParams({}, { replace: true });
   }, [googleResult, setParams]);
 
-  async function onFetchFromSheet() {
+  async function onSyncSheet() {
     try {
-      const r = await sheet.fetchBack();
+      const r = await sheet.sync();
       const problem = r.removed_products?.length || r.skipped_rows;
-      setBanner({ type: r.orders && !problem ? "success" : "warn", text: r.message });
+      setBanner({ type: !problem ? "success" : "warn", text: r.message });
     } catch (e) {
       setBanner({ type: "error", text: e.message });
     }
@@ -189,7 +189,7 @@ export default function PageOrders() {
         </div>
 
         <OrderSheetBar sheet={sheet.sheet} busy={sheet.busy} onConnect={() => sheet.connect().catch((e) => setBanner({ type: "error", text: e.message }))}
-          onDisconnect={() => setDisconnectAsk(true)} onFetch={onFetchFromSheet} onClear={() => setClearAsk(true)} />
+          onDisconnect={() => setDisconnectAsk(true)} onSync={onSyncSheet} onClear={() => setClearAsk(true)} />
 
         {banner && (
           <div
@@ -292,9 +292,9 @@ export default function PageOrders() {
       )}
       {clearAsk && (
         <ConfirmActionModal
-          title="Clear confirmed orders from your sheet?"
-          description="Every row in the Confirmed tab of your Google Sheet is removed. Unconfirmed, Preorders and Cancelled stay. This cannot be undone here (Google Sheets keeps a version history)."
-          confirmLabel="Clear confirmed"
+          title="Clear your sheet?"
+          description="Every confirmed order row in your Google Sheet is removed. Unconfirmed, Preorders and Cancelled stay. This cannot be undone here (Google Sheets keeps a version history)."
+          confirmLabel="Clear sheet"
           tone="danger"
           onClose={() => setClearAsk(false)}
           onConfirm={onClearConfirmed}
