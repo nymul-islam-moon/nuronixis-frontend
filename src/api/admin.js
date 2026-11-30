@@ -81,6 +81,14 @@ export async function bulkProductAction(action, productIds) {
   return data.data;
 }
 
+// The super admin's whole-project summary.
+export async function fetchOverview() {
+  const res = await authedFetch(`${BASE}/api/admin/overview`, {}, "admin");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load the overview.");
+  return data.data;
+}
+
 // S3.M4 / M5 — admin LLM cache stats.
 // S3.M6 — TTFV metric.
 export async function fetchAdminTtfv() {
