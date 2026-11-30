@@ -12,10 +12,10 @@ export default function ManagerPackages() {
   const items = q.data || [];
   return (
     <Layout>
-      <div className="mx-auto max-w-6xl space-y-6 pb-12">
+      <div className="page-wrap">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Subscription Packages</h1>
-          <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">What you can sell. To sell one, open a Page and send an assign request after you receive the payment.</p>
+          <h1 className="page-title">Subscription Packages</h1>
+          <p className="page-sub">What you can sell. To sell one, open a Page and send an assign request after you receive the payment.</p>
         </div>
         <div className={`${card} p-4 sm:p-6`}>
           {q.isLoading ? <div className="py-10 text-center text-sm text-slate-400">Loading…</div>

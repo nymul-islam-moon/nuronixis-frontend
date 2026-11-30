@@ -130,10 +130,10 @@ export default function PageAccounts() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-screen-2xl space-y-6">
+      <div className="page-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">Page Accounts</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <h1 className="page-title">Page Accounts</h1>
+          <p className="page-sub">
             Per-page server access, product slots, message balance, purchase history and cost summary.
           </p>
         </div>

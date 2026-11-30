@@ -4,6 +4,7 @@ import Layout from "./Layout";
 import KebabMenu from "./KebabMenu";
 import Pagination from "./Pagination";
 import { useAuthGuard } from "../hooks/useAuthGuard";
+import { primaryBtn } from "../pages/ManagerPanel/ui";
 
 /* ── Formatters ── */
 function fmtDate(iso) {
@@ -324,16 +325,16 @@ export default function CatalogPage({
 
   return (
     <Layout>
-      <div className="mx-auto max-w-screen-2xl space-y-6">
+      <div className="page-wrap">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">{title}</h1>
-            {subtitle && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{subtitle}</p>}
+            <h1 className="page-title">{title}</h1>
+            {subtitle && <p className="page-sub">{subtitle}</p>}
           </div>
           <button
             onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-brand-600 transition-colors"
+            className={primaryBtn}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />

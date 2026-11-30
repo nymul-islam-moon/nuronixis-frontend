@@ -16,10 +16,10 @@ export default function DeletionRequests() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-4xl space-y-6 pb-12">
+      <div className="page-wrap-narrow">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Scheduled deletions</h1>
-          <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <h1 className="page-title">Scheduled deletions</h1>
+          <p className="page-sub">
             Pages whose owners asked to delete them. Each one is removed with all its data when its time comes.
           </p>
         </div>
