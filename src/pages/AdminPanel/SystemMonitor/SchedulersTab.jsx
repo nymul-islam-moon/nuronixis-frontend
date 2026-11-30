@@ -5,7 +5,8 @@ import { Card, Skeleton, btnGhost, btnPrimary, fmtAgo, fmtBytes, fmtTime, inputC
 
 // Console → System → Schedulers: every schedule of the system.
 //   Scheduled by you   jobs whose daily time and settings the super admin sets (the order export)
-//   Automatic          system jobs with fixed timing: when they run, the last run and Run now
+//   Automatic          Maintenance: one hourly job that runs every cleanup step in turn; each step shows its last
+//                      result and when it is next due (a step with nothing due costs no database work)
 //   Redis timers       every timer kept in Redis (each key ends by itself), with live counts, grouped
 //   Data limits        other data deleted by itself after a time limit
 // The Customers sheet is connected here too.
@@ -24,11 +25,18 @@ const SUMMARY_LABELS = {
   webhook_records_deleted: "Webhook records deleted",
   ended_waits_deleted: "Ended waits deleted",
   kept_still_active: "Kept (wrote within 24 h)",
-  freed_bytes: "Log space freed (bytes)",
+  freed_bytes: "Log space freed",
   warnings: "Warnings",
   test_lab_logs_removed: "Test Lab logs removed",
   products: "Products marked failed",
   jobs: "Jobs marked failed",
+  pages_removed: "Pages removed",
+  files_removed: "Files removed",
+  errors_pruned: "Old errors removed",
+  access_logs_pruned: "Token log rows removed",
+  sessions_deleted: "Test sessions deleted",
+  orders_deleted: "Test orders deleted",
+  stock_released_units: "Stock given back (units)",
 };
 
 function Section({ title, hint, children }) {
@@ -53,6 +61,48 @@ function LastRun({ job }) {
   );
 }
 
+const STEP_TONE = {
+  ok: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+  skipped: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+  failed: "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+};
+
+// The numbers a step reported ("Pages removed: 2"); zeros and the status itself stay out.
+function stepFacts(result) {
+  return Object.entries(result || {})
+    .filter(([k, v]) => k !== "status" && k !== "error" && v !== null && v !== undefined && v !== 0 && v !== "" && typeof v !== "object")
+    .map(([k, v]) => `${SUMMARY_LABELS[k] || k.replace(/_/g, " ")}: ${show(k, v)}`);
+}
+
+// The steps of the Maintenance job: what each does, its last result and when it is next due.
+function StepsList({ job }) {
+  const results = job.last_summary?.steps || {};
+  return (
+    <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800" data-testid={`steps-${job.key}`}>
+      {job.steps.map((st) => {
+        const r = results[st.key];
+        const facts = stepFacts(r);
+        return (
+          <li key={st.key} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4" data-testid={`step-${st.key}`}>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-slate-900 dark:text-white">{st.title}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{st.description}</p>
+              {facts.length > 0 && <p className="mt-1 text-xs font-semibold text-slate-700 dark:text-slate-300">{facts.join(" · ")}</p>}
+              {r?.error && <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">{r.error}</p>}
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+              {r && <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${STEP_TONE[r.status] || ""}`}>{r.status === "skipped" ? "nothing due" : r.status}</span>}
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300" data-testid={`due-${st.key}`}>
+                {st.every_hour ? "Every hour" : st.next_due_at ? `Due ${fmtTime(st.next_due_at)}` : "Nothing pending"}
+              </span>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 // An automatic job: fixed system timing, its last run and Run now.
 function AutoJobCard({ job, d }) {
   return (
@@ -67,7 +117,8 @@ function AutoJobCard({ job, d }) {
     >
       <p className="mb-2 text-xs font-bold text-brand-700 dark:text-brand-300" data-testid={`schedule-${job.key}`}>{job.schedule}</p>
       <LastRun job={job} />
-      <Summary summary={job.last_summary} />
+      {job.steps ? <StepsList job={job} /> : <Summary summary={job.last_summary} />}
+      {job.steps && job.last_summary?.error && <Summary summary={{ error: job.last_summary.error }} />}
     </Card>
   );
 }
@@ -260,8 +311,8 @@ export default function SchedulersTab() {
             {d.jobs.filter((j) => j.kind !== "auto").map((job) => <JobCard key={job.key} job={job} d={d} />)}
             <CustomersSheetCard d={d} />
           </Section>
-          <Section title="Automatic" hint="System jobs with a fixed schedule. Run now starts one at once.">
-            <div className="grid gap-4 xl:grid-cols-2">
+          <Section title="Automatic" hint="One hourly job runs every cleanup step in turn. Page deletions and plan changes run at their exact time; the rest wait for the hour, and a step with nothing due costs no database work.">
+            <div className="grid gap-4">
               {d.jobs.filter((j) => j.kind === "auto").map((job) => <AutoJobCard key={job.key} job={job} d={d} />)}
             </div>
           </Section>
