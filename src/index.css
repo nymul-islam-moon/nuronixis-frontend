@@ -241,15 +241,15 @@ html { scroll-behavior: smooth; }
 
 /* Tables (tablet and desktop): one header look, one cell padding, one hover. The phone layout (cards) is above. */
 main table { width: 100%; border-collapse: collapse; }
-main table thead th {
+main table:has(> thead) thead th {
   padding: 0.75rem 1rem !important; font-size: 0.6875rem !important; line-height: 1rem !important; font-weight: 700 !important;
   letter-spacing: 0.05em !important; text-transform: uppercase !important; white-space: nowrap !important;
   color: rgb(100 116 139) !important; background-color: rgb(248 250 252) !important; vertical-align: middle;
 }
-.dark main table thead th { color: rgb(148 163 184) !important; background-color: rgb(30 41 59 / 0.5) !important; }
-main table tbody td { padding: 0.75rem 1rem !important; vertical-align: middle; font-size: 0.875rem; }
-main table tbody tr:hover > td { background-color: rgb(248 250 252 / 0.8); }
-.dark main table tbody tr:hover > td { background-color: rgb(30 41 59 / 0.35); }
+.dark main table:has(> thead) thead th { color: rgb(148 163 184) !important; background-color: rgb(30 41 59 / 0.5) !important; }
+main table:has(> thead) tbody td { padding: 0.75rem 1rem !important; vertical-align: middle; font-size: 0.875rem; }
+main table:has(> thead) tbody tr:hover > td { background-color: rgb(248 250 252 / 0.8); }
+.dark main table:has(> thead) tbody tr:hover > td { background-color: rgb(30 41 59 / 0.35); }
 main table td:has(.row-actions) { white-space: nowrap; }
 
 /* Phones: a row with several buttons puts them under the card instead of squeezing the name */

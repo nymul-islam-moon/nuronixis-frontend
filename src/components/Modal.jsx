@@ -15,10 +15,10 @@ export function Modal({ isOpen, onClose, children, size = "sm" }) {
   return (
     <div className="fixed inset-0 z-[100010] flex items-center justify-center">
       <div
-        className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm"
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className={`relative z-10 w-full ${sizeClasses[size]} mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl p-6 max-h-[90vh] overflow-y-auto`}>
+      <div className={`relative z-10 w-full ${sizeClasses[size]} mx-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900 max-h-[90vh] overflow-y-auto`}>
         {children}
       </div>
     </div>
@@ -28,7 +28,7 @@ export function Modal({ isOpen, onClose, children, size = "sm" }) {
 export function ModalHeader({ title, onClose }) {
   return (
     <div className="flex items-center justify-between mb-4">
-      <h2 className="text-lg font-bold text-gray-900 dark:text-white">{title}</h2>
+      <h2 className="text-base font-extrabold text-slate-900 dark:text-white">{title}</h2>
       <button
         onClick={onClose}
         className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
@@ -99,7 +99,7 @@ export function ConfirmModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-[100010] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[100010] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
       onClick={(e) => { if (e.target === e.currentTarget && !loading) onClose(); }}
     >
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-6 space-y-5">

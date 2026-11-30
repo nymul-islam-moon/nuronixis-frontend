@@ -1,5 +1,6 @@
 import { ghostBtn } from "../../ManagerPanel/ui";
 import { ago, statusOf } from "./statusMeta";
+import Toggle from "../../../components/Toggle";
 
 // One key: on/off switch (at most one key is on; all may be off), name, hint, status with its short reason inline, and the row actions.
 export default function KeyRow({ row, d }) {
@@ -8,15 +9,12 @@ export default function KeyRow({ row, d }) {
   return (
     <tr data-testid="ai-key-row" className={row.is_active ? "bg-brand-50/40 dark:bg-brand-500/5" : ""}>
       <td className="px-4 py-3">
-        <button type="button" role="switch" aria-checked={row.is_active} disabled={!!d.busyId}
-          onClick={() => (row.is_active ? d.deactivate(row) : d.activate(row))}
-          title={row.is_active ? "On: the system uses this key. Click to turn it off." : "Turn this key on (any other key turns off)"}
-          className="inline-flex items-center gap-2 disabled:opacity-50" data-testid="ai-key-toggle">
-          <span className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${row.is_active ? "bg-brand-600" : "bg-slate-300 dark:bg-slate-700"}`}>
-            <span className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${row.is_active ? "translate-x-4" : ""}`} />
-          </span>
+        <div className="flex items-center gap-2">
+          <Toggle checked={row.is_active} disabled={!!d.busyId} testId="ai-key-toggle" label={`Use ${row.label}`}
+            title={row.is_active ? "On: the system uses this key. Click to turn it off." : "Turn this key on (any other key turns off)"}
+            onChange={() => (row.is_active ? d.deactivate(row) : d.activate(row))} />
           <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{row.is_active ? "On" : "Off"}</span>
-        </button>
+        </div>
       </td>
       <td className="px-4 py-3">
         <p className="text-sm font-bold text-slate-900 dark:text-white">{row.label}</p>
