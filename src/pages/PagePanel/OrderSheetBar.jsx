@@ -1,4 +1,4 @@
-// Orders screen: the shop's Google Sheet. Connected → open it, Sync (finished orders go to the sheet,
+// Orders screen: the shop's Google Sheet. Connected → open it, Sync (confirmed orders go to the sheet and leave the system,
 // unconfirmed orders and preorders come back; a few times a day), clear the sheet (Confirmed tab);
 // not connected → connect, with how long orders stay without a sheet.
 
@@ -54,7 +54,7 @@ export default function OrderSheetBar({ sheet, busy, onConnect, onDisconnect, on
         <div className="min-w-0">
           <p className="text-sm font-extrabold">Orders move to your Google Sheet every day at {time}</p>
           <p className="mt-0.5 text-xs font-semibold break-words">
-            {sheet.email ? `${sheet.email} · ` : ""}Sync saves your confirmed orders to the sheet and brings unconfirmed orders and preorders back. Only complete rows are fetched, so edit the sheet with care.
+            {sheet.email ? `${sheet.email} · ` : ""}Sync saves your confirmed orders to the sheet and removes them from the system, then brings unconfirmed orders and preorders back. Only complete rows are fetched, so edit the sheet with care.
           </p>
           {sheet.last_error && <p className="mt-1 text-xs font-bold text-rose-600 dark:text-rose-400">Last save failed: {sheet.last_error}</p>}
         </div>
@@ -62,11 +62,11 @@ export default function OrderSheetBar({ sheet, busy, onConnect, onDisconnect, on
       <div className="flex flex-wrap gap-2">
         <a href={sheet.sheet_url} target="_blank" rel="noreferrer" className={primary} data-testid="open-sheet">Open Google Sheet ↗</a>
         <button type="button" className={ghost} disabled={!!busy || left === 0} onClick={onSync} data-testid="sync-sheet"
-          title="Save confirmed orders to the sheet and bring unconfirmed orders and preorders back">
+          title="Save all confirmed orders (with their customers) to your Google Sheet and remove them from the system, then bring unconfirmed orders and preorders back from the sheet">
           {busy === "sync" ? "Syncing…" : `Sync (${left} left today)`}
         </button>
         <button type="button" className={ghost} disabled={!!busy} onClick={onClear} data-testid="clear-confirmed"
-          title="Remove every confirmed order row from the sheet to keep it tidy">
+          title="Clear the confirmed orders from your Google Sheet only. Nothing is deleted from the system">
           {busy === "clear" ? "Clearing…" : "Clear sheet"}
         </button>
         <button type="button" className={ghost} disabled={!!busy} onClick={onDisconnect} data-testid="disconnect-sheet">Disconnect</button>
