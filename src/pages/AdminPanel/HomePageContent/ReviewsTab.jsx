@@ -6,6 +6,7 @@ import { ErrorAlert, SuccessAlert } from "../../../components/Alert";
 import { ConfirmModal, Modal, ModalHeader } from "../../../components/Modal";
 import { card } from "../../../lib/uiClasses";
 import KebabMenu from "../../../components/KebabMenu";
+import Toggle from "../../../components/Toggle";
 
 // Admin → Settings → Home page → Reviews: shop owners' reviews of Nuronixis. View, fix spelling (the words stay
 // the owner's), publish or hide, delete; plus the switch for the home page section. The section shows only when
@@ -74,11 +75,8 @@ export default function ReviewsTab() {
                 : `On, but the section stays hidden until ${need} more review${need === 1 ? " is" : "s are"} published (at least ${data?.min_to_show || 3}).`}
           </p>
         </div>
-        <button type="button" role="switch" aria-checked={enabled} disabled={busy || isLoading} data-testid="reviews-switch"
-          onClick={() => run(() => siteReviewApi.setEnabled(!enabled), enabled ? "Reviews are off." : "Reviews are on.")}
-          className={`relative h-7 w-12 rounded-full transition-colors disabled:opacity-50 ${enabled ? "bg-brand-600" : "bg-slate-300 dark:bg-slate-700"}`}>
-          <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${enabled ? "left-6" : "left-1"}`} />
-        </button>
+        <Toggle checked={enabled} disabled={busy || isLoading} testId="reviews-switch" label="Show reviews on the home page"
+          onChange={() => run(() => siteReviewApi.setEnabled(!enabled), enabled ? "Reviews are off." : "Reviews are on.")} />
       </div>
 
       {notice && <SuccessAlert message={notice} />}

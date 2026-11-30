@@ -243,7 +243,7 @@ export default function Pages() {
       {assignTarget && (
         <div className="fixed inset-0 z-[100010] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-4">
-            <h3 className="text-base font-black text-slate-900 dark:text-white">Change manager</h3>
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Change manager</h3>
             <p className="text-xs text-slate-500">{assignTarget.page_name || assignTarget.page_username}</p>
             <ErrorAlert message={assignError} />
             <select value={assignManagerId} onChange={(e) => setAssignManagerId(e.target.value)} className={selectCls} data-testid="assign-manager">
@@ -263,7 +263,7 @@ export default function Pages() {
         <div className="fixed inset-0 z-[100010] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="text-base font-black text-slate-900 dark:text-white">Register New Page</h3>
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Register New Page</h3>
               <button
                 onClick={() => { setIsRegisterModalOpen(false); setRegisterError(null); }}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold"
