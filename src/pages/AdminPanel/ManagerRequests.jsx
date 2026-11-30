@@ -6,6 +6,7 @@ import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { fetchManagerRequests, approveManagerRequest, rejectManagerRequest } from "../../api";
 import { card, Badge, KIND_LABEL, dateTime, requestSummary } from "../ManagerPanel/ui";
+import Tabs from "../../components/Tabs";
 
 // Admin → Manager requests: what managers ask for. Check the payment outside the app, then approve.
 export default function ManagerRequests() {
@@ -34,19 +35,15 @@ export default function ManagerRequests() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-5xl space-y-6 pb-12">
+      <div className="page-wrap">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Manager requests</h1>
-          <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">Approving a plan or a top-up applies it to the Page right away. Approving a deletion deletes the Page and all its data for good.</p>
+          <h1 className="page-title">Manager requests</h1>
+          <p className="page-sub">Approving a plan or a top-up applies it to the Page right away. Approving a deletion deletes the Page and all its data for good.</p>
         </div>
         <SuccessAlert message={notice} />
         <ErrorAlert message={error || (list.error && list.error.message)} />
-        <div className="flex gap-2">
-          {[["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"], ["", "All"]].map(([v, l]) => (
-            <button key={l} type="button" onClick={() => setFilter(v)} data-testid={`filter-${v || "all"}`}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold ${filter === v ? "bg-brand-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}>{l}</button>
-          ))}
-        </div>
+        <Tabs testIdPrefix="filter" value={filter} onChange={setFilter}
+          items={[["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"], ["", "All"]].map(([key, label]) => ({ key, label }))} />
         <div className={`${card} p-4 sm:p-5`}>
           {list.isLoading ? <div className="py-10 text-center text-sm text-slate-400">Loading…</div>
             : items.length === 0 ? <div className="py-10 text-center text-sm font-bold text-slate-400" data-testid="no-requests">Nothing here.</div>

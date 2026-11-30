@@ -10,12 +10,12 @@ export default function AdminProductUploadReview() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-screen-2xl space-y-6">
+      <div className="page-wrap">
 
         {/* ── Header ── */}
         <div>
-          <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">Product Review</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <h1 className="page-title">Product Review</h1>
+          <p className="page-sub">
             Review and approve submissions for enrichment and publishing.
           </p>
         </div>

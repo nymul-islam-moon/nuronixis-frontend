@@ -5,7 +5,7 @@ export default function ReviewStats({ d }) {
   return (
     <>
   {/* ── Stat cards ── */}
-  <div className="grid grid-cols-3 gap-2 sm:gap-4">
+  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 [&>:last-child]:col-span-2 sm:[&>:last-child]:col-span-1">
     <StatCard
       label="Awaiting Review"
       value={isLoading ? null : summaryStats.totalPending}

@@ -59,10 +59,10 @@ export default function PagePrivacy() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-3xl space-y-6 pb-12">
+      <div className="page-wrap-narrow">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Privacy &amp; data</h1>
-          <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <h1 className="page-title">Privacy &amp; data</h1>
+          <p className="page-sub">
             You control your data. To only stop the assistant from using your Facebook Page, use Disconnect on the{" "}
             <Link to="/shop" className="underline">Dashboard</Link>. How we handle data is in the{" "}
             <Link to="/privacy-policy" className="underline">Privacy Policy</Link>.
