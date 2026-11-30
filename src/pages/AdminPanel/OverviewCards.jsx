@@ -41,16 +41,16 @@ export default function OverviewCards({ data, loading, onOpenPage }) {
   const sub = p.subscription || {}, live = o.in_system || {}, top = o.top_pages || [];
   return (
     <div className="space-y-6" data-testid="admin-overview">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 xl:grid-cols-4">
         <Hero label="Orders completed" value={n(o.completed_total)} hint="All pages, all time" loading={loading} />
         <Hero label="Sales completed" value={money(o.sales_total)} hint="Total of those orders" loading={loading} />
-        <Hero label="Pages" value={n(p.total)} hint={`${n(p.new_7_days)} new this week`} loading={loading} />
-        <Hero label="Products live" value={n(pr.live)} hint={`${n(pr.total)} in total`} loading={loading} />
+        <Hero label="Satisfied customers" value={n(o.satisfied_customers)} hint="Different customers with a completed order" loading={loading} />
+        <Hero label="Satisfied pages" value={`${n(p.satisfied)} / ${n(p.total)}`} hint={`Pages with a completed order · ${n(p.new_7_days)} new this week`} loading={loading} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card title="Pages" loading={loading} lines={[
-          ["Facebook connected", p.meta_connected, "good"], ["Bot on", p.bot_on],
+          ["Total pages", p.total], ["Facebook connected", p.meta_connected, "good"], ["Bot on", p.bot_on],
           ["Subscription active", sub.active, "good"], ["Grace period", sub.grace, "warn"],
           ["Halted", sub.halted, "bad"], ["No subscription", sub.inactive]]} />
         <Card title="Orders in the system now" loading={loading} lines={[
@@ -79,7 +79,7 @@ export default function OverviewCards({ data, loading, onOpenPage }) {
                   className="flex w-full items-center justify-between gap-4 px-6 py-3 text-left text-sm hover:bg-slate-50/80 dark:hover:bg-slate-800/30">
                   <span className="truncate font-bold text-slate-900 dark:text-white">{i + 1}. {pg.page_name || "Unnamed"}</span>
                   <span className="shrink-0 font-semibold text-slate-600 dark:text-slate-300">
-                    <b className="text-slate-900 dark:text-white">{n(pg.completed)}</b> orders · {money(pg.sales)}
+                    <b className="text-slate-900 dark:text-white">{n(pg.completed)}</b> orders · {n(pg.customers)} customers · {money(pg.sales)}
                   </span>
                 </button>
               </li>
