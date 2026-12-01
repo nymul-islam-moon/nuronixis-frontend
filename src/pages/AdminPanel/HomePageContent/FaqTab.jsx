@@ -4,6 +4,7 @@ import { siteFaqApi } from "../../../api";
 import { ErrorAlert, SuccessAlert } from "../../../components/Alert";
 import { ConfirmModal, Modal, ModalHeader } from "../../../components/Modal";
 import { card } from "../../../lib/uiClasses";
+import KebabMenu from "../../../components/KebabMenu";
 
 // Admin → Settings → Home page → FAQ: the home page's questions in English and Bangla.
 // Add, edit, hide, order (arrows) and delete.
@@ -116,8 +117,8 @@ export default function FaqTab() {
               <tr key={f.id} data-testid="faq-row" className={f.is_active ? "" : "opacity-60"}>
                 <td className="px-4 py-3">
                   <div className="flex gap-1">
-                    <button type="button" aria-label="Move up" disabled={busy || i === 0} onClick={() => move(i, -1)} className={ghost}>↑</button>
-                    <button type="button" aria-label="Move down" disabled={busy || i === faqs.length - 1} onClick={() => move(i, 1)} className={ghost}>↓</button>
+                    <button type="button" aria-label="Move up" disabled={busy || i === 0} onClick={() => move(i, -1)} className="btn-row btn-icon">↑</button>
+                    <button type="button" aria-label="Move down" disabled={busy || i === faqs.length - 1} onClick={() => move(i, 1)} className="btn-row btn-icon">↓</button>
                   </div>
                 </td>
                 <td className="px-4 py-3">
@@ -125,16 +126,14 @@ export default function FaqTab() {
                   <p className="text-xs text-slate-500 dark:text-slate-400" lang="bn">{f.question_bn}</p>
                 </td>
                 <td className="px-4 py-3">
-                  <button type="button" onClick={() => toggle(f)} disabled={busy} data-testid="faq-toggle"
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${f.is_active ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
-                    {f.is_active ? "Shown" : "Hidden"}
-                  </button>
+                  <span className={`status-chip ${f.is_active ? "status-chip-on" : "status-chip-off"}`} data-testid="faq-status">{f.is_active ? "Shown" : "Hidden"}</span>
                 </td>
-                <td className="px-4 py-3">
-                  <div className="row-actions">
-                    <button type="button" className="btn-row" onClick={() => { setError(null); setEditing({ ...f }); }} data-testid="faq-edit">Edit</button>
-                    <button type="button" className="btn-row btn-row-danger" onClick={() => setDeleting(f)} data-testid="faq-delete">Delete</button>
-                  </div>
+                <td className="px-4 py-3 text-right">
+                  <KebabMenu items={[
+                    { label: "Edit", onClick: () => { setError(null); setEditing({ ...f }); } },
+                    { label: f.is_active ? "Hide from home page" : "Show on home page", disabled: busy, onClick: () => toggle(f) },
+                    { label: "Delete", danger: true, onClick: () => setDeleting(f) },
+                  ]} />
                 </td>
               </tr>
             ))}
@@ -151,20 +150,18 @@ export default function FaqTab() {
                 <p className="font-bold text-slate-900 dark:text-white">{f.question_en}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400" lang="bn">{f.question_bn}</p>
               </div>
-              <button type="button" onClick={() => toggle(f)} disabled={busy}
-                className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${f.is_active ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
-                {f.is_active ? "Shown" : "Hidden"}
-              </button>
+<span className={`status-chip shrink-0 ${f.is_active ? "status-chip-on" : "status-chip-off"}`}>{f.is_active ? "Shown" : "Hidden"}</span>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
               <div className="flex gap-1">
-                <button type="button" aria-label="Move up" disabled={busy || i === 0} onClick={() => move(i, -1)} className={ghost}>↑</button>
-                <button type="button" aria-label="Move down" disabled={busy || i === faqs.length - 1} onClick={() => move(i, 1)} className={ghost}>↓</button>
+                <button type="button" aria-label="Move up" disabled={busy || i === 0} onClick={() => move(i, -1)} className="btn-row btn-icon">↑</button>
+                <button type="button" aria-label="Move down" disabled={busy || i === faqs.length - 1} onClick={() => move(i, 1)} className="btn-row btn-icon">↓</button>
               </div>
-              <div className="flex gap-2">
-                <button type="button" className="btn-row" onClick={() => { setError(null); setEditing({ ...f }); }}>Edit</button>
-                <button type="button" className="btn-row btn-row-danger" onClick={() => setDeleting(f)}>Delete</button>
-              </div>
+              <KebabMenu items={[
+                    { label: "Edit", onClick: () => { setError(null); setEditing({ ...f }); } },
+                    { label: f.is_active ? "Hide from home page" : "Show on home page", disabled: busy, onClick: () => toggle(f) },
+                    { label: "Delete", danger: true, onClick: () => setDeleting(f) },
+                  ]} />
             </div>
           </div>
         ))}
