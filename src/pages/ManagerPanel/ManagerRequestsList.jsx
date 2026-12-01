@@ -58,7 +58,7 @@ export default function ManagerRequestsList() {
                       <div className="flex flex-col items-end gap-2">
                         <Badge value={r.status} />
                         {r.status !== "approved" && (
-                          <button type="button" onClick={() => { setError(null); setTarget(r); }} className={ghostBtn}
+                          <button type="button" onClick={() => { setError(null); setTarget(r); }} className="btn-row"
                             data-testid={r.status === "pending" ? "cancel-request" : "delete-request"}>
                             {r.status === "pending" ? "Cancel request" : "Delete"}
                           </button>
