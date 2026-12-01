@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { siteOfferApi } from "../../../api";
 import { ErrorAlert, SuccessAlert } from "../../../components/Alert";
 import { card } from "../../../lib/uiClasses";
+import Toggle from "../../../components/Toggle";
 
 // Admin → Settings → Home page → Offer: one teaser line for new shops ("free messages"), in English and Bangla.
 // Only the words; the real free messages are given with the top-up tool on the shop's page.
@@ -46,11 +47,8 @@ export default function OfferTab() {
             A banner on the home page, and a card on the dashboard of shops in their first {data.new_shop_days} days.
           </p>
         </div>
-        <button type="button" role="switch" aria-checked={form.enabled} disabled={busy} data-testid="offer-switch"
-          onClick={() => { const next = { ...form, enabled: !form.enabled }; setForm(next); save(next); }}
-          className={`relative h-7 w-12 rounded-full transition-colors disabled:opacity-50 ${form.enabled ? "bg-brand-600" : "bg-slate-300 dark:bg-slate-700"}`}>
-          <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${form.enabled ? "left-6" : "left-1"}`} />
-        </button>
+        <Toggle checked={form.enabled} disabled={busy} testId="offer-switch" label="Show the offer"
+          onChange={() => { const next = { ...form, enabled: !form.enabled }; setForm(next); save(next); }} />
       </div>
 
       {notice && <SuccessAlert message={notice} />}

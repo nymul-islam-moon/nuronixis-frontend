@@ -5,6 +5,8 @@ import PageAvatar from "../../../components/PageAvatar";
 import { ErrorAlert, SuccessAlert } from "../../../components/Alert";
 import { ConfirmModal, Modal, ModalHeader } from "../../../components/Modal";
 import { card } from "../../../lib/uiClasses";
+import KebabMenu from "../../../components/KebabMenu";
+import Toggle from "../../../components/Toggle";
 
 // Admin → Settings → Home page → Reviews: shop owners' reviews of Nuronixis. View, fix spelling (the words stay
 // the owner's), publish or hide, delete; plus the switch for the home page section. The section shows only when
@@ -73,11 +75,8 @@ export default function ReviewsTab() {
                 : `On, but the section stays hidden until ${need} more review${need === 1 ? " is" : "s are"} published (at least ${data?.min_to_show || 3}).`}
           </p>
         </div>
-        <button type="button" role="switch" aria-checked={enabled} disabled={busy || isLoading} data-testid="reviews-switch"
-          onClick={() => run(() => siteReviewApi.setEnabled(!enabled), enabled ? "Reviews are off." : "Reviews are on.")}
-          className={`relative h-7 w-12 rounded-full transition-colors disabled:opacity-50 ${enabled ? "bg-brand-600" : "bg-slate-300 dark:bg-slate-700"}`}>
-          <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${enabled ? "left-6" : "left-1"}`} />
-        </button>
+        <Toggle checked={enabled} disabled={busy || isLoading} testId="reviews-switch" label="Show reviews on the home page"
+          onChange={() => run(() => siteReviewApi.setEnabled(!enabled), enabled ? "Reviews are off." : "Reviews are on.")} />
       </div>
 
       {notice && <SuccessAlert message={notice} />}
@@ -109,16 +108,14 @@ export default function ReviewsTab() {
                   <p className="line-clamp-2 max-w-md text-xs text-slate-600 dark:text-slate-300">{r.text}</p>
                 </td>
                 <td className="px-4 py-3"><StatusPill status={r.status} /></td>
-                <td className="px-4 py-3">
-                  <div className="flex justify-end gap-2">
-                    <button type="button" className={ghost} onClick={() => setViewing(r)} data-testid="review-view">View</button>
-                    <button type="button" className={ghost} onClick={() => { setError(null); setEditing({ id: r.id, text: r.text }); }} data-testid="review-edit">Edit</button>
-                    <button type="button" disabled={busy} onClick={() => publishToggle(r)} data-testid="review-publish"
-                      className={r.status === "published" ? ghost : `${btn} bg-emerald-600 text-white hover:bg-emerald-500`}>
-                      {r.status === "published" ? "Hide" : "Publish"}
-                    </button>
-                    <button type="button" className={`${btn} border border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10`} onClick={() => setDeleting(r)} data-testid="review-delete">Delete</button>
-                  </div>
+                <td className="px-4 py-3 text-right">
+                  <KebabMenu items={[
+                    { label: "View", onClick: () => setViewing(r) },
+                    { label: "Edit", onClick: () => { setError(null); setEditing({ id: r.id, text: r.text }); } },
+                    { label: r.status === "published" ? "Hide" : "Publish", disabled: busy, onClick: () => publishToggle(r) },
+                    "divider",
+                    { label: "Delete", danger: true, onClick: () => setDeleting(r) },
+                  ]} />
                 </td>
               </tr>
             ))}
@@ -144,12 +141,12 @@ export default function ReviewsTab() {
             </div>
             <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
               <button type="button" className={ghost} onClick={() => setViewing(r)}>View</button>
-              <button type="button" className={ghost} onClick={() => { setError(null); setEditing({ id: r.id, text: r.text }); }}>Edit</button>
+              <button type="button" className="btn-row" onClick={() => { setError(null); setEditing({ id: r.id, text: r.text }); }}>Edit</button>
               <button type="button" disabled={busy} onClick={() => publishToggle(r)}
                 className={r.status === "published" ? ghost : `${btn} bg-emerald-600 text-white hover:bg-emerald-500`}>
                 {r.status === "published" ? "Hide" : "Publish"}
               </button>
-              <button type="button" className={`${btn} border border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10`} onClick={() => setDeleting(r)}>Delete</button>
+              <button type="button" className="btn-row btn-row-danger" onClick={() => setDeleting(r)}>Delete</button>
             </div>
           </div>
         ))}

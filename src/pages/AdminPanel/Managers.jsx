@@ -6,6 +6,7 @@ import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { fetchManagers, createManager, updateManager, resetManagerPassword, deleteManager } from "../../api";
 import { card, inputCls, primaryBtn, ghostBtn, dangerBtn, Field, Modal, Badge, dateOnly } from "../ManagerPanel/ui";
+import KebabMenu from "../../components/KebabMenu";
 
 // Admin → Managers: the sales accounts. Create, edit, disable, reset a password. A password is shown once.
 export default function Managers() {
@@ -29,11 +30,11 @@ export default function Managers() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-5xl space-y-6 pb-12">
+      <div className="page-wrap">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Managers</h1>
-            <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">Sales accounts that register Pages and ask for subscriptions. Every Page belongs to one manager.</p>
+            <h1 className="page-title">Managers</h1>
+            <p className="page-sub">Sales accounts that register Pages and ask for subscriptions. Every Page belongs to one manager.</p>
           </div>
           <button type="button" onClick={openCreate} className={primaryBtn} data-testid="new-manager"><span>+</span> Create</button>
         </div>
@@ -58,11 +59,14 @@ export default function Managers() {
                         <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-300">{m.pages}</td>
                         <td className="px-4 py-3 text-xs text-slate-500">{dateOnly(m.created_at)}</td>
                         <td className="px-4 py-3"><Badge value={m.is_active ? "active" : "rejected"} label={m.is_active ? "Active" : "Disabled"} /></td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <button type="button" onClick={() => openEdit(m)} className={`${ghostBtn} mr-2`} data-testid="edit-manager">Edit</button>
-                          <button type="button" disabled={busy} className={ghostBtn} data-testid="reset-password"
-                            onClick={() => run(() => resetManagerPassword(m.id), (r) => setModal({ mode: "secret", email: m.email, password: r.password }))}>Reset password</button>
-                          <button type="button" onClick={() => { setError(null); setModal({ mode: "delete", row: m }); }} className={`${ghostBtn} ml-2`} data-testid="delete-manager">Delete</button>
+                        <td className="px-4 py-3 text-right">
+                          <KebabMenu items={[
+                            { label: "Edit", onClick: () => openEdit(m) },
+                            { label: "Reset password", disabled: busy,
+                              onClick: () => run(() => resetManagerPassword(m.id), (r) => setModal({ mode: "secret", email: m.email, password: r.password })) },
+                            "divider",
+                            { label: "Delete", danger: true, onClick: () => { setError(null); setModal({ mode: "delete", row: m }); } },
+                          ]} />
                         </td>
                       </tr>
                     ))}

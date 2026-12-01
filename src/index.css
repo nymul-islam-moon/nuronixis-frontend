@@ -144,30 +144,9 @@
   }
 }
 
-/* ── Tables on small screens ──
-   Tables live in overflow-x-auto cards. Below lg, keep each cell on one line
-   so columns never squeeze into each other (the card scrolls sideways
-   instead), and pin the row-actions (⋮) column to the right edge so it's
-   always reachable. Cells that must wrap (message bodies, long reasons) use
-   an inner element with its own whitespace-* class, which wins. */
-@media (max-width: 1023px) {
-  table th,
-  table td {
-    white-space: nowrap;
-  }
-  table:has(button[title="Actions"]) tr > th:last-child,
-  table:has(button[title="Actions"]) tr > td:has(button[title="Actions"]) {
-    position: sticky;
-    right: 0;
-    z-index: 1;
-    background-color: #fff;
-    box-shadow: -8px 0 8px -8px rgb(0 0 0 / 0.15);
-  }
-  .dark table:has(button[title="Actions"]) tr > th:last-child,
-  .dark table:has(button[title="Actions"]) tr > td:has(button[title="Actions"]) {
-    background-color: rgb(17 24 39);
-  }
-}
+/* ── Tables below lg (phones and tablets) ──
+   They become stacked cards (see the "Phones" block below, switched on by useMobileTables), so nothing scrolls
+   sideways and the ⋮ actions button stays on its own card instead of floating over other columns. */
 
 /* ── Phones: comfortable tap targets ── */
 @media (max-width: 639px) {
@@ -175,12 +154,12 @@
   main button:not([class*="rounded-full"]):not([class*="h-"]) { min-height: 2.5rem; }
 }
 
-/* ── Phones (<640px): tables become stacked cards ──
+/* ── Below lg (<1024px): tables become stacked cards ──
    useMobileTables() (called once in Layout) tags every table with .m-cards and
    copies each header's text onto its cells as data-label. A row then reads as
    a card: [select box] name [⋮ actions], followed by one "LABEL  value" line
    per remaining column. Opt out with data-cards="off" on the <table>. */
-@media (max-width: 639px) {
+@media (max-width: 1023px) {
   table.m-cards, table.m-cards tbody { display: block; width: 100%; }
   table.m-cards thead { display: none; }
   table.m-cards tr {
@@ -196,6 +175,7 @@
     position: static !important; box-shadow: none !important; background: transparent !important; font-size: 0.8125rem;
   }
   table.m-cards td > * { grid-column: 2; min-width: 0; }
+  table.m-cards td > span { justify-self: start; max-width: 100%; }
   table.m-cards td .truncate, table.m-cards td [class*="whitespace-nowrap"] { white-space: normal !important; overflow: visible; text-overflow: clip; }
   table.m-cards td [class*="max-w-"] { max-width: none !important; }
   table.m-cards td::before {
@@ -216,3 +196,46 @@
 }
 
 html { scroll-behavior: smooth; }
+
+/* ── One shared look: page width, titles, row buttons, tabs, tables ──
+   Every screen uses these instead of its own utility mix, so the same thing looks the same everywhere. */
+@layer components {
+  .page-wrap { @apply mx-auto w-full max-w-7xl space-y-6 pb-12; }
+  .page-wrap-narrow { @apply mx-auto w-full max-w-4xl space-y-6 pb-12; }
+  .page-title { @apply text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-[1.75rem] sm:leading-9; }
+  .page-sub { @apply mt-1 text-sm font-medium text-slate-500 dark:text-slate-400; }
+
+  /* Buttons inside table rows and cards (1-2 actions inline; 3 or more go into the ⋮ menu) */
+  .row-actions { @apply flex flex-wrap items-center justify-end gap-2; }
+  .btn-row { @apply inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800; }
+  .btn-row-danger { @apply border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40; }
+
+  /* Tabs and filter pills: one row, scrolls sideways on a phone instead of wrapping */
+  .tabs { @apply flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/80; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { @apply inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-bold text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-300 dark:hover:text-white; }
+  .tab[aria-selected="true"] { @apply bg-white text-brand-600 shadow-sm dark:bg-slate-700 dark:text-white; }
+  .tab-count { @apply rounded-full bg-slate-200/80 px-1.5 text-[11px] font-extrabold text-slate-600 dark:bg-slate-700 dark:text-slate-300; }
+  .tab[aria-selected="true"] .tab-count { @apply bg-brand-50 text-brand-600 dark:bg-slate-600 dark:text-white; }
+}
+
+/* Tables (tablet and desktop): one header look, one cell padding, one hover. The phone layout (cards) is above. */
+main table { width: 100%; border-collapse: collapse; }
+main table:has(> thead) thead th {
+  padding: 0.75rem 1rem !important; font-size: 0.6875rem !important; line-height: 1rem !important; font-weight: 700 !important;
+  letter-spacing: 0.05em !important; text-transform: uppercase !important; white-space: nowrap !important;
+  color: rgb(100 116 139) !important; background-color: rgb(248 250 252) !important; vertical-align: middle;
+}
+.dark main table:has(> thead) thead th { color: rgb(148 163 184) !important; background-color: rgb(30 41 59 / 0.5) !important; }
+main table:has(> thead) tbody td { padding: 0.75rem 1rem !important; vertical-align: middle; font-size: 0.875rem; }
+main table:has(> thead) tbody tr:hover > td { background-color: rgb(248 250 252 / 0.8); }
+.dark main table:has(> thead) tbody tr:hover > td { background-color: rgb(30 41 59 / 0.35); }
+main table td:has(.row-actions) { white-space: nowrap; }
+
+/* Cards: a row with several buttons puts them under the card instead of squeezing the name */
+@media (max-width: 1023px) {
+  table.m-cards td.m-end:has(.row-actions), table.m-cards td.m-end:has(> button + button) {
+    order: 9; flex: 0 0 100%; justify-content: flex-start; padding-top: 0.5rem !important;
+  }
+  table.m-cards td .row-actions { justify-content: flex-start; }
+}

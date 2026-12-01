@@ -7,11 +7,11 @@ export default function ProductDetailsModal({ d }) {
     <>
 {/* Product Details View Modal */}
 {selectedProduct && (
-  <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
+  <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 animate-in fade-in">
     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-5">
       <div className="flex items-start justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <div className="space-y-1">
-          <h2 className="text-base font-black text-slate-900 dark:text-white leading-tight">{selectedProduct.product_name}</h2>
+          <h2 className="text-base font-extrabold text-slate-900 dark:text-white leading-tight">{selectedProduct.product_name}</h2>
           <p className="text-[10px] font-mono font-bold text-slate-400">ID: {selectedProduct.id}</p>
         </div>
         <button

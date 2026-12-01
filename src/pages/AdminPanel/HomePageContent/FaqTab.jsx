@@ -131,9 +131,9 @@ export default function FaqTab() {
                   </button>
                 </td>
                 <td className="px-4 py-3">
-                  <div className="flex justify-end gap-2">
-                    <button type="button" className={ghost} onClick={() => { setError(null); setEditing({ ...f }); }} data-testid="faq-edit">Edit</button>
-                    <button type="button" className={`${btn} border border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10`} onClick={() => setDeleting(f)} data-testid="faq-delete">Delete</button>
+                  <div className="row-actions">
+                    <button type="button" className="btn-row" onClick={() => { setError(null); setEditing({ ...f }); }} data-testid="faq-edit">Edit</button>
+                    <button type="button" className="btn-row btn-row-danger" onClick={() => setDeleting(f)} data-testid="faq-delete">Delete</button>
                   </div>
                 </td>
               </tr>
@@ -162,8 +162,8 @@ export default function FaqTab() {
                 <button type="button" aria-label="Move down" disabled={busy || i === faqs.length - 1} onClick={() => move(i, 1)} className={ghost}>↓</button>
               </div>
               <div className="flex gap-2">
-                <button type="button" className={ghost} onClick={() => { setError(null); setEditing({ ...f }); }}>Edit</button>
-                <button type="button" className={`${btn} border border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10`} onClick={() => setDeleting(f)}>Delete</button>
+                <button type="button" className="btn-row" onClick={() => { setError(null); setEditing({ ...f }); }}>Edit</button>
+                <button type="button" className="btn-row btn-row-danger" onClick={() => setDeleting(f)}>Delete</button>
               </div>
             </div>
           </div>
