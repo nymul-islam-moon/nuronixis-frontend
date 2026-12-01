@@ -66,18 +66,18 @@ export default function ManagerRequests() {
                         <div className="flex flex-wrap gap-2">
                           <button type="button" disabled={busy} data-testid="approve"
                             onClick={() => decide(() => approveManagerRequest(r.id), r.kind === "page_delete" ? "Approved. The Page was deleted." : "Approved and applied.")}
-                            className={`h-9 rounded-xl px-3.5 text-xs font-extrabold text-white disabled:opacity-50 ${r.kind === "page_delete" ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700"}`}>
+                            className={`btn-row ${r.kind === "page_delete" ? "btn-row-solid-danger" : "btn-row-ok"}`}>
                             {r.kind === "page_delete" ? "Approve and delete" : "Approve"}
                           </button>
                           <button type="button" disabled={busy} data-testid="reject-open" onClick={() => { setRejecting(rejecting === r.id ? null : r.id); setNote(""); }}
-                            className="h-9 rounded-xl border border-slate-200 px-3.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">Reject</button>
+                            className="btn-row">Reject</button>
                         </div>
                         {rejecting === r.id && (
                           <div className="flex flex-wrap gap-2">
                             <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Reason the manager will see (optional)" data-testid="reject-note"
                               className="h-9 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-900 focus:border-brand-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
                             <button type="button" disabled={busy} data-testid="reject-confirm" onClick={() => decide(() => rejectManagerRequest(r.id, note), "Request rejected.")}
-                              className="h-9 rounded-xl bg-rose-600 px-3.5 text-xs font-extrabold text-white hover:bg-rose-700 disabled:opacity-50">Confirm reject</button>
+                              className="btn-row btn-row-solid-danger">Confirm reject</button>
                           </div>
                         )}
                       </div>

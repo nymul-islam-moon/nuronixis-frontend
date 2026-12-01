@@ -8,6 +8,7 @@ import GeneratedPasswordModal from "../../components/GeneratedPasswordModal";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { managerPages, managerRegisterPage } from "../../api";
 import { card, inputCls, primaryBtn, ghostBtn, Field, Modal, Badge } from "./ui";
+import KebabMenu from "../../components/KebabMenu";
 
 // Manager → Pages: only the Pages this manager registered.
 export default function ManagerPages() {
@@ -89,7 +90,7 @@ export default function ManagerPages() {
                       <td className="px-4 py-3"><Badge value={p.subscription_state} /></td>
                       <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-300">{p.days_left}</td>
                       <td className="px-4 py-3 text-right">
-                        <button type="button" onClick={() => navigate(`/console/pages/${p.id}`)} className={ghostBtn} data-testid="view-page">View</button>
+                        <KebabMenu items={[{ label: "View", onClick: () => navigate(`/console/pages/${p.id}`) }]} />
                       </td>
                     </tr>
                   ))}

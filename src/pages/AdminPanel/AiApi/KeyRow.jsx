@@ -1,6 +1,6 @@
-import { ghostBtn } from "../../ManagerPanel/ui";
 import { ago, statusOf } from "./statusMeta";
 import Toggle from "../../../components/Toggle";
+import KebabMenu from "../../../components/KebabMenu";
 
 // One key: on/off switch (at most one key is on; all may be off), name, hint, status with its short reason inline, and the row actions.
 export default function KeyRow({ row, d }) {
@@ -29,11 +29,13 @@ export default function KeyRow({ row, d }) {
           {!busy && row.last_checked_at ? ` Checked ${ago(row.last_checked_at)}.` : ""}
         </p>
       </td>
-      <td className="px-4 py-3 text-right whitespace-nowrap">
-        <button type="button" disabled={!!d.busyId} onClick={() => d.check(row)} className={`${ghostBtn} mr-2`} data-testid="ai-key-check">Check</button>
-        <button type="button" disabled={!!d.busyId} onClick={() => { d.setError(null); d.setModal({ mode: "edit", row }); }} className={`${ghostBtn} mr-2`} data-testid="ai-key-edit">Edit</button>
-        <button type="button" disabled={!!d.busyId || row.is_active} onClick={() => { d.setError(null); d.setModal({ mode: "delete", row }); }}
-          title={row.is_active ? "Turn this key off first" : "Delete this key"} className={ghostBtn} data-testid="ai-key-delete">Delete</button>
+      <td className="px-4 py-3 text-right">
+        <KebabMenu items={[
+          { label: "Check key", disabled: !!d.busyId, onClick: () => d.check(row) },
+          { label: "Edit", disabled: !!d.busyId, onClick: () => { d.setError(null); d.setModal({ mode: "edit", row }); } },
+          { label: "Delete", danger: true, disabled: !!d.busyId || row.is_active, title: row.is_active ? "Turn this key off first" : "Delete this key",
+            onClick: () => { d.setError(null); d.setModal({ mode: "delete", row }); } },
+        ]} />
       </td>
     </tr>
   );

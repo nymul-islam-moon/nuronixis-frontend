@@ -139,14 +139,13 @@ export default function ReviewsTab() {
               <p className="text-amber-500" aria-label={`${r.stars} stars`}>{starLine(r.stars)}</p>
               <p className="line-clamp-3 text-xs text-slate-600 dark:text-slate-300">{r.text}</p>
             </div>
-            <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-              <button type="button" className={ghost} onClick={() => setViewing(r)}>View</button>
-              <button type="button" className="btn-row" onClick={() => { setError(null); setEditing({ id: r.id, text: r.text }); }}>Edit</button>
-              <button type="button" disabled={busy} onClick={() => publishToggle(r)}
-                className={r.status === "published" ? ghost : `${btn} bg-emerald-600 text-white hover:bg-emerald-500`}>
-                {r.status === "published" ? "Hide" : "Publish"}
-              </button>
-              <button type="button" className="btn-row btn-row-danger" onClick={() => setDeleting(r)}>Delete</button>
+            <div className="flex justify-end border-t border-slate-100 pt-3 dark:border-slate-800">
+              <KebabMenu items={[
+                { label: "View", onClick: () => setViewing(r) },
+                { label: "Edit", onClick: () => { setError(null); setEditing({ id: r.id, text: r.text }); } },
+                { label: r.status === "published" ? "Hide" : "Publish", disabled: busy, onClick: () => publishToggle(r) },
+                { label: "Delete", danger: true, onClick: () => setDeleting(r) },
+              ]} />
             </div>
           </div>
         ))}
