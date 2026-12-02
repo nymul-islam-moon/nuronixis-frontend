@@ -6,7 +6,7 @@ import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { ConfirmModal } from "../../components/Modal";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { managerCancelRequest, managerRequests } from "../../api";
-import { card, ghostBtn, Badge, KIND_LABEL, dateTime, requestSummary } from "./ui";
+import { card, Badge, KIND_LABEL, dateTime, requestSummary } from "./ui";
 
 // Manager → My requests: what was sent for approval, and the answer.
 export default function ManagerRequestsList() {
