@@ -144,7 +144,7 @@ function RowFormModal({ title, initial, fields, onClose, onSubmit, isCreate, for
         if (!isCreate && f.createOnly) continue;
         const raw = form[f.name];
         if (f.type === "currency") payload[f.name === "price" ? "price_cents" : (f.apiKey || f.name)] = parsePriceToCents(raw);
-        else if (f.type === "number") payload[f.apiKey || f.name] = raw === "" ? undefined : parseInt(raw, 10);
+        else if (f.type === "number") payload[f.apiKey || f.name] = raw === "" ? (f.nullable ? null : undefined) : parseInt(raw, 10);
         else if (f.type === "toggle") payload[f.name] = !!raw;
         else if (f.type === "textarea") payload[f.name] = raw?.trim() || null;
         else payload[f.name] = typeof raw === "string" ? raw.trim() : raw;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { fetchHomeContent, fetchPublicPlans } from "../api";
+import { fetchHomeContent } from "../api";
 import FaqSection from "../components/home/FaqSection";
 import ReviewsSection from "../components/home/ReviewsSection";
 import OfferBanner from "../components/home/OfferBanner";
@@ -13,7 +13,7 @@ import HomeFooter from "../components/HomeFooter";
 import MobileTabs from "../components/MobileTabs";
 import { SUPPORT_PAGE_URL } from "../constants/legal";
 import { useSiteLang } from "../i18n/siteLang";
-import { HOME_TEXT, fill, num } from "../i18n/homeText";
+import { HOME_TEXT, num } from "../i18n/homeText";
 
 // The public home page, in English and Bangla (the toggle in the header). It tells a shop owner what they get —
 // never how Nuronixis AI works inside.
@@ -138,54 +138,9 @@ function Compare({ t }) {
   );
 }
 
-// Real plans from the admin's Plans screen (only marketing-safe fields come from the public endpoint).
-function Pricing({ t, lang, plans }) {
-  if (!plans?.length) return null;
-  const bdt = (n) => `৳${num(n, lang)}`;
-  const popular = plans.length >= 3 ? 1 : -1;
-  return (
-    <section id="pricing" className="scroll-mt-20 border-y-2 border-[var(--ink)]">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-        <SectionHead tag={t.pricing.tag} title1={t.pricing.title1} mark={t.pricing.titleMark} body={t.pricing.body} />
-        <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {plans.map((p, i) => (
-            <div key={p.code} className={`nx-card relative flex flex-col p-7 ${i === popular ? "!shadow-[6px_6px_0_var(--signal)]" : ""}`} data-testid="plan-card">
-              {i === popular && (
-                <span className="absolute -top-3.5 left-6 rounded-full border-2 border-[var(--ink)] bg-[var(--signal)] px-3 py-0.5 text-[11px] font-black text-white">{t.pricing.popular}</span>
-              )}
-              <h3 className="text-lg font-black">{p.name}</h3>
-              <div className="mt-4 flex items-baseline gap-2">
-                <span className="text-5xl font-black tracking-tight">{bdt(p.price_bdt)}</span>
-                <span className="text-sm font-semibold text-[var(--muted)]">/ {num(p.duration_days, lang)} {t.pricing.days}</span>
-              </div>
-              {p.duration_days > 0 && (
-                <p className="mt-1 text-sm font-bold text-[var(--signal)] dark:text-[#8fa0ff]">
-                  {fill(t.pricing.perDay, { price: bdt(Math.ceil(p.price_bdt / p.duration_days)) })}
-                </p>
-              )}
-              {p.description && <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">{p.description}</p>}
-              <ul className="mt-6 flex-1 space-y-3 border-t-2 border-dashed border-[var(--ink)]/30 pt-6 text-sm">
-                {t.pricing.features.map((f) => fill(f, { messages: num(p.base_messages, lang), products: num(p.max_products, lang), days: num(p.duration_days, lang) })).map((f) => (
-                  <li key={f} className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 border-[var(--ink)] bg-[var(--spark)] text-[11px] font-black text-black">✓</span>
-                    <span className="font-semibold">{f}</span>
-                  </li>
-                ))}
-              </ul>
-              <Link to="/shop/sign-in" className="nx-btn mt-8 w-full">{t.cta}</Link>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export default function Home() {
   const [lang] = useSiteLang();
   const t = HOME_TEXT[lang];
-  const { data: plans } = useQuery({ queryKey: ["public_plans"], queryFn: fetchPublicPlans, staleTime: 5 * 60_000 });
-  const hasPricing = !!plans?.length;
   const { data: content } = useQuery({ queryKey: ["home-content"], queryFn: fetchHomeContent, staleTime: 5 * 60_000 });
   const faqs = content?.faqs || [];
   const reviews = content?.reviews || [];
@@ -195,7 +150,6 @@ export default function Home() {
     { href: "#features", label: t.nav.features },
     { href: "#how-it-works", label: t.nav.start },
     ...(reviews.length ? [{ href: "#reviews", label: t.nav.reviews }] : []),
-    ...(hasPricing ? [{ href: "#pricing", label: t.nav.pricing }] : []),
     ...(faqs.length ? [{ href: "#faq", label: t.nav.faq }] : []),
     { href: "#contact", label: t.nav.contact },
   ];
@@ -315,7 +269,6 @@ export default function Home() {
       </section>
 
       <ReviewsSection reviews={reviews} lang={lang} t={t} />
-      <Pricing t={t} lang={lang} plans={plans} />
       <FaqSection faqs={faqs} lang={lang} t={t} />
 
       {/* Final call to action */}
@@ -345,7 +298,7 @@ export default function Home() {
       </section>
 
       <HomeFooter navLinks={navLinks} />
-      <MobileTabs hasPricing={hasPricing} onHome />
+      <MobileTabs onHome />
     </div>
   );
 }

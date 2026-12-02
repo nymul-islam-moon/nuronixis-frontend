@@ -7,14 +7,12 @@ const TAB_ICONS = {
   top: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
   features: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   "how-it-works": "M5 5a2 2 0 100 .01M19 19a2 2 0 100 .01M7 5h6a4 4 0 010 8H9a4 4 0 000 8h8",
-  pricing: "M20 12l-8 8-9-9V4h7l10 8zM8 8h.01",
   contact: "M4 5h16v11H9l-5 4z",
 };
 const TABS = [
   { id: "top", key: "top" },
   { id: "features", key: "features" },
   { id: "how-it-works", key: "start" },
-  { id: "pricing", key: "pricing" },
   { id: "contact", key: "contact" },
 ];
 
@@ -22,10 +20,10 @@ const TABS = [
 // page root) so the footer is never hidden under it. The same on every public page.
 // On the home page (`onHome`) it scrolls and highlights the section on screen; on the other
 // pages each tab is a link to that section of the home page.
-export default function MobileTabs({ hasPricing, onHome = false }) {
+export default function MobileTabs({ onHome = false }) {
   const [lang] = useSiteLang();
   const labels = HOME_TEXT[lang].tabs;
-  const tabs = TABS.filter((t) => t.id !== "pricing" || hasPricing).map((t) => ({ ...t, label: labels[t.key] }));
+  const tabs = TABS.map((t) => ({ ...t, label: labels[t.key] }));
   const [active, setActive] = useState("top");
 
   useEffect(() => {
@@ -37,7 +35,7 @@ export default function MobileTabs({ hasPricing, onHome = false }) {
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [hasPricing, onHome]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [onHome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });

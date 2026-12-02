@@ -3,8 +3,8 @@
 
 export const HOME_TEXT = {
   en: {
-    nav: { features: "What you get", start: "How to start", pricing: "Pricing", faq: "FAQ", reviews: "Reviews", contact: "Contact" },
-    tabs: { top: "Home", features: "Benefits", start: "Start", pricing: "Pricing", contact: "Contact" },
+    nav: { features: "What you get", start: "How to start", faq: "FAQ", reviews: "Reviews", contact: "Contact" },
+    tabs: { top: "Home", features: "Benefits", start: "Start", contact: "Contact" },
     cta: "Start selling",
     ctaSecondary: "See what you get",
     hero: {
@@ -75,16 +75,6 @@ export const HOME_TEXT = {
         ["Private by design", "Customer chats are kept only as long as needed, then deleted."],
       ],
     },
-    pricing: {
-      tag: "Pricing",
-      title1: "Simple pricing. ",
-      titleMark: "No surprises.",
-      body: "One fixed price for each period. Pick a plan and start.",
-      days: "days",
-      perDay: "about {price} a day",
-      popular: "Best for growing shops",
-      features: ["Up to {messages} customer messages", "Replies 24/7", "Up to {products} products", "{days} days of selling"],
-    },
     reviews: { tag: "Shop owners", title1: "In their ", titleMark: "own words.", body: "Real shops that sell with Nuronixis AI.", stars: "{n} out of 5 stars" },
     faq: { tag: "Questions", title1: "Questions, ", titleMark: "answered." },
     finalCta: {
@@ -108,8 +98,8 @@ export const HOME_TEXT = {
     },
   },
   bn: {
-    nav: { features: "কী পাবেন", start: "কীভাবে শুরু", pricing: "মূল্য", faq: "প্রশ্নোত্তর", reviews: "রিভিউ", contact: "যোগাযোগ" },
-    tabs: { top: "হোম", features: "সুবিধা", start: "শুরু", pricing: "মূল্য", contact: "যোগাযোগ" },
+    nav: { features: "কী পাবেন", start: "কীভাবে শুরু", faq: "প্রশ্নোত্তর", reviews: "রিভিউ", contact: "যোগাযোগ" },
+    tabs: { top: "হোম", features: "সুবিধা", start: "শুরু", contact: "যোগাযোগ" },
     cta: "বিক্রি শুরু করুন",
     ctaSecondary: "কী পাবেন দেখুন",
     hero: {
@@ -179,16 +169,6 @@ export const HOME_TEXT = {
         ["যেকোনো সময় নিজে উত্তর দিন", "প্যানেল থেকে যেকোনো কাস্টমারকে নিজেই উত্তর দিন।"],
         ["গোপনীয়তা সুরক্ষিত", "কাস্টমারের চ্যাট শুধু যতদিন দরকার ততদিন থাকে, তারপর মুছে যায়।"],
       ],
-    },
-    pricing: {
-      tag: "মূল্য",
-      title1: "সহজ মূল্য। ",
-      titleMark: "কোনো লুকানো খরচ নেই।",
-      body: "প্রতি মেয়াদের জন্য একটি নির্দিষ্ট মূল্য। একটি প্ল্যান বেছে নিয়ে শুরু করুন।",
-      days: "দিন",
-      perDay: "দিনে প্রায় {price}",
-      popular: "বাড়ন্ত শপের জন্য সেরা",
-      features: ["সর্বোচ্চ {messages}টি কাস্টমার মেসেজ", "২৪/৭ উত্তর", "সর্বোচ্চ {products}টি পণ্য", "{days} দিন বিক্রি"],
     },
     reviews: { tag: "শপ মালিকরা", title1: "তাদের ", titleMark: "নিজের কথায়।", body: "Nuronixis AI দিয়ে বিক্রি করা আসল শপগুলো।", stars: "৫-এর মধ্যে {n} স্টার" },
     faq: { tag: "প্রশ্নোত্তর", title1: "আপনার প্রশ্ন, ", titleMark: "আমাদের উত্তর।" },
