@@ -18,7 +18,8 @@ const FIELDS = [
   { name: "max_products",  label: "Max Products (slider max)",  type: "number",   required: true, hint: "Upper bound of the product slider on the purchase page.", placeholder: "100" },
   { name: "sort_order",    label: "Display Order",              type: "number",   hint: "Lower shows first on the purchase page.", placeholder: "1" },
   { name: "is_active",     label: "Active",                     type: "toggle",   default: true, hint: "On: admin can assign this plan to pages. Off: it is hidden everywhere, including the Assign Subscription list." },
-  { name: "show_on_home",  label: "Show on home page",          type: "toggle",   default: true, hint: "On: listed in the public pricing section. Off: still assignable by admin (if Active) but not shown publicly." },
+  { name: "show_on_home",  label: "Show to shop owners",        type: "toggle",   default: true, hint: "On: shop owners see this plan on their Subscription screen. Off: still assignable by admin (if Active) but not listed for owners." },
+  { name: "min_days_with_us", label: "Only for Pages with us at least (days)", type: "number", nullable: true, placeholder: "365", hint: "Optional. Example: 365 shows this plan only to shops that have been with us for a year. Leave empty to show it to every shop." },
   { name: "description",   label: "Description",                type: "textarea" },
 ];
 
@@ -48,6 +49,7 @@ const COLUMNS = [
     ) },
   { label: "Price",     render: (r) => <span className="text-sm font-medium text-gray-800 dark:text-white/90">৳{fmtNumber(r.price_bdt)}</span> },
   { label: "Duration",  render: (r) => <span className="text-sm text-gray-700 dark:text-gray-300">{r.duration_days} days</span> },
+  { label: "Shown to",  render: (r) => <span className="text-sm text-gray-700 dark:text-gray-300">{r.show_on_home === false ? "Admin only" : r.min_days_with_us ? `Pages with us ${r.min_days_with_us}+ days` : "Every shop"}</span> },
   { label: "Profitability", render: (r) => <ProfitBadge pack={r} /> },
 ];
 
