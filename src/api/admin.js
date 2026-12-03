@@ -286,7 +286,6 @@ export async function refreshPageSubscription(pageId) {
 }
 
 // super admin: managers and their requests
-export const fetchManagers = () => _staff("/api/admin/managers");
 export const createManager = (body) => _staff("/api/admin/managers", { method: "POST", body });
 export const updateManager = (id, body) => _staff(`/api/admin/managers/${id}`, { method: "PUT", body });
 export const resetManagerPassword = (id) => _staff(`/api/admin/managers/${id}/reset-password`, { method: "POST" });
@@ -309,12 +308,10 @@ export const updateAttribute = (id, body) => _staff(`/api/admin/attributes/${id}
 export const deleteAttribute = (id) => _staff(`/api/admin/attributes/${id}`, { method: "DELETE" });
 
 export const reassignPageManager = (pageId, managerId) => _staff(`/api/admin/pages/${pageId}/manager`, { method: "PUT", body: { manager_id: managerId || null } });
-export const fetchManagerRequests = (status) => _staff(`/api/admin/manager-requests${status ? `?status=${status}` : ""}`);
 export const approveManagerRequest = (id) => _staff(`/api/admin/manager-requests/${id}/approve`, { method: "POST" });
 export const rejectManagerRequest = (id, note) => _staff(`/api/admin/manager-requests/${id}/reject`, { method: "POST", body: { note: note || null } });
 
 // Admin: the owners' deletion requests, and the decision on each.
-export const fetchDeletionRequests = () => _adminGet("/api/admin/deletion-requests");
 
 
 // ── Products ──────────────────────────────────────────────────────────────────
