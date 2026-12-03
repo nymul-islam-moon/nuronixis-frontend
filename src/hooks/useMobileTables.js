@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 
 const PAGE_SIZE = 30;     // rows shown before "Show more" on phones
-const QUERY = "(max-width: 639px)";
+const QUERY = "(max-width: 1023px)";
 
 /**
- * Phones only: turns every <table> into stacked cards (see index.css) by tagging
+ * Phones and tablets (below lg): turns every <table> into stacked cards (see index.css) by tagging
  * it .m-cards and copying each header's text onto its cells as data-label, and
  * trims very long tables to PAGE_SIZE rows with a "Show more" button.
- * Desktop and tablet keep the normal table. Call once, in Layout.
+ * Desktop keeps the normal table. Call once, in Layout.
  */
 export function useMobileTables() {
   useEffect(() => {
@@ -21,7 +21,7 @@ export function useMobileTables() {
     const cls = (el, name, on) => { if (el.classList.contains(name) !== on) el.classList.toggle(name, on); };
 
     function tag(table) {
-      if (table.dataset.cards === "off") return;
+      if (table.dataset.cards === "off" || !table.querySelector("thead")) return;   // no header = a label/value list, keep it as a table
       const headRow = table.querySelector("thead tr");
       const heads = headRow ? [...headRow.children].map((th) => { const t = text(th); return /^actions?$/i.test(t) ? "" : t; }) : [];
       const rows = [...table.querySelectorAll("tbody > tr")];

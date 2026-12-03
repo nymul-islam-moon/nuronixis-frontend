@@ -6,11 +6,11 @@ export default function UploadDetailModal({ d }) {
     <>
   {/* ── Detail modal ── */}
   {activeModal === "detail" && selectedUpload && (
-    <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-sm w-full max-h-[85vh] overflow-y-auto mx-4 p-5 space-y-4">
+    <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm">
+      <div className="rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 max-w-sm w-full max-h-[85vh] overflow-y-auto mx-4 p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-gray-900 dark:text-white leading-snug">
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white leading-snug">
               {selectedUpload.code ? <span className="mr-1.5 text-xs font-bold text-blue-600 dark:text-blue-400">P{selectedUpload.code}</span> : null}
               {(selectedUpload._group?.length > 1 ? selectedUpload.base_name : null) || selectedUpload.product_name}
             </h2>

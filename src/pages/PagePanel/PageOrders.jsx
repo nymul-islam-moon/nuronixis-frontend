@@ -13,6 +13,7 @@ import {
 import { useOrderSheet } from "../../hooks/useOrderSheet";
 import OrderSheetBar from "./OrderSheetBar";
 import { ConfirmActionModal, OrderCard, OrderDetail, TABS, useIsDesktop } from "./PageOrdersParts";
+import Tabs from "../../components/Tabs";
 
 // An order (group) is in a tab when any of its sections has that status — the
 // same rule the server uses for ?status=.
@@ -57,11 +58,11 @@ export default function PageOrders() {
     setParams({}, { replace: true });
   }, [googleResult, setParams]);
 
-  async function onFetchFromSheet() {
+  async function onSyncSheet() {
     try {
-      const r = await sheet.fetchBack();
+      const r = await sheet.sync();
       const problem = r.removed_products?.length || r.skipped_rows;
-      setBanner({ type: r.orders && !problem ? "success" : "warn", text: r.message });
+      setBanner({ type: !problem ? "success" : "warn", text: r.message });
     } catch (e) {
       setBanner({ type: "error", text: e.message });
     }
@@ -159,11 +160,11 @@ export default function PageOrders() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-7xl space-y-5 pb-12">
+      <div className="page-wrap">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Orders</h1>
-            <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <h1 className="page-title">Orders</h1>
+            <p className="page-sub">
               Approve or cancel orders while Messenger still lets you reply (24 hours). Every order moves to your Google Sheet at the daily export.
             </p>
           </div>
@@ -180,7 +181,7 @@ export default function PageOrders() {
         </div>
 
         <OrderSheetBar sheet={sheet.sheet} busy={sheet.busy} onConnect={() => sheet.connect().catch((e) => setBanner({ type: "error", text: e.message }))}
-          onDisconnect={() => setDisconnectAsk(true)} onFetch={onFetchFromSheet} onClear={() => setClearAsk(true)} />
+          onDisconnect={() => setDisconnectAsk(true)} onSync={onSyncSheet} onClear={() => setClearAsk(true)} />
 
         {banner && (
           <div
@@ -197,30 +198,10 @@ export default function PageOrders() {
           </div>
         )}
 
-        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <div className="flex gap-2" role="tablist">
-            {TABS.map((t) => (
-              <button
-                key={t.value}
-                role="tab"
-                aria-selected={tab === t.value}
-                onClick={() => { table.setFilter("status", t.value); setSelectedId(null); }}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors ${
-                  tab === t.value
-                    ? "bg-brand-600 text-white shadow-md shadow-brand-600/20"
-                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-                }`}
-              >
-                {t.label}
-                <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${tab === t.value ? "bg-white/20" : "bg-slate-100 dark:bg-slate-800"}`}>
-                  {counts[t.value] ?? 0}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
+        <Tabs value={tab} onChange={(v) => { table.setFilter("status", v); setSelectedId(null); }}
+          items={TABS.map((t) => ({ key: t.value, label: t.label, count: counts[t.value] ?? 0 }))} />
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(320px,380px),1fr]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(320px,380px),minmax(0,1fr)]">
           <div className="space-y-3">
             <input
               type="search"
@@ -285,9 +266,9 @@ export default function PageOrders() {
       )}
       {clearAsk && (
         <ConfirmActionModal
-          title="Clear confirmed orders from your sheet?"
-          description="Every row in the Confirmed tab of your Google Sheet is removed. Unconfirmed, Preorders and Cancelled stay. This cannot be undone here (Google Sheets keeps a version history)."
-          confirmLabel="Clear confirmed"
+          title="Clear your sheet?"
+          description="Every confirmed order row in your Google Sheet is removed. Unconfirmed, Preorders and Cancelled stay. This cannot be undone here (Google Sheets keeps a version history)."
+          confirmLabel="Clear sheet"
           tone="danger"
           onClose={() => setClearAsk(false)}
           onConfirm={onClearConfirmed}

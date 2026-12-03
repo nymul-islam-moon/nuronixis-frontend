@@ -88,20 +88,20 @@ export async function bulkProductAction(action, productIds) {
   return data.data;
 }
 
+// The super admin's whole-project summary.
+export async function fetchOverview() {
+  const res = await authedFetch(`${BASE}/api/admin/overview`, {}, "admin");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load the overview.");
+  return data.data;
+}
+
 // S3.M4 / M5 — admin LLM cache stats.
 // S3.M6 — TTFV metric.
 export async function fetchAdminTtfv() {
   const res = await fetch(`${BASE}/api/admin/metrics/ttfv`, { headers: authHeaders() });
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load TTFV.");
-  return data.data;
-}
-
-export async function fetchPageTokenInfo(pageId) {
-  const res = await fetch(`${BASE}/api/admin/pages/${pageId}/token-info`, { headers: authHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to fetch token info.");
   return data.data;
 }
 
@@ -218,10 +218,6 @@ export async function setDeletePermission(pageId, enabled) {
 export const fetchPageSubscriptionHistory = (pageId) =>
   _adminGet(`/api/admin/pages/${pageId}/subscription-history`);
 
-// Pages whose plan lapses soon — the admin's call list.
-export const fetchExpiringSoon = (days = 7) =>
-  _adminGet(`/api/admin/pages/subscriptions/expiring-soon?days=${days}`);
-
 // S6.M17 — bulk admin view: every page + subscription snapshot in one call.
 
 // Failed product uploads (admin)
@@ -308,9 +304,7 @@ export const rejectManagerRequest = (id, note) => _staff(`/api/admin/manager-req
 
 // Admin: the owners' deletion requests, and the decision on each.
 
-
 // ── Products ──────────────────────────────────────────────────────────────────
-
 
 // ── Adaptive multi-vector pipeline (admin) ─────────────────────────────────
 
@@ -477,3 +471,26 @@ export async function saveLegalPage(doc, html) {
   if (!res.ok || !data.success) throw new Error(data.message || data.detail || "Failed to save.");
   return data.data;
 }
+// Home page content (Admin → Settings → Home page): the FAQ.
+export const siteFaqApi = {
+  list: () => _adminGet("/api/admin/site/faqs"),
+  create: (body) => _adminSend("POST", "/api/admin/site/faqs", body).then((d) => d.data),
+  update: (id, body) => _adminSend("PUT", `/api/admin/site/faqs/${id}`, body).then((d) => d.data),
+  remove: (id) => _adminSend("DELETE", `/api/admin/site/faqs/${id}`),
+  reorder: (ids) => _adminSend("POST", "/api/admin/site/faqs/order", { ids }).then((d) => d.data),
+};
+
+// Admin → Settings → Home page → Reviews: shop owners' reviews, the home page switch, publish/hide, spelling fixes.
+export const siteReviewApi = {
+  list: () => _adminGet("/api/admin/site/reviews"),
+  setEnabled: (enabled) => _adminSend("PUT", "/api/admin/site/reviews/switch", { enabled }).then((d) => d.data),
+  fixText: (id, text) => _adminSend("PUT", `/api/admin/site/reviews/${id}`, { text }).then((d) => d.data),
+  setStatus: (id, status) => _adminSend("POST", `/api/admin/site/reviews/${id}/status`, { status }).then((d) => d.data),
+  remove: (id) => _adminSend("DELETE", `/api/admin/site/reviews/${id}`),
+};
+
+// Admin → Settings → Home page → Offer: the welcome offer line (English and Bangla) and its switch.
+export const siteOfferApi = {
+  get: () => _adminGet("/api/admin/site/offer"),
+  save: (body) => _adminSend("PUT", "/api/admin/site/offer", body).then((d) => d.data),
+};

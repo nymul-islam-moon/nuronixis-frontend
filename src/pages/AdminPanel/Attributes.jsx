@@ -5,6 +5,7 @@ import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { fetchAttributes, createAttribute, updateAttribute, deleteAttribute } from "../../api";
 import { card, inputCls, primaryBtn, ghostBtn, dangerBtn, Field, Modal, Badge } from "../ManagerPanel/ui";
+import KebabMenu from "../../components/KebabMenu";
 
 // Admin → Attributes: the attribute NAMES every shop can use on a product's variants (Size, Colour, ...).
 // Shop owners type the values themselves. A name can be renamed, reordered and switched off; its key never changes.
@@ -38,11 +39,11 @@ export default function Attributes() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-4xl space-y-6 pb-12">
+      <div className="page-wrap">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Attributes</h1>
-            <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">The names shops can use for product variants, like Size or Colour. Shop owners type the values themselves.</p>
+            <h1 className="page-title">Attributes</h1>
+            <p className="page-sub">The names shops can use for product variants, like Size or Colour. Shop owners type the values themselves.</p>
           </div>
           <button type="button" onClick={openCreate} className={primaryBtn} data-testid="new-attribute"><span>+</span> Create</button>
         </div>
@@ -62,15 +63,19 @@ export default function Attributes() {
                     {items.map((a, i) => (
                       <tr key={a.id} data-testid="attribute-row">
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <button type="button" disabled={busy || i === 0} onClick={() => move(i, -1)} className={`${ghostBtn} mr-1`} aria-label={`Move ${a.name} up`}>↑</button>
-                          <button type="button" disabled={busy || i === items.length - 1} onClick={() => move(i, 1)} className={ghostBtn} aria-label={`Move ${a.name} down`}>↓</button>
+                          <div className="row-actions !justify-start">
+                          <button type="button" disabled={busy || i === 0} onClick={() => move(i, -1)} className="btn-row btn-icon" aria-label={`Move ${a.name} up`}>↑</button>
+                          <button type="button" disabled={busy || i === items.length - 1} onClick={() => move(i, 1)} className="btn-row btn-icon" aria-label={`Move ${a.name} down`}>↓</button>
+                          </div>
                         </td>
                         <td className="px-4 py-3 text-sm font-bold text-slate-900 dark:text-white">{a.name}</td>
                         <td className="px-4 py-3 text-xs font-mono text-slate-500">{a.key}</td>
                         <td className="px-4 py-3"><Badge value={a.is_active ? "active" : "rejected"} label={a.is_active ? "On" : "Off"} /></td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <button type="button" onClick={() => openEdit(a)} className={`${ghostBtn} mr-2`} data-testid="edit-attribute">Edit</button>
-                          <button type="button" onClick={() => { setError(null); setModal({ mode: "delete", row: a }); }} className={ghostBtn} data-testid="delete-attribute">Delete</button>
+                        <td className="px-4 py-3 text-right">
+                          <KebabMenu items={[
+                            { label: "Edit", onClick: () => openEdit(a) },
+                            { label: "Delete", danger: true, onClick: () => { setError(null); setModal({ mode: "delete", row: a }); } },
+                          ]} />
                         </td>
                       </tr>
                     ))}

@@ -17,7 +17,7 @@ export default function AdminTtfv() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-[1100px] space-y-5">
+      <div className="page-wrap">
         <h2 className="text-xl font-semibold text-gray-800 dark:text-white/90">Time-to-first-value</h2>
         <p className="text-sm text-gray-500 dark:text-gray-400">
           Time between page creation and its first live product. Lower is better.

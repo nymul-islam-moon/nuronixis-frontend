@@ -1,3 +1,4 @@
+import Toggle from "../../../components/Toggle";
 // The three rules the system can put on a customer, each with one on/off switch:
 //   slow     Slow replies — the bot answers later (15 min, then x3 each step); on by itself for noisy customers
 //   stop     Stop replies — the bot is silent 10 minutes after your last message to this customer
@@ -32,17 +33,7 @@ function statusLine(rule) {
   return `Bot holds until you reply (at most until ${hhmm(rule.until)})`;
 }
 
-function Switch({ on, disabled, onChange, label, testId }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled}
-      onClick={() => onChange(!on)} data-testid={testId}
-      className="inline-flex shrink-0 items-center disabled:cursor-not-allowed disabled:opacity-40">
-      <span className={`relative inline-flex h-5 w-9 rounded-full transition-colors ${on ? "bg-brand-600" : "bg-slate-300 dark:bg-slate-700"}`}>
-        <span className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${on ? "translate-x-4" : ""}`} />
-      </span>
-    </button>
-  );
-}
+const Switch = ({ on, disabled, onChange, label, testId }) => <Toggle checked={on} disabled={disabled} onChange={onChange} label={label} testId={testId} />;
 
 // The rules panel: one row per rule — name and switch, then one short line (what it does, or how it is on and why).
 export default function RulesPanel({ rules = [], setRule, busy }) {

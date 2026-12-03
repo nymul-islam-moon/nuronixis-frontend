@@ -1,11 +1,5 @@
 import { logInfo, logWarn } from "../logger";
-import { BASE, _apiFetch, _downloadInvoicePdf, _pageAuthHeaders, _pageJson, authHeaders, authedFetch } from "./core";
-
-export const downloadMyInvoicePdf = (purchaseId) =>
-  _downloadInvoicePdf(
-    `${BASE}/api/page/purchases/${purchaseId}/invoice.pdf`,
-    "page",
-  );
+import { BASE, _apiFetch, _pageAuthHeaders, _pageJson, authHeaders, authedFetch } from "./core";
 
 export async function pageMe() {
   const res = await authedFetch(`${BASE}/api/page/me`, {}, "page");
@@ -40,23 +34,19 @@ export async function disconnectMyMeta() {
 }
 
 // Page owner deletes their own account and all of its data (password + Page name confirm it).
+// PAGE OWNER: ask to delete the Page and all its data; it is removed within 24 hours.
 export async function deleteMyAccount({ password, confirmName }) {
-  const res = await authedFetch(`${BASE}/api/page/me/delete-account`, {
+  const res = await authedFetch(`${BASE}/api/page/me/delete-request`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ password, confirm_name: confirmName }),
   }, "page");
-  return _pageJson(res, "Could not delete the account.");
+  return _pageJson(res, "Could not schedule the deletion.");
 }
 
-// Page owner: request account deletion (the admin approves it), read its state, or cancel it.
 export async function getMyDeleteRequest() {
   const res = await authedFetch(`${BASE}/api/page/me/delete-request`, {}, "page");
   return _pageJson(res, "Could not load the deletion request.");
-}
-export async function requestMyDeletion() {
-  const res = await authedFetch(`${BASE}/api/page/me/delete-request`, { method: "POST" }, "page");
-  return _pageJson(res, "Could not send the deletion request.");
 }
 export async function cancelMyDeletion() {
   const res = await authedFetch(`${BASE}/api/page/me/delete-request`, { method: "DELETE" }, "page");
@@ -103,18 +93,6 @@ export async function fetchMySubscriptionAlerts() {
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load alerts.");
-  return data.data;
-}
-
-// ── S6.M5 — page-owner: read own purchases ───────────────────────────────
-export async function listMyPurchases({ offset = 0, limit = 50 } = {}) {
-  const url = new URL(`${BASE}/api/page/purchases`);
-  url.searchParams.set("offset", offset);
-  url.searchParams.set("limit", limit);
-  const res = await fetch(url, { headers: _pageAuthHeaders() });
-  if (res.status === 401) throw new Error("UNAUTHORIZED");
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load purchases.");
   return data.data;
 }
 
@@ -176,11 +154,13 @@ export async function clearConfirmedFromSheet() {
   return { ...data.data, message: data.message };
 }
 
-export async function fetchOrdersFromSheet() {
-  const res = await authedFetch(`${BASE}/api/page/orders/fetch-from-sheet`, { method: "POST" }, "page");
+// Sync: finished orders go to the sheet, unconfirmed orders and preorders come back. Limited per day
+// (the backend answers 429 when used up).
+export async function syncOrderSheet() {
+  const res = await authedFetch(`${BASE}/api/page/orders/sync-sheet`, { method: "POST" }, "page");
   if (res.status === 401) throw new Error("UNAUTHORIZED");
   const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Could not fetch from your Google Sheet.");
+  if (!res.ok || !data.success) throw new Error(data.message || "Could not sync your Google Sheet.");
   return { ...data.data, message: data.message };
 }
 
@@ -476,4 +456,35 @@ export async function fetchShopDashboard() {
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Could not load the dashboard.");
   return data.data;
+}
+
+// PAGE OWNER: the shop's review of Nuronixis (one per Page; every change waits for approval again)
+export async function fetchMyReview() {
+  return _pageJson(await authedFetch(`${BASE}/api/page/review`, {}, "page"), "Could not load your review.");
+}
+
+export async function saveMyReview({ stars, text }) {
+  const res = await authedFetch(`${BASE}/api/page/review`, { method: "PUT", body: JSON.stringify({ stars, text }) }, "page");
+  return _pageJson(res, "Could not save your review.");
+}
+
+export async function uploadMyReviewPhoto(file) {
+  const body = new FormData();
+  body.append("file", file);
+  const res = await authedFetch(`${BASE}/api/page/review/photo`, { method: "POST", body }, "page");
+  return _pageJson(res, "Could not save the photo.");
+}
+
+export async function removeMyReviewPhoto() {
+  return _pageJson(await authedFetch(`${BASE}/api/page/review/photo`, { method: "DELETE" }, "page"), "Could not remove the photo.");
+}
+
+// PAGE OWNER: the welcome offer card (null unless switched on and the shop is in its first 14 days)
+export async function fetchMyWelcomeOffer() {
+  return _pageJson(await authedFetch(`${BASE}/api/page/welcome-offer`, {}, "page"), "Could not load the offer.");
+}
+
+// PAGE OWNER: the shop's day with Nuronixis, out of 90 (the dashboard journey card)
+export async function fetchMyJourney() {
+  return _pageJson(await authedFetch(`${BASE}/api/page/journey`, {}, "page"), "Could not load your journey.");
 }

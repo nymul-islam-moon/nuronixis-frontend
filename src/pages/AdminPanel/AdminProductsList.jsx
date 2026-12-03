@@ -174,8 +174,11 @@ export default function AdminProductsList() {
 
   return (
     <Layout>
-      <div className="max-w-7xl mx-auto sm:px-4 sm:py-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-5 sm:mb-8">💰 Products & Costs</h1>
+      <div className="page-wrap">
+        <div>
+          <h1 className="page-title">Products &amp; Costs</h1>
+          <p className="page-sub">What each page's products cost to enrich, per page.</p>
+        </div>
 
         <div className="space-y-6">
           <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">

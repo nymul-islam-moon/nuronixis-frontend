@@ -5,7 +5,11 @@ import { createPortal } from "react-dom";
 // table can clip it or paint over it — below lg the actions column is position:sticky with its own z-index, and the
 // next row's cell used to cover every item after the first. It flips upward when there is no room below and stays
 // inside the screen.
-export default function KebabMenu({ items }) {
+export default function KebabMenu({ items: given }) {
+  // Delete / Dismiss / Revoke always sit last, below a divider, in every table
+  const items = [...given];
+  const firstDanger = items.findIndex((it) => it !== "divider" && it.danger);
+  if (firstDanger > 0 && items[firstDanger - 1] !== "divider") items.splice(firstDanger, 0, "divider");
   const [pos, setPos] = useState(null); // { top, right } when open
   const ref = useRef(null);
   const btnRef = useRef(null);

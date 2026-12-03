@@ -6,7 +6,7 @@ import { ConfirmModal } from "../../components/Modal";
 import DataTable from "../../components/DataTable";
 import { useServerTable } from "../../hooks/useServerTable";
 import { fetchList, managerCancelRequest } from "../../api";
-import { card, ghostBtn, Badge, KIND_LABEL, dateTime, requestSummary } from "./ui";
+import { card, Badge, KIND_LABEL, dateTime, requestSummary } from "./ui";
 
 // Manager → My requests: what was sent for approval, and the answer.
 export default function ManagerRequestsList() {
@@ -36,10 +36,10 @@ export default function ManagerRequestsList() {
   }, [highlight, items.length]);
   return (
     <Layout>
-      <div className="mx-auto max-w-5xl space-y-6 pb-12">
+      <div className="page-wrap">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">My Requests</h1>
-          <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">Subscriptions, top-ups and Page deletions wait here until they are approved.</p>
+          <h1 className="page-title">My Requests</h1>
+          <p className="page-sub">Subscriptions, top-ups and Page deletions wait here until they are approved.</p>
         </div>
         <SuccessAlert message={notice} />
         <DataTable
@@ -62,7 +62,7 @@ export default function ManagerRequestsList() {
                       <div className="flex flex-col items-end gap-2">
                         <Badge value={r.status} />
                         {r.status !== "approved" && (
-                          <button type="button" onClick={() => { setError(null); setTarget(r); }} className={ghostBtn}
+                          <button type="button" onClick={() => { setError(null); setTarget(r); }} className="btn-row"
                             data-testid={r.status === "pending" ? "cancel-request" : "delete-request"}>
                             {r.status === "pending" ? "Cancel request" : "Delete"}
                           </button>

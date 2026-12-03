@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { assignSubscription, bundlePackApi } from "../api";
+import { ghostBtn, inputCls, primaryBtn } from "../pages/ManagerPanel/ui";
 
 const PAYMENT_METHODS = ["cash", "bkash", "nagad", "bank_transfer", "other"];
 
@@ -74,10 +75,10 @@ export default function AssignSubscriptionModal({ pageId, pageName, onClose, onS
   }
 
   return (
-    <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-gray-900 shadow-xl max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 max-h-[90vh] overflow-y-auto">
         <div className="border-b border-gray-100 dark:border-gray-800 px-6 py-4">
-          <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
+          <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
             Assign Subscription
           </h2>
           <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
@@ -106,7 +107,7 @@ export default function AssignSubscriptionModal({ pageId, pageName, onClose, onS
                 Bundle Pack<span className="text-red-500 ml-0.5">*</span>
               </label>
               <select disabled={packs.length === 0} value={packCode} onChange={(e) => setPackCode(e.target.value)}
-                className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+                className={inputCls}>
                 {packs.map((p) => (
                   <option key={p.code} value={p.code} disabled={p.capacity_blocked}>
                     {p.name} — ৳{p.price_bdt.toLocaleString()} · {p.duration_days}d · up to {p.max_products} products
@@ -146,7 +147,7 @@ export default function AssignSubscriptionModal({ pageId, pageName, onClose, onS
                   Payment method
                 </label>
                 <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 capitalize">
+                  className={`${inputCls} capitalize`}>
                   {PAYMENT_METHODS.map((m) => (
                     <option key={m} value={m}>{m.replace("_", " ")}</option>
                   ))}
@@ -159,7 +160,7 @@ export default function AssignSubscriptionModal({ pageId, pageName, onClose, onS
                 <input autoComplete="off" value={amountBdt} onChange={(e) => setAmountBdt(e.target.value)}
                   placeholder={pack ? String(pack.price_bdt) : ""}
                   type="number" min="0"
-                  className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" />
+                  className={inputCls} />
               </div>
             </div>
 
@@ -169,24 +170,24 @@ export default function AssignSubscriptionModal({ pageId, pageName, onClose, onS
                   Payment reference
                 </label>
                 <input autoComplete="off" value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" />
+                  className={inputCls} />
               </div>
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                   Note
                 </label>
                 <input autoComplete="off" value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" />
+                  className={inputCls} />
               </div>
             </div>
 
             <div className="flex justify-end gap-3 pt-2">
               <button type="button" onClick={onClose}
-                className="h-10 rounded-lg border border-gray-300 dark:border-gray-700 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.03]">
+                className={ghostBtn}>
                 Cancel
               </button>
               <button type="submit" disabled={submitting || !pack || pack.capacity_blocked}
-                className="h-10 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-60">
+                className={primaryBtn}>
                 {submitting ? "Assigning…" : "Assign"}
               </button>
             </div>
@@ -201,7 +202,7 @@ function Stat({ label, value }) {
   return (
     <div className="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-white/[0.02] px-4 py-3">
       <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">{label}</p>
-      <p className="text-lg font-semibold text-gray-800 dark:text-white/90">{value}</p>
+      <p className="text-base font-extrabold text-slate-900 dark:text-white">{value}</p>
     </div>
   );
 }

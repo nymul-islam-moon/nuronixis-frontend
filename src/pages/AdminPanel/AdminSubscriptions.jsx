@@ -8,6 +8,8 @@ import { fetchList, sweepSubscriptionLifecycle } from "../../api";
 import { useServerTable } from "../../hooks/useServerTable";
 import { ConfirmModal } from "../../components/Modal";
 import { logInfo, logError } from "../../logger";
+import Tabs from "../../components/Tabs";
+import { primaryBtn } from "../ManagerPanel/ui";
 
 function fmtDate(iso) {
   if (!iso) return "—";
@@ -93,18 +95,18 @@ export default function AdminSubscriptions() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-screen-2xl space-y-6">
+      <div className="page-wrap">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">Subscriptions</h1>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            <h1 className="page-title">Subscriptions</h1>
+            <p className="page-sub">
               Every page's current BundlePack, subscription state, and lifecycle countdown. 
             </p>
           </div>
           <button
             onClick={() => setSweepConfirm(true)}
             disabled={sweeping}
-            className="h-10 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-60"
+            className={primaryBtn}
           >
             {sweeping ? "Sweeping…" : "Lifecycle sweep now"}
           </button>
@@ -123,26 +125,9 @@ export default function AdminSubscriptions() {
         )}
 
         {/* Filter tabs */}
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            ["all", "All"], ["active", "Active"], ["halted", "Halted"],
-            ["grace", "Grace"], ["inactive", "Inactive"],
-          ].map(([k, label]) => (
-            <button
-              key={k}
-              onClick={() => table.setFilter("state", k === "all" ? "" : k)}
-              className={[
-                "inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium border transition",
-                filter === k
-                  ? "border-brand-500 bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
-                  : "border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.02]",
-              ].join(" ")}
-            >
-              {label}
-              <span className="text-xs text-gray-400">{counts[k] ?? 0}</span>
-            </button>
-          ))}
-        </div>
+        <Tabs value={filter} onChange={(k) => table.setFilter("state", k === "all" ? "" : k)}
+          items={[["all", "All"], ["active", "Active"], ["halted", "Halted"], ["grace", "Grace"], ["inactive", "Inactive"]]
+            .map(([key, label]) => ({ key, label, count: counts[key] ?? 0 }))} />
 
         <DataTable
           table={table} columns={columns} title="Pages" searchPlaceholder="Search page or username…"

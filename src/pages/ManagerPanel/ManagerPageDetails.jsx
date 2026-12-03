@@ -124,13 +124,13 @@ export default function ManagerPageDetails() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-5xl space-y-6 pb-12">
+      <div className="page-wrap">
         <div>
           <Link to="/console/pages" className="text-xs font-bold text-slate-500 hover:underline">← Back to Pages</Link>
           <div className="mt-3 flex items-center gap-4">
             <PageAvatar name={p?.page_name || p?.page_username} url={p?.profile_picture_url} className="w-14 h-14 rounded-2xl" textClass="text-xl" />
             <div className="min-w-0">
-              <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight truncate">{p?.page_name || p?.page_username || "Page"}</h1>
+              <h1 className="page-title truncate">{p?.page_name || p?.page_username || "Page"}</h1>
               <p className="font-mono text-xs text-slate-500">{p?.page_username}</p>
             </div>
           </div>

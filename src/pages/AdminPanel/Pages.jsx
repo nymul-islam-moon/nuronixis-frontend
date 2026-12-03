@@ -95,14 +95,14 @@ export default function Pages() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-6xl space-y-8 pb-12">
+      <div className="page-wrap">
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h1 className="page-title">
               Managed Pages
             </h1>
-            <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <p className="page-sub">
               Overview and management of integrated Messenger commerce pages.
             </p>
           </div>
@@ -139,6 +139,12 @@ export default function Pages() {
               <span className="text-xs font-semibold" data-testid="page-manager">
                 {page.manager_name || <span className="text-amber-600 dark:text-amber-400">Unassigned</span>}
               </span>
+            ) },
+            { key: "orders_done", header: "Orders done", headClassName: "text-right", className: "text-right", render: (page) => (
+              <span className="text-sm font-bold text-slate-900 dark:text-white" data-testid="page-orders-done">{(page.orders_completed ?? 0).toLocaleString()}</span>
+            ) },
+            { key: "customers_done", header: "Customers", headClassName: "text-right", className: "text-right", render: (page) => (
+              <span className="text-sm font-bold text-slate-900 dark:text-white" data-testid="page-customers-done">{(page.customers_completed ?? 0).toLocaleString()}</span>
             ) },
             { key: "meta", header: "Meta", sort: "is_meta_connected", render: (page) => <MetaBadge connected={page.is_meta_connected} /> },
             { key: "llm", header: "LLM", render: (page) => {
@@ -177,7 +183,7 @@ export default function Pages() {
       {assignTarget && (
         <div className="fixed inset-0 z-[100010] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-4">
-            <h3 className="text-base font-black text-slate-900 dark:text-white">Change manager</h3>
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Change manager</h3>
             <p className="text-xs text-slate-500">{assignTarget.page_name || assignTarget.page_username}</p>
             <ErrorAlert message={assignError} />
             <ManagerPicker value={assignManagerId} valueLabel={assignTarget.manager_name || ""} allowClear placeholder="No manager — search to choose"
@@ -195,7 +201,7 @@ export default function Pages() {
         <div className="fixed inset-0 z-[100010] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="text-base font-black text-slate-900 dark:text-white">Register New Page</h3>
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Register New Page</h3>
               <button
                 onClick={() => { setIsRegisterModalOpen(false); setRegisterError(null); }}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold"
