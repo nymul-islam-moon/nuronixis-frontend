@@ -256,13 +256,19 @@ export default function CatalogPage({
   const [editRow, setEditRow] = useState(null);
   const [deleteRow, setDeleteRow] = useState(null);
   const [detailsRow, setDetailsRow] = useState(null);
-  // S5.M3 — client-side sort + active filter over the current page.
+  // Sort and the active filter go to the server, so they hold across every page, not just the one on screen.
   const [sortBy, setSortBy] = useState("created_desc");
   const [statusFilter, setStatusFilter] = useState("all");
+  const SORTS = {
+    created_desc: { sort: "created_at", order: "desc" }, created_asc: { sort: "created_at", order: "asc" },
+    price_asc: { sort: "price", order: "asc" },          price_desc: { sort: "price", order: "desc" },
+    name_asc: { sort: "name", order: "asc" },            name_desc: { sort: "name", order: "desc" },
+  };
+  const active = statusFilter === "active" ? "true" : statusFilter === "inactive" ? "false" : "";
 
   const { data: pageData, isLoading, error } = useQuery({
-    queryKey: [queryKey, offset, search],
-    queryFn: () => api.list({ offset, limit: PAGE_SIZE, search }),
+    queryKey: [queryKey, offset, search, sortBy, active],
+    queryFn: () => api.list({ offset, limit: PAGE_SIZE, search, active, ...SORTS[sortBy] }),
     placeholderData: keepPreviousData,
   });
   useAuthGuard(error);
@@ -271,22 +277,8 @@ export default function CatalogPage({
   const pagination = pageData?.pagination ?? { count: 0, offset, limit: PAGE_SIZE, has_next: false };
   const loading = isLoading;
 
-  // S5.M3 — apply client-side filter + sort on top of the paginated slice.
-  const rows = (() => {
-    let out = statusFilter === "active" ? rawRows.filter((r) => r.is_active)
-            : statusFilter === "inactive" ? rawRows.filter((r) => !r.is_active)
-            : rawRows.slice();
-    const cmp = {
-      created_desc: (a, b) => (b.created_at || "").localeCompare(a.created_at || ""),
-      created_asc:  (a, b) => (a.created_at || "").localeCompare(b.created_at || ""),
-      price_asc:    (a, b) => (a.price_cents ?? 0) - (b.price_cents ?? 0),
-      price_desc:   (a, b) => (b.price_cents ?? 0) - (a.price_cents ?? 0),
-      name_asc:     (a, b) => (a.display_name || "").localeCompare(b.display_name || ""),
-      name_desc:    (a, b) => (b.display_name || "").localeCompare(a.display_name || ""),
-    }[sortBy];
-    if (cmp) out.sort(cmp);
-    return out;
-  })();
+  const rows = rawRows;
+  const counts = pageData?.counts || {};
 
   useEffect(() => {
     const t = setTimeout(() => { setSearch(searchInput); setOffset(0); }, 400);
@@ -340,9 +332,9 @@ export default function CatalogPage({
 
         {/* Stat cards */}
         <div className="grid grid-cols-3 gap-2 sm:gap-4">
-          <StatCard label="Total" value={loading ? null : pagination.count} dot="bg-orange-400" loading={loading} />
-          <StatCard label="Active" value={loading ? null : rows.filter((r) => r.is_active).length} dot="bg-green-500" loading={loading} />
-          <StatCard label="Inactive" value={loading ? null : rows.filter((r) => !r.is_active).length} dot="bg-gray-400" loading={loading} />
+          <StatCard label="Total" value={loading ? null : counts.total ?? pagination.count} dot="bg-orange-400" loading={loading} />
+          <StatCard label="Active" value={loading ? null : counts.active ?? 0} dot="bg-green-500" loading={loading} />
+          <StatCard label="Inactive" value={loading ? null : counts.inactive ?? 0} dot="bg-gray-400" loading={loading} />
         </div>
 
         {/* Table */}
@@ -360,14 +352,14 @@ export default function CatalogPage({
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
                 <select
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={(e) => { setStatusFilter(e.target.value); setOffset(0); }}
                   className="h-9 rounded-lg border border-gray-200 bg-transparent px-2 text-xs text-gray-800 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
                 >
                   <option value="all">All status</option>
                   <option value="active">Active only</option>
                   <option value="inactive">Inactive only</option>
                 </select>
-                <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}
+                <select value={sortBy} onChange={(e) => { setSortBy(e.target.value); setOffset(0); }}
                         className="h-9 rounded-lg border border-gray-200 bg-transparent px-2 text-xs text-gray-800 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
                   <option value="created_desc">Newest first</option>
                   <option value="created_asc">Oldest first</option>

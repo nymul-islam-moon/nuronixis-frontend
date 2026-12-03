@@ -1,17 +1,18 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Layout from "../../components/Layout";
 import { usePageAuthGuard } from "../../hooks/useAuthGuard";
+import Pagination from "../../components/Pagination";
+import { useServerTable } from "../../hooks/useServerTable";
 import {
-  fetchAllOrders,
+  fetchList,
   approveOrder,
   cancelOrder,
   markPaymentCorrection,
 } from "../../api";
 import { useOrderSheet } from "../../hooks/useOrderSheet";
 import OrderSheetBar from "./OrderSheetBar";
-import { ConfirmActionModal, OrderCard, OrderDetail, TABS, inTab, matchesSearch, useIsDesktop } from "./PageOrdersParts";
+import { ConfirmActionModal, OrderCard, OrderDetail, TABS, useIsDesktop } from "./PageOrdersParts";
 import Tabs from "../../components/Tabs";
 
 // An order (group) is in a tab when any of its sections has that status — the
@@ -22,9 +23,19 @@ import Tabs from "../../components/Tabs";
 
 export default function PageOrders() {
   usePageAuthGuard();
-  const qc = useQueryClient();
-  const [tab, setTab] = useState("awaiting_admin_review");
-  const [search, setSearch] = useState("");
+  // The tab, the search and the page all go to the server; only one page of orders is in the browser.
+  const table = useServerTable({
+    name: "page-orders",
+    fetcher: (params, opts) => fetchList("/api/page/orders", params, { ...opts, kind: "page" }),
+    defaults: { pageSize: 20, sort: "created_at", order: "desc", filters: { status: "awaiting_admin_review" } },
+    urlSync: false,
+  });
+  const tab = table.filters.status;
+  const counts = table.meta.counts || {};
+  const isLoading = table.isLoading;
+  const isFetching = table.isRefreshing;
+  const refetch = () => table.refresh();
+  const refreshOrders = () => table.refresh();
   const [selectedId, setSelectedId] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [cancelTarget, setCancelTarget] = useState(null);
@@ -71,12 +82,7 @@ export default function PageOrders() {
     setBanner({ type: "success", text: "Google Sheet disconnected. The spreadsheet stays in your Google Drive." });
   }
 
-  const { data, isLoading, refetch, isFetching } = useQuery({
-    queryKey: ["page-orders", "all"],
-    queryFn: () => fetchAllOrders("all"),
-    refetchInterval: 30_000,
-  });
-  const groups = useMemo(() => data || [], [data]);
+  const visible = table.rows;
 
   // Rerender every minute so the Meta window countdown ticks visibly.
   const [, setTick] = useState(0);
@@ -84,21 +90,6 @@ export default function PageOrders() {
     const id = setInterval(() => setTick((t) => t + 1), 60_000);
     return () => clearInterval(id);
   }, []);
-
-  const counts = useMemo(
-    () => Object.fromEntries(TABS.map((t) => [t.value, groups.filter((g) => inTab(g, t.value)).length])),
-    [groups],
-  );
-
-  const visible = useMemo(() => {
-    const list = groups.filter((g) => inTab(g, tab) && matchesSearch(g, search.trim()));
-    // Needs review: the order whose Messenger window closes first comes first.
-    if (tab === "awaiting_admin_review") {
-      const left = (g) => g.messaging_window_remaining_seconds ?? Infinity;
-      return [...list].sort((a, b) => left(a) - left(b));
-    }
-    return [...list].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-  }, [groups, tab, search]);
 
   const selected = visible.find((g) => g.id === selectedId) || null;
   // On wide screens always show an order; on phones the list stays until one is tapped.
@@ -119,7 +110,7 @@ export default function PageOrders() {
           ? "Order approved — customer notified."
           : "Order approved. The Messenger window is closed, so the customer was not messaged.",
       });
-      qc.invalidateQueries({ queryKey: ["page-orders"] });
+      refreshOrders();
     } catch (e) {
       setBanner({ type: "error", text: e.message });
     } finally {
@@ -135,7 +126,7 @@ export default function PageOrders() {
         ? "Order cancelled — customer notified. Its stock went back."
         : "Order cancelled and its stock went back. The Messenger window is closed, so the customer was not messaged.",
     });
-    qc.invalidateQueries({ queryKey: ["page-orders"] });
+    refreshOrders();
   }
 
   async function onMarkPaymentCorrection(group) {
@@ -156,7 +147,7 @@ export default function PageOrders() {
         ? "Customer notified — waiting for corrected payment info."
         : "Payment correction requested but Meta window is closed; customer was not notified.",
     });
-    qc.invalidateQueries({ queryKey: ["page-orders"] });
+    refreshOrders();
   }
 
   const detailProps = {
@@ -207,15 +198,15 @@ export default function PageOrders() {
           </div>
         )}
 
-        <Tabs value={tab} onChange={(v) => { setTab(v); setSelectedId(null); }}
+        <Tabs value={tab} onChange={(v) => { table.setFilter("status", v); setSelectedId(null); }}
           items={TABS.map((t) => ({ key: t.value, label: t.label, count: counts[t.value] ?? 0 }))} />
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(320px,380px),minmax(0,1fr)]">
           <div className="space-y-3">
             <input
               type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              value={table.search}
+              onChange={(e) => { table.setSearch(e.target.value); setSelectedId(null); }}
               placeholder="Search order code, name or phone"
               className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
             />
@@ -227,7 +218,7 @@ export default function PageOrders() {
               <div className="rounded-2xl border border-dashed border-slate-200 py-14 text-center dark:border-slate-800">
                 <span className="block text-3xl">📥</span>
                 <p className="mt-2 text-xs font-bold text-slate-500 dark:text-slate-400">
-                  {search ? "No orders match your search." : "No orders here."}
+                  {table.q ? "No orders match your search." : "No orders here."}
                 </p>
               </div>
             ) : (
@@ -235,6 +226,8 @@ export default function PageOrders() {
                 {visible.map((g) => (
                   <OrderCard key={g.id} group={g} active={isDesktop && shown?.id === g.id} onSelect={() => select(g)} />
                 ))}
+                <Pagination currentPage={table.page} totalItems={table.total} pageSize={table.pageSize}
+                  onPageChange={(p) => { table.setPage(p); setSelectedId(null); }} />
               </div>
             )}
           </div>

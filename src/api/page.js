@@ -216,15 +216,6 @@ export async function mergeIntoLiveProduct(productId, productData) {
 }
 
 // PAGE OWNER: List their uploads
-export async function fetchPageUploadsList(offset = 0, limit = 20) {
-  const url = new URL(`${BASE}/api/page/uploads`);
-  url.searchParams.set("offset", offset);
-  url.searchParams.set("limit", limit);
-  const { res, data } = await _apiFetch("fetchPageUploadsList", url, { headers: authHeaders() });
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load uploads.");
-  return data;
-}
-
 // PAGE OWNER: Get single upload details
 export async function getPageUploadDetails(uploadId) {
   const { res, data } = await _apiFetch(`getPageUploadDetails ${uploadId}`, `${BASE}/api/page/uploads/${uploadId}`, {
@@ -259,6 +250,18 @@ export async function bulkSubmitProductsForReview(uploadIds) {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify({ upload_ids: uploadIds }),
+  });
+  if (!res.ok || !data.success) throw new Error(data.message || "Bulk submission failed.");
+  return data;
+}
+
+// PAGE OWNER: send every pending product for review; the server picks the rows (the browser never lists them).
+export async function bulkSubmitAllPending() {
+  const token = localStorage.getItem("page_token");
+  const { res, data } = await _apiFetch("bulkSubmitAllPending", `${BASE}/api/page/uploads/bulk-submit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ all_pending: true }),
   });
   if (!res.ok || !data.success) throw new Error(data.message || "Bulk submission failed.");
   return data;
@@ -374,20 +377,6 @@ export async function updateProductSelling(productId, saleStatus) {
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to update selling.");
   return data.data;
-}
-
-// PAGE OWNER: OrderGroups (one per customer checkout). Each group carries
-// up to two sections (normal + preorder) underneath. `statusFilter` narrows
-// the list to groups with at least one section in that status.
-export async function fetchAllOrders(statusFilter = "all") {
-  const url = new URL(`${BASE}/api/page/orders`);
-  if (statusFilter && statusFilter !== "all") {
-    url.searchParams.set("status", statusFilter);
-  }
-  const res = await fetch(url, { headers: authHeaders() });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load orders.");
-  return data.data?.groups || [];
 }
 
 // PAGE OWNER: the owner's own entry in the bot off-list

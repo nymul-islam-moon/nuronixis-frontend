@@ -92,14 +92,7 @@ export const WINDOW_BADGE = {
 
 export const chip = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border whitespace-nowrap";
 
-export const inTab = (g, tab) => tab === "all" || (g.sections || []).some((s) => s.status === tab);
 export const sectionStatuses = (g) => [...new Set((g.sections || []).map((s) => s.status).filter(Boolean))];
-
-export function matchesSearch(g, q) {
-  if (!q) return true;
-  const hay = [g.order_code, g.customer_name, g.customer_phone, g.transaction_id].filter(Boolean).join(" ").toLowerCase();
-  return hay.includes(q.toLowerCase());
-}
 
 export function StatusChips({ group }) {
   return sectionStatuses(group).map((st) => (

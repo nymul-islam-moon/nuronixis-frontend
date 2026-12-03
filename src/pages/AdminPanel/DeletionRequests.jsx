@@ -1,18 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import { ErrorAlert } from "../../components/Alert";
-import { useAuthGuard } from "../../hooks/useAuthGuard";
-import { fetchDeletionRequests } from "../../api";
-import { card } from "../../lib/uiClasses";
+import DataTable from "../../components/DataTable";
+import { useServerTable } from "../../hooks/useServerTable";
+import { fetchList } from "../../api";
 
 const dateText = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
-// Admin → Deletion requests (read only): Pages whose owners asked to delete them. Each one is removed
-// automatically when its time comes; nothing here needs a decision.
+// Admin → Scheduled deletions (read only): Pages whose owners asked to delete them, a page of them at a time.
+// Each one is removed automatically when its time comes; nothing here needs a decision.
 export default function DeletionRequests() {
-  useAuthGuard();
-  const list = useQuery({ queryKey: ["admin-deletion-requests"], queryFn: fetchDeletionRequests, refetchInterval: 60_000 });
-  const items = list.data?.items || [];
+  const table = useServerTable({
+    name: "admin-deletion-requests",
+    fetcher: (params, opts) => fetchList("/api/admin/deletion-requests", params, opts),
+    defaults: { sort: "expires_at", order: "asc" },
+  });
 
   return (
     <Layout>
@@ -23,29 +24,25 @@ export default function DeletionRequests() {
             Pages whose owners asked to delete them. Each one is removed with all its data when its time comes.
           </p>
         </div>
-        <ErrorAlert message={list.error && list.error.message} />
+        <ErrorAlert message={table.error && table.error.message} />
 
-        <section className={`${card} p-4 sm:p-5`}>
-          <h2 className="text-sm font-black text-slate-900 dark:text-white">
-            Scheduled <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400" data-testid="scheduled-count">{items.length}</span>
-          </h2>
-          {list.isLoading ? (
-            <div className="mt-3 space-y-2">{[0, 1].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />)}</div>
-          ) : items.length === 0 ? (
-            <p className="mt-4 py-6 text-center text-xs font-bold text-slate-400" data-testid="no-requests">Nothing is scheduled.</p>
-          ) : (
-            <ul className="mt-3 space-y-3">
-              {items.map((r) => (
-                <li key={r.id} className="rounded-xl border border-slate-200/80 p-3.5 dark:border-slate-800" data-testid="request-row">
-                  <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">{r.page_name}</p>
-                  <p className="mt-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    Requested {dateText(r.requested_at)} · removed on {dateText(r.delete_at)}
-                  </p>
-                </li>
-              ))}
-            </ul>
+        <DataTable
+          table={table} title="Scheduled" searchPlaceholder="Search page…" rowKey={(r) => r.id}
+          toolbar={(
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400" data-testid="scheduled-count">
+              {table.meta.scheduled ?? 0} scheduled
+            </span>
           )}
-        </section>
+          columns={[{ key: "request", header: "Page", render: (r) => (
+            <div className="rounded-xl border border-slate-200/80 p-3.5 dark:border-slate-800" data-testid="request-row">
+              <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">{r.page_name}</p>
+              <p className="mt-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                Requested {dateText(r.requested_at)} · removed on {dateText(r.delete_at)}
+              </p>
+            </div>
+          ) }]}
+          empty={{ title: "Nothing is scheduled." }}
+        />
       </div>
     </Layout>
   );

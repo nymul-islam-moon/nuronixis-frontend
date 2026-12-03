@@ -48,8 +48,11 @@ export async function _apiFetch(label, url, options = {}) {
 
 export function makeCatalogClient(basePath, singularNoun) {
   return {
-    list: async ({ offset = 0, limit = 20, search = "", onlyActive = false, forPageId = "" } = {}) => {
+    list: async ({ offset = 0, limit = 20, search = "", onlyActive = false, forPageId = "", active = "", sort = "", order = "" } = {}) => {
       const params = new URLSearchParams({ offset, limit });
+      if (active) params.set("active", active);
+      if (sort) params.set("sort", sort);
+      if (order) params.set("order", order);
       if (search) params.set("search", search);
       if (onlyActive) params.set("only_active", "true");
       if (forPageId) params.set("for_page_id", forPageId);
