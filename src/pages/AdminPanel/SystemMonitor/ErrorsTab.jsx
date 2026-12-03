@@ -1,3 +1,4 @@
+import FilterSelect from "../../../components/FilterSelect";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { dismissOpsError, fetchOpsError, fetchList } from "../../../api";
@@ -79,17 +80,10 @@ export default function ErrorsTab({ onShowLogs }) {
         empty={{ icon: "🎉", title: "No errors in this period." }}
         toolbar={(
           <>
-            <select aria-label="Source" className={inputCls} value={table.filters.source} onChange={(e) => table.setFilter("source", e.target.value)}>
-              <option value="">All sources</option>
-              <option value="backend">Backend</option>
-              <option value="worker">Worker</option>
-              <option value="frontend">Browser</option>
-            </select>
-            <select aria-label="Period" className={inputCls} value={table.filters.hours} onChange={(e) => table.setFilter("hours", e.target.value)}>
-              <option value="1">Last hour</option>
-              <option value="24">Last 24 hours</option>
-              <option value="168">Last 7 days</option>
-            </select>
+            <FilterSelect label="Source" value={table.filters.source} onChange={(v) => table.setFilter("source", v)}
+              options={[["", "All sources"], ["backend", "Backend"], ["worker", "Worker"], ["frontend", "Browser"]]} />
+            <FilterSelect label="Period" value={table.filters.hours} onChange={(v) => table.setFilter("hours", v)}
+              options={[["1", "Last hour"], ["24", "Last 24 hours"], ["168", "Last 7 days"]]} />
             <button className={btnGhost} onClick={table.refresh} disabled={table.isRefreshing}>Refresh</button>
           </>
         )}

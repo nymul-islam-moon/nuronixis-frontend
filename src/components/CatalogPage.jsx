@@ -233,7 +233,6 @@ function DeleteModal({ label, onClose, onConfirm }) {
   );
 }
 
-const PAGE_SIZE = 20;
 
 /* ── Main catalog page ── */
 export default function CatalogPage({
@@ -250,6 +249,7 @@ export default function CatalogPage({
 }) {
   const qc = useQueryClient();
   const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [showCreate, setShowCreate] = useState(false);
@@ -268,13 +268,13 @@ export default function CatalogPage({
 
   const { data: pageData, isLoading, error } = useQuery({
     queryKey: [queryKey, offset, search, sortBy, active],
-    queryFn: () => api.list({ offset, limit: PAGE_SIZE, search, active, ...SORTS[sortBy] }),
+    queryFn: () => api.list({ offset, limit: pageSize, search, active, ...SORTS[sortBy] }),
     placeholderData: keepPreviousData,
   });
   useAuthGuard(error);
 
   const rawRows = pageData?.items ?? [];
-  const pagination = pageData?.pagination ?? { count: 0, offset, limit: PAGE_SIZE, has_next: false };
+  const pagination = pageData?.pagination ?? { count: 0, offset, limit: pageSize, has_next: false };
   const loading = isLoading;
 
   const rows = rawRows;
@@ -285,8 +285,8 @@ export default function CatalogPage({
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  const currentPage = Math.floor(pagination.offset / PAGE_SIZE) + 1;
-  function goToPage(page) { setOffset((page - 1) * PAGE_SIZE); }
+  const currentPage = Math.floor(pagination.offset / pageSize) + 1;
+  function goToPage(page) { setOffset((page - 1) * pageSize); }
   function invalidate() { qc.invalidateQueries({ queryKey: [queryKey] }); }
 
   // Build initial form values
@@ -435,8 +435,9 @@ export default function CatalogPage({
             <Pagination
               currentPage={currentPage}
               totalItems={pagination.count}
-              pageSize={PAGE_SIZE}
+              pageSize={pageSize}
               onPageChange={goToPage}
+              onPageSizeChange={(n) => { setPageSize(n); setOffset(0); }}
             />
           )}
         </div>
