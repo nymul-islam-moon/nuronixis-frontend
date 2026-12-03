@@ -1,16 +1,17 @@
 import { useState, useRef, useEffect } from "react";
-import { groupProducts } from "../../utils/variants";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { fetchList } from "../../api";
+import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { SEARCH_DELAY_MS } from "../../lib/serverTable";
 
-// Products waiting for review on a page: a product with all its variants counts once.
-const productCount = (rows) => (rows?.length ? groupProducts(rows).length : 0);
+// A page's pending count is products, not variant rows; the server counts them.
 
-export const ITEMS_PER_PAGE = 10;
-
-// ── Searchable page combobox ──────────────────────────────────────────────────
-export function PageCombobox({ pages, uploadsByPage, jobs, value, onChange }) {
+// ── Searchable page combobox: only the pages that have submissions, asked of the server as you type ─────────
+export function PageCombobox({ jobs, value, valueName, onChange }) {
   const [open, setOpen]     = useState(false);
   const [search, setSearch] = useState("");
   const ref = useRef(null);
+  const term = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
 
   useEffect(() => {
     const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -18,17 +19,14 @@ export function PageCombobox({ pages, uploadsByPage, jobs, value, onChange }) {
     return () => document.removeEventListener("mousedown", close);
   }, []);
 
-  const pagesWithUploads = pages.filter((p) => (uploadsByPage[p.id]?.length || 0) > 0 || jobs[p.id]);
-
-  const filtered = pagesWithUploads.filter((p) => {
-    if (!search.trim()) return true;
-    const name = (p.page_name || p.page_username || "").toLowerCase();
-    return name.includes(search.toLowerCase());
+  const pagesQ = useQuery({
+    queryKey: ["review-pages", term],
+    queryFn: ({ signal }) => fetchList("/api/admin/product-uploads/pending-pages", { offset: 0, limit: 20, q: term }, { signal }),
+    enabled: open,
+    placeholderData: keepPreviousData,
   });
-
-  const selectedPage  = pages.find((p) => p.id === value);
-  const selectedName  = selectedPage ? (selectedPage.page_name?.trim() || selectedPage.page_username) : "Select a page…";
-  const selectedCount = value ? productCount(uploadsByPage[value]) : 0;
+  const rows = pagesQ.data?.items ?? [];
+  const selectedName = value ? (valueName || "Loading…") : "Select a page…";
 
   return (
     <div ref={ref} className="relative w-full sm:w-80">
@@ -46,11 +44,6 @@ export function PageCombobox({ pages, uploadsByPage, jobs, value, onChange }) {
           <span className={`truncate font-medium ${value ? "text-gray-800 dark:text-white/90" : "text-gray-400 dark:text-gray-500"}`}>
             {selectedName}
           </span>
-          {value && (
-            <span className="flex-shrink-0 text-xs font-normal text-gray-400 dark:text-gray-500">
-              ({selectedCount} pending)
-            </span>
-          )}
         </span>
         <svg
           className={`w-4 h-4 text-gray-400 flex-shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
@@ -78,14 +71,15 @@ export function PageCombobox({ pages, uploadsByPage, jobs, value, onChange }) {
             </div>
           </div>
           <div className="max-h-56 overflow-y-auto">
-            {filtered.length === 0 ? (
+            {pagesQ.isPending ? (
+              <p className="px-4 py-4 text-xs text-center text-gray-400 dark:text-gray-500">Loading…</p>
+            ) : rows.length === 0 ? (
               <p className="px-4 py-4 text-xs text-center text-gray-400 dark:text-gray-500">No pages found</p>
             ) : (
-              filtered.map((p) => {
-                const name    = p.page_name?.trim() || p.page_username;
-                const count   = productCount(uploadsByPage[p.id]);
-                const active  = value === p.id;
-                const hasJob  = !!jobs[p.id];
+              rows.map((p) => {
+                const name   = p.page_name?.trim() || p.page_username;
+                const active = value === p.id;
+                const hasJob = !!jobs[p.id];
                 return (
                   <button
                     key={p.id}
@@ -102,7 +96,7 @@ export function PageCombobox({ pages, uploadsByPage, jobs, value, onChange }) {
                       <span className="truncate font-medium">{name}</span>
                     </span>
                     <span className={`flex-shrink-0 text-xs ${active ? "text-blue-500 dark:text-blue-400" : "text-gray-400 dark:text-gray-500"}`}>
-                      {count} pending
+                      {p.pending} pending
                     </span>
                   </button>
                 );
