@@ -225,7 +225,6 @@ export const fetchExpiringSoon = (days = 7) =>
   _adminGet(`/api/admin/pages/subscriptions/expiring-soon?days=${days}`);
 
 // S6.M17 — bulk admin view: every page + subscription snapshot in one call.
-export const fetchAllPageSubscriptions = () => _adminGet(`/api/admin/pages/subscriptions`);
 
 // Failed product uploads (admin)
 export const fetchFailedProducts = (pageId, offset = 0, limit = 50) =>
