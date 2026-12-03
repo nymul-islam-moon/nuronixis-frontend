@@ -7,11 +7,12 @@ import MetaDataList from "../../components/MetaDataList";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import PageAvatar from "../../components/PageAvatar";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
-import { managerPage, managerSetPageBot, managerPageMetaData, managerRefreshPageSubscription, managerPageProducts, managerPackages, managerRequests, managerSendRequest } from "../../api";
+import DataTable from "../../components/DataTable";
+import { useServerTable } from "../../hooks/useServerTable";
+import { managerPage, managerSetPageBot, managerPageMetaData, managerRefreshPageSubscription, managerPackages, managerSendRequest, fetchList } from "../../api";
 import { card, inputCls, primaryBtn, ghostBtn, dangerBtn, Field, Modal, Badge, KIND_LABEL, dateOnly, requestSummary } from "./ui";
 
 const METHODS = [["bkash", "bKash"], ["nagad", "Nagad"], ["rocket", "Rocket"], ["bank", "Bank transfer"], ["cash", "Cash"]];
-const PAGE = 20;
 
 function Row({ label, children }) {
   return (
@@ -48,10 +49,19 @@ export default function ManagerPageDetails() {
   const qc = useQueryClient();
   const page = useQuery({ queryKey: ["manager-page", pageId], queryFn: () => managerPage(pageId), refetchInterval: 30_000 });
   useAuthGuard(page.error);
-  const [offset, setOffset] = useState(0);
-  const prods = useQuery({ queryKey: ["manager-page-products", pageId, offset], queryFn: () => managerPageProducts(pageId, offset, PAGE), keepPreviousData: true });
+  const prods = useServerTable({
+    name: `manager-page-products:${pageId}`,
+    fetcher: (params, opts) => fetchList(`/api/manager/pages/${pageId}/products`, params, opts),
+    defaults: { sort: "created_at", order: "desc" },
+    urlSync: false,
+  });
   const packs = useQuery({ queryKey: ["manager-packages"], queryFn: managerPackages });
-  const reqs = useQuery({ queryKey: ["manager-requests"], queryFn: managerRequests, refetchOnMount: "always" });
+  // Only this Page's waiting requests, asked of the server (never the manager's whole history).
+  const reqs = useQuery({
+    queryKey: ["list", "manager-requests", "pending", pageId],
+    queryFn: ({ signal }) => fetchList("/api/manager/requests", { offset: 0, limit: 20, status: "pending", page_id: pageId }, { signal }),
+    refetchOnMount: "always",
+  });
   const [modal, setModal] = useState(null);       // "subscription_assign" | "subscription_topup" | "page_delete"
   const [form, setForm] = useState({});
   const [busy, setBusy] = useState(false);
@@ -72,7 +82,7 @@ export default function ManagerPageDetails() {
 
   const p = page.data;
   const sub = p?.subscription;
-  const pending = (reqs.data || []).filter((r) => r.page_id === pageId && r.status === "pending");
+  const pending = reqs.data?.items || [];
   const pendingKinds = new Set(pending.map((r) => r.kind));
 
   function openModal(kind) {
@@ -96,7 +106,7 @@ export default function ManagerPageDetails() {
       await managerSendRequest(pageId, modal, data);
       setNotice("Request sent. The super admin will review it; see My Requests for the answer.");
       setModal(null);
-      qc.invalidateQueries({ queryKey: ["manager-requests"] });
+      qc.invalidateQueries({ queryKey: ["list", "manager-requests"] });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -104,8 +114,13 @@ export default function ManagerPageDetails() {
     }
   }
 
-  const items = prods.data?.items || [];
-  const total = prods.data?.total || 0;
+  const productColumns = [
+    { key: "name", header: "Product", sort: "product_name", firstOrder: "asc", render: (x) => <span className="text-sm font-semibold text-slate-900 dark:text-white" data-testid="product-row"><ProductCode code={x.code} className="mr-1.5" />{x.name}</span> },
+    { key: "category", header: "Category", render: (x) => <span className="text-xs text-slate-500">{x.category || "—"}</span> },
+    { key: "price", header: "Price", sort: "price", firstOrder: "asc", render: (x) => <span className="text-sm text-slate-700 dark:text-slate-300">{x.discount_price != null ? <>৳{x.discount_price} <s className="opacity-50">৳{x.price}</s></> : `৳${x.price ?? "—"}`}</span> },
+    { key: "stock", header: "Stock", sort: "stock", firstOrder: "asc", render: (x) => <span className="text-sm text-slate-700 dark:text-slate-300">{x.stock}</span> },
+    { key: "status", header: "Status", render: (x) => <Badge value={x.status === "live" ? "active" : "none"} label={x.status} /> },
+  ];
 
   return (
     <Layout>
@@ -187,38 +202,10 @@ export default function ManagerPageDetails() {
               )}
             </section>
 
-            <section className={`${card} p-5`}>
-              <h2 className="text-base font-black text-slate-900 dark:text-white">Products <span className="ml-1 text-xs font-semibold text-slate-400">{total}</span></h2>
-              {items.length === 0 ? (
-                <p className="py-8 text-center text-sm text-slate-400" data-testid="no-products">No products yet. The owner adds them from their own panel.</p>
-              ) : (
-                <div className="mt-3 overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-                      <tr>{["Product", "Category", "Price", "Stock", "Status"].map((h) => <th key={h} className="px-4 py-2.5 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">{h}</th>)}</tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                      {items.map((x) => (
-                        <tr key={x.id} data-testid="product-row">
-                          <td className="px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-white"><ProductCode code={x.code} className="mr-1.5" />{x.name}</td>
-                          <td className="px-4 py-2.5 text-xs text-slate-500">{x.category || "—"}</td>
-                          <td className="px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300">{x.discount_price != null ? <>৳{x.discount_price} <s className="opacity-50">৳{x.price}</s></> : `৳${x.price ?? "—"}`}</td>
-                          <td className="px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300">{x.stock}</td>
-                          <td className="px-4 py-2.5"><Badge value={x.status === "live" ? "active" : "none"} label={x.status} /></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              {total > PAGE && (
-                <div className="mt-3 flex items-center justify-between">
-                  <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))} className={ghostBtn}>Previous</button>
-                  <span className="text-xs text-slate-500">{offset + 1}–{Math.min(offset + PAGE, total)} of {total}</span>
-                  <button type="button" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)} className={ghostBtn}>Next</button>
-                </div>
-              )}
-            </section>
+            <DataTable
+              table={prods} columns={productColumns} title="Products" searchPlaceholder="Search products or categories…"
+              empty={{ title: "No products yet", body: "The owner adds them from their own panel." }}
+            />
 
             <section className={`${card} border-rose-200 p-5 dark:border-rose-900/60`}>
               <h2 className="text-sm font-black text-rose-600 dark:text-rose-400">Delete this Page</h2>

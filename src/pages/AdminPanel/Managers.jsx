@@ -1,24 +1,25 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import Layout from "../../components/Layout";
 import GeneratedPasswordModal from "../../components/GeneratedPasswordModal";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
-import { useAuthGuard } from "../../hooks/useAuthGuard";
-import { fetchManagers, createManager, updateManager, resetManagerPassword, deleteManager } from "../../api";
+import DataTable from "../../components/DataTable";
+import { useServerTable } from "../../hooks/useServerTable";
+import { fetchList, createManager, updateManager, resetManagerPassword, deleteManager } from "../../api";
 import { card, inputCls, primaryBtn, ghostBtn, dangerBtn, Field, Modal, Badge, dateOnly } from "../ManagerPanel/ui";
 
 // Admin → Managers: the sales accounts. Create, edit, disable, reset a password. A password is shown once.
 export default function Managers() {
-  const qc = useQueryClient();
-  const list = useQuery({ queryKey: ["admin-managers"], queryFn: fetchManagers });
-  useAuthGuard(list.error);
+  const table = useServerTable({
+    name: "admin-managers",
+    fetcher: (params, opts) => fetchList("/api/admin/managers", params, opts),
+    defaults: { sort: "created_at", order: "desc", filters: { active: "" } },
+  });
   const [modal, setModal] = useState(null);       // {mode: "create"} | {mode: "edit", row} | {mode: "delete", row} | {mode: "secret", email, password}
   const [form, setForm] = useState({ email: "", full_name: "", phone: "", password: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
-  const items = list.data?.items || [];
-  const refresh = () => qc.invalidateQueries({ queryKey: ["admin-managers"] });
+  const refresh = () => table.refresh();
 
   async function run(fn, after) {
     setBusy(true); setError(null); setNotice(null);
@@ -26,6 +27,23 @@ export default function Managers() {
   }
   const openCreate = () => { setForm({ email: "", full_name: "", phone: "", password: "" }); setError(null); setModal({ mode: "create" }); };
   const openEdit = (row) => { setForm({ email: row.email, full_name: row.full_name || "", phone: row.phone || "", password: "" }); setError(null); setModal({ mode: "edit", row }); };
+
+  const columns = [
+    { key: "name", header: "Name", sort: "full_name", firstOrder: "asc", render: (m) => <span className="text-sm font-bold text-slate-900 dark:text-white" data-testid="manager-row">{m.full_name}</span> },
+    { key: "email", header: "Email", sort: "email", firstOrder: "asc", render: (m) => <span className="text-xs text-slate-600 dark:text-slate-400">{m.email}</span> },
+    { key: "phone", header: "Phone", render: (m) => <span className="text-xs text-slate-600 dark:text-slate-400">{m.phone || "—"}</span> },
+    { key: "pages", header: "Pages", render: (m) => <span className="text-sm text-slate-700 dark:text-slate-300">{m.pages}</span> },
+    { key: "since", header: "Since", sort: "created_at", render: (m) => <span className="text-xs text-slate-500">{dateOnly(m.created_at)}</span> },
+    { key: "status", header: "Status", sort: "is_active", render: (m) => <Badge value={m.is_active ? "active" : "rejected"} label={m.is_active ? "Active" : "Disabled"} /> },
+    { key: "actions", header: "", className: "text-right whitespace-nowrap", render: (m) => (
+      <>
+        <button type="button" onClick={() => openEdit(m)} className={`${ghostBtn} mr-2`} data-testid="edit-manager">Edit</button>
+        <button type="button" disabled={busy} className={ghostBtn} data-testid="reset-password"
+          onClick={() => run(() => resetManagerPassword(m.id), (r) => setModal({ mode: "secret", email: m.email, password: r.password }))}>Reset password</button>
+        <button type="button" onClick={() => { setError(null); setModal({ mode: "delete", row: m }); }} className={`${ghostBtn} ml-2`} data-testid="delete-manager">Delete</button>
+      </>
+    ) },
+  ];
 
   return (
     <Layout>
@@ -38,39 +56,19 @@ export default function Managers() {
           <button type="button" onClick={openCreate} className={primaryBtn} data-testid="new-manager"><span>+</span> Create</button>
         </div>
         <SuccessAlert message={notice} />
-        <ErrorAlert message={!modal ? (error || (list.error && list.error.message)) : null} />
+        <ErrorAlert message={!modal ? error : null} />
 
-        <div className={`${card} p-4 sm:p-6`}>
-          {list.isLoading ? <div className="py-10 text-center text-sm text-slate-400">Loading…</div>
-            : items.length === 0 ? <div className="py-10 text-center text-sm text-slate-400" data-testid="no-managers">No managers yet. Create the first one, then register Pages under it.</div>
-            : (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-                    <tr>{["Name", "Email", "Phone", "Pages", "Since", "Status", ""].map((h) => <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">{h}</th>)}</tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {items.map((m) => (
-                      <tr key={m.id} data-testid="manager-row">
-                        <td className="px-4 py-3 text-sm font-bold text-slate-900 dark:text-white">{m.full_name}</td>
-                        <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">{m.email}</td>
-                        <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">{m.phone || "—"}</td>
-                        <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-300">{m.pages}</td>
-                        <td className="px-4 py-3 text-xs text-slate-500">{dateOnly(m.created_at)}</td>
-                        <td className="px-4 py-3"><Badge value={m.is_active ? "active" : "rejected"} label={m.is_active ? "Active" : "Disabled"} /></td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <button type="button" onClick={() => openEdit(m)} className={`${ghostBtn} mr-2`} data-testid="edit-manager">Edit</button>
-                          <button type="button" disabled={busy} className={ghostBtn} data-testid="reset-password"
-                            onClick={() => run(() => resetManagerPassword(m.id), (r) => setModal({ mode: "secret", email: m.email, password: r.password }))}>Reset password</button>
-                          <button type="button" onClick={() => { setError(null); setModal({ mode: "delete", row: m }); }} className={`${ghostBtn} ml-2`} data-testid="delete-manager">Delete</button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-        </div>
+        <DataTable
+          table={table} columns={columns} title="Managers" searchPlaceholder="Search name, email, phone…"
+          rowKey={(m) => m.id}
+          toolbar={(
+            <select aria-label="Status" value={table.filters.active} onChange={(e) => table.setFilter("active", e.target.value)}
+              className="h-10 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 px-3 text-xs font-medium text-slate-900 dark:text-white">
+              <option value="">All</option><option value="true">Active</option><option value="false">Disabled</option>
+            </select>
+          )}
+          empty={{ title: "No managers yet", body: "Create the first one, then register Pages under it." }}
+        />
       </div>
 
       {modal?.mode === "create" && (
