@@ -7,6 +7,11 @@
  */
 
 export const QK = {
+  // ── Server-side tables (see hooks/useServerTable.js) ───────────────
+  // LIST_ALL(name) refreshes every page, search and sort of one table.
+  LIST:              (name, params) => ["list", name, params],
+  LIST_ALL:          (name) => ["list", name],
+
   // ── Page-owner ──────────────────────────────────────────────────
   PAGE_ME:           ["page-me"],
   PAGE_PRODUCTS:     ["page-products"],
