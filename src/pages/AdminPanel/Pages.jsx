@@ -1,7 +1,7 @@
 import { useState } from "react";
 import PageAvatar from "../../components/PageAvatar";
-import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import ManagerPicker from "../../components/ManagerPicker";
 import Layout from "../../components/Layout";
 import GeneratedPasswordModal from "../../components/GeneratedPasswordModal";
 import KebabMenu from "../../components/KebabMenu";
@@ -14,7 +14,6 @@ import {
   fetchList,
   registerPage,
   deletePage,
-  fetchManagers,
   reassignPageManager,
 } from "../../api";
 
@@ -49,8 +48,6 @@ export default function Pages() {
   const refetch = table.refresh;
 
   // Every Page belongs to a manager: the register form needs one, and unassigned (older) Pages can get one.
-  const { data: managersData } = useQuery({ queryKey: ["admin-managers"], queryFn: fetchManagers });
-  const managers = (managersData?.items ?? []).filter((m) => m.is_active);
   const [assignTarget, setAssignTarget] = useState(null);
   const [assignManagerId, setAssignManagerId] = useState("");
   const [assignError, setAssignError] = useState(null);
@@ -183,10 +180,8 @@ export default function Pages() {
             <h3 className="text-base font-black text-slate-900 dark:text-white">Change manager</h3>
             <p className="text-xs text-slate-500">{assignTarget.page_name || assignTarget.page_username}</p>
             <ErrorAlert message={assignError} />
-            <select value={assignManagerId} onChange={(e) => setAssignManagerId(e.target.value)} className={selectCls} data-testid="assign-manager">
-              <option value="">No manager</option>
-              {managers.map((m) => <option key={m.id} value={m.id}>{m.full_name} ({m.email})</option>)}
-            </select>
+            <ManagerPicker value={assignManagerId} valueLabel={assignTarget.manager_name || ""} allowClear placeholder="No manager — search to choose"
+              onChange={(m) => setAssignManagerId(m?.id || "")} testId="assign-manager" />
             <div className="flex items-center justify-end gap-3 pt-2">
               <button onClick={() => setAssignTarget(null)} className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-2xl">Cancel</button>
               <button onClick={handleAssign} className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold rounded-2xl">Save</button>
@@ -224,12 +219,8 @@ export default function Pages() {
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Manager</label>
-                <select value={registerFormData.manager_id}
-                  onChange={(e) => setRegisterFormData({ ...registerFormData, manager_id: e.target.value })}
-                  className={selectCls} data-testid="register-manager">
-                  <option value="">Choose a manager…</option>
-                  {managers.map((m) => <option key={m.id} value={m.id}>{m.full_name} ({m.email})</option>)}
-                </select>
+                <ManagerPicker value={registerFormData.manager_id} placeholder="Choose a manager…"
+                  onChange={(m) => setRegisterFormData({ ...registerFormData, manager_id: m?.id || "" })} testId="register-manager" />
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Password (optional)</label>
