@@ -1,15 +1,17 @@
+import PagePicker from "../../components/PagePicker";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
 import ViewModal from "../../components/ViewModal";
+import DataTable from "../../components/DataTable";
+import { useServerTable } from "../../hooks/useServerTable";
 import KebabMenu from "../../components/KebabMenu";
 import {
-  fetchPages,
-  fetchPageAccount, fetchPagePurchases, fetchPageCostSummary,
+  fetchPageAccount, fetchPageCostSummary, fetchList,
   downloadAdminInvoicePdf,
-  fetchFailedProducts, deleteFailedProduct, clearFailedProducts,
+  deleteFailedProduct, clearFailedProducts,
 } from "../../api";
 import { useAuthGuard } from "../../hooks/useAuthGuard";
 import { useConfirmAction } from "../../hooks/useConfirmAction";
@@ -67,50 +69,48 @@ export default function PageAccounts() {
   const [viewPurchase, setViewPurchase] = useState(null);
   const [viewFailed, setViewFailed] = useState(null);
 
-  const pagesQ = useQuery({ queryKey: ["pages"], queryFn: fetchPages });
-  const pages = pagesQ.data?.items ?? [];
+  const [pageName, setPageName] = useState("");
 
   const accountQ = useQuery({
     enabled: !!pageId,
     queryKey: ["page-account", pageId],
     queryFn: () => fetchPageAccount(pageId),
   });
-  const purchasesQ = useQuery({
-    enabled: !!pageId,
-    queryKey: ["page-purchases", pageId],
-    queryFn: () => fetchPagePurchases(pageId, 0, 20),
+  // Purchases and failed rows: a page of each at a time, searched on the server.
+  const purchasesT = useServerTable({
+    name: `admin-purchases:${pageId}`, enabled: !!pageId, urlSync: false,
+    fetcher: (params, opts) => fetchList(`/api/admin/pages/${pageId}/purchases`, params, opts),
+    defaults: { sort: "created_at", order: "desc" },
   });
   const summaryQ = useQuery({
     enabled: !!pageId,
     queryKey: ["page-cost-summary", pageId],
     queryFn: () => fetchPageCostSummary(pageId),
   });
-  const failedQ = useQuery({
-    enabled: !!pageId,
-    queryKey: ["page-failed-products", pageId],
-    queryFn: () => fetchFailedProducts(pageId, 0, 50),
+  const failedT = useServerTable({
+    name: `admin-failed-products:${pageId}`, enabled: !!pageId, urlSync: false,
+    fetcher: (params, opts) => fetchList(`/api/admin/pages/${pageId}/failed-products`, params, opts),
+    defaults: { sort: "created_at", order: "desc" },
   });
-  useAuthGuard(pagesQ.error, accountQ.error, purchasesQ.error, summaryQ.error, failedQ.error);
+  useAuthGuard(accountQ.error, summaryQ.error, purchasesT.error, failedT.error);
 
   function invalidateAll() {
     qc.invalidateQueries({ queryKey: ["page-account", pageId] });
-    qc.invalidateQueries({ queryKey: ["page-purchases", pageId] });
+    purchasesT.refresh();
     qc.invalidateQueries({ queryKey: ["page-cost-summary", pageId] });
-    qc.invalidateQueries({ queryKey: ["page-failed-products", pageId] });
+    failedT.refresh();
   }
 
   const acc = accountQ.data;
-  const purchases = purchasesQ.data?.items ?? [];
   const summary = summaryQ.data;
-  const failedProducts = failedQ.data?.items ?? [];
-  const failedTotal = failedQ.data?.pagination?.count ?? 0;
+  const failedTotal = failedT.total;
 
   async function handleDeleteFailed(fpId) {
     logInfo("[PAGE ACCOUNTS] Deleting failed product row", { pageId, fpId });
     try {
       await deleteFailedProduct(pageId, fpId);
       logInfo("[PAGE ACCOUNTS] Failed product row deleted", { pageId, fpId });
-      qc.invalidateQueries({ queryKey: ["page-failed-products", pageId] });
+      failedT.refresh();
     } catch (err) {
       logError("[PAGE ACCOUNTS] Delete failed product row error", { pageId, fpId, error: err.message });
     }
@@ -125,8 +125,40 @@ export default function PageAccounts() {
       throw err;
     }
     logInfo("[PAGE ACCOUNTS] All failed products cleared", { pageId, count: failedTotal });
-    qc.invalidateQueries({ queryKey: ["page-failed-products", pageId] });
+    failedT.refresh();
   });
+
+  const purchaseColumns = [
+    { key: "when", header: "When", sort: "created_at", render: (p) => <span className="text-gray-700 dark:text-gray-300">{fmtDate(p.created_at)}</span> },
+    { key: "sku", header: "SKU Type", render: (p) => <span className="capitalize text-gray-700 dark:text-gray-300">{p.sku_type.replaceAll("_", " ")}</span> },
+    { key: "amount", header: "Amount", sort: "amount", render: (p) => <span className="font-medium text-gray-800 dark:text-white/90">{fmtPrice(p.amount_paid_cents)}</span> },
+    { key: "actions", header: "", className: "text-right", render: (p) => (
+      <KebabMenu items={[
+        { label: "View", onClick: () => setViewPurchase(p) },
+        { label: "Download PDF", onClick: async () => {
+          setActionError(null);
+          try { await downloadAdminInvoicePdf(pageId, p.id); }
+          catch (e) { logError("downloadAdminInvoicePdf", { err: e.message }); setActionError(`Invoice download failed: ${e.message}`); }
+        } },
+      ]} />
+    ) },
+  ];
+  const failedColumns = [
+    { key: "when", header: "When", sort: "created_at", render: (fp) => <span className="text-gray-500 dark:text-gray-400">{fmtDate(fp.created_at)}</span> },
+    { key: "name", header: "Product", sort: "product_name", firstOrder: "asc", render: (fp) => (
+      <span className="text-gray-800 dark:text-white/90">{fp.product_name || <span className="italic text-gray-400">(no name)</span>}</span>
+    ) },
+    { key: "stage", header: "Stage", render: (fp) => (
+      <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400 capitalize">{fp.stage}</span>
+    ) },
+    { key: "actions", header: "", className: "text-right", render: (fp) => (
+      <KebabMenu items={[
+        { label: "View", onClick: () => setViewFailed(fp) },
+        "divider",
+        { label: "Delete", onClick: () => handleDeleteFailed(fp.id), danger: true },
+      ]} />
+    ) },
+  ];
 
   return (
     <Layout>
@@ -145,15 +177,8 @@ export default function PageAccounts() {
           <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
             Select page<span className="text-red-500 ml-0.5">*</span>
           </label>
-          <select value={pageId} onChange={(e) => setPageId(e.target.value)}
-            className="h-11 w-full max-w-md rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
-            <option value="">— select a page —</option>
-            {pages.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.page_name || p.page_username || p.id}
-              </option>
-            ))}
-          </select>
+          <PagePicker className="max-w-md" value={pageId} placeholder="Search for a page…"
+            onChange={(pg) => { setPageId(pg?.id || ""); setPageName(pg?.page_name || pg?.page_username || ""); }} />
         </div>
 
         {!pageId && (
@@ -232,113 +257,25 @@ export default function PageAccounts() {
             )}
 
             {/* Purchases */}
-            <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-              <div className="px-5 py-4 sm:px-6 border-b border-gray-100 dark:border-gray-800">
-                <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">Recent Purchases</h3>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="min-w-full">
-                  <thead>
-                    <tr className="border-b border-gray-100 dark:border-gray-800">
-                      {["When", "SKU Type", "Amount", ""].map((h) => (
-                        <th key={h} className="px-5 py-3 sm:px-6 text-left">
-                          <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                    {purchases.length === 0 && (
-                      <tr><td colSpan={4} className="px-5 py-10 text-center text-sm text-gray-400">No purchases yet.</td></tr>
-                    )}
-                    {purchases.map((p) => (
-                      <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02]">
-                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-700 dark:text-gray-300">{fmtDate(p.created_at)}</td>
-                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-700 dark:text-gray-300 capitalize">{p.sku_type.replaceAll("_", " ")}</td>
-                        <td className="px-5 py-3 sm:px-6 text-sm font-medium text-gray-800 dark:text-white/90">{fmtPrice(p.amount_paid_cents)}</td>
-                        <td className="px-5 py-3 sm:px-6 text-right">
-                          <KebabMenu items={[
-                            { label: "View", onClick: () => setViewPurchase(p) },
-                            { label: "Download PDF", onClick: async () => {
-                              setActionError(null);
-                              try { await downloadAdminInvoicePdf(pageId, p.id); }
-                              catch (e) { logError("downloadAdminInvoicePdf", { err: e.message }); setActionError(`Invoice download failed: ${e.message}`); }
-                            } },
-                          ]} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <DataTable
+              table={purchasesT} columns={purchaseColumns} title="Purchases" searchPlaceholder="Search reference, note, method…"
+              empty={{ title: "No purchases yet." }}
+            />
 
             {/* Failed product uploads */}
-            <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-              <div className="px-5 py-4 sm:px-6 border-b border-gray-100 dark:border-gray-800 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">
-                    Failed Product Uploads
-                    {failedTotal > 0 && (
-                      <span className="ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400">
-                        {failedTotal}
-                      </span>
-                    )}
-                  </h3>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    Product rows that failed at validation, enrichment, embedding, or storage. Nothing was silently lost — review here and fix / delete.
-                  </p>
-                </div>
-                {failedTotal > 0 && (
-                  <button
-                    onClick={() => clearFailed.open()}
-                    className="h-9 rounded-lg border border-red-300 text-sm font-medium text-red-600 hover:bg-red-50 px-4 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-500/10"
-                  >
-                    Clear All
-                  </button>
-                )}
-              </div>
-              <div className="overflow-x-auto">
-                <table className="min-w-full">
-                  <thead>
-                    <tr className="border-b border-gray-100 dark:border-gray-800">
-                      {["When", "Product", "Stage", ""].map((h) => (
-                        <th key={h} className="px-5 py-3 sm:px-6 text-left">
-                          <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</p>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                    {failedProducts.length === 0 && (
-                      <tr><td colSpan={4} className="px-5 py-10 text-center text-sm text-gray-400">
-                        No failed rows for this page. Every product uploaded so far made it through.
-                      </td></tr>
-                    )}
-                    {failedProducts.map((fp) => (
-                      <tr key={fp.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02]">
-                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-500 dark:text-gray-400">{fmtDate(fp.created_at)}</td>
-                        <td className="px-5 py-3 sm:px-6 text-sm text-gray-800 dark:text-white/90">
-                          {fp.product_name || <span className="italic text-gray-400">(no name)</span>}
-                        </td>
-                        <td className="px-5 py-3 sm:px-6 text-sm">
-                          <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400 capitalize">
-                            {fp.stage}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3 sm:px-6 text-right">
-                          <KebabMenu items={[
-                            { label: "View", onClick: () => setViewFailed(fp) },
-                            "divider",
-                            { label: "Delete", onClick: () => handleDeleteFailed(fp.id), danger: true },
-                          ]} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Failed product uploads: rows that failed at validation, enrichment, embedding, or storage. Nothing was silently lost; review here and fix or delete.
+            </p>
+            <DataTable
+              table={failedT} columns={failedColumns} title="Failed Product Uploads" searchPlaceholder="Search product, category, stage…"
+              empty={{ title: "No failed rows for this page.", body: "Every product uploaded so far made it through." }}
+              toolbar={failedTotal > 0 ? (
+                <button onClick={() => clearFailed.open()}
+                  className="h-10 rounded-2xl border border-red-300 text-xs font-bold text-red-600 hover:bg-red-50 px-4 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-500/10">
+                  Clear All
+                </button>
+              ) : null}
+            />
 
           </>
         )}
@@ -346,7 +283,7 @@ export default function PageAccounts() {
       {assignOpen && pageId && (
         <AssignSubscriptionModal
           pageId={pageId}
-          pageName={pages.find((p) => p.id === pageId)?.page_name || pages.find((p) => p.id === pageId)?.page_username}
+          pageName={pageName}
           onClose={() => setAssignOpen(false)}
           onSuccess={() => {
             invalidateAll();

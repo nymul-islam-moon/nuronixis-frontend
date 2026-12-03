@@ -81,8 +81,8 @@ export default function ShopSummary({ subscription, messagesRemaining, hoursUnti
           lines={[
             line("Uploaded", p.total),
             line("Waiting for review", p.in_review, "warn", "/shop/products/upload"),
-            line("On hold", p.on_hold, "warn", "/shop/products?filter=hold"),
-            line("Stock out", p.out_of_stock, "bad", "/shop/products?filter=out"),
+            line("On hold", p.on_hold, "warn", "/shop/products?selling=hold"),
+            line("Stock out", p.out_of_stock, "bad", "/shop/products?selling=out"),
             line("Rejected", p.rejected, "bad", "/shop/products/upload"),
             ...(p.failed ? [line("Failed (admin retries)", p.failed, "bad")] : []),
           ]}

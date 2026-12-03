@@ -1,24 +1,7 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchPageProducts, deletePageProduct, updateLiveProductSafeFields } from "../api";
+import { useQueryClient } from "@tanstack/react-query";
+import { deletePageProduct, updateLiveProductSafeFields } from "../api";
 import { QK } from "../lib/queryKeys";
-import { extractList } from "../lib/apiHelpers";
-
-export function usePageProducts() {
-  const qc = useQueryClient();
-  const query = useQuery({
-    queryKey: QK.PAGE_PRODUCTS,
-    queryFn: () => fetchPageProducts(0, 1000),
-    enabled: !!localStorage.getItem("page_token"),
-  });
-
-  return {
-    products: extractList(query.data),
-    isLoading: query.isLoading,
-    isError: query.isError,
-    refetch: query.refetch,
-    invalidate: () => qc.invalidateQueries({ queryKey: QK.PAGE_PRODUCTS }),
-  };
-}
+const refreshProductLists = (qc) => qc.invalidateQueries({ queryKey: QK.LIST_ALL("page-products") });
 
 export function useDeletePageProduct() {
   const qc = useQueryClient();
@@ -26,7 +9,8 @@ export function useDeletePageProduct() {
     await deletePageProduct(productId);
     // Invalidate both: products page view + uploads queue (slot count depends on it)
     qc.invalidateQueries({ queryKey: QK.PAGE_PRODUCTS });
-    qc.invalidateQueries({ queryKey: QK.PAGE_UPLOADS });
+    refreshProductLists(qc);
+    qc.invalidateQueries({ queryKey: QK.LIST_ALL("page-upload-queue") });
   };
 }
 
@@ -35,6 +19,7 @@ export function useUpdatePageProduct() {
   return async (productId, patch) => {
     const result = await updateLiveProductSafeFields(productId, patch);
     qc.invalidateQueries({ queryKey: QK.PAGE_PRODUCTS });
+    refreshProductLists(qc);
     return result;
   };
 }

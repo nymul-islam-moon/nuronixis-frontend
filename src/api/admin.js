@@ -21,6 +21,13 @@ export async function fetchPages() {
   return data.data; // { items, pagination }
 }
 
+export async function fetchAdminPageStats() {
+  const res = await authedFetch(`${BASE}/api/admin/pages/stats`, {}, "admin");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load page stats.");
+  return data.data; // { total, active, inactive }
+}
+
 export async function registerPage(payload) {
   const res = await adminFetch(`${BASE}/api/admin/pages`, {
     method: "POST",
@@ -136,8 +143,6 @@ export const fetchCustomersSheet = () => _staff("/api/admin/google");
 export const getCustomersSheetConnectUrl = async () => (await _staff("/api/admin/google/connect")).url;
 export const disconnectCustomersSheet = () => _staff("/api/admin/google", { method: "DELETE" });
 
-export const fetchPagePurchases = (pageId, offset = 0, limit = 50) =>
-  _adminGet(`/api/admin/pages/${pageId}/purchases?offset=${offset}&limit=${limit}`);
 export const fetchPageCostSummary = (pageId) => _adminGet(`/api/admin/pages/${pageId}/costs/summary`);
 
 // S6.M10 — admin assigns a BundlePack to a page (Appendix F.4 reset).
@@ -214,11 +219,8 @@ export const fetchPageSubscriptionHistory = (pageId) =>
   _adminGet(`/api/admin/pages/${pageId}/subscription-history`);
 
 // S6.M17 — bulk admin view: every page + subscription snapshot in one call.
-export const fetchAllPageSubscriptions = () => _adminGet(`/api/admin/pages/subscriptions`);
 
 // Failed product uploads (admin)
-export const fetchFailedProducts = (pageId, offset = 0, limit = 50) =>
-  _adminGet(`/api/admin/pages/${pageId}/failed-products?offset=${offset}&limit=${limit}`);
 
 export async function deleteFailedProduct(pageId, fpId) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}/failed-products/${fpId}`, {
@@ -275,7 +277,6 @@ export async function refreshPageSubscription(pageId) {
 }
 
 // super admin: managers and their requests
-export const fetchManagers = () => _staff("/api/admin/managers");
 export const createManager = (body) => _staff("/api/admin/managers", { method: "POST", body });
 export const updateManager = (id, body) => _staff(`/api/admin/managers/${id}`, { method: "PUT", body });
 export const resetManagerPassword = (id) => _staff(`/api/admin/managers/${id}/reset-password`, { method: "POST" });
@@ -298,12 +299,10 @@ export const updateAttribute = (id, body) => _staff(`/api/admin/attributes/${id}
 export const deleteAttribute = (id) => _staff(`/api/admin/attributes/${id}`, { method: "DELETE" });
 
 export const reassignPageManager = (pageId, managerId) => _staff(`/api/admin/pages/${pageId}/manager`, { method: "PUT", body: { manager_id: managerId || null } });
-export const fetchManagerRequests = (status) => _staff(`/api/admin/manager-requests${status ? `?status=${status}` : ""}`);
 export const approveManagerRequest = (id) => _staff(`/api/admin/manager-requests/${id}/approve`, { method: "POST" });
 export const rejectManagerRequest = (id, note) => _staff(`/api/admin/manager-requests/${id}/reject`, { method: "POST", body: { note: note || null } });
 
 // Admin: the owners' deletion requests, and the decision on each.
-export const fetchDeletionRequests = () => _adminGet("/api/admin/deletion-requests");
 
 // ── Products ──────────────────────────────────────────────────────────────────
 
@@ -315,19 +314,6 @@ export async function fetchAdaptiveOverview(pageId) {
   const res = await fetch(url, { headers: authHeaders() });
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.message || "Failed to load adaptive overview.");
-  return data.data;
-}
-
-export async function fetchAdaptiveProducts({ pageId, status, tier, offset = 0, limit = 50 } = {}) {
-  const url = new URL(`${BASE}/api/admin/adaptive/products`);
-  if (pageId) url.searchParams.set("page_id", pageId);
-  if (status) url.searchParams.set("status", status);
-  if (tier)   url.searchParams.set("tier", tier);
-  url.searchParams.set("offset", offset);
-  url.searchParams.set("limit", limit);
-  const res = await fetch(url, { headers: authHeaders() });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load adaptive products.");
   return data.data;
 }
 
@@ -353,22 +339,13 @@ export async function clearAdaptiveQueryCache() {
 }
 
 // ADMIN: List pending uploads
-export async function fetchPendingUploads(offset = 0, limit = 20) {
-  const url = new URL(`${BASE}/api/admin/product-uploads/pending`);
-  url.searchParams.set("offset", offset);
-  url.searchParams.set("limit", limit);
-  const { res, data } = await _apiFetch("fetchPendingUploads", url, { headers: authHeaders() });
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load pending uploads.");
+// ADMIN: approve every submission of one Page that matches the search; the server picks the rows
+export async function approveAllPending(pageId, q = "") {
+  const { res, data } = await _apiFetch("approveAllPending", `${BASE}/api/admin/product-uploads/approve-all`, {
+    method: "POST", headers: authHeaders(), body: JSON.stringify({ page_id: pageId, q: q || null }),
+  });
+  if (!res.ok || !data.success) throw new Error(data.message || "Bulk approval failed.");
   return data;
-}
-
-// ADMIN: pending uploads as products (variants together, with the short code); returned as flat rows
-export async function fetchPendingGroups() {
-  const url = new URL(`${BASE}/api/admin/product-uploads/pending-groups`);
-  url.searchParams.set("limit", 10000);
-  const { res, data } = await _apiFetch("fetchPendingGroups", url, { headers: authHeaders() });
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load pending uploads.");
-  return { ...data, data: (data.data || []).flatMap((g) => g.items.map((i) => ({ ...i, code: g.code }))) };
 }
 
 // ADMIN: approve / reject every variant of one product

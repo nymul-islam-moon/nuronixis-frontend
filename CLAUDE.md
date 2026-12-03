@@ -90,6 +90,13 @@ Follow **git-flow**: feature branches off `develop`, merge back with `--no-ff`. 
   - No HEREDOC bodies, no bullet lists, no multi-paragraph explanations.
   - Details belong in the PR description or the plan doc, not the commit.
 
+## Lists and tables
+
+Every table loads one page at a time from the server, and search and sort run there too: use `useServerTable` +
+`DataTable` (`src/hooks/useServerTable.js`, `src/components/DataTable.jsx`) with `fetchList` (`src/api/list.js`). Never
+load a whole list and slice, filter or sort it in the browser, and never ask for 200+ rows at once. Show skeleton rows
+while the first page loads. `src/lib/serverSideLists.test.js` (in `npm test`) fails on the common ways of breaking this.
+
 ## Architecture
 
 - All API calls go in `src/api.js`
