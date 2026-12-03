@@ -39,7 +39,7 @@ export function useProductManagement() {
   const table = useServerTable({
     name: "page-upload-queue",
     fetcher: (params, opts) => fetchList("/api/page/uploads/queue", params, { ...opts, kind: "page" }),
-    defaults: { pageSize: 20, filters: { status: "" } },
+    defaults: { filters: { status: "" } },
     urlSync: false,
   });
   const statusFilter = table.filters.status || "all";

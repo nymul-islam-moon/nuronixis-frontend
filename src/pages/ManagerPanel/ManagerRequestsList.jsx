@@ -1,3 +1,4 @@
+import FilterSelect from "../../components/FilterSelect";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Layout from "../../components/Layout";
@@ -45,10 +46,8 @@ export default function ManagerRequestsList() {
         <DataTable
           table={table} title="Requests" searchPlaceholder="Search page or type…" rowKey={(r) => r.id}
           toolbar={(
-            <select aria-label="Status" value={table.filters.status} onChange={(e) => table.setFilter("status", e.target.value)}
-              className="h-10 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 px-3 text-xs font-medium text-slate-900 dark:text-white">
-              <option value="">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
-            </select>
+            <FilterSelect label="Status" value={table.filters.status} onChange={(v) => table.setFilter("status", v)}
+              options={[["", "All"], ["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"]]} />
           )}
           columns={[{ key: "request", header: "Request", render: (r) => (
             <div data-request-id={r.id} className={`rounded-xl border p-3.5 ${r.id === highlight ? "border-brand-500 ring-2 ring-brand-500/30" : "border-slate-200/80 dark:border-slate-800"}`} data-testid="request-row">

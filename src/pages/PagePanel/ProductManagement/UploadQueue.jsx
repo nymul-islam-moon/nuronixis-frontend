@@ -187,7 +187,7 @@ export default function UploadQueue({ d }) {
             />
           ))}
         </div>
-        <Pagination currentPage={table.page} totalItems={table.total} pageSize={table.pageSize} onPageChange={table.setPage} />
+        <Pagination currentPage={table.page} totalItems={table.total} pageSize={table.pageSize} onPageChange={table.setPage} onPageSizeChange={table.setPageSize} />
       </>
     )}
   </div>

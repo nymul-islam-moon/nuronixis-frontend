@@ -27,7 +27,7 @@ export default function PageOrders() {
   const table = useServerTable({
     name: "page-orders",
     fetcher: (params, opts) => fetchList("/api/page/orders", params, { ...opts, kind: "page" }),
-    defaults: { pageSize: 20, sort: "created_at", order: "desc", filters: { status: "awaiting_admin_review" } },
+    defaults: { sort: "created_at", order: "desc", filters: { status: "awaiting_admin_review" } },
     urlSync: false,
   });
   const tab = table.filters.status;
@@ -227,7 +227,7 @@ export default function PageOrders() {
                   <OrderCard key={g.id} group={g} active={isDesktop && shown?.id === g.id} onSelect={() => select(g)} />
                 ))}
                 <Pagination currentPage={table.page} totalItems={table.total} pageSize={table.pageSize}
-                  onPageChange={(p) => { table.setPage(p); setSelectedId(null); }} />
+                  onPageChange={(p) => { table.setPage(p); setSelectedId(null); }} onPageSizeChange={table.setPageSize} />
               </div>
             )}
           </div>
