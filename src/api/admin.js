@@ -21,6 +21,13 @@ export async function fetchPages() {
   return data.data; // { items, pagination }
 }
 
+export async function fetchAdminPageStats() {
+  const res = await authedFetch(`${BASE}/api/admin/pages/stats`, {}, "admin");
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load page stats.");
+  return data.data; // { total, active, inactive }
+}
+
 export async function registerPage(payload) {
   const res = await adminFetch(`${BASE}/api/admin/pages`, {
     method: "POST",
@@ -359,22 +366,13 @@ export async function clearAdaptiveQueryCache() {
 }
 
 // ADMIN: List pending uploads
-export async function fetchPendingUploads(offset = 0, limit = 20) {
-  const url = new URL(`${BASE}/api/admin/product-uploads/pending`);
-  url.searchParams.set("offset", offset);
-  url.searchParams.set("limit", limit);
-  const { res, data } = await _apiFetch("fetchPendingUploads", url, { headers: authHeaders() });
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load pending uploads.");
+// ADMIN: approve every submission of one Page that matches the search; the server picks the rows
+export async function approveAllPending(pageId, q = "") {
+  const { res, data } = await _apiFetch("approveAllPending", `${BASE}/api/admin/product-uploads/approve-all`, {
+    method: "POST", headers: authHeaders(), body: JSON.stringify({ page_id: pageId, q: q || null }),
+  });
+  if (!res.ok || !data.success) throw new Error(data.message || "Bulk approval failed.");
   return data;
-}
-
-// ADMIN: pending uploads as products (variants together, with the short code); returned as flat rows
-export async function fetchPendingGroups() {
-  const url = new URL(`${BASE}/api/admin/product-uploads/pending-groups`);
-  url.searchParams.set("limit", 10000);
-  const { res, data } = await _apiFetch("fetchPendingGroups", url, { headers: authHeaders() });
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load pending uploads.");
-  return { ...data, data: (data.data || []).flatMap((g) => g.items.map((i) => ({ ...i, code: g.code }))) };
 }
 
 // ADMIN: approve / reject every variant of one product

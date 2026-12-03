@@ -1,22 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchPages, fetchPage } from "../api";
+import { fetchPage } from "../api";
 import { QK } from "../lib/queryKeys";
-import { extractList, extractData } from "../lib/apiHelpers";
-
-export function useAdminPages() {
-  const query = useQuery({
-    queryKey: QK.ADMIN_PAGES,
-    queryFn: fetchPages,
-    enabled: !!localStorage.getItem("admin_token"),
-  });
-
-  return {
-    pages: extractList(query.data),
-    isLoading: query.isLoading,
-    isError: query.isError,
-    refetch: query.refetch,
-  };
-}
+import { extractData } from "../lib/apiHelpers";
 
 export function useAdminPage(pageId) {
   const qc = useQueryClient();

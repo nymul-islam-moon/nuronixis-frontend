@@ -1,3 +1,4 @@
+import PagePicker from "../../components/PagePicker";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -6,7 +7,6 @@ import AssignSubscriptionModal from "../../components/AssignSubscriptionModal";
 import ViewModal from "../../components/ViewModal";
 import KebabMenu from "../../components/KebabMenu";
 import {
-  fetchPages,
   fetchPageAccount, fetchPagePurchases, fetchPageCostSummary,
   downloadAdminInvoicePdf,
   fetchFailedProducts, deleteFailedProduct, clearFailedProducts,
@@ -67,8 +67,7 @@ export default function PageAccounts() {
   const [viewPurchase, setViewPurchase] = useState(null);
   const [viewFailed, setViewFailed] = useState(null);
 
-  const pagesQ = useQuery({ queryKey: ["pages"], queryFn: fetchPages });
-  const pages = pagesQ.data?.items ?? [];
+  const [pageName, setPageName] = useState("");
 
   const accountQ = useQuery({
     enabled: !!pageId,
@@ -145,15 +144,8 @@ export default function PageAccounts() {
           <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
             Select page<span className="text-red-500 ml-0.5">*</span>
           </label>
-          <select value={pageId} onChange={(e) => setPageId(e.target.value)}
-            className="h-11 w-full max-w-md rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
-            <option value="">— select a page —</option>
-            {pages.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.page_name || p.page_username || p.id}
-              </option>
-            ))}
-          </select>
+          <PagePicker className="max-w-md" value={pageId} placeholder="Search for a page…"
+            onChange={(pg) => { setPageId(pg?.id || ""); setPageName(pg?.page_name || pg?.page_username || ""); }} />
         </div>
 
         {!pageId && (
@@ -346,7 +338,7 @@ export default function PageAccounts() {
       {assignOpen && pageId && (
         <AssignSubscriptionModal
           pageId={pageId}
-          pageName={pages.find((p) => p.id === pageId)?.page_name || pages.find((p) => p.id === pageId)?.page_username}
+          pageName={pageName}
           onClose={() => setAssignOpen(false)}
           onSuccess={() => {
             invalidateAll();

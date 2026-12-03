@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import PageAvatar from "../components/PageAvatar";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { fetchPages } from "../api";
+import { fetchList, fetchAdminPageStats } from "../api";
 import Layout from "../components/Layout";
 import KebabMenu from "../components/KebabMenu";
 import OnboardingTour from "../components/OnboardingTour";
@@ -13,7 +13,6 @@ import { ErrorAlert, InfoAlert, SuccessAlert } from "../components/Alert";
 import { usePageMe } from "../hooks/usePageMe";
 import { useSubscription } from "../hooks/useSubscription";
 import { QK } from "../lib/queryKeys";
-import { extractList } from "../lib/apiHelpers";
 import ShopSummary from "./PagePanel/ShopSummary";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
@@ -116,11 +115,14 @@ export default function Dashboard() {
     }
   }, [userRole, navigate]);
 
+  // The dashboard shows the 6 newest Pages and three counts: never the whole list.
+  const adminReady = userRole === "admin" && !!localStorage.getItem("admin_token");
   const pagesQ = useQuery({
-    queryKey: QK.ADMIN_PAGES,
-    queryFn: fetchPages,
-    enabled: userRole === "admin" && !!localStorage.getItem("admin_token"),
+    queryKey: QK.LIST("admin-dashboard-pages", { limit: 6 }),
+    queryFn: ({ signal }) => fetchList("/api/admin/pages", { offset: 0, limit: 6, sort: "created_at", order: "desc" }, { signal }),
+    enabled: adminReady,
   });
+  const statsQ = useQuery({ queryKey: ["admin-page-stats"], queryFn: fetchAdminPageStats, enabled: adminReady });
 
   // Page-owner auth guard — inlined from usePageAuthGuard() rather than
   // calling that hook directly, since it unconditionally redirects to
@@ -156,8 +158,7 @@ export default function Dashboard() {
 
   // Admin View
   if (userRole === "admin") {
-    const allPages = extractList(pagesQ.data);
-    const pages = allPages.slice(0, 6);
+    const pages = pagesQ.data?.items ?? [];
 
     // Admin dashboard stat card — "Active" means the page currently holds an
     // active subscription (subscription_state === "active"). "Inactive" is
@@ -165,9 +166,9 @@ export default function Dashboard() {
     // i.e. any page that is NOT presently under a live paying subscription.
     // This keeps Active + Inactive = Total by construction.
     const stats = {
-      pagesTotal: allPages.length,
-      pagesActive: allPages.filter((p) => p.subscription_state === "active").length,
-      pagesInactive: allPages.filter((p) => p.subscription_state !== "active").length,
+      pagesTotal: statsQ.data?.total ?? 0,
+      pagesActive: statsQ.data?.active ?? 0,
+      pagesInactive: statsQ.data?.inactive ?? 0,
     };
 
     return (
@@ -191,7 +192,7 @@ export default function Dashboard() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <SectionCard
-              loading={pagesQ.isLoading}
+              loading={statsQ.isLoading}
               title="Connected Pages"
               icon={
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
