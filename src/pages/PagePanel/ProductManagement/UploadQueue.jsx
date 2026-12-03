@@ -110,7 +110,7 @@ function ProductRow({ group, likeName, canSend, onSend, onEdit, onDelete }) {
 }
 
 export default function UploadQueue({ d }) {
-  const { statusFilter, setStatusFilter, page, setPage, PER_PAGE, sendingAll, products, pendingProducts, overPlan, canSend, handleSendAllForReview, queueGroups, likeNames, groupStatusCounts, filteredGroups, paginatedGroups, setEditGroup, groupDelete, handleSendGroup } = d;
+  const { table, statusFilter, setStatusFilter, sendingAll, pendingCount, overPlan, canSend, handleSendAllForReview, queueGroups, likeNames, groupStatusCounts, setEditGroup, groupDelete, handleSendGroup } = d;
   const rowCount = queueGroups.reduce((n, g) => n + g.rows.length, 0);
   return (
     <>
@@ -118,9 +118,9 @@ export default function UploadQueue({ d }) {
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-gray-100 dark:border-gray-800">
       <h2 className="text-lg font-bold text-gray-800 dark:text-white">
         Upload Queue
-        {queueGroups.length > 0 && (
+        {table.total > 0 && (
           <span className="ml-2 text-sm font-normal text-gray-400" data-testid="queue-count">
-            ({queueGroups.length} product{queueGroups.length !== 1 ? "s" : ""} · {rowCount} variant{rowCount !== 1 ? "s" : ""})
+            ({table.total} product{table.total !== 1 ? "s" : ""}{table.total > queueGroups.length ? ` · showing ${queueGroups.length}` : ` · ${rowCount} variant${rowCount !== 1 ? "s" : ""}`})
           </span>
         )}
       </h2>
@@ -134,7 +134,7 @@ export default function UploadQueue({ d }) {
         ].map(({ key, label }) => (
           <button
             key={key}
-            onClick={() => { setStatusFilter(key); setPage(1); }}
+            onClick={() => setStatusFilter(key)}
             className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
               statusFilter === key
                 ? "bg-blue-600 text-white"
@@ -144,48 +144,50 @@ export default function UploadQueue({ d }) {
             {label}
           </button>
         ))}
-        {pendingProducts.length > 0 && (
+        <input type="search" autoComplete="off" aria-label="Search products" value={table.search} onChange={(e) => table.setSearch(e.target.value)}
+          placeholder="Search name, option, category or code…"
+          className="h-8 w-56 rounded-lg border border-gray-200 bg-transparent px-3 text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:text-white" />
+        {pendingCount > 0 && (
           <button
             onClick={handleSendAllForReview}
             disabled={sendingAll || overPlan}
             title={overPlan ? "More products are waiting than your plan has free slots" : undefined}
             className="px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white transition-colors"
           >
-            {sendingAll ? "Submitting…" : `Send All Pending (${pendingProducts.length})`}
+            {sendingAll ? "Submitting…" : `Send All Pending (${pendingCount})`}
           </button>
         )}
       </div>
     </div>
 
-    {queueGroups.length === 0 ? (
-      <div className="p-10 text-center text-sm text-gray-400">
-        {products.length > 0
-          ? "All your products are live — nothing left in the upload queue."
-          : "No products yet. Add your first product above or import a CSV."}
+    {table.isLoading ? (
+      <div className="divide-y divide-gray-100 dark:divide-gray-800">
+        {[0, 1, 2].map((i) => <div key={i} className="p-5"><div className="h-14 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-800" /></div>)}
       </div>
-    ) : filteredGroups.length === 0 ? (
-      <div className="p-8 text-center text-sm text-gray-400">No products match this filter.</div>
+    ) : table.error ? (
+      <div className="p-8 text-center text-sm text-rose-500">{table.error.message} <button onClick={table.retry} className="ml-2 underline">Retry</button></div>
+    ) : queueGroups.length === 0 ? (
+      <div className="p-10 text-center text-sm text-gray-400">
+        {table.q || statusFilter !== "all"
+          ? "No products match this search or filter."
+          : "No products waiting. Add your first product above or import a CSV; products that are live are in My Products."}
+      </div>
     ) : (
       <>
         <div className="divide-y divide-gray-100 dark:divide-gray-800">
-          {paginatedGroups.map((group) => (
+          {queueGroups.map((group) => (
             <ProductRow
               key={group.key}
               group={group}
               likeName={likeNames[group.key]}
-              canSend={canSend(group.rows[0])}
+              canSend={canSend(group)}
               onSend={() => handleSendGroup(group)}
               onEdit={(suggestedName) => setEditGroup({ group, suggestedName })}
               onDelete={() => groupDelete.open(group)}
             />
           ))}
         </div>
-        <Pagination
-          currentPage={page}
-          totalItems={filteredGroups.length}
-          pageSize={PER_PAGE}
-          onPageChange={setPage}
-        />
+        <Pagination currentPage={table.page} totalItems={table.total} pageSize={table.pageSize} onPageChange={table.setPage} />
       </>
     )}
   </div>
