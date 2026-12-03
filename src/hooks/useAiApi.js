@@ -1,14 +1,21 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { activateAiKey, checkAiKey, deactivateAiKey, clearAiErrors, createAiKey, deleteAiKey, fetchAiErrors, fetchAiKeys, updateAiKey } from "../api";
-import { useAuthGuard } from "./useAuthGuard";
+import { useQueryClient } from "@tanstack/react-query";
+import { activateAiKey, checkAiKey, deactivateAiKey, clearAiErrors, createAiKey, deleteAiKey, fetchList, updateAiKey } from "../api";
+import { useServerTable } from "./useServerTable";
 
 // Everything the AI API screen needs: the keys, the error list and the actions on them.
 export function useAiApi() {
   const qc = useQueryClient();
-  const keysQ = useQuery({ queryKey: ["ai-api-keys"], queryFn: fetchAiKeys });
-  const errorsQ = useQuery({ queryKey: ["ai-api-errors"], queryFn: fetchAiErrors, refetchInterval: 30_000 });
-  useAuthGuard(keysQ.error);
+  const keysT = useServerTable({
+    name: "ai-api-keys", urlSync: false,
+    fetcher: (params, opts) => fetchList("/api/admin/ai-api", params, opts),
+    defaults: { sort: "created_at", order: "asc" },
+  });
+  const errorsT = useServerTable({
+    name: "ai-api-errors", urlSync: false,
+    fetcher: (params, opts) => fetchList("/api/admin/ai-api/errors", params, opts),
+    defaults: { sort: "last_seen", order: "desc" },
+  });
 
   const [busyId, setBusyId] = useState(null);      // the row being checked / activated / deleted
   const [checkingId, setCheckingId] = useState(null);   // the row whose Check button is asking OpenAI
@@ -18,8 +25,8 @@ export function useAiApi() {
   const [modal, setModal] = useState(null);        // {mode: "add"} | {mode: "edit", row} | {mode: "delete", row}
 
   const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["ai-api-keys"] });
-    qc.invalidateQueries({ queryKey: ["ai-api-errors"] });
+    keysT.refresh();
+    errorsT.refresh();
     qc.invalidateQueries({ queryKey: ["ai-api-health"] });
   };
 
@@ -33,8 +40,7 @@ export function useAiApi() {
   }
 
   return {
-    keys: keysQ.data?.items || [], loading: keysQ.isLoading, loadError: keysQ.error?.message,
-    errors: errorsQ.data?.items || [],
+    keysT, errorsT,
     busyId, checkingId, saving, error, notice, modal, setModal, setError,
     // The only place in the app that asks OpenAI whether a key works.
     check: (row) => { setCheckingId(row.id); return run(row.id, () => checkAiKey(row.id)).finally(() => setCheckingId(null)); },

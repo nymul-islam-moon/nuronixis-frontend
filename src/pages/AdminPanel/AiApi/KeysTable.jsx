@@ -1,26 +1,19 @@
-import { card } from "../../ManagerPanel/ui";
+import DataTable from "../../../components/DataTable";
 import KeyRow from "./KeyRow";
 
+// One page of keys at a time; search and sort run on the server.
 export default function KeysTable({ d }) {
+  const columns = [
+    { key: "use", header: "Use", sort: "is_active", firstOrder: "desc" },
+    { key: "key", header: "Key", sort: "label", firstOrder: "asc" },
+    { key: "status", header: "Status", sort: "status", firstOrder: "asc" },
+    { key: "actions", header: "Actions", headClassName: "text-right" },
+  ];
   return (
-    <div className={`${card} p-4 sm:p-6`}>
-      {d.loading ? <div className="py-10 text-center text-sm text-slate-400">Loading…</div>
-        : d.keys.length === 0 ? (
-          <div className="py-10 text-center text-sm text-slate-400" data-testid="no-ai-keys">
-            No AI API key yet. Add the OpenAI key, press Check, then turn it on. Until then the bot cannot use AI.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-                <tr>{["Use", "Key", "Status", ""].map((h) => <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">{h}</th>)}</tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                {d.keys.map((row) => <KeyRow key={row.id} row={row} d={d} />)}
-              </tbody>
-            </table>
-          </div>
-        )}
-    </div>
+    <DataTable
+      table={d.keysT} columns={columns} title="AI API keys" searchPlaceholder="Search keys…" rowKey={(r) => r.id}
+      renderRow={(row) => <KeyRow row={row} d={d} />}
+      empty={{ title: "No AI API key yet", body: "Add the OpenAI key, press Check, then turn it on. Until then the bot cannot use AI." }}
+    />
   );
 }
