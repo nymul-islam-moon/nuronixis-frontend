@@ -3,7 +3,6 @@ import { ErrorAlert } from "./Alert";
 import EmptyState from "./EmptyState";
 import Pagination from "./Pagination";
 import { SkeletonRows } from "./Skeleton";
-import { PAGE_SIZES } from "../lib/serverTable";
 
 const card = "rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-sm";
 const control = "h-10 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500";
@@ -48,7 +47,7 @@ export default function DataTable({
             )}
           </h3>
         )}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 lg:ml-auto">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 lg:ml-auto w-full lg:w-auto">
           {toolbar}
           {!noSearch && (
             <div className="relative w-full sm:w-72">
@@ -65,15 +64,6 @@ export default function DataTable({
               />
             </div>
           )}
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
-            Rows
-            <select
-              value={table.pageSize} onChange={(e) => table.setPageSize(Number(e.target.value))}
-              className={`${control} px-3`} aria-label="Rows per page"
-            >
-              {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
         </div>
       </div>
 
@@ -149,7 +139,7 @@ export default function DataTable({
       {!isLoading && !isEmpty && (
         <Pagination
           currentPage={table.page} totalItems={total} pageSize={table.pageSize}
-          onPageChange={table.setPage}
+          onPageChange={table.setPage} onPageSizeChange={table.setPageSize}
         />
       )}
     </div>

@@ -1,3 +1,4 @@
+import FilterSelect from "../../components/FilterSelect";
 import { useState } from "react";
 import Layout from "../../components/Layout";
 import GeneratedPasswordModal from "../../components/GeneratedPasswordModal";
@@ -64,10 +65,8 @@ export default function Managers() {
           table={table} columns={columns} title="Managers" searchPlaceholder="Search name, email, phone…"
           rowKey={(m) => m.id}
           toolbar={(
-            <select aria-label="Status" value={table.filters.active} onChange={(e) => table.setFilter("active", e.target.value)}
-              className="h-10 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 px-3 text-xs font-medium text-slate-900 dark:text-white">
-              <option value="">All</option><option value="true">Active</option><option value="false">Disabled</option>
-            </select>
+            <FilterSelect label="Status" value={table.filters.active} onChange={(v) => table.setFilter("active", v)}
+              options={[["", "All"], ["true", "Active"], ["false", "Disabled"]]} />
           )}
           empty={{ title: "No managers yet", body: "Create the first one, then register Pages under it." }}
         />

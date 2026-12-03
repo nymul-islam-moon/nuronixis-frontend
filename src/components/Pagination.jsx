@@ -1,101 +1,39 @@
-const btnBase =
-  "px-3 py-1.5 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800/50 disabled:opacity-50 transition-colors";
+import { PAGE_SIZES } from "../lib/serverTable";
 
-export default function Pagination({
-  currentPage,
-  totalItems,
-  pageSize,
-  onPageChange,
-  hasNext,
-  hasPrev,
-}) {
-  const numbered = typeof totalItems === "number";
+const btn =
+  "h-9 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent transition-colors";
+const selectCls =
+  "h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/20";
 
-  if (numbered) {
-    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-    if (totalPages <= 1) return null;
+/**
+ * The one footer every table uses: "Showing a–b of N" on the left; rows per page, Previous and Next on the
+ * right. Pass `totalItems` for a counted list, or `hasNext` / `hasPrev` when only the neighbours are known.
+ */
+export default function Pagination({ currentPage, totalItems, pageSize, onPageChange, onPageSizeChange, hasNext, hasPrev }) {
+  const counted = typeof totalItems === "number";
+  const totalPages = counted ? Math.max(1, Math.ceil(totalItems / pageSize)) : null;
+  const prevOk = counted ? currentPage > 1 : !!hasPrev;
+  const nextOk = counted ? currentPage < totalPages : !!hasNext;
+  if (!onPageSizeChange && !prevOk && !nextOk) return null;
 
-    const startIndex = (currentPage - 1) * pageSize;
-    const endIndex = Math.min(startIndex + pageSize, totalItems);
-
-    const delta = 2;
-    const range = [];
-    for (let i = Math.max(2, currentPage - delta); i <= Math.min(totalPages - 1, currentPage + delta); i++) {
-      range.push(i);
-    }
-    const items = [1];
-    if (range[0] > 2) items.push("…");
-    items.push(...range);
-    if (range[range.length - 1] < totalPages - 1) items.push("…");
-    if (totalPages > 1) items.push(totalPages);
-
-    return (
-      <div className="px-5 py-4 sm:px-6 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-4 flex-wrap">
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          Showing {startIndex + 1}–{endIndex} of {totalItems}
-        </p>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => onPageChange(currentPage - 1)}
-            disabled={currentPage === 1}
-            className={btnBase}
-          >
-            ← Prev
-          </button>
-          {items.map((p, idx) =>
-            p === "…" ? (
-              <span key={`e${idx}`} className="px-2 py-1.5 text-sm text-gray-400 dark:text-gray-500 select-none">…</span>
-            ) : (
-              <button
-                key={p}
-                type="button"
-                onClick={() => onPageChange(p)}
-                className={`min-w-[2rem] px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                  currentPage === p
-                    ? "bg-brand-500 text-white"
-                    : "border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                }`}
-              >
-                {p}
-              </button>
-            )
-          )}
-          <button
-            type="button"
-            onClick={() => onPageChange(currentPage + 1)}
-            disabled={currentPage === totalPages}
-            className={btnBase}
-          >
-            Next →
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!hasPrev && !hasNext) return null;
-
+  const from = (currentPage - 1) * pageSize + 1;
+  const to = Math.min(currentPage * pageSize, totalItems);
   return (
-    <div className="px-5 py-4 sm:px-6 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-4 flex-wrap">
-      <p className="text-sm text-gray-500 dark:text-gray-400">Page {currentPage}</p>
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => onPageChange(currentPage - 1)}
-          disabled={!hasPrev}
-          className={btnBase}
-        >
-          ← Prev
-        </button>
-        <button
-          type="button"
-          onClick={() => onPageChange(currentPage + 1)}
-          disabled={!hasNext}
-          className={btnBase}
-        >
-          Next →
-        </button>
+    <div className="flex flex-col gap-3 pt-4 border-t border-slate-100 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+        {counted ? `Showing ${from}–${to} of ${totalItems}` : `Page ${currentPage}`}
+      </p>
+      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+        {onPageSizeChange && (
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
+            Rows
+            <select value={pageSize} onChange={(e) => onPageSizeChange(Number(e.target.value))} className={selectCls} aria-label="Rows per page">
+              {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        )}
+        <button type="button" className={btn} disabled={!prevOk} onClick={() => onPageChange(currentPage - 1)}>Previous</button>
+        <button type="button" className={btn} disabled={!nextOk} onClick={() => onPageChange(currentPage + 1)}>Next</button>
       </div>
     </div>
   );
