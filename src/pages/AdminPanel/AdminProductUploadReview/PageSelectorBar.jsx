@@ -1,7 +1,7 @@
 import { PageCombobox } from "../AdminProductUploadReviewParts";
 
 export default function PageSelectorBar({ d }) {
-  const { jobs, selectedPageId, actionMsg, actionInProgress, pages, uploadsByPage, pageUploadsRaw, rawGroupCount, handlePageSelect, handleApproveAll, selectedPageName, hasActiveJob } = d;
+  const { jobs, selectedPageId, actionMsg, actionInProgress, table, handlePageSelect, handleApproveAll, selectedPageName, hasActiveJob } = d;
   return (
     <>
   {/* ── Page selector + Approve All ── */}
@@ -10,16 +10,15 @@ export default function PageSelectorBar({ d }) {
       <div className="flex flex-col gap-1">
         <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Select Page</p>
         <PageCombobox
-          pages={pages}
-          uploadsByPage={uploadsByPage}
           jobs={jobs}
           value={selectedPageId}
+          valueName={selectedPageName}
           onChange={handlePageSelect}
         />
       </div>
 
       <div className="flex flex-col items-start sm:items-end gap-2">
-        {selectedPageId && pageUploadsRaw.length > 0 && (
+        {selectedPageId && table.total > 0 && (
           <button
             onClick={handleApproveAll}
             disabled={actionInProgress}
@@ -28,7 +27,7 @@ export default function PageSelectorBar({ d }) {
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
-            Approve All ({rawGroupCount}) for {selectedPageName}
+            {table.q ? `Approve ${table.total} matching` : `Approve All (${table.total})`} for {selectedPageName}
           </button>
         )}
         {hasActiveJob && (
