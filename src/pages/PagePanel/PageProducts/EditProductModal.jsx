@@ -4,11 +4,11 @@ export default function EditProductModal({ d }) {
     <>
 {/* Safe-edit Modal */}
 {editTarget && (
-  <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
+  <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 animate-in fade-in">
     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-5">
       <div className="flex items-start justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <div>
-          <h3 className="text-base font-black text-slate-900 dark:text-white">Edit Live Product</h3>
+          <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Edit Live Product</h3>
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate max-w-[280px] mt-0.5">
             {editTarget.product_name}
           </p>

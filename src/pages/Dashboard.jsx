@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import PageAvatar from "../components/PageAvatar";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { fetchList, fetchAdminPageStats } from "../api";
+import { fetchList, fetchOverview } from "../api";
+import OverviewCards from "./AdminPanel/OverviewCards";
 import Layout from "../components/Layout";
 import KebabMenu from "../components/KebabMenu";
 import OnboardingTour from "../components/OnboardingTour";
@@ -14,44 +15,14 @@ import { usePageMe } from "../hooks/usePageMe";
 import { useSubscription } from "../hooks/useSubscription";
 import { QK } from "../lib/queryKeys";
 import ShopSummary from "./PagePanel/ShopSummary";
+import WelcomeOfferCard from "./PagePanel/WelcomeOfferCard";
+import ReviewCard from "./PagePanel/ReviewCard";
+import WithUsCard from "./PagePanel/WithUsCard";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Nuronixis";
 
 const isAdmin = () => !!localStorage.getItem("admin_token");
 const isPageOwner = () => !!localStorage.getItem("page_token");
-
-function SectionCard({ title, icon, metrics, loading }) {
-  return (
-    <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-xl shadow-slate-200/40 dark:shadow-none transition-all duration-300 hover:border-slate-300 dark:hover:border-slate-700">
-      <div className="flex items-center gap-3.5 mb-6">
-        <div className="p-2.5 rounded-2xl bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
-          {icon}
-        </div>
-        <h3 className="text-sm font-extrabold tracking-wide text-slate-800 dark:text-white uppercase">{title}</h3>
-      </div>
-      
-      <div className="grid grid-cols-3 gap-2 p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800/80">
-        {metrics.map((m, idx) => (
-          <div key={m.label || idx} className="text-center px-1">
-            <p className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-              {loading ? (
-                <span className="inline-block w-8 h-6 rounded-lg bg-slate-200 dark:bg-slate-800 animate-pulse" />
-              ) : (
-                m.value ?? 0
-              )}
-            </p>
-            <p className="mt-1 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
-              {m.label}
-            </p>
-            {m.dot && (
-              <span className={`mt-2 inline-block w-2 h-2 rounded-full ${m.dot}`} />
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 function Badge({ active }) {
   return active ? (
@@ -117,12 +88,18 @@ export default function Dashboard() {
 
   // The dashboard shows the 6 newest Pages and three counts: never the whole list.
   const adminReady = userRole === "admin" && !!localStorage.getItem("admin_token");
+  const overviewQ = useQuery({
+    queryKey: QK.ADMIN_OVERVIEW,
+    queryFn: fetchOverview,
+    enabled: adminReady,
+    refetchInterval: 60_000,
+  });
+
   const pagesQ = useQuery({
     queryKey: QK.LIST("admin-dashboard-pages", { limit: 6 }),
     queryFn: ({ signal }) => fetchList("/api/admin/pages", { offset: 0, limit: 6, sort: "created_at", order: "desc" }, { signal }),
     enabled: adminReady,
   });
-  const statsQ = useQuery({ queryKey: ["admin-page-stats"], queryFn: fetchAdminPageStats, enabled: adminReady });
 
   // Page-owner auth guard — inlined from usePageAuthGuard() rather than
   // calling that hook directly, since it unconditionally redirects to
@@ -160,20 +137,9 @@ export default function Dashboard() {
   if (userRole === "admin") {
     const pages = pagesQ.data?.items ?? [];
 
-    // Admin dashboard stat card — "Active" means the page currently holds an
-    // active subscription (subscription_state === "active"). "Inactive" is
-    // every other state combined (inactive / grace / halted / no account) —
-    // i.e. any page that is NOT presently under a live paying subscription.
-    // This keeps Active + Inactive = Total by construction.
-    const stats = {
-      pagesTotal: statsQ.data?.total ?? 0,
-      pagesActive: statsQ.data?.active ?? 0,
-      pagesInactive: statsQ.data?.inactive ?? 0,
-    };
-
     return (
       <Layout>
-        <div className="max-w-7xl mx-auto space-y-8 pb-12">
+        <div className="page-wrap">
           {/* Header Banner */}
           <div className="relative overflow-hidden rounded-3xl border border-white/70 bg-gradient-to-br from-white/90 via-brand-50/70 to-indigo-100/60 backdrop-blur-xl shadow-xl shadow-slate-200/60 dark:border-white/10 dark:from-white/[0.07] dark:via-brand-500/[0.08] dark:to-indigo-500/[0.06] dark:shadow-black/30 p-5 sm:p-8 text-slate-900 dark:text-white">
             <div className="absolute -right-10 -top-10 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl pointer-events-none" />
@@ -183,29 +149,14 @@ export default function Dashboard() {
               </span>
               <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">Admin Dashboard</h1>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
-                Monitor registered page connections, AI availability, and overall merchant system status.
+                Everything in one place: orders completed, pages, products, subscriptions and what needs your attention.
               </p>
             </div>
           </div>
 
           <AiHealthBanner />
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <SectionCard
-              loading={statsQ.isLoading}
-              title="Connected Pages"
-              icon={
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                </svg>
-              }
-              metrics={[
-                { label: "Total", value: stats.pagesTotal, dot: "bg-brand-500" },
-                { label: "Active", value: stats.pagesActive, dot: "bg-emerald-500" },
-                { label: "Inactive", value: stats.pagesInactive, dot: "bg-rose-500" },
-              ]}
-            />
-          </div>
+          <OverviewCards data={overviewQ.data} loading={overviewQ.isLoading} onOpenPage={(id) => navigate(`/console/pages/${id}`)} />
 
           <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xl shadow-slate-200/40 dark:shadow-none overflow-hidden">
             <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/20">
@@ -243,7 +194,7 @@ export default function Dashboard() {
                           </span>
                         </td>
                         <td className="px-6 py-4">
-                          <Badge active={p.is_active} />
+                          <Badge active={p.subscription_state === "active"} />
                         </td>
                         <td className="px-6 py-4">
                           {p.llm_enabled ? (
@@ -277,7 +228,7 @@ export default function Dashboard() {
   if (userRole === "page") {
     return (
       <Layout>
-        <div className="max-w-7xl mx-auto space-y-8 pb-12">
+        <div className="page-wrap">
           <OnboardingTour />
 
           {/* Header Banner */}
@@ -293,6 +244,10 @@ export default function Dashboard() {
               </p>
             </div>
           </div>
+
+          <WelcomeOfferCard />
+          <WithUsCard />
+          <ReviewCard />
 
           {/* One box per panel: Products, Orders, Messages, Plan */}
           <ShopSummary subscription={subscription} messagesRemaining={messagesRemaining} hoursUntilExpiry={hoursUntilExpiry}

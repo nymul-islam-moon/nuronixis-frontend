@@ -141,10 +141,10 @@ export function ConfirmActionModal({ title, description, confirmLabel, tone, onC
   }
 
   return (
-    <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
+    <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 animate-in fade-in">
       <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[90vh] overflow-y-auto p-6 space-y-5">
         <div className="pb-3 border-b border-slate-100 dark:border-slate-800">
-          <h3 className="text-base font-black text-slate-900 dark:text-white">{title}</h3>
+          <h3 className="text-base font-extrabold text-slate-900 dark:text-white">{title}</h3>
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">{description}</p>
         </div>
         {err && <p className="text-xs font-bold text-rose-600 dark:text-rose-400">{err}</p>}
@@ -327,7 +327,7 @@ export function OrderDetail({ group, busyId, onBack, onApprove, onCancel, onWron
           <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-black text-slate-900 dark:text-white">
+          <p className="truncate text-base font-extrabold text-slate-900 dark:text-white">
             #{group.order_code || String(group.id).slice(0, 8)}
           </p>
           <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Placed {fmtDate(group.created_at)}</p>

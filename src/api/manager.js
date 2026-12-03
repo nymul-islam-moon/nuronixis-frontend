@@ -7,7 +7,6 @@ export const managerChangePassword = (body) => _staff("/api/manager/me/password"
 export const managerRegisterPage = (body) => _staff("/api/manager/pages", { method: "POST", body });
 export const managerPage = (id) => _staff(`/api/manager/pages/${id}`);
 export const managerSetPageBot = (id, off) => _staff(`/api/manager/pages/${id}/bot`, { method: "PUT", body: { off } });
-export const managerPageConnection = (id) => _staff(`/api/manager/pages/${id}/connection`);
 export const managerPageMetaData = (id) => _staff(`/api/manager/pages/${id}/meta-data`);
 export const managerRefreshPageSubscription = (id) => _staff(`/api/manager/pages/${id}/meta-data/refresh-subscription`, { method: "POST" });
 export const managerPackages = () => _staff("/api/manager/packages");

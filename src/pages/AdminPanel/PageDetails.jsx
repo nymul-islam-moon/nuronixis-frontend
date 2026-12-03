@@ -19,7 +19,7 @@ export default function PageDetails() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-4xl pb-12">
+      <div className="page-wrap">
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-8">
@@ -33,14 +33,14 @@ export default function PageDetails() {
               </svg>
               Back to Pages
             </button>
-            <h1 className="flex items-center gap-3 sm:gap-4 text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight break-words">
+            <h1 className="page-title flex items-center gap-3 sm:gap-4 break-words">
               {!isLoading && (
                 <PageAvatar name={page.page_name} url={page.profile_picture_url} className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-2xl" textClass="text-2xl" />
               )}
               {isLoading ? "Loading..." : page.page_name || "Unnamed Page"}
             </h1>
             {page.page_username && (
-              <p className="mt-1 text-sm font-mono text-slate-500 dark:text-slate-400">{page.page_username}</p>
+              <p className="mt-1 font-mono text-sm text-slate-500 dark:text-slate-400 break-all">{page.page_username}</p>
             )}
           </div>
 
@@ -105,8 +105,10 @@ export default function PageDetails() {
           <div className="space-y-8">
 
             {/* Quick stats */}
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
               <StatBox label="Products" value={productsCount} />
+              <StatBox label="Orders completed" value={(page.orders?.completed ?? 0).toLocaleString()} />
+              <StatBox label="Satisfied customers" value={(page.orders?.customers_completed ?? 0).toLocaleString()} />
               <StatBox
                 label="Days Left"
                 value={serverDaysLeft !== null ? `${serverDaysLeft}d` : "—"}

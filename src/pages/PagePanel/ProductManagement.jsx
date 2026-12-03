@@ -15,7 +15,7 @@ export default function ProductManagement() {
 
   return (
     <Layout>
-      <div className="max-w-5xl mx-auto sm:px-4 sm:py-8 space-y-6 sm:space-y-8">
+      <div className="page-wrap-narrow">
 
         <SlotBar d={d} />
 

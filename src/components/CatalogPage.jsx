@@ -4,6 +4,8 @@ import Layout from "./Layout";
 import KebabMenu from "./KebabMenu";
 import Pagination from "./Pagination";
 import { useAuthGuard } from "../hooks/useAuthGuard";
+import { dangerBtn, ghostBtn, primaryBtn } from "../pages/ManagerPanel/ui";
+import Toggle from "./Toggle";
 
 /* ── Formatters ── */
 function fmtDate(iso) {
@@ -62,13 +64,7 @@ function FormField({ field, value, onChange, isCreate }) {
       <div>
         <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{field.label}</label>
         <div className="flex items-center gap-3 pt-1">
-          <button
-            type="button"
-            onClick={() => onChange(!value)}
-            className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${value ? "bg-brand-500" : "bg-gray-200 dark:bg-gray-700"}`}
-          >
-            <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 ${value ? "translate-x-5" : "translate-x-0"}`} />
-          </button>
+          <Toggle checked={!!value} onChange={onChange} label={field.label} />
           <span className="text-sm text-gray-500 dark:text-gray-400">
             {value ? "Yes" : "No"}
           </span>
@@ -148,7 +144,7 @@ function RowFormModal({ title, initial, fields, onClose, onSubmit, isCreate, for
         if (!isCreate && f.createOnly) continue;
         const raw = form[f.name];
         if (f.type === "currency") payload[f.name === "price" ? "price_cents" : (f.apiKey || f.name)] = parsePriceToCents(raw);
-        else if (f.type === "number") payload[f.apiKey || f.name] = raw === "" ? undefined : parseInt(raw, 10);
+        else if (f.type === "number") payload[f.apiKey || f.name] = raw === "" ? (f.nullable ? null : undefined) : parseInt(raw, 10);
         else if (f.type === "toggle") payload[f.name] = !!raw;
         else if (f.type === "textarea") payload[f.name] = raw?.trim() || null;
         else payload[f.name] = typeof raw === "string" ? raw.trim() : raw;
@@ -163,10 +159,10 @@ function RowFormModal({ title, initial, fields, onClose, onSubmit, isCreate, for
 
   return (
     <div className="fixed inset-0 z-[100010] flex items-center justify-center">
-      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl max-h-[90vh] flex flex-col">
+      <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-lg mx-4 rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
-          <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">{title}</h2>
+          <h2 className="text-base font-extrabold text-slate-900 dark:text-white">{title}</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -184,10 +180,10 @@ function RowFormModal({ title, initial, fields, onClose, onSubmit, isCreate, for
           ))}
           {formFooter && formFooter(form, (patch) => setForm((prev) => ({ ...prev, ...patch })))}
           <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 h-11 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
+            <button type="button" onClick={onClose} className={`${ghostBtn} flex-1`}>
               Cancel
             </button>
-            <button type="submit" disabled={loading} className="flex-1 h-11 rounded-lg bg-brand-500 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-60 transition-colors">
+            <button type="submit" disabled={loading} className={`${primaryBtn} flex-1`}>
               {loading ? "Saving…" : isCreate ? "Create" : "Save Changes"}
             </button>
           </div>
@@ -208,8 +204,8 @@ function DeleteModal({ label, onClose, onConfirm }) {
   }
   return (
     <div className="fixed inset-0 z-[100010] flex items-center justify-center">
-      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-sm mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl p-6">
+      <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-sm mx-4 rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 p-6">
         <div className="flex justify-center mb-4">
           <div className="flex items-center justify-center w-12 h-12 rounded-full bg-red-50 dark:bg-red-500/10">
             <svg className="w-6 h-6 text-red-500" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
@@ -217,7 +213,7 @@ function DeleteModal({ label, onClose, onConfirm }) {
             </svg>
           </div>
         </div>
-        <h3 className="text-center text-base font-semibold text-gray-800 dark:text-white/90 mb-1">Delete Row</h3>
+        <h3 className="text-center text-base font-extrabold text-slate-900 dark:text-white mb-1">Delete Row</h3>
         <p className="text-center text-sm text-gray-500 dark:text-gray-400 mb-5">
           Delete <span className="font-medium text-gray-700 dark:text-gray-300">{label}</span>?
         </p>
@@ -225,10 +221,10 @@ function DeleteModal({ label, onClose, onConfirm }) {
           <p className="mb-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
         )}
         <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 h-11 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5 transition-colors">
+          <button onClick={onClose} className={`${ghostBtn} flex-1`}>
             Cancel
           </button>
-          <button onClick={handleDelete} disabled={loading} className="flex-1 h-11 rounded-lg bg-red-500 text-sm font-medium text-white hover:bg-red-600 disabled:opacity-60 transition-colors">
+          <button onClick={handleDelete} disabled={loading} className={`${dangerBtn} flex-1`}>
             {loading ? "Deleting…" : "Delete"}
           </button>
         </div>
@@ -316,16 +312,16 @@ export default function CatalogPage({
 
   return (
     <Layout>
-      <div className="mx-auto max-w-screen-2xl space-y-6">
+      <div className="page-wrap">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">{title}</h1>
-            {subtitle && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{subtitle}</p>}
+            <h1 className="page-title">{title}</h1>
+            {subtitle && <p className="page-sub">{subtitle}</p>}
           </div>
           <button
             onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-brand-600 transition-colors"
+            className={primaryBtn}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -504,10 +500,10 @@ export default function CatalogPage({
 function DetailsModal({ title, onClose, children }) {
   return (
     <div className="fixed inset-0 z-[100010] flex items-center justify-center">
-      <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg mx-4 rounded-2xl bg-white dark:bg-gray-900 shadow-xl max-h-[90vh] flex flex-col">
+      <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-lg mx-4 rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
-          <h2 className="text-base font-semibold text-gray-800 dark:text-white/90">{title}</h2>
+          <h2 className="text-base font-extrabold text-slate-900 dark:text-white">{title}</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />

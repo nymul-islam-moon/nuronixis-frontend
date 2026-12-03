@@ -226,10 +226,10 @@ export default function AdminLegalPages() {
   const doc = DOCS.find((d) => d.key === active);
   return (
     <Layout>
-      <div className="mx-auto max-w-5xl space-y-6 pb-12">
+      <div className="page-wrap">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Branding &amp; Legal</h1>
-          <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <h1 className="page-title">Branding &amp; Legal</h1>
+          <p className="page-sub">
             {active === COMPANY.key
               ? "The company behind the product. It appears on the website and in the built-in Privacy Policy and Terms."
               : doc

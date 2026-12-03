@@ -35,10 +35,10 @@ export default function ManagerProfile() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-2xl space-y-6 pb-12">
+      <div className="page-wrap-narrow">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">My Profile</h1>
-          <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">{me.data?.email}</p>
+          <h1 className="page-title">My Profile</h1>
+          <p className="page-sub">{me.data?.email}</p>
         </div>
         <SuccessAlert message={notice} />
         <ErrorAlert message={error || (me.error && me.error.message)} />

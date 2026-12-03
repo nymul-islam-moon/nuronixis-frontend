@@ -8,6 +8,7 @@ import DataTable from "../../components/DataTable";
 import { useServerTable } from "../../hooks/useServerTable";
 import { fetchList, managerRegisterPage } from "../../api";
 import { card, inputCls, primaryBtn, ghostBtn, Field, Modal, Badge } from "./ui";
+import KebabMenu from "../../components/KebabMenu";
 
 // Manager → Pages: only the Pages this manager registered.
 export default function ManagerPages() {
@@ -51,16 +52,16 @@ export default function ManagerPages() {
     { key: "facebook", header: "Facebook", render: (p) => <Badge value={p.is_meta_connected ? "active" : "pending"} label={p.is_meta_connected ? "Connected" : "Pending"} /> },
     { key: "subscription", header: "Subscription", render: (p) => <Badge value={p.subscription_state} /> },
     { key: "days", header: "Days left", render: (p) => <span className="text-sm text-slate-700 dark:text-slate-300">{p.days_left}</span> },
-    { key: "view", header: "", className: "text-right", render: (p) => <button type="button" onClick={() => navigate(`/console/pages/${p.id}`)} className={ghostBtn} data-testid="view-page">View</button> },
+    { key: "view", header: "", className: "text-right", render: (p) => <KebabMenu items={[{ label: "View", onClick: () => navigate(`/console/pages/${p.id}`) }]} /> },
   ];
 
   return (
     <Layout>
-      <div className="mx-auto max-w-6xl space-y-6 pb-12">
+      <div className="page-wrap">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Pages</h1>
-            <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">The Pages you registered, with their connection and subscription status.</p>
+            <h1 className="page-title">Pages</h1>
+            <p className="page-sub">The Pages you registered, with their connection and subscription status.</p>
           </div>
           <button type="button" onClick={() => { setOpen(true); setError(null); }} className={primaryBtn} data-testid="register-page"><span>+</span> Create</button>
         </div>

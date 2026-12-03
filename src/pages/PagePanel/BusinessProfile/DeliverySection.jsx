@@ -1,3 +1,4 @@
+import Toggle from "../../../components/Toggle";
 export default function DeliverySection({ form }) {
   const { formData, setFormData, areaOverride, setAreaOverride, handleInputChange, handleAddAreaOverride, handleRemoveAreaOverride } = form;
   return (
@@ -171,19 +172,8 @@ export default function DeliverySection({ form }) {
                 Accept orders when stock is 0. Excess goes on preorder.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setFormData({ ...formData, backorder_enabled: !formData.backorder_enabled })}
-              className="relative shrink-0"
-              title={formData.backorder_enabled ? "Disable backorder" : "Enable backorder"}
-            >
-              <div className={`block h-7 w-14 rounded-full transition-colors duration-200 ${
-                formData.backorder_enabled ? "bg-brand-500" : "bg-slate-200 dark:bg-slate-700"
-              }`} />
-              <div className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${
-                formData.backorder_enabled ? "translate-x-7" : "translate-x-0"
-              }`} />
-            </button>
+            <Toggle checked={!!formData.backorder_enabled} onChange={(v) => setFormData({ ...formData, backorder_enabled: v })} label="Backorder"
+              title={formData.backorder_enabled ? "Disable backorder" : "Enable backorder"} />
           </div>
 
           {formData.backorder_enabled && (

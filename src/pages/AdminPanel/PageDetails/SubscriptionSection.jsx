@@ -1,4 +1,5 @@
 import { APP_NAME, SubStatePill, fmtBdt, fmtDate, fmtN } from "../PageDetailsParts";
+import Toggle from "../../../components/Toggle";
 
 export default function SubscriptionSection({ d }) {
   const { llmToggling, costSummary, page, adminOff, subscriptionState, serverPaidUntil, serverDaysLeft, productSlotsUsed, productSlotsPurchased, messagesRemaining, bundle, messagesUsed, costPerMessage, messagesCostBdt, canEnableLLM, handleToggleLlm } = d;
@@ -94,20 +95,8 @@ export default function SubscriptionSection({ d }) {
                 <p className="mt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400" data-testid="bot-off-message">{page.bot_message}</p>
               )}
             </div>
-            <button
-              onClick={handleToggleLlm}
-              disabled={llmToggling}
-              className="relative shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
-              data-testid="admin-bot-switch"
-              title={adminOff ? `Remove the admin's off switch for ${APP_NAME}` : `Turn off ${APP_NAME} for this page`}
-            >
-              <div className={`block h-7 w-14 rounded-full transition-colors duration-200 ${
-                !adminOff ? "bg-brand-500" : "bg-slate-200 dark:bg-slate-700"
-              }`} />
-              <div className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${
-                !adminOff ? "translate-x-7" : "translate-x-0"
-              }`} />
-            </button>
+            <Toggle checked={!adminOff} onChange={handleToggleLlm} disabled={llmToggling} testId="admin-bot-switch" label={`${APP_NAME} on for this page`}
+              title={adminOff ? `Remove the admin's off switch for ${APP_NAME}` : `Turn off ${APP_NAME} for this page`} />
           </div>
 
           {!canEnableLLM && (

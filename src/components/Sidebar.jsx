@@ -17,7 +17,7 @@ import { APP_NAME, BAG_ICON, BELL_ICON, CARD_ICON, CART_ICON, CHAT_ICON, DotsIco
 export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
   const { pathname } = useLocation();
   const [openSection, setOpenSection] = useState(
-    ["/console/legal"].includes(pathname) ? "Settings" : null
+    ["/console/legal", "/console/home-page"].includes(pathname) ? "Settings" : null
   );
 
   /* true = 90px icon-only on desktop, visible on mobile */
@@ -586,16 +586,18 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
                           </NavLink>
                         </li>
                       )}
-                      <li>
-                        <button
-                          onClick={() => {
-                            window.location.href = logoutSession();
-                          }}
-                          className="menu-dropdown-item menu-dropdown-item-inactive w-full text-left"
-                        >
-                          Sign Out
-                        </button>
-                      </li>
+                      {isAdmin && (
+                        <li>
+                          <NavLink
+                            to="/console/home-page"
+                            className={({ isActive }) =>
+                              `menu-dropdown-item ${isActive ? "menu-dropdown-item-active" : "menu-dropdown-item-inactive"} w-full text-left`
+                            }
+                          >
+                            Home page
+                          </NavLink>
+                        </li>
+                      )}
                     </ul>
                   )}
                 </li>
@@ -604,6 +606,21 @@ export default function Sidebar({ sidebarToggle, setSidebarToggle }) {
             )}
 
           </nav>
+        </div>
+
+        {/* ── Sign out: always visible at the bottom, whatever the menu above ── */}
+        <div className="shrink-0 border-t border-gray-200 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-gray-800">
+          <button
+            type="button"
+            onClick={() => { window.location.href = logoutSession(); }}
+            className={`menu-item group menu-item-inactive w-full ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
+            data-testid="sidebar-sign-out"
+          >
+            <svg className="h-6 w-6 shrink-0 stroke-current" viewBox="0 0 24 24" fill="none" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l-3 3m0 0 3 3m-3-3h12.75" />
+            </svg>
+            <span className={`menu-item-text ${collapsed ? "lg:hidden" : ""}`}>Sign out</span>
+          </button>
         </div>
       </aside>
     </>

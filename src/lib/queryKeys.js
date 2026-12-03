@@ -26,6 +26,7 @@ export const QK = {
   // ── Admin ────────────────────────────────────────────────────────
   ADMIN_ME:          ["admin-me"],
   ADMIN_PAGES:       ["admin-pages"],
+  ADMIN_OVERVIEW:    ["admin-overview"],
   ADMIN_PAGE:        (pageId) => ["admin-page", pageId],
   ADMIN_UPLOADS:     ["admin-uploads"],
   ADMIN_SUBSCRIPTIONS: ["admin-subscriptions"],
