@@ -1,404 +1,76 @@
 # Nuronixis Frontend
 
-React 18 + Vite + Tailwind CSS frontend for the Nuronixis product management system. Provides interfaces for page owners to upload products and admins to review/approve them.
+React single-page app for Nuronixis. It serves the public website (home page, legal pages, Meta review guide) and three
+signed-in panels that all talk to the backend API:
+
+- **Console** (`/console`) for the super admin and for managers (same addresses; the role decides the screens).
+- **Shop** (`/shop`) for Page owners: products, orders, messages, plan, business info.
+
+- Backend: [`nymul-islam-moon/nuronixis-backend`](https://github.com/nymul-islam-moon/nuronixis-backend)
+- Project docs: [`docs/`](docs/), start with [`docs/architecture.md`](docs/architecture.md)
+- AI agents: read [`AGENTS.md`](AGENTS.md)
+
+## Stack
+
+React 18.3 · React Router 6 · TanStack Query 5 · Vite 5 · Tailwind CSS 3.4 (`darkMode: "class"`) · TipTap (rich-text
+editor for legal pages) · DOMPurify. JavaScript (JSX), no TypeScript.
 
 ## Prerequisites
 
-- Docker & Docker Compose
-- Node.js 18+ (for local development, optional with Docker)
-- Backend API running on `http://localhost:8000`
+- Node.js (CI and the Docker image use Node 24.22.3) and npm.
+- The backend API running (default `http://localhost:8000`).
 
-## Quick Start with Docker
+## Configuration
 
-### 1. Start the Frontend
+Vite reads these at **build time** (`.env.example`):
 
-```bash
-cd /Projects/Python/nuronixis/nuronixis-frontend
-docker compose up -d
-```
+| Variable | Purpose |
+|---|---|
+| `VITE_API_URL` | Backend base URL (default `http://localhost:8000`) |
+| `VITE_APP_NAME` | App name shown in the UI (default `Nuronixis`) |
+| `VITE_TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key for the login pages; empty = no human check |
 
-Frontend runs on `http://localhost:3001`
-
-### 2. Verify Frontend is Running
+## Run locally
 
 ```bash
-curl http://localhost:3001
-```
-
-You should see the HTML response with the React app.
-
-### 3. View Docker Logs
-
-**View only frontend logs:**
-```bash
-docker compose logs -f frontend
-```
-
-**View last 100 lines:**
-```bash
-docker compose logs --tail 100 nuronixis-frontend
-```
-
-**Search for errors in logs:**
-```bash
-docker compose logs nuronixis-frontend | grep ERROR
-```
-
-**Follow logs in real-time with timestamps:**
-```bash
-docker compose logs -f --timestamps nuronixis-frontend
-```
-
-### 4. Stop the Frontend
-
-```bash
-docker compose down
-```
-
-## File Structure
-
-```
-nuronixis-frontend/
-├── index.html                      # Entry HTML (Vite root)
-├── package.json                    # Node dependencies
-├── vite.config.js
-├── tailwind.config.js
-├── nginx.conf                      # Production static-file serving
-├── public/                         # Static assets
-└── src/
-    ├── main.jsx                    # React entry point
-    ├── App.jsx                     # Main router & layout
-    ├── api.js                      # API client (all backend calls)
-    ├── index.css                   # Tailwind entry point
-    ├── logger.js
-    │
-    ├── pages/                      # Route-level components (React Router)
-    │   ├── Home.jsx, Dashboard.jsx, ProductsList.jsx, Placeholder.jsx
-    │   ├── PrivacyPolicy.jsx, TermsCondition.jsx
-    │   ├── AdminPanel/             # Admin routes: Login, Pages, PageAccounts,
-    │   │                          #   AdminProductUploadReview, AdminProductsList,
-    │   │                          #   AdminCustomers, AdminSubscriptions, BundlePacks,
-    │   │                          #   ConversationLogs, AdminLlmStats, AdminTtfv,
-    │   │                          #   AdaptivePipeline, AdminWebhookMonitor, ...
-    │   └── PagePanel/               # Page-owner routes: PageLogin, ProductManagement,
-    │                                #   PageProducts, PageOrders, PageSubscription,
-    │                                #   BusinessProfileForm
-    │
-    ├── components/                 # Shared, reusable components (Layout, Sidebar,
-    │                               #   Header, Table, Modal, Pagination, Badge, ...)
-    ├── hooks/                      # Custom React hooks (useAuthGuard,
-    │                               #   usePageOwnerAuth, usePageProducts, useSubscription, ...)
-    ├── context/                    # React context providers (DarkModeContext,
-    │                               #   ApprovalJobContext)
-    ├── lib/                        # queryClient, queryKeys, apiHelpers
-    ├── constants/                  # statusMaps.js
-    └── utils/                      # clearCache.js, tokenCalculator.js
-```
-
-## Running Locally (without Docker)
-
-### Setup
-
-```bash
-# Install dependencies
 npm install
-
-# Start dev server
-npm run dev
+npm run dev          # http://localhost:3001 (vite.config.js)
 ```
 
-Frontend runs on `http://localhost:5173` (Vite default)
-
-### Build for Production
+## Checks
 
 ```bash
-# Build optimized bundle
-npm run build
-
-# Output goes to dist/
+npm test             # node --test: src/lib/*.test.js
+npm run lint         # needs the ESLint packages CI installs, see docs/testing.md
+npx vite build       # or: npm run build → dist/
 ```
 
-## Authentication
-
-Two user types with separate login flows:
-
-### Admin Login
-- URL: `http://localhost:3001/auth/admin-secure-panel`
-- Credentials from `.env` (backend):
-  - Email: `nymulislam.dev@gmail.com`
-  - Password: `Moon@12345`
-- Token stored as `admin_token` in localStorage
-- Access: `/admin/*` routes
-
-### Page Owner Login
-- URL: `http://localhost:3001/login`
-- Credentials: Page name + password (created by admin)
-- Token stored as `page_token` in localStorage
-- Access: `/page/*` routes
-
-**Only one token can be active** — logging in as one type clears the other.
-
-## Key Pages
-
-### Page Owner
-
-**Dashboard** (`/page/dashboard`)
-- Welcome message
-- Quick links to product upload and live products
-
-**Product Upload** (`/page/upload`)
-- Single product form (with validation)
-- Bulk CSV upload
-- Shows draft products with validation errors
-- Submit valid products for admin review
-- Bulk submit button for multiple products
-- Real-time progress tracking via SSE
-
-**Live Products** (`/page/products`)
-- View all approved & enriched products
-- Shows: product name, category, price, stock, "Live" badge
-- Upload new products button
-
-### Admin
-
-**Dashboard** (`/admin/dashboard`)
-- System overview (admin view, no subscription items hidden)
-- Quick access to pending product reviews
-
-**Product Upload Review** (`/admin/product-uploads`)
-- List all pending submissions with estimated tokens & costs
-- Compact filter bar (status, search by product name)
-- Approve/reject individual products
-- Bulk approve button for multiple products
-- Real-time progress tracking via SSE
-- Detail modal showing full product info
-
-**Products** (`/admin/products`)
-- Search live products across all pages
-- View product details (enriched metadata, embeddings, costs)
-
-**Pages** (`/admin/pages`)
-- Manage all pages (sellers)
-- Create, edit, delete pages
-- View page stats
-
-## API Client (api.js)
-
-All backend API calls are centralized in `src/api.js`:
-
-```javascript
-// Page owner endpoints
-await fetchPageProducts(offset, limit)
-await fetchPageUploads(offset, limit)
-await createProductDraft(productData)
-await editProductDraft(uploadId, productData)
-await deleteProductUpload(uploadId)
-await submitProductForReview(uploadId)
-await bulkSubmitProductsForReview(uploadIds)
-
-// Admin endpoints
-await fetchPendingSubmissions(offset, limit)
-await getUploadDetails(uploadId)
-await approveUpload(uploadId, adminNotes)
-await rejectUpload(uploadId, rejectionReason)
-await bulkApproveUploads(uploadIds)
-
-// Search
-await searchProducts(query, page)
-await searchPageProducts(pageId, query, page)
-
-// Real-time job tracking (SSE)
-streamPageJobProgress(jobId, onUpdate, onComplete, onError)
-streamAdminJobProgress(jobId, onUpdate, onComplete, onError)
-```
-
-## Real-time Features (Server-Sent Events)
-
-When you submit products or approve in bulk, you get live progress updates:
-
-1. API returns `job_id`
-2. Frontend opens EventSource connection to SSE endpoint
-3. Backend streams progress events in real-time:
-   ```json
-   {
-     "job_id": "...",
-     "status": "processing",
-     "progress_percent": 45,
-     "processed_items": 9,
-     "failed_items": 1,
-     "items_progress": [
-       { "id": "...", "status": "completed", "message": "Enriched & live" }
-     ]
-   }
-   ```
-4. Frontend updates UI in real-time without polling
-
-## Styling with Tailwind CSS
-
-Uses **Tailwind CSS v3** (not v4). All utility classes follow v3 convention:
-
-```javascript
-// Good ✓
-className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-
-// Bad ✗
-className="p-1 size-4 @utility"  // v4 features not available
-```
-
-**Design Reference Template:**
-- Path: `/Projects/Html/tailadmin-free-tailwind-dashboard-template-main/`
-- Use this for UI patterns and component inspiration
-- Extract exact Tailwind classes from template HTML files
-
-## Development Workflow
-
-### Git Flow
-- Work on `feature/*` branches off `develop`
-- Test locally: `npm run dev`
-- Commit with meaningful messages
-- Create PR to `develop` (merge with `--no-ff`)
-
-### Adding New Pages
-1. Create component in `src/pages/`
-2. Add route in `src/App.jsx`
-3. Use `<Layout>` wrapper for consistent sidebar/header
-4. Use `usePageOwnerAuth()` or admin check for protected routes
-
-### Adding API Calls
-1. Add function to `src/api.js`
-2. Use `fetch()` with proper headers:
-   ```javascript
-   const token = localStorage.getItem("admin_token") || localStorage.getItem("page_token");
-   headers: { "Authorization": `Bearer ${token}` }
-   ```
-3. Use in components via `useQuery` or `useMutation` from TanStack Query
-
-### Common Imports
-
-```javascript
-// Routing
-import { useNavigate, useParams } from "react-router-dom";
-
-// Data fetching
-import { useQuery, useMutation } from "@tanstack/react-query";
-
-// API
-import { fetchSomething, createSomething } from "../api";
-
-// Layout
-import Layout from "../components/Layout";
-```
-
-## Environment
-
-Frontend talks to backend API at `http://localhost:8000` by default.
-
-If backend is on different host, update API calls in `src/api.js`:
-```javascript
-const API_URL = process.env.REACT_APP_API_URL || "http://localhost:8000/api";
-```
-
-## Browser Compatibility
-
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
-- Modern mobile browsers
-
-## Troubleshooting
-
-### Frontend not loading?
+## Run with Docker
 
 ```bash
-# Check if container is running
-docker ps
-
-# Check logs
-docker compose logs -f frontend
-
-# Restart
-docker compose restart nuronixis-frontend
+docker compose up -d --build     # nginx serving dist/ on port 3001; joins the external network nuronixis-network
 ```
 
-### API calls failing (CORS errors)?
+The backend's compose file creates `nuronixis-network`; start the backend first. In production the backend's nginx
+proxies `nuronixis.com` to this container. See [`docs/deployment.md`](docs/deployment.md).
 
-```bash
-# Verify backend is running
-curl http://localhost:8000/docs
+## Layout
 
-# Check frontend logs for error messages
-docker compose logs nuronixis-frontend | grep ERROR
+```
+src/
+  main.jsx, App.jsx   entry and routes (every screen is lazy-loaded)
+  routes.js           address constants and redirects from old addresses
+  api/                every API call (core.js helpers + admin/manager/page/public/notifications/list)
+  hooks/              data and screen logic (useServerTable, useAiApi, useInbox, ...)
+  components/         shared UI (DataTable, Pagination, Modal, Badge, Toggle, Sidebar, ...)
+  pages/              screens: AdminPanel/, ManagerPanel/, PagePanel/, public pages
+  context/            dark mode, product approval jobs
+  lib/                pure helpers (serverTable, queryKeys, queryClient, uiClasses) and tests
+  i18n/               public site language (Bangla / English)
+  constants/, utils/  status maps, legal defaults, small helpers
 ```
 
-### Blank page?
+## Contributing
 
-```bash
-# Clear browser cache
-# Ctrl+Shift+Delete (Windows/Linux) or Cmd+Shift+Delete (Mac)
-
-# Check console for JS errors
-# Open DevTools: F12 → Console tab
-
-# Check build output
-npm run build
-```
-
-### Authentication token stuck?
-
-```javascript
-// In browser console:
-localStorage.clear()
-location.reload()
-```
-
-### Module not found?
-
-```bash
-# Rebuild Docker image
-docker compose build --no-cache nuronixis-frontend
-
-# Or reinstall locally
-rm -rf node_modules package-lock.json
-npm install
-```
-
-## Performance Tips
-
-- Use `useQuery` for read operations (automatic caching & refetching)
-- Use `useMutation` for write operations (POST, PATCH, DELETE)
-- Lazy load components with `React.lazy()` for large pages
-- Monitor network tab (DevTools) for slow API calls
-
-## Debugging
-
-**In Browser DevTools:**
-1. **Console** (F12) — JS errors and warnings
-2. **Network** tab — API call status and response
-3. **Application** → LocalStorage — Check auth tokens
-4. **React DevTools** — Component hierarchy and state
-
-**Backend Logs:**
-```bash
-docker compose logs backend | grep ERROR
-```
-
-## Questions?
-
-- Check `src/api.js` for all available API functions
-- Browse `src/pages/` to see similar components
-- Check React Router docs for routing patterns
-- See backend README for API endpoints documentation
-
----
-
-## Docker vs Local Development
-
-| Task | Docker | Local |
-|------|--------|-------|
-| Quick testing | ✓ Easy: `docker compose up` | ✓ Fast: `npm run dev` |
-| CI/CD | ✓ Consistent | ✗ Environment variance |
-| Production | ✓ Recommended | ✗ Not recommended |
-| Debugging | ✗ Logs only | ✓ Full IDE support |
-| Team sync | ✓ Same environment | ✗ Setup burden |
-
-**Recommendation:** Use Docker for testing/demos, local dev for coding.
+git-flow: `feature/*` off `develop`, PR into `develop`, release with a `develop → production` PR. Single-line commit
+messages. See [`AGENTS.md`](AGENTS.md).
