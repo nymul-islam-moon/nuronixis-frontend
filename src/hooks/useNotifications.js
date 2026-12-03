@@ -11,7 +11,7 @@ export const SOURCES = { admin: adminNotifications, manager: managerNotification
 const DATA_KEYS = {
   admin: [["admin-manager-requests"]],
   manager: [["manager-requests"], ["manager-pages"], ["manager-page"]],
-  page: [["page-orders"], ["page-products"], ["page-uploads"], ["page-subscription"], ["page-subscription-alerts"],
+  page: [["page-orders"], ["list", "page-products"], ["list", "page-orders"], ["list", "page-uploads"], ["page-uploads"], ["page-subscription"], ["page-subscription-alerts"],
     ["page-account"], ["page-handoffs"], ["page-delete-request"]],
 };
 const POLL_MS = 30_000;          // fallback while the live stream is down
