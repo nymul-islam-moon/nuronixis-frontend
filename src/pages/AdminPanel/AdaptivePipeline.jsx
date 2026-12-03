@@ -1,3 +1,4 @@
+import FilterSelect from "../../components/FilterSelect";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
@@ -108,14 +109,10 @@ function ProductsTable({ table }) {
       <DataTable table={table} columns={columns} title="Products" searchPlaceholder="Search name or category…"
         toolbar={(
           <>
-            <select aria-label="Tier" value={table.filters.tier} onChange={(e) => table.setFilter("tier", e.target.value)}
-              className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300">
-              <option value="">All tiers</option><option value="thin">thin</option><option value="normal">normal</option><option value="heavy">heavy</option>
-            </select>
-            <select aria-label="Status" value={table.filters.status} onChange={(e) => table.setFilter("status", e.target.value)}
-              className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300">
-              <option value="">All statuses</option><option value="ok">ok</option><option value="partial">partial</option><option value="failed">failed</option><option value="unprocessed">unprocessed</option>
-            </select>
+            <FilterSelect label="Tier" value={table.filters.tier} onChange={(v) => table.setFilter("tier", v)}
+              options={[["", "All tiers"], ["thin", "thin"], ["normal", "normal"], ["heavy", "heavy"]]} />
+            <FilterSelect label="Status" value={table.filters.status} onChange={(v) => table.setFilter("status", v)}
+              options={[["", "All statuses"], ["ok", "ok"], ["partial", "partial"], ["failed", "failed"], ["unprocessed", "unprocessed"]]} />
           </>
         )}
         empty={{ title: "No products match this filter." }} />

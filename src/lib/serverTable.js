@@ -11,8 +11,8 @@
  * out of the URL, which keeps links short.
  */
 
-export const PAGE_SIZES = [20, 50, 100];   // the backend allows at most 100
-export const DEFAULT_PAGE_SIZE = 20;
+export const PAGE_SIZES = [10, 20, 50, 100];   // the backend allows at most 100
+export const DEFAULT_PAGE_SIZE = 10;
 export const SEARCH_DELAY_MS = 300;
 
 const ORDERS = ["asc", "desc"];

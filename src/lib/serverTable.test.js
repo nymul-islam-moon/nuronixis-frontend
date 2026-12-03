@@ -11,7 +11,7 @@ const write = (state, defaults, base = "", prefix) =>
   writeTableState(new URLSearchParams(base), state, defaults, prefix).toString();
 
 test("an empty URL gives the defaults", () => {
-  assert.deepEqual(read(""), { page: 1, pageSize: 20, q: "", sort: "", order: "", filters: {} });
+  assert.deepEqual(read(""), { page: 1, pageSize: 10, q: "", sort: "", order: "", filters: {} });
 });
 
 test("the defaults of the screen are used when the URL says nothing", () => {
@@ -29,7 +29,7 @@ test("values from the URL are read", () => {
 test("invalid values fall back instead of breaking the table", () => {
   const s = read("page=-4&size=7&order=sideways&q=" + "a".repeat(500));
   assert.equal(s.page, 1);
-  assert.equal(s.pageSize, 20);
+  assert.equal(s.pageSize, 10);
   assert.equal(s.order, "");
   assert.equal(s.q.length, 100);
   assert.equal(read("page=abc").page, 1);
