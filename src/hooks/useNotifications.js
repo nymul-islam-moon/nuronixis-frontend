@@ -9,8 +9,8 @@ export const SOURCES = { admin: adminNotifications, manager: managerNotification
 // What a panel shows that a notification is about. When the bell changes (a stream message, or the 30 s refresh
 // that backs it up) these are re-read too, so a request never keeps showing "pending" after it was decided.
 const DATA_KEYS = {
-  admin: [["admin-manager-requests"]],
-  manager: [["manager-requests"], ["manager-pages"], ["manager-page"]],
+  admin: [["list", "admin-manager-requests"], ["list", "admin-deletion-requests"]],
+  manager: [["list", "manager-requests"], ["list", "manager-pages"], ["manager-page"]],
   page: [["page-orders"], ["list", "page-products"], ["list", "page-orders"], ["list", "page-uploads"], ["page-uploads"], ["page-subscription"], ["page-subscription-alerts"],
     ["page-account"], ["page-handoffs"], ["page-delete-request"]],
 };

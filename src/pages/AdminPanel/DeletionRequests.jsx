@@ -1,9 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import Layout from "../../components/Layout";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
-import { useAuthGuard } from "../../hooks/useAuthGuard";
-import { fetchDeletionRequests, approveDeletionRequest, rejectDeletionRequest } from "../../api";
+import DataTable from "../../components/DataTable";
+import { useServerTable } from "../../hooks/useServerTable";
+import { fetchList, approveDeletionRequest, rejectDeletionRequest } from "../../api";
 import { card } from "../../lib/uiClasses";
 
 const dateText = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
@@ -16,22 +16,23 @@ const BADGE = {
 // Admin → Deletion requests: Page owners who asked to delete their own account. Approving unlocks the
 // owner's delete button for 7 days; rejecting can carry a short note the owner sees.
 export default function DeletionRequests() {
-  useAuthGuard();
-  const qc = useQueryClient();
-  const list = useQuery({ queryKey: ["admin-deletion-requests"], queryFn: fetchDeletionRequests, refetchInterval: 60_000 });
+  const table = useServerTable({
+    name: "admin-deletion-requests",
+    fetcher: (params, opts) => fetchList("/api/admin/deletion-requests", params, opts),
+    defaults: { sort: "requested_at", order: "desc", filters: { status: "" } },
+  });
   const [rejecting, setRejecting] = useState(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
-  const items = list.data?.items || [];
 
   async function decide(fn, done) {
     setBusy(true); setError(null); setNotice(null);
     try {
       await fn();
       setNotice(done); setRejecting(null); setNote("");
-      qc.invalidateQueries({ queryKey: ["admin-deletion-requests"] });
+      table.refresh();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -50,20 +51,21 @@ export default function DeletionRequests() {
           </p>
         </div>
         <SuccessAlert message={notice} />
-        <ErrorAlert message={error || (list.error && list.error.message)} />
+        <ErrorAlert message={error} />
 
-        <section className={`${card} p-4 sm:p-5`}>
-          <h2 className="text-sm font-black text-slate-900 dark:text-white">
-            Requests <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400" data-testid="pending-count">{list.data?.pending ?? 0} pending</span>
-          </h2>
-          {list.isLoading ? (
-            <div className="mt-3 space-y-2">{[0, 1].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />)}</div>
-          ) : items.length === 0 ? (
-            <p className="mt-4 py-6 text-center text-xs font-bold text-slate-400" data-testid="no-requests">No deletion requests.</p>
-          ) : (
-            <ul className="mt-3 space-y-3">
-              {items.map((r) => (
-                <li key={r.id} className="rounded-xl border border-slate-200/80 p-3.5 dark:border-slate-800" data-testid="request-row">
+        <DataTable
+          table={table} title="Requests" searchPlaceholder="Search page…" rowKey={(r) => r.id}
+          toolbar={(
+            <>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400" data-testid="pending-count">{table.meta.pending ?? 0} pending</span>
+              <select aria-label="Status" value={table.filters.status} onChange={(e) => table.setFilter("status", e.target.value)}
+                className="h-10 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 px-3 text-xs font-medium text-slate-900 dark:text-white">
+                <option value="">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
+              </select>
+            </>
+          )}
+          columns={[{ key: "request", header: "Request", render: (r) => (
+            <div className="rounded-xl border border-slate-200/80 p-3.5 dark:border-slate-800" data-testid="request-row">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">{r.page_name}</p>
@@ -102,11 +104,10 @@ export default function DeletionRequests() {
                       )}
                     </div>
                   )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                </div>
+          ) }]}
+          empty={{ title: "No deletion requests." }}
+        />
       </div>
     </Layout>
   );

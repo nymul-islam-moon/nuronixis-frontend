@@ -1,25 +1,27 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Layout from "../../components/Layout";
 import { ErrorAlert, SuccessAlert } from "../../components/Alert";
-import { useAuthGuard } from "../../hooks/useAuthGuard";
-import { fetchManagerRequests, approveManagerRequest, rejectManagerRequest } from "../../api";
+import DataTable from "../../components/DataTable";
+import { useServerTable } from "../../hooks/useServerTable";
+import { fetchList, approveManagerRequest, rejectManagerRequest } from "../../api";
 import { card, Badge, KIND_LABEL, dateTime, requestSummary } from "../ManagerPanel/ui";
 
 // Admin → Manager requests: what managers ask for. Check the payment outside the app, then approve.
 export default function ManagerRequests() {
-  const qc = useQueryClient();
   const highlight = useSearchParams()[0].get("highlight");     // opened from a notification
-  const [filter, setFilter] = useState("pending");
-  const list = useQuery({ queryKey: ["admin-manager-requests", filter], queryFn: () => fetchManagerRequests(filter), refetchInterval: 60_000, refetchOnMount: "always" });
-  useAuthGuard(list.error);
+  const table = useServerTable({
+    name: "admin-manager-requests",
+    fetcher: (params, opts) => fetchList("/api/admin/manager-requests", params, opts),
+    defaults: { sort: "created_at", order: "desc", filters: { status: "pending" } },
+  });
+  const filter = table.filters.status;
   const [rejecting, setRejecting] = useState(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
-  const items = list.data?.items || [];
+  const items = table.rows;
   useEffect(() => {
     if (highlight) document.querySelector(`[data-request-id="${highlight}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [highlight, items.length]);
@@ -28,7 +30,7 @@ export default function ManagerRequests() {
     setBusy(true); setError(null); setNotice(null);
     try {
       await fn(); setNotice(done); setRejecting(null); setNote("");
-      qc.invalidateQueries({ queryKey: ["admin-manager-requests"] });
+      table.refresh();
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
 
@@ -40,20 +42,17 @@ export default function ManagerRequests() {
           <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">Approving a plan or a top-up applies it to the Page right away. Approving a deletion deletes the Page and all its data for good.</p>
         </div>
         <SuccessAlert message={notice} />
-        <ErrorAlert message={error || (list.error && list.error.message)} />
+        <ErrorAlert message={error} />
         <div className="flex gap-2">
-          {[["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"], ["", "All"]].map(([v, l]) => (
-            <button key={l} type="button" onClick={() => setFilter(v)} data-testid={`filter-${v || "all"}`}
+          {[["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"], ["all", "All"]].map(([v, l]) => (
+            <button key={l} type="button" onClick={() => table.setFilter("status", v)} data-testid={`filter-${v}`}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold ${filter === v ? "bg-brand-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}>{l}</button>
           ))}
         </div>
-        <div className={`${card} p-4 sm:p-5`}>
-          {list.isLoading ? <div className="py-10 text-center text-sm text-slate-400">Loading…</div>
-            : items.length === 0 ? <div className="py-10 text-center text-sm font-bold text-slate-400" data-testid="no-requests">Nothing here.</div>
-            : (
-              <ul className="space-y-3">
-                {items.map((r) => (
-                  <li key={r.id} data-request-id={r.id} className={`rounded-xl border p-3.5 ${r.id === highlight ? "border-brand-500 ring-2 ring-brand-500/30" : "border-slate-200/80 dark:border-slate-800"}`} data-testid="request-row">
+        <DataTable
+          table={table} title="Requests" searchPlaceholder="Search page or manager…" rowKey={(r) => r.id}
+          columns={[{ key: "request", header: "Request", render: (r) => (
+            <div data-request-id={r.id} className={`rounded-xl border p-3.5 ${r.id === highlight ? "border-brand-500 ring-2 ring-brand-500/30" : "border-slate-200/80 dark:border-slate-800"}`} data-testid="request-row">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-extrabold text-slate-900 dark:text-white">{KIND_LABEL[r.kind] || r.kind} · {r.page_name}</p>
@@ -85,11 +84,10 @@ export default function ManagerRequests() {
                         )}
                       </div>
                     )}
-                  </li>
-                ))}
-              </ul>
-            )}
-        </div>
+                  </div>
+          ) }]}
+          empty={{ title: "Nothing here." }}
+        />
       </div>
     </Layout>
   );
