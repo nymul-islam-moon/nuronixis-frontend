@@ -143,8 +143,6 @@ export const fetchCustomersSheet = () => _staff("/api/admin/google");
 export const getCustomersSheetConnectUrl = async () => (await _staff("/api/admin/google/connect")).url;
 export const disconnectCustomersSheet = () => _staff("/api/admin/google", { method: "DELETE" });
 
-export const fetchPagePurchases = (pageId, offset = 0, limit = 50) =>
-  _adminGet(`/api/admin/pages/${pageId}/purchases?offset=${offset}&limit=${limit}`);
 export const fetchPageCostSummary = (pageId) => _adminGet(`/api/admin/pages/${pageId}/costs/summary`);
 
 // S6.M10 — admin assigns a BundlePack to a page (Appendix F.4 reset).
@@ -227,8 +225,6 @@ export const fetchExpiringSoon = (days = 7) =>
 // S6.M17 — bulk admin view: every page + subscription snapshot in one call.
 
 // Failed product uploads (admin)
-export const fetchFailedProducts = (pageId, offset = 0, limit = 50) =>
-  _adminGet(`/api/admin/pages/${pageId}/failed-products?offset=${offset}&limit=${limit}`);
 
 export async function deleteFailedProduct(pageId, fpId) {
   const res = await fetch(`${BASE}/api/admin/pages/${pageId}/failed-products/${fpId}`, {
