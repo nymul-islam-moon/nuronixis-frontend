@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
-import { submitProductUpload, updateProductUpload, deleteProductUpload, submitProductForReview, fetchPageAttributes, bulkSubmitProductsForReview, streamPageJobProgress, deleteProductGroup } from "../api";
-import { groupUploads, leadStatus, lookAlikes } from "../utils/productGroups";
-import { usePageUploads } from "./usePageUploads";
+import { submitProductUpload, updateProductUpload, deleteProductUpload, submitProductForReview, fetchPageAttributes, bulkSubmitProductsForReview, bulkSubmitAllPending, streamPageJobProgress, deleteProductGroup, fetchList } from "../api";
+import { useServerTable } from "./useServerTable";
 import { useSubscription } from "./useSubscription";
 import { getProductValidationSummary } from "../utils/tokenCalculator";
 import { newVariant, validateVariants, variantsToPayload, pairsToAttrs, attrsToPairs } from "../utils/variants";
@@ -11,7 +10,12 @@ import { logInfo, logError } from "../logger";
 
 const HOLDS_SLOT = ["submitted", "processing", "live", "failed"];
 const PENDING_HEADROOM = 50;     // same as the backend's slot_service.PENDING_HEADROOM
-const groupOf = (p) => p.group_key || p.id;
+
+// A product the server sent ({key, name, code, rows}) with how many of its rows are in each status.
+const withStatuses = (g) => ({
+  ...g,
+  statuses: g.rows.reduce((acc, r) => { acc[r.review_status] = (acc[r.review_status] || 0) + 1; return acc; }, {}),
+});
 
 export const EMPTY_FORM = {
   product_name: "", post_link: "", category: "",
@@ -31,22 +35,26 @@ export function useProductManagement() {
   const [variantRows, setVariantRows] = useState([newVariant()]);
   const [editingVariant, setEditingVariant] = useState(null);   // { pairs } while a saved variant is edited
 
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [page, setPage] = useState(1);
-  const PER_PAGE = 10;
+  // The queue: one page of products at a time, searched and filtered by the server.
+  const table = useServerTable({
+    name: "page-upload-queue",
+    fetcher: (params, opts) => fetchList("/api/page/uploads/queue", params, { ...opts, kind: "page" }),
+    defaults: { pageSize: 20, filters: { status: "" } },
+    urlSync: false,
+  });
+  const statusFilter = table.filters.status || "all";
+  const setStatusFilter = (key) => table.setFilter("status", key === "all" ? "" : key);
+  const refetchUploads = () => table.refresh();
 
   const [bulkJobId, setBulkJobId] = useState(null);
   const [sendingAll, setSendingAll] = useState(false);
 
-  const { uploads: products, refetch: refetchUploads } = usePageUploads();
   const { subscription: sub } = useSubscription();
   const slotsPurchased = sub?.product_slots_purchased ?? 0;
-  // A product takes one slot however many variants it has, and only once it is sent for review.
-  const slotGroups = new Set(products.filter(p => HOLDS_SLOT.includes(p.review_status)).map(groupOf));
-  const occupiedSlots = slotGroups.size;
-  const listedGroups = new Set(
-    products.filter(p => p.review_status === "pending" || HOLDS_SLOT.includes(p.review_status)).map(groupOf)
-  ).size;
+  // A product takes one slot however many variants it has, and only once it is sent for review. The server counts.
+  const slots = table.meta.slots || {};
+  const occupiedSlots = slots.occupied ?? 0;
+  const listedGroups = slots.listed ?? 0;
   const slotsRemaining = Math.max(0, slotsPurchased - occupiedSlots);
   const noPlan = slotsPurchased === 0;
   const capReached = slotsPurchased > 0 && slotsRemaining <= 0;
@@ -90,41 +98,16 @@ export function useProductManagement() {
     return () => stop();
   }, [bulkJobId]);
 
-  // Live products count for slot tracking but never appear in the upload table.
-  // The table is for managing the upload pipeline (pending → requested → rejected).
-  // Once a product is live it belongs to the live catalog, not the upload queue.
-  const tableProducts = products.filter(p => p.review_status !== "live");
-
-  const statusCounts = tableProducts.reduce((acc, p) => {
-    acc[p.review_status] = (acc[p.review_status] || 0) + 1;
-    acc.all = (acc.all || 0) + 1;
-    return acc;
-  }, {});
-
-  const statusOrder = { rejected: 0, failed: 1, pending: 2, submitted: 3, processing: 4 };
-  const filtered = (statusFilter === "all" ? [...tableProducts] : tableProducts.filter(p => p.review_status === statusFilter))
-    .sort((a, b) => (statusOrder[a.review_status] ?? 9) - (statusOrder[b.review_status] ?? 9));
-  const paginated = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-
-  const pendingProducts = products.filter(p => p.review_status === "pending");
-
-  // The queue lists PRODUCTS (a product with all its variants), not rows.
-  const allGroups = groupUploads(products);
-  const queueGroups = allGroups.filter(g => g.rows.some(r => r.review_status !== "live"));
-  const likeNames = lookAlikes(allGroups);
-  const groupStatusCounts = queueGroups.reduce((acc, g) => {
-    Object.keys(g.statuses).forEach((s) => { acc[s] = (acc[s] || 0) + 1; });
-    acc.all = (acc.all || 0) + 1;
-    return acc;
-  }, {});
-  const filteredGroups = (statusFilter === "all" ? [...queueGroups] : queueGroups.filter(g => g.statuses[statusFilter]))
-    .sort((a, b) => (statusOrder[leadStatus(a)] ?? 9) - (statusOrder[leadStatus(b)] ?? 9));
-  const paginatedGroups = filteredGroups.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const queueGroups = table.rows.map(withStatuses);
+  const likeNames = table.meta.like_names || {};
+  const groupStatusCounts = table.meta.counts || {};
+  const pendingCount = groupStatusCounts.pending || 0;
   const [editGroup, setEditGroup] = useState(null);      // { group, suggestedName }
   // Products waiting to be sent that need a new slot (a variant of a product already sent needs none).
-  const waitingGroups = new Set(pendingProducts.filter(p => !slotGroups.has(groupOf(p))).map(groupOf)).size;
+  const waitingGroups = slots.waiting ?? 0;
   const overPlan = waitingGroups > slotsRemaining;
-  const canSend = (p) => slotGroups.has(groupOf(p)) || slotsRemaining > 0;
+  // A product already holding a slot (another variant was sent) needs no new one.
+  const canSend = (group) => group.rows.some((r) => HOLDS_SLOT.includes(r.review_status)) || slotsRemaining > 0;
 
   const handleFormChange = (field, val) => {
     const next = { ...form, [field]: val };
@@ -247,11 +230,11 @@ export function useProductManagement() {
   };
 
   const handleSendAllForReview = async () => {
-    if (pendingProducts.length === 0 || overPlan) return;
+    if (pendingCount === 0 || overPlan) return;
     setSendingAll(true);
     setFormMsg({ type: "", text: "" });
     try {
-      const res = await bulkSubmitProductsForReview(pendingProducts.map(p => p.id));
+      const res = await bulkSubmitAllPending();
       const jobId = res?.data?.job_id;
       if (jobId) {
         setBulkJobId(jobId);
@@ -268,6 +251,6 @@ export function useProductManagement() {
   };
 
   return {
-    form, setForm, editingId, setEditingId, submitting, setSubmitting, formMsg, setFormMsg, validation, setValidation, attributes, setAttributes, hasVariants, setHasVariants, variantRows, setVariantRows, editingVariant, setEditingVariant, statusFilter, setStatusFilter, page, setPage, PER_PAGE, bulkJobId, setBulkJobId, sendingAll, setSendingAll, products, refetchUploads, sub, slotsPurchased, occupiedSlots, slotsRemaining, noPlan, capReached, listLimit, listFull, waitingGroups, overPlan, canSend, variantMode, variantErrors, validateForm, tableProducts, statusCounts, statusOrder, filtered, paginated, pendingProducts, handleFormChange, handleSubmitForm, handleEdit, handleCancelEdit, productDelete, handleSendForReview, handleSendAllForReview, queueGroups, likeNames, groupStatusCounts, filteredGroups, paginatedGroups, editGroup, setEditGroup, groupDelete, handleSendGroup,
+    form, setForm, editingId, setEditingId, submitting, setSubmitting, formMsg, setFormMsg, validation, setValidation, attributes, setAttributes, hasVariants, setHasVariants, variantRows, setVariantRows, editingVariant, setEditingVariant, table, statusFilter, setStatusFilter, bulkJobId, setBulkJobId, sendingAll, setSendingAll, refetchUploads, sub, slotsPurchased, occupiedSlots, slotsRemaining, noPlan, capReached, listLimit, listFull, waitingGroups, overPlan, canSend, variantMode, variantErrors, validateForm, pendingCount, handleFormChange, handleSubmitForm, handleEdit, handleCancelEdit, productDelete, handleSendForReview, handleSendAllForReview, queueGroups, likeNames, groupStatusCounts, editGroup, setEditGroup, groupDelete, handleSendGroup,
   };
 }

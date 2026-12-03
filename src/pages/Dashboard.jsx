@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import PageAvatar from "../components/PageAvatar";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { fetchOverview, fetchPages } from "../api";
+import { fetchList, fetchOverview } from "../api";
 import OverviewCards from "./AdminPanel/OverviewCards";
 import Layout from "../components/Layout";
 import KebabMenu from "../components/KebabMenu";
@@ -14,7 +14,6 @@ import { ErrorAlert, InfoAlert, SuccessAlert } from "../components/Alert";
 import { usePageMe } from "../hooks/usePageMe";
 import { useSubscription } from "../hooks/useSubscription";
 import { QK } from "../lib/queryKeys";
-import { extractList } from "../lib/apiHelpers";
 import ShopSummary from "./PagePanel/ShopSummary";
 import WelcomeOfferCard from "./PagePanel/WelcomeOfferCard";
 import ReviewCard from "./PagePanel/ReviewCard";
@@ -87,17 +86,19 @@ export default function Dashboard() {
     }
   }, [userRole, navigate]);
 
+  // The dashboard shows the 6 newest Pages and three counts: never the whole list.
+  const adminReady = userRole === "admin" && !!localStorage.getItem("admin_token");
   const overviewQ = useQuery({
     queryKey: QK.ADMIN_OVERVIEW,
     queryFn: fetchOverview,
-    enabled: userRole === "admin" && !!localStorage.getItem("admin_token"),
+    enabled: adminReady,
     refetchInterval: 60_000,
   });
 
   const pagesQ = useQuery({
-    queryKey: QK.ADMIN_PAGES,
-    queryFn: fetchPages,
-    enabled: userRole === "admin" && !!localStorage.getItem("admin_token"),
+    queryKey: QK.LIST("admin-dashboard-pages", { limit: 6 }),
+    queryFn: ({ signal }) => fetchList("/api/admin/pages", { offset: 0, limit: 6, sort: "created_at", order: "desc" }, { signal }),
+    enabled: adminReady,
   });
 
   // Page-owner auth guard — inlined from usePageAuthGuard() rather than
@@ -134,8 +135,7 @@ export default function Dashboard() {
 
   // Admin View
   if (userRole === "admin") {
-    const allPages = extractList(pagesQ.data);
-    const pages = allPages.slice(0, 6);
+    const pages = pagesQ.data?.items ?? [];
 
     return (
       <Layout>
