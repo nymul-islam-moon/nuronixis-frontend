@@ -5,3 +5,6 @@ package-lock.json
 *.local
 .env
 
+
+# Personal notes, never committed
+dev-docs/
