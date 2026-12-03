@@ -5,7 +5,7 @@ import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import DataTable from "../../components/DataTable";
 import { useServerTable } from "../../hooks/useServerTable";
 import { fetchList, approveManagerRequest, rejectManagerRequest } from "../../api";
-import { card, Badge, KIND_LABEL, dateTime, requestSummary } from "../ManagerPanel/ui";
+import { Badge, KIND_LABEL, dateTime, requestSummary } from "../ManagerPanel/ui";
 import Tabs from "../../components/Tabs";
 
 // Admin → Manager requests: what managers ask for. Check the payment outside the app, then approve.

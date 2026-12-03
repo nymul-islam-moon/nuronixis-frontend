@@ -5,7 +5,7 @@ import { ErrorAlert, SuccessAlert } from "../../components/Alert";
 import DataTable from "../../components/DataTable";
 import { useServerTable } from "../../hooks/useServerTable";
 import { fetchList, createManager, updateManager, resetManagerPassword, deleteManager } from "../../api";
-import { card, inputCls, primaryBtn, ghostBtn, dangerBtn, Field, Modal, Badge, dateOnly } from "../ManagerPanel/ui";
+import { inputCls, primaryBtn, ghostBtn, dangerBtn, Field, Modal, Badge, dateOnly } from "../ManagerPanel/ui";
 import KebabMenu from "../../components/KebabMenu";
 
 // Admin → Managers: the sales accounts. Create, edit, disable, reset a password. A password is shown once.
