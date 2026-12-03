@@ -1,3 +1,4 @@
+import FilterSelect from "../../components/FilterSelect";
 import { useState } from "react";
 import PageAvatar from "../../components/PageAvatar";
 import { useNavigate } from "react-router-dom";
@@ -120,12 +121,8 @@ export default function Pages() {
           searchPlaceholder="Search pages or usernames..."
           empty={{ title: "No pages yet", body: "Register a page to get started." }}
           toolbar={
-            <select value={table.filters.meta} onChange={(e) => table.setFilter("meta", e.target.value)} aria-label="Meta status"
-              className="h-10 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 px-3 text-xs font-medium text-slate-900 dark:text-white">
-              <option value="">All pages</option>
-              <option value="true">Meta connected</option>
-              <option value="false">Meta pending</option>
-            </select>
+            <FilterSelect label="Meta status" value={table.filters.meta} onChange={(v) => table.setFilter("meta", v)}
+              options={[["", "All pages"], ["true", "Meta connected"], ["false", "Meta pending"]]} />
           }
           columns={[
             { key: "name", header: "Page Name", sort: "page_name", render: (page) => (

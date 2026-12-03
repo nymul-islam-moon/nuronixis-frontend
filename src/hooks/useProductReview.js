@@ -32,7 +32,7 @@ export function useProductReview() {
   const table = useServerTable({
     name: "review-groups",
     fetcher: (params, opts) => fetchList(`${PENDING}/pending-groups`, params, opts),
-    defaults: { pageSize: 20, filters: { page_id: "" } },
+    defaults: { filters: { page_id: "" } },
   });
   const selectedPageId = table.filters.page_id || null;
   const isLoading = table.isLoading;
