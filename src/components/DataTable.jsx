@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { ErrorAlert } from "./Alert";
 import EmptyState from "./EmptyState";
 import Pagination from "./Pagination";
@@ -24,11 +25,12 @@ function SortIcon({ order, active }) {
  * columns: [{ key, header, render: (row) => node, sort: "server_sort_field", firstOrder: "desc",
  *             className }]
  * title, toolbar (filters shown next to the search box), empty ({ icon, title, body, ... }),
- * onRowClick, rowKey are optional.
+ * onRowClick, rowKey are optional. `renderRow(row)` replaces the default row when one item needs several
+ * <tr> (a product with its options folded under it); it must return keyed rows.
  */
 export default function DataTable({
   table, columns, rowKey = (row) => row.id, title, toolbar, empty, searchPlaceholder = "Search…",
-  noSearch = false, onRowClick,
+  noSearch = false, onRowClick, renderRow,
 }) {
   const { rows, total, isLoading, isRefreshing, error } = table;
   const isEmpty = !isLoading && rows.length === 0;
@@ -37,7 +39,7 @@ export default function DataTable({
     <div className={`${card} p-6 space-y-5`}>
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {title && (
-          <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+          <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 whitespace-nowrap">
             {title}
             {!isLoading && !error && (
               <span className="text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-full">
@@ -125,7 +127,7 @@ export default function DataTable({
                 {isLoading ? (
                   <SkeletonRows count={Math.min(table.pageSize, MAX_SKELETON_ROWS)} cells={columns.length} />
                 ) : (
-                  rows.map((row) => (
+                  rows.map((row) => renderRow ? <Fragment key={rowKey(row)}>{renderRow(row)}</Fragment> : (
                     <tr
                       key={rowKey(row)} onClick={onRowClick ? () => onRowClick(row) : undefined}
                       className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/40 ${onRowClick ? "cursor-pointer" : ""}`}
