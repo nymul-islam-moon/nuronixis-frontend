@@ -3,9 +3,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Layout from "../../components/Layout";
 import ViewModal from "../../components/ViewModal";
 import KebabMenu from "../../components/KebabMenu";
+import DataTable from "../../components/DataTable";
+import { useServerTable } from "../../hooks/useServerTable";
 import {
   fetchAdaptiveOverview,
-  fetchAdaptiveProducts,
+  fetchList,
   reprocessAdaptiveProducts,
   clearAdaptiveQueryCache,
 } from "../../api";
@@ -87,40 +89,35 @@ function fmtUpdated(iso) {
   return iso ? new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
 }
 
-function ProductsTable({ items }) {
+function ProductsTable({ table }) {
   const [view, setView] = useState(null);
-  if (!items || items.length === 0) {
-    return (
-      <div className="rounded-2xl border border-dashed border-gray-200 dark:border-gray-800 p-10 text-center">
-        <p className="text-sm text-gray-400 dark:text-gray-500">No products match this filter.</p>
+  const columns = [
+    { key: "product", header: "Product", sort: "product_name", firstOrder: "asc", render: (p) => (
+      <div>
+        <div className="font-medium text-gray-800 dark:text-white/90">{p.product_name}</div>
+        {p.category && <div className="text-xs text-gray-400 dark:text-gray-500">{p.category}</div>}
       </div>
-    );
-  }
+    ) },
+    { key: "status", header: "Status", render: (p) => <Chip label={p.normalization_status || "unprocessed"} palette={STATUS_COLORS} /> },
+    { key: "updated", header: "Updated", sort: "updated_at", render: (p) => <span className="text-xs text-gray-500 dark:text-gray-400">{fmtUpdated(p.updated_at)}</span> },
+    { key: "actions", header: "", className: "text-right", render: (p) => <KebabMenu items={[{ label: "View", onClick: () => setView(p) }]} /> },
+  ];
   return (
-    <div className="overflow-x-auto rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
-      <table className="min-w-full text-sm">
-        <thead className="bg-gray-50 dark:bg-white/[0.02] text-left text-xs uppercase text-gray-400 dark:text-gray-500 tracking-wide">
-          <tr>
-            <th className="px-5 py-3">Product</th>
-            <th className="px-5 py-3">Status</th>
-            <th className="px-5 py-3">Updated</th>
-            <th className="px-5 py-3"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((p) => (
-            <tr key={p.id} className="border-t border-gray-100 dark:border-gray-800">
-              <td className="px-5 py-3">
-                <div className="font-medium text-gray-800 dark:text-white/90">{p.product_name}</div>
-                {p.category && <div className="text-xs text-gray-400 dark:text-gray-500">{p.category}</div>}
-              </td>
-              <td className="px-5 py-3"><Chip label={p.normalization_status || "unprocessed"} palette={STATUS_COLORS} /></td>
-              <td className="px-5 py-3 text-xs text-gray-500 dark:text-gray-400">{fmtUpdated(p.updated_at)}</td>
-              <td className="px-5 py-3 text-right"><KebabMenu items={[{ label: "View", onClick: () => setView(p) }]} /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <>
+      <DataTable table={table} columns={columns} title="Products" searchPlaceholder="Search name or category…"
+        toolbar={(
+          <>
+            <select aria-label="Tier" value={table.filters.tier} onChange={(e) => table.setFilter("tier", e.target.value)}
+              className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300">
+              <option value="">All tiers</option><option value="thin">thin</option><option value="normal">normal</option><option value="heavy">heavy</option>
+            </select>
+            <select aria-label="Status" value={table.filters.status} onChange={(e) => table.setFilter("status", e.target.value)}
+              className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300">
+              <option value="">All statuses</option><option value="ok">ok</option><option value="partial">partial</option><option value="failed">failed</option><option value="unprocessed">unprocessed</option>
+            </select>
+          </>
+        )}
+        empty={{ title: "No products match this filter." }} />
       {view && (
         <ViewModal
           title={view.product_name}
@@ -132,20 +129,17 @@ function ProductsTable({ items }) {
             { label: "Identity vector", value: view.has_identity_vec ? "Yes" : "No" },
             { label: "Semantic vector", value: view.has_semantic_vec ? "Yes" : "No" },
             { label: "Full vector", value: view.has_full_vec ? "Yes" : "No" },
-            { label: "Notes", value: view.notes_count },
             { label: "Updated", value: fmtUpdated(view.updated_at) },
           ]}
         />
       )}
-    </div>
+    </>
   );
 }
 
 export default function AdaptivePipeline() {
   const queryClient = useQueryClient();
 
-  const [filterTier, setFilterTier] = useState("");
-  const [filterStatus, setFilterStatus] = useState("");
   const [banner, setBanner] = useState(null); // { kind: "ok"|"err", text: string }
 
   const overview = useQuery({
@@ -153,23 +147,21 @@ export default function AdaptivePipeline() {
     queryFn: () => fetchAdaptiveOverview(),
   });
 
-  const products = useQuery({
-    queryKey: ["adaptive-products", filterTier, filterStatus],
-    queryFn: () => fetchAdaptiveProducts({
-      tier: filterTier || undefined,
-      status: filterStatus || undefined,
-      limit: 100,
-    }),
+  const products = useServerTable({
+    name: "adaptive-products",
+    fetcher: (params, opts) => fetchList("/api/admin/adaptive/products", params, opts),
+    defaults: { sort: "updated_at", order: "desc", filters: { tier: "", status: "" } },
+    urlSync: false,
   });
 
-  useAuthGuard(overview.error, products.error);
+  useAuthGuard(overview.error);
 
   const reprocess = useMutation({
     mutationFn: (payload) => reprocessAdaptiveProducts(payload),
     onSuccess: (data) => {
       setBanner({ kind: "ok", text: `Reprocess done: ${data.updated} updated, ${data.failed} failed (of ${data.selected} selected).` });
       queryClient.invalidateQueries({ queryKey: ["adaptive-overview"] });
-      queryClient.invalidateQueries({ queryKey: ["adaptive-products"] });
+      products.refresh();
     },
     onError: (err) => setBanner({ kind: "err", text: err.message }),
   });
@@ -237,37 +229,7 @@ export default function AdaptivePipeline() {
           </div>
         )}
 
-        <div className="rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-5">
-          <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
-            <h3 className="text-sm font-semibold text-gray-800 dark:text-white/90">Products</h3>
-            <div className="flex gap-2">
-              <select
-                value={filterTier}
-                onChange={(e) => setFilterTier(e.target.value)}
-                className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300"
-              >
-                <option value="">All tiers</option>
-                <option value="thin">thin</option>
-                <option value="normal">normal</option>
-                <option value="heavy">heavy</option>
-              </select>
-              <select
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-                className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300"
-              >
-                <option value="">All statuses</option>
-                <option value="ok">ok</option>
-                <option value="partial">partial</option>
-                <option value="failed">failed</option>
-                <option value="unprocessed">unprocessed</option>
-              </select>
-            </div>
-          </div>
-          {products.isLoading && <div className="text-sm text-gray-400 dark:text-gray-500">Loading products...</div>}
-          {products.isError && <div className="text-sm text-red-500">{products.error.message}</div>}
-          {products.data && <ProductsTable items={products.data.items} />}
-        </div>
+        <ProductsTable table={products} />
       </div>
     </Layout>
   );
