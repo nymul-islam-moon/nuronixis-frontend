@@ -10,7 +10,7 @@ export function useDeletePageProduct() {
     // Invalidate both: products page view + uploads queue (slot count depends on it)
     qc.invalidateQueries({ queryKey: QK.PAGE_PRODUCTS });
     refreshProductLists(qc);
-    qc.invalidateQueries({ queryKey: QK.PAGE_UPLOADS });
+    qc.invalidateQueries({ queryKey: QK.LIST_ALL("page-upload-queue") });
   };
 }
 

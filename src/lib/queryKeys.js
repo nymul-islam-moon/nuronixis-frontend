@@ -15,7 +15,6 @@ export const QK = {
   // ── Page-owner ──────────────────────────────────────────────────
   PAGE_ME:           ["page-me"],
   PAGE_PRODUCTS:     ["page-products"],
-  PAGE_UPLOADS:      ["page-uploads"],
   PAGE_SUBSCRIPTION: ["page-subscription"],
   PAGE_PURCHASES:    ["page-purchases"],
   PAGE_ORDERS:       ["page-orders"],
