@@ -1,14 +1,31 @@
-import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { activateAiKey, checkAiKey, deactivateAiKey, clearAiErrors, createAiKey, deleteAiKey, fetchAiErrors, fetchAiKeys, updateAiKey } from "../api";
-import { useAuthGuard } from "./useAuthGuard";
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { activateAiKey, checkAiKey, deactivateAiKey, clearAiErrors, createAiKey, deleteAiKey, fetchList, updateAiKey } from "../api";
+import { useServerTable } from "./useServerTable";
 
-// Everything the AI API screen needs: the keys, the error list and the actions on them.
+const ERRORS_REFRESH_MS = 30_000;
+
+// Everything the AI API screen needs: the keys table, the errors table and the actions on them.
+// Both tables are paged on the server; neither touches the address bar (urlSync: false) because they share a screen.
 export function useAiApi() {
   const qc = useQueryClient();
-  const keysQ = useQuery({ queryKey: ["ai-api-keys"], queryFn: fetchAiKeys });
-  const errorsQ = useQuery({ queryKey: ["ai-api-errors"], queryFn: fetchAiErrors, refetchInterval: 30_000 });
-  useAuthGuard(keysQ.error);
+  const keysTable = useServerTable({
+    name: "ai-api-keys",
+    fetcher: (params, opts) => fetchList("/api/admin/ai-api", params, opts),
+    defaults: { sort: "created_at", order: "asc" },
+    urlSync: false,
+  });
+  const errorsTable = useServerTable({
+    name: "ai-api-errors",
+    fetcher: (params, opts) => fetchList("/api/admin/ai-api/errors", params, opts),
+    defaults: { sort: "last_seen", order: "desc" },
+    urlSync: false,
+  });
+  const { refresh: refreshErrors } = errorsTable;
+  useEffect(() => {          // new problems show up without a reload
+    const timer = setInterval(refreshErrors, ERRORS_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [refreshErrors]);
 
   const [busyId, setBusyId] = useState(null);      // the row being checked / activated / deleted
   const [checkingId, setCheckingId] = useState(null);   // the row whose Check button is asking OpenAI
@@ -18,8 +35,8 @@ export function useAiApi() {
   const [modal, setModal] = useState(null);        // {mode: "add"} | {mode: "edit", row} | {mode: "delete", row}
 
   const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["ai-api-keys"] });
-    qc.invalidateQueries({ queryKey: ["ai-api-errors"] });
+    keysTable.refresh();
+    errorsTable.refresh();
     qc.invalidateQueries({ queryKey: ["ai-api-health"] });
   };
 
@@ -33,8 +50,7 @@ export function useAiApi() {
   }
 
   return {
-    keys: keysQ.data?.items || [], loading: keysQ.isLoading, loadError: keysQ.error?.message,
-    errors: errorsQ.data?.items || [],
+    keysTable, errorsTable,
     busyId, checkingId, saving, error, notice, modal, setModal, setError,
     // The only place in the app that asks OpenAI whether a key works.
     check: (row) => { setCheckingId(row.id); return run(row.id, () => checkAiKey(row.id)).finally(() => setCheckingId(null)); },

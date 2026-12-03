@@ -23,7 +23,7 @@ export default function AiApi() {
           <button type="button" onClick={() => { d.setError(null); d.setModal({ mode: "add" }); }} className={primaryBtn} data-testid="ai-key-add"><span>+</span> Create</button>
         </div>
         <SuccessAlert message={d.notice} />
-        <ErrorAlert message={!d.modal ? (d.error || d.loadError) : null} />
+        <ErrorAlert message={!d.modal ? d.error : null} />
         <KeysTable d={d} />
         <ErrorsPanel d={d} />
       </div>
