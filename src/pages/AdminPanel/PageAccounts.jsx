@@ -92,7 +92,7 @@ export default function PageAccounts() {
     fetcher: (params, opts) => fetchList(`/api/admin/pages/${pageId}/failed-products`, params, opts),
     defaults: { sort: "created_at", order: "desc" },
   });
-  useAuthGuard(pagesQ.error, accountQ.error, summaryQ.error);
+  useAuthGuard(accountQ.error, summaryQ.error, purchasesT.error, failedT.error);
 
   function invalidateAll() {
     qc.invalidateQueries({ queryKey: ["page-account", pageId] });

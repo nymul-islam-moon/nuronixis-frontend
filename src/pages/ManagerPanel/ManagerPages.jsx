@@ -7,7 +7,7 @@ import GeneratedPasswordModal from "../../components/GeneratedPasswordModal";
 import DataTable from "../../components/DataTable";
 import { useServerTable } from "../../hooks/useServerTable";
 import { fetchList, managerRegisterPage } from "../../api";
-import { card, inputCls, primaryBtn, ghostBtn, Field, Modal, Badge } from "./ui";
+import { inputCls, primaryBtn, ghostBtn, Field, Modal, Badge } from "./ui";
 import KebabMenu from "../../components/KebabMenu";
 
 // Manager → Pages: only the Pages this manager registered.

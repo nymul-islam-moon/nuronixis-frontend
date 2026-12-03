@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Layout from "../../components/Layout";
-import { ErrorAlert, SuccessAlert } from "../../components/Alert";
+import { SuccessAlert } from "../../components/Alert";
 import { ConfirmModal } from "../../components/Modal";
 import DataTable from "../../components/DataTable";
 import { useServerTable } from "../../hooks/useServerTable";
 import { fetchList, managerCancelRequest } from "../../api";
-import { card, Badge, KIND_LABEL, dateTime, requestSummary } from "./ui";
+import { Badge, KIND_LABEL, dateTime, requestSummary } from "./ui";
 
 // Manager → My requests: what was sent for approval, and the answer.
 export default function ManagerRequestsList() {
