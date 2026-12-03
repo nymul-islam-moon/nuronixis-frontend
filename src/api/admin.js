@@ -323,19 +323,6 @@ export async function fetchAdaptiveOverview(pageId) {
   return data.data;
 }
 
-export async function fetchAdaptiveProducts({ pageId, status, tier, offset = 0, limit = 50 } = {}) {
-  const url = new URL(`${BASE}/api/admin/adaptive/products`);
-  if (pageId) url.searchParams.set("page_id", pageId);
-  if (status) url.searchParams.set("status", status);
-  if (tier)   url.searchParams.set("tier", tier);
-  url.searchParams.set("offset", offset);
-  url.searchParams.set("limit", limit);
-  const res = await fetch(url, { headers: authHeaders() });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load adaptive products.");
-  return data.data;
-}
-
 export async function reprocessAdaptiveProducts(payload) {
   const res = await fetch(`${BASE}/api/admin/adaptive/reprocess`, {
     method: "POST",
