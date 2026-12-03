@@ -396,20 +396,6 @@ export async function updateProductSelling(productId, saleStatus) {
   return data.data;
 }
 
-// PAGE OWNER: OrderGroups (one per customer checkout). Each group carries
-// up to two sections (normal + preorder) underneath. `statusFilter` narrows
-// the list to groups with at least one section in that status.
-export async function fetchAllOrders(statusFilter = "all") {
-  const url = new URL(`${BASE}/api/page/orders`);
-  if (statusFilter && statusFilter !== "all") {
-    url.searchParams.set("status", statusFilter);
-  }
-  const res = await fetch(url, { headers: authHeaders() });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.message || "Failed to load orders.");
-  return data.data?.groups || [];
-}
-
 // PAGE OWNER: the owner's own entry in the bot off-list
 export async function fetchBotStatus() {
   const res = await fetch(`${BASE}/api/page/bot`, { headers: authHeaders() });
