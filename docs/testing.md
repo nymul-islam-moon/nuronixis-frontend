@@ -4,7 +4,7 @@
 
 | Command | What it runs | In CI |
 |---|---|---|
-| `npm test` | `node --test` on `src/lib/*.test.js` (17 tests on 2026-12-03) | **No** (see [known-issues.md](known-issues.md)) |
+| `npm test` | `node --test` on `src/lib/*.test.js` (17 tests on 2026-12-03) | Yes |
 | `npm run lint` | ESLint 9 flat config (`eslint.config.js`); errors fail, style issues are warnings | Yes |
 | `npm run build` / `npx vite build` | Production build into `dist/` | Yes |
 
@@ -19,7 +19,9 @@ Run the same before `npm run lint` locally.
 ## 2. CI
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `develop` / `production`, on Node 24.22.3:
-`npm install`, the ESLint install above, `npm run lint`, `npm run build`. A PR must be green before merge.
+`npm install`, the ESLint install above, `npm run lint`, `npm test`, `npm run build`, all in one job named `checks`
+(the branch ruleset on `develop` and `production` requires that check by name, so keep the job name). A PR must be green
+before merge.
 
 ## 3. Tests that exist
 
