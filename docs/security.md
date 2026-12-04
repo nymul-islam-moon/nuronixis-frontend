@@ -50,3 +50,13 @@ streams fall back to the legacy `?token=` only if the ticket call fails (`_jobSt
   is public by design). Any `VITE_*` value is readable by every visitor, so never put a secret there.
 - The Meta review guide (`/meta-review`) gets its demo sign-ins from the backend at run time; they are not in the bundle.
 - `.env` files are never committed or edited by agents.
+
+## 6. Repository protection (GitHub ruleset)
+
+Set in GitHub → Settings → Rules → Rulesets, not in code. Ruleset name: **Protect develop and production**, active.
+
+- Targets: `develop` and `production`.
+- Blocks deletion and force pushes.
+- Requires a pull request before merging: 0 required approvals, conversations resolved, merge commits only.
+- Requires these status checks from GitHub Actions to pass: `checks`.
+- Direct pushes to `develop` are refused. Checked on 2026-12-04 with an empty test commit, which was rejected.

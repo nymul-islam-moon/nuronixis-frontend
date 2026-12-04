@@ -33,6 +33,7 @@ only says how to use it and which rules are never broken.
 - **Never touch `.env`** files beyond reading them.
 - **Git**: git-flow. Branch `feature/*` (or `bugfix/*`) off `develop`; PRs target `develop`; `production` is released
   only through a `develop → production` PR. Never commit to `develop` or `production` directly, never force-push.
+- **Protected branches**: `develop` and `production` have a GitHub ruleset. Direct pushes are refused; changes go through a PR with the `checks` check passing. Never try to bypass it.
 - **Commits**: one line, `type(scope): summary`. No body. No Claude/Anthropic author or `Co-Authored-By` trailer.
 - **UI work**: follow [`docs/design-system.md`](docs/design-system.md). The visual reference is the TailAdmin free
   Tailwind dashboard template (local path `/Projects/Html/tailadmin-free-tailwind-dashboard-template-main/`); check it
