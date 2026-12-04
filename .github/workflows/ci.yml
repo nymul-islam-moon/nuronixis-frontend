@@ -1,4 +1,4 @@
-# Checks every pull request and every push to develop / production: lint and build.
+# Checks every pull request and every push to develop / production: lint, tests and build.
 name: CI
 
 on:
@@ -24,5 +24,7 @@ jobs:
         run: npm install --no-save --no-audit --no-fund eslint@9.39.5 @eslint/js@9.39.5 eslint-plugin-react@7.37.5 eslint-plugin-react-hooks@7.1.1 globals@17.14.0
       - name: Lint
         run: npm run lint
+      - name: Test
+        run: npm test
       - name: Build
         run: npm run build
