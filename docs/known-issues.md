@@ -34,3 +34,7 @@ Severity: **High** (security or data risk), **Medium** (wrong behaviour), **Low*
   differ.
 - Tokens are kept in `localStorage` (readable by any script on the page). Acceptable while the app loads no
   third-party scripts and sanitises HTML; revisit if that changes.
+
+## Resolved
+
+- **F1** (CI did not run `npm test`): fixed in #620 (PR #621, released in #622). `npm test` runs in the `checks` job.

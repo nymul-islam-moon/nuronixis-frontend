@@ -28,8 +28,8 @@ the person operating the server.
 
 ## 4. Release flow
 
-1. Feature branch off `develop` → PR into `develop` (CI green) → merge.
-2. Release PR `develop → production` (CI green) → merge.
+1. Feature branch off `develop` → PR into `develop` (`checks` green) → merge.
+2. Release PR `develop → production` (`checks` green) → merge. Both branches are protected, see [security.md](security.md#6-repository-protection-github-ruleset).
 3. If the release depends on a backend change, release and deploy the backend first.
 
 ## 5. Updating the server

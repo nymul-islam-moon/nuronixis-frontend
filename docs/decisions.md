@@ -12,6 +12,19 @@ from the code and its comments. Add new entries (newest first) in the same PR as
 
 ---
 
+## D12. Protected branches are enforced by a GitHub ruleset
+- Status: Accepted · Date: 2026-12-04
+- Context: nothing stopped a direct push to `develop` or `production`, or a merge without CI.
+- Decision: a ruleset on both branches requires a pull request and the `checks` check, and blocks deletion and force pushes ([security.md](security.md#6-repository-protection-github-ruleset)).
+- Consequences: every change goes through a PR with green CI. The rules live in GitHub settings, not in the code.
+
+## D11. Tests run in CI
+- Status: Accepted · Date: 2026-12-04
+- Context: `npm test` contains the guard test for server-side tables, but CI did not run it.
+- Decision: `npm test` is a step in the `checks` job (PR #621), next to lint and build.
+- Consequences: a PR that breaks the table rules fails CI. Keep the job name `checks`; the branch ruleset requires it.
+- Source: `.github/workflows/ci.yml`.
+
 ## D10. Staff share one console address space
 - Status: Accepted · Date: not recorded
 - Decision: super admin and managers use the same `/console/*` addresses; the role returned at login picks the screen
