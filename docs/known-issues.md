@@ -7,11 +7,6 @@ Severity: **High** (security or data risk), **Medium** (wrong behaviour), **Low*
 
 ## Confirmed
 
-### F1. CI does not run `npm test` — Medium
-- Where: `.github/workflows/ci.yml` runs `npm run lint` and `npm run build` only.
-- Impact: `src/lib/serverSideLists.test.js` (the server-side table guard) and `serverTable.test.js` only run when
-  someone runs `npm test` locally, so a PR can break the table rules with green CI.
-
 ### F2. Staff are sent to the shop sign-in when their session ends — Low
 - Where: `src/hooks/useAuthGuard.js` `useAuthGuard` navigates to `/shop/sign-in` on `UNAUTHORIZED` for every screen,
   including console screens, and removes `admin_token` but leaves `admin_refresh_token` and `admin_role`.
